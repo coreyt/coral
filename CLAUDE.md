@@ -8,11 +8,12 @@ the [roadmap](dev/ROADMAP.md), and the [active plan](PLAN.md) as the current
 project authorities. `PLAN.md` names the active release and links its release
 plan.
 
-The active release is **0.2.17** ([release plan](dev/releases/0.2.17/plan.md)),
-adding saved-source edition `0.2.17` visual and hierarchical UML State support
-and the deterministic zero-LLM Mermaid.js-to-Coral transpiler. Language
-Specification `1.3.0` and frozen saved-source editions `0.2.8`, `0.2.9`, and
-`0.2.14` remain immutable.
+Coral **0.2.17 is released and closed**. Its
+[closure record](dev/releases/0.2.17/closure.md) contains publication evidence.
+The next planning target is **0.2.18** ([plan](dev/releases/0.2.18/plan.md)),
+including payload management carried from 0.2.17. Package version 0.2.17
+identifies the published baseline until the coordinated implementation kickoff.
+Language Specification 1.3.0 and published saved-source catalogs are immutable.
 
 Published releases are immutable. Active implementation belongs on the
 `release/<version>` branch for the release named in `PLAN.md`. Keep release

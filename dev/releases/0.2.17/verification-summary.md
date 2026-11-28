@@ -84,13 +84,13 @@ It includes both renderer phases, surface integration, and roadmap updates.
 | Semantic edit plans | Editor-owned executor | Future work | Future work | Review and atomic apply |
 
 The browser ESM and IIFE expose `renderText` with the API's source/options
-contract. The IIFE is 827,550 bytes at gzip level 9.
+contract. The IIFE is 827,554 bytes at gzip level 9.
 The owner-approved IIFE ceiling is 835,584 bytes (816 KiB).
 
 ### Current local verification
 
 - The final `npm test` passed all workspaces and native/packed grammar checks.
-  The render workspace passed 3,170 tests, the browser workspace passed 354,
+  The render workspace passed 3,170 tests, the browser workspace passed 386,
   and the editor workspace passed 2,294 with one existing skip.
 
 - `npm run verify` passed after the owner-approved bundle update, including
@@ -128,3 +128,11 @@ coverage, native and packed-consumer gates. Final-candidate CI and publication
 use the retained exact-SHA artifacts through the repository release workflows.
 The owner authorized commit, push, publication and closure. Browser payload
 measurement and budgeting carry forward to the 0.2.18 roadmap.
+
+## Published closure
+
+The [closure record](closure.md) supersedes the original promotion status above.
+All release workflows passed for commit
+`795b1d36585af39ac8c6303fc2ab45a80314e9ce`. Registry readback matches all six
+retained archives, production Pages serves that commit, and the GitHub release
+is immutable. The final browser schema regression suite passes 32 cases.

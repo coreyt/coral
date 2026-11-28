@@ -92,3 +92,9 @@ file opening with the shared transpiler, fixing intermittent browser failures,
 rerunning every gate, committing, pushing and publishing the consolidated
 0.2.17 release. Unfinished roadmap work assigned to 0.2.17 moves to 0.2.18
 after release closure.
+
+## Closed
+
+Release 0.2.17 is published and closed. The [closure record](closure.md)
+contains exact-SHA CI, archive, registry, Pages and immutable-release evidence.
+Payload management continues in the [0.2.18 plan](../0.2.18/plan.md).

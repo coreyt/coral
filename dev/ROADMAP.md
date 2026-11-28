@@ -452,8 +452,8 @@ reserved for hotfixes and interaction fixes.
 
 | Rank | Capability | Target | Exit evidence |
 | --- | --- | --- | --- |
-| 1 | Deterministic Mermaid to editable Coral | 0.2.17 candidate | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss. |
-| 2 | Standalone CLI and verified MCP install | 0.2.17 candidate | Validate, render and convert work through installed executables with reconciled docs. |
+| 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss. |
+| 2 | Standalone CLI and verified MCP install | 0.2.17 released | Validate, render and convert work through installed executables with reconciled docs. |
 | 3 | Loaded example links and onboarding | 0.2.18 | A shared example URL opens the intended diagram and teaches source edit, drag/pin and Reflow. |
 | 7 | Curated starter packs in My Icons | 0.2.18 | A licensed starter pack imports in one action and survives save/reopen. |
 | 5 | Render Action and documentation plugins | 0.2.20 | Source renders reproducibly in PRs with conformance findings, visual diffs and docs embeds. |
@@ -467,7 +467,9 @@ The 0.2.17 text renderer adds paginated document and code-comment workflows to
 the first two priorities. All 13 notation adapters are included in 0.2.17.
 Browser payload management is tracked below.
 
-## Planned for 0.2.17
+## Released in 0.2.17
+
+The [closure record](releases/0.2.17/closure.md) links all publication evidence.
 
 - **Plain-Text and ASCII Diagram Renderer.** Replace the hard-deprecated
   `0.2.8` character preview (no longer supported) with a clean plain-text and
@@ -476,7 +478,7 @@ Browser payload management is tracked below.
   non-splitting boxes, and paired off-page continuation markers in strict 7-bit
   ASCII) and compact source-code comments (default `utf8-box`, comment-prefix
   width budgeting, and closing delimiter safety), retaining `monotrue-v1` as an
-  opt-in third charset. Phase 1 targets `architecture`, `infrastructure`,
+  opt-in third charset. Phase 1 covers `architecture`, `infrastructure`,
   `flowchart`, `erd`, `uml-sequence`, `uml-state` (`0.2.17`), and `uml-class`
   across all five surfaces (`@coral-viz/render`, CLI, MCP, `@coral-viz/browser`,
   and `@coral-viz/diagram-editor`). Phase 2 adds block, BPMN, AI/ML, data
@@ -484,6 +486,9 @@ Browser payload management is tracked below.
   See [text-renderer-spec.md](designs/text-renderer-spec.md).
 
 ## Planned follow-up for 0.2.18
+
+The [release plan](releases/0.2.18/plan.md) records the payload carryover and
+existing market allocations.
 
 - **Manage browser payload sizes.** Measure what an embed and the editor each
   download on first load and when a user first invokes an optional feature.
