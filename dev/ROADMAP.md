@@ -452,20 +452,24 @@ reserved for hotfixes and interaction fixes.
 
 | Rank | Capability | Target | Exit evidence |
 | --- | --- | --- | --- |
-| 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss. |
+| 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss (`60/60` corpus pass). |
 | 2 | Standalone CLI and verified MCP install | 0.2.17 released | Validate, render and convert work through installed executables with reconciled docs. |
-| 3 | Loaded example links and onboarding | 0.2.18 | A shared example URL opens the intended diagram and teaches source edit, drag/pin and Reflow. |
-| 7 | Curated starter packs in My Icons | 0.2.18 | A licensed starter pack imports in one action and survives save/reopen. |
-| 5 | Render Action and documentation plugins | 0.2.20 | Source renders reproducibly in PRs with conformance findings, visual diffs and docs embeds. |
-| 4 | MCP preservation-first semantic edits | 0.2.22 | Typed operations preserve unrelated bytes and pins over stdio with deterministic diagnostics. |
-| 6 | Canvas bends saved into Coral routes | 0.2.24 | Bend gestures persist as route blocks, respect obstacles and support atomic Undo/Redo. |
-| 8 | Browser breadth and mobile inspection | 0.2.26+ / 0.3.0 | Firefox/Safari flows are verified and narrow screens can inspect source and diagrams. |
-| 9 | Source/diagram navigation and sequence editing | 0.2.26+ / 0.3.0 | Explicit navigation works on large diagrams and sequence mutations survive save/reopen. |
-| 10 | Local workbench runner | 0.2.26+ / 0.3.0 | A local CLI server supports documented offline authoring without external resource requests. |
+| — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 | Fork-ready static website scaffold (Mockup 1 + `0.2.17` capabilities + sub-routes); bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
+| 3 | Loaded example links and lightweight cue | 0.2.18 | A shared example URL opens the intended pre-pinned diagram (incl. Mermaid-paste entry) without throwaway no-toolbar modal UI. |
+| 7 | Curated starter packs in My Icons | 0.2.18 | A licensed starter pack imports in one action, survives save/reopen, and exposes entries for `0.2.20`'s stencil dock. |
+| — | Notation-scoped drag-and-drop stencil palette (Step 2) + Website fork & `Show HN` launch | 0.2.20 | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; website forked/live for Wave 2 `Show HN` launch. |
+| 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source ahead of `Show HN`. |
+| 5 | Render Action, documentation plugins & browser payload budgeting | 0.2.22 | Source renders reproducibly in PRs with conformance findings, visual diffs, and VitePress/Astro embeds, paired with browser payload attribution and code-splitting against the `816 KiB` baseline. |
+| 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) preserve unrelated bytes and pins over stdio with deterministic diagnostics. |
+| 6 | Canvas bends saved into Coral routes | 0.2.26 | Bend gestures persist as route blocks, respect obstacles, and support atomic Undo/Redo. |
+| 8b | Full Edge & screen-reader accessibility audit | 0.2.28+ / 0.3.0 | Full non-Chrome browser matrix and NVDA/VoiceOver assistive tech evidence verified. |
+| 9 | Source/diagram navigation and sequence editing | 0.2.28+ / 0.3.0 | Explicit navigation works on large diagrams and sequence mutations survive save/reopen. |
+| 10 | Local workbench runner (`coral serve`) | 0.2.28+ / 0.3.0 | A local CLI server supports documented offline authoring without external resource requests. |
 
 The 0.2.17 text renderer adds paginated document and code-comment workflows to
 the first two priorities. All 13 notation adapters are included in 0.2.17.
-Browser payload management is tracked below.
+Unallocated odd patch versions (`0.2.19`, `0.2.21`, `0.2.23`, `0.2.25`) remain
+reserved exclusively for hotfixes and interaction patches.
 
 ## Released in 0.2.17
 
@@ -485,18 +489,49 @@ The [closure record](releases/0.2.17/closure.md) links all publication evidence.
   engineering, code, and sketch.
   See [text-renderer-spec.md](designs/text-renderer-spec.md).
 
-## Planned follow-up for 0.2.18
+## Planned for 0.2.18
 
-The [release plan](releases/0.2.18/plan.md) records the payload carryover and
-existing market allocations.
+The [release plan](releases/0.2.18/plan.md) allocates immediate runway for the
+in-repo website bootstrap (fork-ready) alongside Step 1 of the editor layout
+overhaul and example/icon activation:
 
-- **Manage browser payload sizes.** Measure what an embed and the editor each
-  download on first load and when a user first invokes an optional feature.
-  Record compressed bytes by entry point and identify the largest contributors,
-  including layout code, fonts, and notation data. Use those measurements to
-  set budgets, report changes against the previous release, and decide which
-  features belong in the initial download. The 0.2.17 browser bundle includes
-  `renderText` within its 816 KiB gzip ceiling.
+- **Website V1 bootstrap (fork-ready in-repo):** Build the production static
+  site (Mockup 1 base upgraded for `0.2.17` Anemone v2, 60/60 Mermaid
+  transpiler, `96.91/100` routing benchmark, and all-13-notation code-comment
+  ASCII output) with clean package boundaries so it forks cleanly to its own
+  repository.
+- **Editor pane, chrome, and default zoom overhaul (Step 1):** Collapse
+  `BottomPanel` by default (`30px` strip with live error/warning badge), make
+  `EditorPane` collapsible at `26%` default width, merge
+  `.coral-document-summary` into the bottom strip, trim `AppHeader` to `44px`,
+  and update initial `fitView` to `padding: 0.08`, `maxZoom: 1.0`, and
+  `controlSafeFitPadding`. See
+  [editor-stencil-palette-and-layout.md](designs/editor-stencil-palette-and-layout.md).
+- **Deep-linked preloaded examples (`#3`) & curated `My Icons` starter packs
+  (`#7`):** Direct example links (incl. Mermaid-paste entry) with a lightweight
+  status cue (no throwaway no-toolbar modal) and 1-click Apache-2.0/CC0 icon
+  packs ready for `0.2.20`'s stencil dock.
+
+## Planned for 0.2.20
+
+- **Notation-scoped drag-and-drop stencil palette (Step 2):** Resolve
+  edition-aware stencil catalogs across `0.2.8`, `0.2.14`, and `0.2.17`
+  notations plus `My Icons` and document `@symbol` entries; add a collapsible
+  stencil dock supporting atomic drag-to-canvas `@ (x, y)` insertion, keyboard
+  insertion parity, and updated `place-and-edit-objects.md` / capability truth.
+  See
+  [editor-stencil-palette-and-layout.md](designs/editor-stencil-palette-and-layout.md).
+- **Lightweight `#8a` launch gate & Website fork (`Show HN` Wave 2):** Verify
+  desktop Firefox/Safari smoke flows and `<800px` read-only landing/example
+  inspection, update website copy/visuals for the live stencil palette, and
+  fork/publish the standalone website for Wave 2 (`Show HN`).
+
+## Planned for 0.2.22
+
+- **Render Action, documentation plugins (`#5`) & browser payload management:**
+  Ship the official GitHub Action (`.coral` → `.svg`/ASCII + conformance gate +
+  PR visual diff), VitePress/Astro/Remark docs plugins, and purposeful browser
+  payload attribution/code-splitting against the `0.2.17` `816 KiB` gzip ceiling.
 
 ## Exploration before 0.3.0
 
