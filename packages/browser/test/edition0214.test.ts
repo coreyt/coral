@@ -22,7 +22,7 @@ describe('@coral-viz/browser edition 0.2.14 and anemone/ane parity', () => {
     expect(ane.svg).toContain('Process');
   });
 
-  it('renders C4-grade architecture with technology/description in hifi and anemone', async () => {
+  it('renders @diagram architecture with technology/description in hifi and anemone', async () => {
     const source = [
       '@diagram architecture',
       '@coralVersion "0.2.14"',

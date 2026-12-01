@@ -96,7 +96,7 @@ Deliver a spacious, visual-first editing experience in
    [useEditorController.ts](../../packages/diagram-editor/src/useEditorController.ts)
    to resolve approved type words across `0.2.8`, `0.2.14`
    (`approvedNotationTypeWords0214`), and `0.2.17`
-   (`approvedNotationTypeWords0217`) so `@diagram architecture` (C4),
+   (`approvedNotationTypeWords0217`) so `@diagram architecture`,
    `@diagram infrastructure` (25 cloud primitives with category filtering),
    `@diagram erd`, expanded `@diagram block`, and visual `@diagram uml-state`
    expose their complete stencil sets alongside `My Icons` and document
@@ -136,7 +136,7 @@ Deliver a spacious, visual-first editing experience in
 
 ### 3.3 Explicit Follow-Up Scope (Post-V1)
 
-- Dropping directly inside non-`group` containers (C4 `boundary`, cloud
+- Dropping directly inside non-`group` containers (architecture `boundary`, cloud
   `vpc`/`subnet`/`cluster`, `uml-state` `composite`) requires generalizing the
   `parent.type === 'group'` guard in `sourceOwnedEdits028.ts` and computing
   parent-local coordinates; track as V2 polish if not folded into `0.2.20`.

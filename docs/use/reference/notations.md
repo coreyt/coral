@@ -2,7 +2,7 @@
 
 Enabled visual vocabularies for Coral 0.2.17. Saved source defaults to edition
 `0.2.8` (ten baseline visual libraries) and explicitly pins `0.2.9` for
-document-local custom symbols, `0.2.14` for Crow's Foot ERD, C4-grade
+document-local custom symbols, `0.2.14` for Crow's Foot ERD, expanded
 architecture, cloud infrastructure, and freeform blocks, or `0.2.17` for visual
 hierarchical UML State.
 
@@ -12,7 +12,7 @@ hierarchical UML State.
 | Flowchart | `0.2.8` | Processes and decisions |
 | BPMN | `0.2.8` | Business processes and events |
 | Code | `0.2.8` | Call and module structure |
-| Architecture | `0.2.8` (`0.2.14` C4-grade nodes) | Services, systems, containers, components, and boundaries |
+| Architecture | `0.2.8` (`0.2.14` system & boundary nodes) | Services, systems, containers, components, and boundaries |
 | Infrastructure | `0.2.14` | Provider-tagged cloud topologies with geometric glyphs |
 | ERD (Crow's Foot) | `0.2.14` | Entities, typed columns, PK/FK/UK constraints, and cardinality |
 | AI/ML | `0.2.8` | Model, data, and agent pipelines |
@@ -64,7 +64,7 @@ external dependencies, and comments.
 
 Edition `0.2.8` architecture supplies services, stores, queues, infrastructure,
 boundaries, and annotations for individual diagrams. Edition `0.2.14` expands
-`@diagram architecture` with C4-grade nodes (`person`, `system`,
+`@diagram architecture` with structured architecture nodes (`person`, `system`,
 `externalSystem`, `container`, `component`, `systemBoundary`,
 `containerBoundary`) and structured `[technology: "..."]` and
 `[description: "..."]` metadata.

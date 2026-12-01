@@ -236,7 +236,7 @@ function edgeLabelPosition028(edgeId: string, classifierLabel: boolean, points: 
   // Fallback clearance-snapped search (0.2.14 Slice 20): runs ONLY when the
   // fast normal-offset search still leaves a body/label/wire collision, keeping
   // 2000-node renders fast while guaranteeing DRQ-22 collision freedom on dense
-  // C4/architecture/grouped layouts.
+  // architecture/grouped layouts.
   if (!classifierLabel && bestScore >= 10_000) {
     for (let index = 1; index < points.length; index += 1) {
       const start = points[index - 1]!; const end = points[index]!;

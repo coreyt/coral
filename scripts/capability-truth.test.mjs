@@ -110,7 +110,7 @@ test('public projection covers every matrix entry and states unsupported scope',
   for (const group of groups) {
     for (const entry of matrix[group]) assert.ok(projection.includes(`\`${entry.id}\``), `missing projection ${entry.id}`);
   }
-  for (const boundary of ['C4', 'vendor-specific', 'UI wireframes', 'complete UML']) {
+  for (const boundary of ['vendor-specific', 'UI wireframes', 'complete UML']) {
     assert.ok(projection.includes(boundary), `missing unsupported boundary ${boundary}`);
   }
 });

@@ -291,7 +291,7 @@ proposed scope.
   profile name.
 - **Architecture profile rules.** Define a bounded architectural notation
   contract before adding profile-specific rules. Generic service/boundary
-  artwork does not establish C4 or UML component semantics.
+  artwork does not establish external architecture-framework or UML component semantics.
 - **AI/ML profile rules.** Decide which diagram-specific rules can be supported
   by portable model evidence. Rendering a training or model glyph does not prove
   executable ML semantics.

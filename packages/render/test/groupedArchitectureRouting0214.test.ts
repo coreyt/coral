@@ -5,7 +5,7 @@ import { layoutGraphForSvg } from '../src/svg/layout.js';
 import { prepareSpatialScene028 } from '../src/svg/serialize.js';
 import { evaluatePreparedSceneQuality0211 } from '../src/quality/diagramQuality0211.js';
 
-// Grouped C4 benchmark: caption-aware repairs must survive final validation.
+// Grouped architecture benchmark: caption-aware repairs must survive final validation.
 const source = `@diagram architecture
 @coralVersion "0.2.14"
 edge boundary as "Edge Tier" {

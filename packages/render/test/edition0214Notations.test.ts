@@ -76,7 +76,7 @@ describe('Coral 0.2.14 notations (block, architecture, infrastructure, erd, N1)'
     expect(evaluatePreparedSceneQuality0214(sceneAne).livingCompositeScore).toBeGreaterThanOrEqual(90);
   });
 
-  it('Slice 50: renders C4-grade @diagram architecture with technology/description in monochrome hifi and anemone', async () => {
+  it('Slice 50: renders @diagram architecture with technology/description in monochrome hifi and anemone', async () => {
     const src = [
       '@diagram architecture',
       '@coralVersion "0.2.14"',

@@ -3,7 +3,7 @@
 Supported subsets in the Coral 0.2.17 implementation. The language contract is
 [Specification 1.3.0](../../embed/reference/language-specification-1.3.0.md).
 Saved source defaults to edition `0.2.8`; explicit `@coralVersion` headers
-select `0.2.9` (document-local symbols), `0.2.14` (Crow's Foot ERD, C4-grade
+select `0.2.9` (document-local symbols), `0.2.14` (Crow's Foot ERD, expanded
 architecture, cloud infrastructure, freeform blocks, and inline styles), or
 `0.2.17` (visual and hierarchical UML State). Parsing, source validation,
 notation checks, and target support have separate guarantees.
@@ -21,7 +21,7 @@ notation checks, and target support have separate guarantees.
 
 Visual profiles use exact saved Coral source and bounded versioned U2
 inventories (`0.2.8` for the ten baseline visual profiles, `0.2.14` for Crow's
-Foot ERD, C4-grade architecture, and cloud infrastructure, and `0.2.17` for
+Foot ERD, expanded architecture, and cloud infrastructure, and `0.2.17` for
 visual hierarchical UML State). Explicit strict checks certify only those
 versioned Coral inventories, never full external-standard conformance. Edition
 `0.2.8` UML State remains character-only with a partial card; edition `0.2.17`
@@ -49,7 +49,7 @@ MonoTrue v0.2.0 Regular with a verified font capability. See the
 | `notation-bpmn` | `0.2.8` start/end events, task, exclusive gateway, user glyph, sequence edges | Not complete BPMN conformance |
 | `notation-erd` | `0.2.14` Crow's Foot ERD (`entity`, `columns` with PK/FK/UK/nullability, Crow's Foot connectors); Chen ERD remains disabled in `0.2.8` and retired in `0.2.14` | Not a complete logical or physical data-modeling system |
 | `notation-code` | `0.2.8` module, class, function, variable, abstract/static, containment | No source-code analysis |
-| `notation-architecture` | `0.2.8` actor, service, database, API glyph; `0.2.14` adds C4-grade nodes (`person`, `system`, `externalSystem`, `container`, `component`, boundaries) and `technology`/`description` metadata; `infrastructure` (`0.2.14`) adds cloud nodes with built-in geometric glyphs and imported vendor artwork via My Icons | Individual diagram scope; proprietary vendor-specific cloud icon packs are not bundled |
+| `notation-architecture` | `0.2.8` actor, service, database, API glyph; `0.2.14` adds structured architecture nodes (`person`, `system`, `externalSystem`, `container`, `component`, boundaries) and `technology`/`description` metadata; `infrastructure` (`0.2.14`) adds cloud nodes with built-in geometric glyphs and imported vendor artwork via My Icons | Individual diagram scope; proprietary vendor-specific cloud icon packs are not bundled |
 | `notation-aiml` | `0.2.8` dataset, training, model, inference, training/inference edges | No model execution or inspection |
 | `notation-data-engineering` | `0.2.8` source, transform, quality, warehouse, sink, batch/quality edges | No platform connection or pipeline execution |
 | `notation-sketch` | `0.2.8` cloud, decision, step, flow edges | No UI wireframes or freehand drawing |

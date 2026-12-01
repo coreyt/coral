@@ -40,7 +40,7 @@ still reads as an auto-generated tool rather than a designer-crafted artifact:
    descriptions share the exact same `14px` font size and weight (differing
    only by ink color), flattening scan hierarchy.
 6. **Notation-Blind Styling:** One global node classifier and 3 edge colors
-   are applied identically across C4 Architecture, Crow's Foot ERD, BPMN,
+   are applied identically across Architecture, Crow's Foot ERD, BPMN,
    AI/ML, UML Class, and Sketch whiteboards.
 
 ---
@@ -49,7 +49,7 @@ still reads as an auto-generated tool rather than a designer-crafted artifact:
 
 | # | Diagram Type | Status (0.2.14) | Symbols | Anemone v1 Craft Score | Primary Visual Gap | Target Register |
 | --- | --- | --- | ---: | :---: | --- | --- |
-| 1 | `architecture` | Visual | 17 | 2.6 / 5 | C4 cards lack 3-tier typography, icon badges, and clean trust-zone headers | Precision (Figma / IcePanel) |
+| 1 | `architecture` | Visual | 17 | 2.6 / 5 | Architecture cards lack 3-tier typography, icon badges, and clean trust-zone headers | Precision (Figma / IcePanel) |
 | 2 | `infrastructure` | Visual | 19 | 2.4 / 5 | Clipart shapes (`chip`, `cube`, `brain`, `dashboard`) hurt legibility; provider tinting feels heavy | Precision (Cloud / AWS-GCP-Azure) |
 | 3 | `aiml` | Visual | 17 | 2.1 / 5 | Worst clipart-over-text collisions (`neural-net`, `brain`, `gear`, `chat-bubble`) | Precision (Modern AI Canvas) |
 | 4 | `data-engineering` | Visual | 14 | 2.2 / 5 | Raw `funnel`, `wave`, `pipe`, `lake`, `warehouse`, `dashboard` outlines look dated | Precision (Data Lineage) |
@@ -67,11 +67,11 @@ still reads as an auto-generated tool rather than a designer-crafted artifact:
 
 ## Detailed Notation-by-Notation Review & Upgrade Plan
 
-### 1. `architecture` (C4 & System Architecture) — Flagship Showcase Priority #1
+### 1. `architecture` (System Architecture) — Flagship Showcase Priority #1
 - **Current symbols (17):** `arch-service` (`web`, `api`, `worker`,
   `gateway`), `arch-database`, `arch-queue`, `arch-external-api`,
   `arch-actor`, `arch-load-balancer`, `arch-container`, `arch-cdn`,
-  `arch-storage`, `arch-function`, `arch-annotation`, plus `0.2.14` C4 types:
+  `arch-storage`, `arch-function`, `arch-annotation`, plus `0.2.14` types:
   `arch-system`, `arch-external-system`, `arch-deployable`, `arch-component`,
   `arch-system-boundary`, `arch-container-boundary`.
 - **What fails visually today:**
@@ -82,7 +82,7 @@ still reads as an auto-generated tool rather than a designer-crafted artifact:
   - `arch-system-boundary` and `arch-container-boundary` are dashed wireframes
     with centered bare text.
   - Every node type gets a different pastel box color, turning realistic 10–15
-    node C4 views into visual clutter.
+    node architecture views into visual clutter.
 - **Anemone v2 upgrade (Figma / IcePanel bar):**
   - **Elevated Neutral Cards (`#FFFFFF` / `#161E2E`)** with a **28×28 icon
     squircle** top-left (person silhouette icon, server/container icon,
@@ -340,5 +340,5 @@ still reads as an auto-generated tool rather than a designer-crafted artifact:
 | **P0** | Add **SVG `<defs>` Elevation Shadows**, **Rounded Edge-Label Pills**, and **Anchored Container Header Pills** | Eliminates "flat wireframe" look overnight | `projectScene028.ts` + `serialize.ts` (presentation-only!) |
 | **P0** | Dispatch Anemone styling **by `notationId` first** + give `@diagram sketch` its own **Excalidraw-grade Tactile Sketch Register** | Fixes sketch & unlocks idiomatic ERD/BPMN/UML/AI visuals | `parrotfishCore.ts` + `visualStyle028.ts` |
 | **P1** | Expand `glyphs/index.ts` from **8 glyphs → 48 cohesive 24×24 duotone icons** and replace clipart-with-text-inside (`neural-net`, `brain`, `dashboard`, `gear`, `chip`, `cube`) in Anemone | Fixes the worst readability defects in `aiml`, `infrastructure`, `data-engineering` | `parrotfishCore.ts` + `glyphs/index.ts` |
-| **P1** | Add **3-Tier Typography** (Title / Technology Pill / Description) for C4, Infra, ERD header bands + PK/FK pills, and Sequence upgraded theme | Matches IcePanel / dbdiagram / Figma craft | `renderScene028.ts` + `sequence.ts` + `parrotfishCore.ts` |
+| **P1** | Add **3-Tier Typography** (Title / Technology Pill / Description) for Architecture, Infra, ERD header bands + PK/FK pills, and Sequence upgraded theme | Matches IcePanel / dbdiagram / Figma craft | `renderScene028.ts` + `sequence.ts` + `parrotfishCore.ts` |
 | **P2** | Promote **`uml-state`** from character-only to full visual notation + add optional **subtle canvas dot-grid** toggle | Completes developer diagram coverage | Next edition catalog + `serialize.ts` |

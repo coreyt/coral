@@ -98,9 +98,9 @@
       "id": "notation-architecture",
       "audiences": ["user", "in-product"],
       "status": "partial",
-      "summary": "Edition 0.2.8 tests actor, service, database, API glyph, sync, and data edges; edition 0.2.14 adds C4-grade nodes/boundaries and dedicated cloud infrastructure with built-in geometric glyphs.",
+      "summary": "Edition 0.2.8 tests actor, service, database, API glyph, sync, and data edges; edition 0.2.14 adds structured architecture nodes/boundaries and dedicated cloud infrastructure with built-in geometric glyphs.",
       "limitations": ["Individual diagram scope; proprietary vendor-specific cloud icon packs are not bundled."],
-      "surfaces": [{ "name": "example", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "executes the generic-notation canvas and SVG capability matrix" }] }, { "name": "canvas", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "projects the %s example onto the editor canvas" }] }, { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 50: renders C4-grade @diagram architecture with technology/description in monochrome hifi and anemone" }] }]
+      "surfaces": [{ "name": "example", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "executes the generic-notation canvas and SVG capability matrix" }] }, { "name": "canvas", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "projects the %s example onto the editor canvas" }] }, { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 50: renders @diagram architecture with technology/description in monochrome hifi and anemone" }] }]
     },
     {
       "id": "notation-aiml",
