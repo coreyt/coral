@@ -490,9 +490,9 @@ Obtain **Candidate Kickoff Authorization** from the owner before sealing the
      `0.2.18` hits npmjs.org, while verifying `generate-diagrams.mjs` in a temp
      sandbox against packed `0.2.18` tarballs)
    - `CHANGELOG.md` (draft & review final `## 0.2.18` release notes required by
-     `scripts/release-notes.mjs` at tag time), `PLAN.md`, `CLAUDE.md` (remove
-     stale `0.2.17` payload-management sentence), `dev/ROADMAP.md`, and
-     `dev/ARCHITECTURE.md`
+     `scripts/release-notes.mjs` at tag time), `PLAN.md`, `CLAUDE.md` (`0.2.18`
+     published baseline; stale `0.2.17` payload-management carryover already
+     removed in Slice 10), `dev/ROADMAP.md`, and `dev/ARCHITECTURE.md`
 5. **Code Review Gate (**Pro-tier** subagent):**
    - Review the entire Phase 2 diff (`git diff`) to verify atomic `0.2.18`
      consistency, intact `package-lock.json`, zero corruption of `0.2.17`

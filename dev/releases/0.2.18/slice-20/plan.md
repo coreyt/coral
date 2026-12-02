@@ -137,7 +137,7 @@ Each item maps to Coral personas (`P1`, `P2`, `P3`, `P5`) and upstream `UN-01`,
   primary navigation, colophon (`Coral 0.2.17` + `/compare/` + Language Spec
   `1.3.0` + Capability Matrix), and centralized CTA resolver emitting
   `?example=<id>&catalog=1.0.0` links against a configurable editor origin
-  (`VITE_CORAL_EDITOR_URL`, defaulting to `https://coreyt.github.io/coral/`).
+  (`VITE_CORAL_EDITOR_ORIGIN`, defaulting to `https://coreyt.github.io/coral/`).
 - **`S20-REQ-5` (Standalone Dependencies, Lockfile & MPA Test Harness, traces to
   `S20-UN-2`, `S20-UN-3`, `S20-UN-4`):**
   [website/package.json](../../../../website/package.json) declares
@@ -216,7 +216,7 @@ Reviewed [dev/ARCHITECTURE.md](../../../ARCHITECTURE.md), root
      handler and recovery-safe loading in `useEditorController.ts`, plus the
      updated pinned `order-service.coral` master. Slice 20 centralizes all
      editor URL generation in one module (`website/src/data/links.js`) reading
-     `import.meta.env.VITE_CORAL_EDITOR_URL` so Slice 40/60 E2E can point
+     `import.meta.env.VITE_CORAL_EDITOR_ORIGIN` so Slice 40/60 E2E can point
      `website/` at a local editor origin without HTML edits.
 5. **Root Linter / CI Interaction:**
    - [eslint.config.mjs](../../../../eslint.config.mjs) scans `.` (including
@@ -253,7 +253,7 @@ website/
 │   │   └── examples-data.js          # Flagship card metadata + copyable .coral DSL
 │   ├── scripts/
 │   │   ├── main.js                   # Entry for / (existing + site-links)
-│   │   ├── site-links.js             # Hydrates [data-editor-link] from VITE_CORAL_EDITOR_URL
+│   │   ├── site-links.js             # Hydrates [data-editor-link] from VITE_CORAL_EDITOR_ORIGIN
 │   │   ├── mcp-inspector.js          # Entry for /embed/mcp/
 │   │   ├── spatial-tabs.js           # Entry for /learn/spatial-intent/
 │   │   ├── compare-page.js           # Entry for /compare/
@@ -361,7 +361,7 @@ website/
   section headers without exceeding 5–6 top nav items.
 - Annotate editor CTA `<a>` elements with `data-editor-example="order-service"`
   (and `data-editor-entry="mermaid-paste"` where applicable) and resolve `href`
-  at build/runtime via `src/data/links.js` using `VITE_CORAL_EDITOR_URL`
+  at build/runtime via `src/data/links.js` using `VITE_CORAL_EDITOR_ORIGIN`
   (default `https://coreyt.github.io/coral/`) with valid static `href`
   fallbacks in HTML so non-JS inspection still navigates cleanly.
 - Update `/` colophon to `Coral 0.2.17` with `/compare/`, `Language Spec 1.3.0`,
@@ -447,7 +447,7 @@ to the initial draft:
    and
    [competitor-comparison-report.md](../../0.2.14/slice-70/competitor-comparison-report.md),
    and every editor deep-link defaults to `?example=<id>&catalog=1.0.0` via
-   `VITE_CORAL_EDITOR_URL`.
+   `VITE_CORAL_EDITOR_ORIGIN`.
 
 ### 2.7 Prerequisite Work Surfaced for the Next Reviewer
 
@@ -509,7 +509,7 @@ to the initial draft:
      `learnSpatialIntent` (`learn/spatial-intent/index.html`), `compare`
      (`compare/index.html`), and `examples` (`examples/index.html`).
   3. Create `website/src/data/links.js` exporting `EDITOR_BASE_URL`
-     (`import.meta.env.VITE_CORAL_EDITOR_URL || 'https://coreyt.github.io/coral/'`),
+     (`import.meta.env.VITE_CORAL_EDITOR_ORIGIN || 'https://coreyt.github.io/coral/'`),
      `DOCS_BASE_URL`, `CATALOG_VERSION = '1.0.0'`, `editorExampleUrl(id)`, and
      `editorMermaidEntryUrl()`.
   4. Extend `website/scripts/generate-diagrams.mjs` to emit all home and
@@ -590,7 +590,7 @@ to the initial draft:
 
 - Update [website/README.md](../../../../website/README.md) (wrapped to `<= 80`
   chars) documenting the 5 MPA routes, `generate:diagrams`,
-  `VITE_CORAL_EDITOR_URL`, self-hosted WOFF2/OFL notices, and standalone
+  `VITE_CORAL_EDITOR_ORIGIN`, self-hosted WOFF2/OFL notices, and standalone
   `test:smoke`.
 - Verify standalone fork portability by running `npm ci && npm run build &&
   npm run test:smoke` against a clean temporary copy of `website/` outside the
@@ -613,7 +613,7 @@ to the initial draft:
 | --- | --- | --- |
 | Diagram generation | `cd website && npm run generate:diagrams` | `0` exit; all SVGs match `@coral-viz/render` CLI |
 | Vite MPA build | `cd website && npm run build` | `0` exit; 5 HTML entries + hashed WOFF2/SVG assets in `dist/` |
-| Configurable origin build | `cd website && VITE_CORAL_EDITOR_URL=http://127.0.0.1:4173/ npm run build` | Built CTAs contain local origin with `?example=...&catalog=1.0.0` |
+| Configurable origin build | `cd website && VITE_CORAL_EDITOR_ORIGIN=http://127.0.0.1:4173/ npm run build` | Built CTAs contain local origin with `?example=...&catalog=1.0.0` |
 | Playwright MPA + a11y + CDN | `cd website && npm run test:smoke` | All 5 routes, desktop & `<800px`, `0` external requests, `0` axe violations |
 | Standalone fork smoke | Copy `website/` to temp dir -> `npm ci && npm run build && npm run test:smoke` | Exits `0` with zero parent `node_modules` |
 | Root ESLint | `npm run lint` (repo root) | `0` errors across repo including `website/` |
@@ -629,7 +629,7 @@ to the initial draft:
   - *Font bundle size / missing italic glyph:* Mitigated by Fontsource Latin
     variable WOFF2 subsets (`wght` + `wght-italic`) verified by `document.fonts`.
   - *Slice 40 URL parameter drift:* Mitigated by isolating all editor URLs in
-    `website/src/data/links.js` (`VITE_CORAL_EDITOR_URL` + `?example=...&catalog=1.0.0`).
+    `website/src/data/links.js` (`VITE_CORAL_EDITOR_ORIGIN` + `?example=...&catalog=1.0.0`).
   - *Playwright browser missing in sandboxed/offline CI:* Surfaced in Slice 10
     gate; `website/tests/home.spec.mjs` records exact Playwright Chromium run.
 - **Rollback Plan:** All Slice 20 product work stays confined to `website/`. If
