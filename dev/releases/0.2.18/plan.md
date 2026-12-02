@@ -1,68 +1,204 @@
-# Coral 0.2.18 release plan
+# Coral 0.2.18 Release Plan
 
-## Scope
+Status: **Draft (Release & Slice Planning)** — active pre-candidate work lives
+on branch `dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18`, branched from
+released **Coral `0.2.17`** (`origin/main` `f9e918ee`, tag `v0.2.17` /
+`795b1d36`). Slice 60 promotes/aligns `release/0.2.18`
+(`refs/heads/release/0.2.18`) for exact-SHA `final_candidate=true` CI per
+`CLAUDE.md`, `ENG-06`, and `dev/release-policy.json`.
 
-The next planning target is **Coral 0.2.18**, building directly on released
-**`0.2.17`** (`origin/main` `f9e918ee`). Because `0.2.17` already shipped `#1`
-(60/60 Mermaid-to-Coral transpiler), `#2` (`coral` CLI / verified MCP /
-reconciled docs), Edition `0.2.17` visual UML State, Anemone v2 / Parrotfish
-Classic, and the all-13-notation Plain-Text & ASCII Renderer (`renderText`),
-`0.2.18` clears immediate runway to **start building the production website
-in-repo (ready to fork cleanly to its own repository)** while upgrading the
-editor's first-impression layout and example activation ahead of `0.2.20`'s
-stencil palette and `Show HN` launch.
+## 1. Objective & Go-To-Market Alignment
 
-### 1. Website V1 Bootstrap (In-Repo, Fork-Ready Boundary)
+Coral `0.2.17` closed and shipped `#1` (deterministic Mermaid-to-Coral
+transpiler across 5 families, `60/60` corpus pass), `#2` (standalone `coral`
+CLI, verified MCP, reconciled docs), Edition `0.2.17` visual UML State,
+Anemone v2 / Parrotfish Classic, and the all-13-notation Plain-Text & ASCII
+Renderer (`renderText`).
 
-- Stand up the production static website scaffold based on the approved
-  Mockup 1 ("The Pinned-Reflow Workbench") direction, refreshed for shipped
-  `0.2.17` capabilities (Anemone v2 / Parrotfish styling, 60/60 Mermaid
-  transpiler across 5 families, `96.91/100` routing benchmark, and
-  all-13-notation code-comment/paginated ASCII output).
-- Structure the website directory with a clean, self-contained package/build
-  boundary (consuming published `@coral-viz/*` packages and exported catalog
-  assets rather than private `dev/` paths) so it can fork cleanly into its own
-  repository without untangling monorepo internals.
-- Build the core root landing page (`/`) and high-signal sub-routes
-  (`/embed/mcp/`, `/learn/spatial-intent/`, `/compare/`, `/examples/`).
+**Coral `0.2.18`** clears the Group 1 GTM runway ahead of `0.2.20`'s
+drag-and-drop stencil palette and Wave 2 (`Show HN`) launch:
 
-### 2. Editor Pane, Chrome & Default Zoom Overhaul (Step 1)
+1. **Website V1 Completion (In-Repo, Fork-Ready Boundary):** Build the 4
+   remaining core sub-routes (`/embed/mcp/`, `/learn/spatial-intent/`,
+   `/compare/`, `/examples/`) on top of the bootstrapped standalone Vite home
+   page (`website/`, commit `53ed4260`); migrate root `/` off Google Fonts CDN
+   to self-hosted WOFF2 fonts with OFL notices; wire `/` nav and CTA links to
+   the sub-routes and editor deep-links; configure Vite MPA `rollupOptions.input`;
+   declare `@playwright/test` and commit `website/package-lock.json` for true
+   fork portability; and keep `website/` strictly decoupled from `packages/*`
+   monorepo internals and `online-delivery.mjs` (`build/site`).
+2. **Editor Pane, Chrome & Default Zoom Overhaul (Step 1):** Reclaim canvas
+   space in `@coral-viz/diagram-editor` per
+   [editor-stencil-palette-and-layout.md](../../designs/editor-stencil-palette-and-layout.md)
+   (default-collapsed `BottomPanel`, collapsible `26%` `EditorPane`, merged
+   `.coral-document-summary`, `44px` `AppHeader`, recalibrated initial
+   `fitView` capped at `100%` zoom, blank documents at `100%` zoom).
+3. **Deep-Linked Preloaded Examples (`#3`) & Lightweight Cue:** Own the
+   shareable URL contract in `@coral-viz/diagram-editor` so website/campaign
+   CTAs open pre-pinned flagship diagrams directly (without overwriting unsaved
+   recovery data), add a 1-click **"Paste Mermaid -> Convert to Coral"** entry,
+   and show a lightweight dismissible status cue instead of a throwaway
+   no-toolbar modal.
+4. **Curated Starter Icon Packs in `My Icons` (`#7`):** Provide 1-click import
+   of licensed Apache-2.0/CC0 starter packs (CNCF/K8s, generic cloud, platform
+   primitives wrapping `convert-cloud-icons.mjs`) lazy-loaded exclusively in
+   `@coral-viz/diagram-editor` (zero bytes added to `@coral-viz/render` core or
+   `@coral-viz/browser`), surviving save/reopen and feeding `0.2.20`'s stencil
+   dock.
 
-- Pull Step 1 of
-  [editor-stencil-palette-and-layout.md](../../designs/editor-stencil-palette-and-layout.md)
-  into `0.2.18` so first-session visitors immediately experience a clean,
-  uncluttered canvas:
-  - Collapse `BottomPanel` by default (`30px` tab strip with live
-    error/warning badge).
-  - Make `EditorPane` collapsible at `26%` default width (`Ctrl/Cmd+B`).
-  - Merge `.coral-document-summary` into the bottom strip and trim `AppHeader`
-    to `44px`.
-  - Recalibrate initial `fitView` to `padding: 0.08`, `maxZoom: 1.0`, and
-    `controlSafeFitPadding` (blank documents open at `100%` zoom).
+### Explicit Non-Goals / Deferred Scope
 
-### 3. Deep-Linked Preloaded Examples (`#3`) & Curated `My Icons` Packs (`#7`)
+- **Browser payload optimization & code-splitting**
+  ([payload-optimization-design-note.md](../../designs/payload-optimization-design-note.md),
+  Phases 1–3) remains allocated to **`0.2.22`** alongside `#5` (GitHub Action
+  and VitePress/Astro docs plugins) per owner decision (`2026-12-01`). `0.2.18`
+  continues to honor `0.2.17`'s `816 KiB` (`835,584`-byte) gzip ceiling for
+  `@coral-viz/browser`.
+- **Notation-scoped drag-and-drop stencil palette (Step 2)**, **Firefox/Safari
+  & `<800px` read-only gate (`#8a`)**, and **website fork + `Show HN` launch**
+  remain in **`0.2.20`**.
+- **Saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17`** and
+  **Language Specification `1.3.0`** remain immutable; `0.2.18` introduces no
+  breaking syntax or public API changes.
 
-- **Deep-linked examples (`#3`):** Shared example URLs open the intended
-  pre-pinned flagship diagram directly (including a 1-click **"Paste Mermaid
-  → Convert to Coral"** entry). Avoid building a throwaway "no shape toolbar"
-  modal—use a lightweight dismissible status cue until `0.2.20` adds the
-  drag-and-drop stencil dock.
-- **Curated starter icon packs (`#7`):** Licensed Apache-2.0/CC0 starter packs
-  (CNCF/K8s, generic cloud, platform primitives—wrapping `0.2.14`'s
-  `convert-cloud-icons.mjs`) import into `My Icons` in one action, survive
-  save/reopen, and plug directly into `0.2.20`'s stencil palette.
+## 2. Independent Identities, Branching & Toolchain
 
-## Re-Allocated Carryover
+- **Published baseline:** `0.2.17` (immutable until coordinated `0.2.18`
+  candidate kickoff in Slice 60).
+- **Target release version:** `0.2.18` across all six workspace packages
+  (`@coral-viz/language`, `@coral-viz/render`, `@coral-viz/browser`,
+  `@coral-viz/viz`, `@coral-viz/mcp-server`, `@coral-viz/diagram-editor`).
+- **Two-stage branch contract:** Pre-candidate development runs on `dev/0.2.18`
+  in `/mnt/data/worktrees/dev-0.2.18`. Slice 60 promotes/aligns
+  `release/0.2.18` (`refs/heads/release/0.2.18`) alongside
+  `dev/releases/0.2.18/renderer-candidate.json`,
+  `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`, and
+  `scripts/release-version.test.mjs` before exact-SHA `final_candidate=true`
+  CI (matching `0.2.17`).
+- **Build runtime:** Node.js `26.8.2`, npm `12.0.2`, TypeScript `6.0.3` (public
+  Node types stay on `24.x`; minimum published consumer runtime stays Node.js
+  `24.19.0`).
+- **External pinned core dependencies:** `@graph-ir/core@0.2.4`,
+  `libavoided-js@0.1.3`.
+- **Worktree policy:** All Coral worktrees live under `/mnt/data/worktrees/`
+  (active: `/mnt/data/worktrees/dev-0.2.18`).
 
-- **Browser payload measurement and code-splitting (`816 KiB` IIFE baseline)**
-  moves from `0.2.18` to **`0.2.22`** alongside `#5` (GitHub Action and
-  VitePress/Astro docs plugins), pairing bundle attribution and splitting
-  directly with the docs-embedder cohort that feels embed payload size.
+## 3. Model Tier & Harness Routing Convention
 
-## Planning and verification
+All planning, review, and execution roles in this release use **generic
+capability tiers** so this plan works identically across every harness used in
+this repository:
 
-Package version `0.2.17` identifies the published baseline. Implementation of
-`0.2.18` needs a coordinated version update and its own candidate
-configuration. Preserve published release evidence and frozen source catalogs
-(`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`). New code follows the repository build,
-test, documentation, compatibility, and exact-SHA release gates.
+| Capability Tier | Antigravity (Google / Gemini) | Codex (OpenAI / GPT) | Claude Code (Anthropic / Claude) | Release & Slice Role |
+| --- | --- | --- | --- | --- |
+| **Max** | Gemini 4 Carbon (`gemini-4-carbon`; subagent `pro`) | GPT-6.2 Astra (`gpt-6.2-astra`) | Claude Fable 5.2 (`claude-fable-5-2`) | Critical release-plan and slice-plan reviews, deep architectural/design audits. |
+| **Pro** | Gemini 4 Neon (`gemini-4-neon`; subagent `pro`, or `inherit` if parent >= Pro) | GPT-6.2 Sol (`gpt-6.2-sol`) | Claude Opus 5.5 (`claude-opus-5-5`) | Draft slice plans, code reviews, multi-file refactoring, complex design. |
+| **Standard** | Gemini 4 Hydrogen (`gemini-4-hydrogen`; subagent `flash`) | GPT-6.1 Terra (`gpt-6.1-terra`) | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | TDD feature implementation, UI/CSS work, test/verification execution, parallel workers. |
+| **Light** | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`; subagent `flash_lite`) | GPT-6 Luna (`gpt-6-luna`) | Claude Haiku 5.5 (`claude-haiku-5-5`) | Fast classification, inventory sweeps, log/transcript triage, schema extraction. |
+
+*Harness notes:* In Codex, pair **Max**/**Pro** with `reasoning_effort` set to
+`xhigh`/`high` (`high`/`medium` for Pro). In Claude Code, `opus`/`sonnet`/
+`haiku` map to Pro/Standard/Light, and `claude-opus-5-5` is the Max fallback if
+a seat lacks `Fable 5.2` access.
+
+## 4. Part A — Prework (Slices 0–10)
+
+Slices 0–8 are **analysis-only**: each writes durable findings under
+`dev/releases/0.2.18/prework/` and **takes no repository action**. Slice 9
+synthesizes and scores all proposals for an interactive HITL session; Slice 10
+executes only HITL-approved prework and establishes a green baseline before
+Slice 20 begins.
+
+| Slice | Name | Scope & Durable Output (`dev/releases/0.2.18/prework/`) | Action Policy |
+| --- | --- | --- | --- |
+| **Slice 0** | Environment & Project Infra | Confirm `dev/0.2.18` baseline SHA (`4` commits ahead of `f9e918ee`), `/mnt/data/worktrees/dev-0.2.18`, `dev/0.2.18` -> `release/0.2.18` promotion path, Node `26.8.2` / npm `12.0.2` / TS `6.0.3` / Node `24.19.0` floor, `x64`/`arm64` + Linux/macOS/Windows + Chromium/Playwright runner access (flagging missing runner/browser access as a Slice 9 blocker). Output: `slice-00-env-infra.md`. | Write durably; take no action. |
+| **Slice 1** | Library & Dependabot Sweep | Audit pending Dependabot PRs, `.github/workflows/*.yml` pinned Action SHAs, root `overrides` (`vitepress` `vite@6.4.5` vs `vite@8.3.5`), `website/package.json` missing lockfile + undeclared `@playwright/test`, and intentional pins (`@graph-ir/core@0.2.4`, `libavoided-js@0.1.3`, TS `6.0.3`, `@types/node` `24.x`, React 18.3/19). Output: `slice-01-libraries.md`. | Write durably; take no action. |
+| **Slice 2** | Repo-Wide Cruft Audit | Audit program docs, `dev/`, developer notes, and public docs (`keep`, `deprecate-in-place`, `archive`, `delete`); explicitly triage pre-existing `lint:md` and broken-link debt in `dev/designs/early-market-strategy/*.md`, `website/README.md`, and `dev/templates/*.md`. Output: `slice-02-cruft.md`. | Write durably; take no action. |
+| **Slice 3** | Product Docs & Architecture CRUD Drafts | Draft CRUD changes using **temporary IDs** (do not edit authoritative `dev/requirements.md`, `dev/ARCHITECTURE.md`, or `CLAUDE.md` before Slice 9 HITL approval) across User Needs, Requirements, ACs, `budgets-and-ceilings.md`, `supported-diagram-types.md`, `migration-conversion.md`, and stale `CLAUDE.md:14` (`payload management carried from 0.2.17`), allocated to Slices `20`–`60`. Output: `slice-03-product-docs-crud.md`. | Write durably; take no action. |
+| **Slice 4** | Architecture Review & Code Alignment | Synthesize Slices 0–3 architecture proposals; review `website/` fork-readiness boundary, coexistence of `website/examples/` vs `scripts/example-catalog.mjs` (`build/site/examples/`), `@coral-viz/diagram-editor` shell/preferences separation, and `My Icons` pack storage/attribution vs `@coral-viz/render`. Output: `slice-04-architecture-review.md`. | Write durably; take no action. |
+| **Slice 5** | Testing & Verification Adequacy | Audit traceability (`requirements -> ACs -> tests`) and critical paths: website routes/a11y, editor layout/chrome/zoom, deep-link loading + recovery safety, Mermaid-paste entry, `My Icons` save/reopen, and `<= 816 KiB` browser IIFE ceiling. Output: `slice-05-testing-adequacy.md`. | Write durably; take no action. |
+| **Slice 6** | Stale Documentation Evidence Audit | Review evidence and transcripts for stale User-facing, Developer/SDK, and Contributor docs, including `CLAUDE.md:14`, `docs/use/reference/{capabilities,notations}.md`, `docs/use/how-to/start-from-an-example.md`, architecture terminology, and `website/` version colophon (`0.2.17` -> `0.2.18`). Output: `slice-06-stale-docs.md`. | Write durably; take no action. |
+| **Slice 7** | CI/CD & Release Friction Audit | Review `0.2.17` closure evidence and transcripts for build, preflight, `ci-local`, CI matrix, packaging, gitleaks, npm registry, Pages, and `website/` build/lint/verify integration (`eslint.config.mjs`, `ci-local.mjs`, `online-delivery.mjs`); propose pragmatic fixes. Output: `slice-07-cicd-friction.md`. | Write durably; take no action. |
+| **Slice 8** | Placeholder | Write `slice-08-placeholder.md` confirming intentional non-allocation; activated only by explicit HITL amendment. | Reserved. |
+| **Slice 9** | Prework Synthesis, HITL & Slice 10 Plan | Collect Slices 0–8 and score every proposal: `understood` (`1–5`), `risk` (`1–5`, including postponement risk), `effort` (`XS`/`S`/`M`/`L`/`XL`), `disposition` (`include` / `postpone` / `reject` / `investigate`). Run HITL session, author `slice-10/plan.md`, run **Max-tier** review (up to 4 `FIX-n` cycles), and obtain explicit HITL approval and freeze of `slice-10/plan.md`. Output: `slice-09-synthesis.md` + `slice-10/plan.md`. | HITL decision gate. |
+| **Slice 10** | Approved Prework Execution | Execute only HITL-approved prework from Slice 9 (including fixing existing `lint:md` / `check:docs` debt) and verify a green baseline (**hard gate before Slice 20**). | Implements approved prework. |
+
+## 5. Part B — Feature Slices (Mod-10, Starting at 20)
+
+Work already completed on `dev/0.2.18` prior to this slice plan: roadmap/plan
+alignment (`85146ca3`), architecture terminology cleanup (`5b53671c`),
+standalone Vite website V1 home page `/` (`53ed4260`), and early-market
+strategy + payload optimization design docs (`baf64437`).
+
+The remaining `0.2.18` work is partitioned into **five mod-10 slices
+(`20`–`60`)**:
+
+| Slice | Name | GTM Rank | Primary Scope & Boundaries | Draft Plan Path |
+| --- | --- | :---: | --- | --- |
+| **Slice 20** | Website V1 Sub-Routes & Fork-Ready Completion | — | Build `/embed/mcp/`, `/learn/spatial-intent/`, `/compare/`, `/examples/` in `website/`; migrate `/` off Google Fonts CDN to self-hosted WOFF2 + OFL notices; wire `/` nav and CTA links; configure Vite MPA `rollupOptions.input`; add `@playwright/test` + `website/package-lock.json` and directory-route serving in `home.spec.mjs`; enforce strict fork boundary (no private `dev/` imports; clear separation from `build/site/examples/` and `online-delivery.mjs`). | `slice-20/plan.md` |
+| **Slice 30** | Editor Pane, Chrome & Default Zoom Overhaul (Step 1) | — | Implement Step 1 of `editor-stencil-palette-and-layout.md` in `@coral-viz/diagram-editor`: default-collapsed `BottomPanel` (`30px` strip + live error/warning badge), collapsible `EditorPane` (`26%`, `minSize: 220`, `Ctrl/Cmd+B`), `coral.workspace.v1` preference migration in `workspacePreferences.ts`, `.coral-document-summary` preserved inside collapsed bottom strip, `44px` `AppHeader` (`AppHeader.tsx` + `visual-system.css`), post-mount/scene-ready `fitView` (`padding: 0.08`, `maxZoom: 1.0`, `controlSafeFitPadding`), and `100%` zoom for blank documents. | `slice-30/plan.md` |
+| **Slice 40** | Deep-Linked Preloaded Examples & Lightweight Cue | **`#3`** | Own the canonical URL schema (`?example=<id>&catalog=...`, Mermaid-paste entry param, configurable editor origin for `website/` local/CI tests) in `useEditorController.ts`; load pre-pinned flagship diagrams directly without overwriting unsaved recovery data (`hasRecoveryData`); update `exampleCatalog.mjs`/`catalog.json` (`runtimeVersion`, flagship notations, `capability-truth.test.mjs`, `example-catalog.test.mjs`); add 1-click **"Paste Mermaid -> Convert to Coral"** entry and lightweight dismissible cue (no throwaway no-toolbar modal); keep `e2e/slice40-guidance.spec.ts` canary green. | `slice-40/plan.md` |
+| **Slice 50** | Curated Starter Icon Packs in `My Icons` | **`#7`** | Package licensed Apache-2.0/CC0 starter packs (CNCF/K8s, generic cloud, platform primitives) built from pinned upstream sources via `convert-cloud-icons.mjs` + `admitSvgArtwork029`, **lazy-loaded exclusively in `@coral-viz/diagram-editor`** (zero bytes added to `@coral-viz/render` core or `@coral-viz/browser`'s `816 KiB` ceiling); preserve license/trademark attribution (`THIRD_PARTY_NOTICES` / `licenses/`); verify 1-click import, `coral.my-icons` v1 & document `@symbol` save/reopen round-trip, and `0.2.20` stencil-dock readiness. | `slice-50/plan.md` |
+| **Slice 60** | Release Hardening, Integration & `0.2.18` Closure | — | Promote/align `release/0.2.18`, bump all 6 workspace packages + `website/` colophon to `0.2.18`, configure `dev/releases/0.2.18/renderer-candidate.json`, `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`, and `scripts/release-version.test.mjs`; run end-to-end integration + full release gates (`check:toolchain`, `build`, `verify`, `test:e2e`, `test:coverage:gate`, `api-compat`, `check:gitleaks`/`test:gitleaks`, `test:route-robustness`, `test:performance`, `build:online` + `test:online-delivery:integration`, `smoke:consumer`, `check:minimum-runtime`, `test:release-version`, `test:release-closure`, `website/` build+smoke); write `verification-summary.md` & `closure.md`; obtain explicit HITL authorization before tag/npm/Pages/GitHub release. | `slice-60/plan.md` |
+
+*Note:* Inline code paths (`slice-20/plan.md` .. `slice-60/plan.md`) will be
+promoted to Markdown links once Part C creates those draft files so
+`scripts/check-markdown-links.mjs` stays green at every commit.
+
+### Slice Dependency Order
+
+```mermaid
+flowchart LR
+    P["Slices 0–9 (Prework Audits & HITL)"] --> S10["Slice 10 (Approved Prework)"]
+    S10 --> S20["Slice 20 (Website V1 Sub-Routes)"]
+    S10 --> S30["Slice 30 (Editor Step 1 Layout/Zoom)"]
+    S30 --> S40["Slice 40 (#3 Deep-Linked Examples & Mermaid Entry)"]
+    S30 --> S50["Slice 50 (#7 Curated My Icons Starter Packs)"]
+    S20 --> S40
+    S20 --> S60["Slice 60 (Hardening & 0.2.18 Closure)"]
+    S40 --> S60
+    S50 --> S60
+```
+
+Slices 20 and 30 can run in parallel after Slice 10's green baseline. Slice 40
+depends on Slice 30's editor chrome/startup layout and shares its URL contract
+with Slice 20's CTA links. Slice 50 depends on Slice 30's editor baseline and
+can run in parallel with Slice 40.
+
+## 6. Planning, Execution & Release Governance
+
+1. **Release Plan Review (Part B Gate):** This plan is critically reviewed by a
+   **Max-tier** subagent. Valid findings are fixed in at most **one `FIX-1`
+   cycle** and re-verified before committing.
+2. **Draft Slice Plans (Part C Gate):** A **Pro-tier** subagent authors each
+   draft slice plan (`slice-20/plan.md` through `slice-60/plan.md`). Every
+   draft must include a **Slice Prep** section (goals, proposed local User
+   Needs/Requirements/ACs, architecture read & fit check, draft design,
+   challenging aspects + web-research approaches, revised design draft, and
+   prerequisite work surfaced for the next reviewer) plus the full actionable
+   slice plan.
+3. **Slice Execution & Verification Protocol (`dev/templates/slice-execution-prompt.md`):**
+   Before implementing any feature slice (`20`–`60`), reconcile
+   `slice-<N>/plan.md` against the current tree, run a **Max-tier** critical
+   plan review (max 1 `FIX-1` cycle) and **Max-tier** design review for any
+   design changes, implement via TDD (RED/GREEN) with **Pro-tier** code review
+   and **Standard-tier** test/verification subagents (invoked directly via
+   harness-native subagents, never through Steward/Orchestrator/external
+   orchestration MCP tools), and record a durable status report under
+   `dev/releases/0.2.18/status/slice-<N>.md`.
+4. **HITL Source Notation Gate (`CLAUDE.md`, `ENG-06`):** Any change affecting
+   Coral source syntax, `@symbol` canonical printing/spellings, or diagnostics
+   requires a before/after human HITL review before implementation.
+5. **Verification & Pre-Commit Checks:** Every commit touching `plan.md` must
+   pass `./node_modules/.bin/markdownlint-cli2 --no-globs
+   dev/releases/0.2.18/plan.md` and `node scripts/check-markdown-links.mjs`
+   with zero errors on `plan.md`. Prior to Slice 60 release closure, the branch
+   must pass the full `ENG-01`/`ENG-03`/`ENG-05` suite: `npm run
+   check:toolchain`, `npm run build`, `npm run verify`, `npm run test:e2e`,
+   `npm run test:coverage:gate`, `npm run api-compat`, `npm run
+   check:gitleaks`, `npm run test:gitleaks`, `npm run test:route-robustness`,
+   `npm run test:performance`, `npm run build:online`, `npm run
+   test:online-delivery:integration`, `npm run smoke:consumer`, `npm run
+   check:minimum-runtime`, `npm run test:release-version`, `npm run
+   test:release-closure`, browser bundle ceiling (`<= 816 KiB` gzip), and
+   `website/` standalone build + Playwright smoke.
