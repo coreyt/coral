@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coral — Diagrams that stay where you put them</title>
+  <meta
+    name="description"
+    content="Plain-text diagrams-as-code with pinned reflow. Nudge boxes on the canvas, keep coherent Git diffs, render presentation SVGs, drafts, or code-comment ASCII, and transpile Mermaid deterministically."
+  />
+  <meta property="og:title" content="Coral — Diagrams that stay where you put them" />
+  <meta
+    property="og:description"
+    content="Plain-text diagrams-as-code with pinned reflow, Anemone/hifi/lowfi SVG & ASCII rendering, coherent Git diffs, and a local MCP server."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body id="top">
+
+  <!-- HERO: CUTTING-MAT GREEN + INTERACTIVE PINNED-REFLOW WORKBENCH -->
+  <header class="mat-hero">
+    <svg class="mat-angles-svg" viewBox="0 0 1440 860" preserveAspectRatio="xMidYMin slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <line x1="1440" y1="860" x2="580" y2="0" stroke="rgba(245,250,247,0.09)" stroke-width="1" />
+      <line x1="1440" y1="860" x2="944" y2="0" stroke="rgba(245,250,247,0.07)" stroke-width="1" stroke-dasharray="6 6" />
+      <line x1="1440" y1="860" x2="0" y2="28" stroke="rgba(245,250,247,0.055)" stroke-width="1" stroke-dasharray="4 8" />
+      <path d="M 1180 0 A 260 260 0 0 0 1440 260" stroke="rgba(245,250,247,0.10)" stroke-width="1" />
+      <path d="M 1260 0 A 180 180 0 0 0 1440 180" stroke="rgba(245,250,247,0.07)" stroke-width="1" stroke-dasharray="3 5" />
+      <text x="1224" y="132" font-family="JetBrains Mono, monospace" font-size="10" fill="rgba(245,250,247,0.24)">45°</text>
+      <text x="1282" y="64" font-family="JetBrains Mono, monospace" font-size="10" fill="rgba(245,250,247,0.20)">60°</text>
+      <text x="1186" y="208" font-family="JetBrains Mono, monospace" font-size="10" fill="rgba(245,250,247,0.20)">30°</text>
+      <g stroke="rgba(245,250,247,0.18)" stroke-width="1">
+        <line x1="100" y1="0" x2="100" y2="10" />
+        <line x1="200" y1="0" x2="200" y2="14" />
+        <line x1="300" y1="0" x2="300" y2="10" />
+        <line x1="400" y1="0" x2="400" y2="14" />
+        <line x1="500" y1="0" x2="500" y2="10" />
+        <line x1="600" y1="0" x2="600" y2="14" />
+        <line x1="700" y1="0" x2="700" y2="10" />
+        <line x1="800" y1="0" x2="800" y2="14" />
+        <line x1="900" y1="0" x2="900" y2="10" />
+        <line x1="1000" y1="0" x2="1000" y2="14" />
+      </g>
+    </svg>
+
+    <div class="container">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="brand" href="#top" aria-label="Coral home">
+          <svg class="brand-mark-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="coral-badge-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e5775f" />
+                <stop offset="100%" stop-color="#cf5d46" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="15" fill="url(#coral-badge-grad)" />
+            <text x="15.6" y="16.4" text-anchor="middle" dominant-baseline="central" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="18.5" fill="#fffaf7">C</text>
+          </svg>
+          <span class="brand-word">Coral</span>
+        </a>
+        <div class="nav-links">
+          <a href="#surfaces">Outputs</a>
+          <a href="#tooling">CLI &amp; MCP</a>
+          <a href="#migrate">Migrate</a>
+          <a href="https://github.com/coreyt/coral">GitHub</a>
+        </div>
+      </nav>
+
+      <div class="hero-copy">
+        <h1>Diagrams that stay where you put them.</h1>
+        <p>
+          Tired of your diagrams playing &ldquo;musical chairs&rdquo;? So was I. I wanted to write clean, plain text and then nudge and move the boxes around so it all looked just right. And when my design (and diagrams) evolved, I wanted the diagram software to respect my adjustments.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-on-mat" href="https://coreyt.github.io/coral/">Open the editor</a>
+          <a class="link-on-mat" href="#surfaces">See outputs &amp; notations &darr;</a>
+        </div>
+      </div>
+
+      <!-- Crisp Paper Workbench Sheet on the Green Cutting Mat -->
+      <div class="paper-sheet" role="region" aria-label="Pinned reflow interactive demonstration">
+        <div class="sheet-bar">
+          <div class="sheet-id">
+            <span>order-service.coral</span>
+            <span class="sheet-sub" id="demo-state-note">Drag or use arrow keys · delete @ (x, y) to unpin</span>
+          </div>
+          <button type="button" class="btn-pin-action" id="demo-toggle-btn" aria-pressed="false">
+            + Add dead-letter queue
+          </button>
+        </div>
+
+        <div class="split-grid" data-split-container style="--split-pct: 47%;">
+          <div class="code-pane" role="code">
+            <div class="code-line"><span class="ln">1</span><span><span class="kw">@diagram</span> architecture</span></div>
+            <div class="code-line"><span class="ln">2</span><span></span></div>
+            <div class="code-line" data-node-row="client"><span class="ln">3</span><span class="code-decl">client service as "Web App"</span><span class="pin-edit-wrap"><span class="pin-token" contenteditable="true" spellcheck="false" data-pin-edit="client" aria-label="Web App pin coordinates"> @ (12, 74) pinned</span><button type="button" class="pin-clear-btn" data-unpin="client" title="Unpin Web App" aria-label="Unpin Web App">&times;</button><button type="button" class="pin-restore-btn is-hidden" data-repin="client" title="Pin Web App at current coordinates">+ pin</button></span></div>
+            <div class="code-line" data-node-row="api"><span class="ln">4</span><span class="code-decl">api service as "Orders API"</span><span class="pin-edit-wrap"><span class="pin-token" contenteditable="true" spellcheck="false" data-pin-edit="api" aria-label="Orders API pin coordinates"> @ (178, 74) pinned</span><button type="button" class="pin-clear-btn" data-unpin="api" title="Unpin Orders API" aria-label="Unpin Orders API">&times;</button><button type="button" class="pin-restore-btn is-hidden" data-repin="api" title="Pin Orders API at current coordinates">+ pin</button></span></div>
+            <div class="code-line" data-node-row="db"><span class="ln">5</span><span class="code-decl">db database as "Orders DB"</span><span class="pin-edit-wrap"><span class="pin-token" contenteditable="true" spellcheck="false" data-pin-edit="db" aria-label="Orders DB pin coordinates"> @ (376, 18) pinned</span><button type="button" class="pin-clear-btn" data-unpin="db" title="Unpin Orders DB" aria-label="Unpin Orders DB">&times;</button><button type="button" class="pin-restore-btn is-hidden" data-repin="db" title="Pin Orders DB at current coordinates">+ pin</button></span></div>
+            <div class="code-line" data-node-row="worker"><span class="ln">6</span><span class="code-decl">worker service as "Worker"</span><span class="pin-edit-wrap"><span class="pin-token" contenteditable="true" spellcheck="false" data-pin-edit="worker" aria-label="Worker pin coordinates"> @ (376, 118) pinned</span><button type="button" class="pin-clear-btn" data-unpin="worker" title="Unpin Worker" aria-label="Unpin Worker">&times;</button><button type="button" class="pin-restore-btn is-hidden" data-repin="worker" title="Pin Worker at current coordinates">+ pin</button></span></div>
+            <div class="code-line added-row is-hidden" data-added><span class="ln">+7</span><span>dlq queue as "Dead-Letter Queue"</span></div>
+            <div class="code-line"><span class="ln" id="ln-gap">7</span><span></span></div>
+            <div class="code-line"><span class="ln" id="ln-e1">8</span><span>client -&gt; api as "POST /orders"</span></div>
+            <div class="code-line"><span class="ln" id="ln-e2">9</span><span>api -&gt; db as "writes"</span></div>
+            <div class="code-line"><span class="ln" id="ln-e3">10</span><span>api -&gt; worker as "enqueues"</span></div>
+            <div class="code-line"><span class="ln" id="ln-e4">11</span><span>worker -&gt; db as "updates"</span></div>
+            <div class="code-line added-row is-hidden" data-added><span class="ln">+13</span><span>worker -&gt; dlq as "max retries"</span></div>
+            <div class="code-line added-row is-hidden" data-added><span class="ln">+14</span><span>constraint: node dlq below node worker</span></div>
+            <div class="code-line pad-row" data-pad-row><span class="ln">12</span><span> </span></div>
+            <div class="code-line pad-row" data-pad-row><span class="ln">13</span><span> </span></div>
+            <div class="code-line pad-row" data-pad-row><span class="ln">14</span><span> </span></div>
+          </div>
+
+          <div class="split-handle" id="hero-split-handle" role="separator" aria-orientation="vertical" aria-label="Slide divider between Coral text and diagram" tabindex="0" title="Drag to resize panes"></div>
+
+          <div class="canvas-pane">
+            <svg id="hero-canvas-svg" class="diagram-svg" viewBox="0 0 560 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Interactive order service architecture canvas. Select a box and drag or use arrow keys to move.">
+              <g id="edge-client-api">
+                <path class="edge-line" stroke="#687670" stroke-width="1.5" stroke-linejoin="round" />
+                <path class="edge-head" stroke="#687670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+              <g id="edge-api-db">
+                <path class="edge-line" stroke="#687670" stroke-width="1.5" stroke-linejoin="round" />
+                <path class="edge-head" stroke="#687670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+              <g id="edge-api-worker">
+                <path class="edge-line" stroke="#687670" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round" />
+                <path class="edge-head" stroke="#687670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+              <g id="edge-worker-db">
+                <path class="edge-line" stroke="#687670" stroke-width="1.5" stroke-linejoin="round" />
+                <path class="edge-head" stroke="#687670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+
+              <g id="edge-dlq" class="svg-edge" style="opacity:0">
+                <path class="edge-line" stroke="#1f6a46" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round" />
+                <path class="edge-head" stroke="#1f6a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+
+              <g class="svg-node" id="node-client" data-node="client" tabindex="0" role="button" aria-label="Web App, pinned at 12, 74" transform="translate(12, 74)">
+                <rect class="node-box" width="108" height="52" rx="7" fill="#ffffff" stroke="#b84a37" stroke-width="1.5" />
+                <circle class="node-pin-dot" cx="96" cy="12" r="3.5" fill="#b84a37"><title>Pinned · click to unpin</title></circle>
+                <text x="54" y="31" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#17231e">Web App</text>
+              </g>
+
+              <g class="svg-node" id="node-api" data-node="api" tabindex="0" role="button" aria-label="Orders API, pinned at 178, 74" transform="translate(178, 74)">
+                <rect class="node-box" width="118" height="52" rx="7" fill="#ffffff" stroke="#b84a37" stroke-width="1.5" />
+                <circle class="node-pin-dot" cx="106" cy="12" r="3.5" fill="#b84a37"><title>Pinned · click to unpin</title></circle>
+                <text x="59" y="31" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#17231e">Orders API</text>
+              </g>
+
+              <g class="svg-node" id="node-db" data-node="db" tabindex="0" role="button" aria-label="Orders DB, pinned at 376, 18" transform="translate(376, 18)">
+                <rect class="node-box" width="122" height="52" rx="7" fill="#ffffff" stroke="#b84a37" stroke-width="1.5" />
+                <circle class="node-pin-dot" cx="110" cy="12" r="3.5" fill="#b84a37"><title>Pinned · click to unpin</title></circle>
+                <text x="61" y="31" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#17231e">Orders DB</text>
+              </g>
+
+              <g class="svg-node" id="node-worker" data-node="worker" tabindex="0" role="button" aria-label="Worker, pinned at 376, 118" transform="translate(376, 118)">
+                <rect class="node-box" width="122" height="52" rx="7" fill="#ffffff" stroke="#b84a37" stroke-width="1.5" />
+                <circle class="node-pin-dot" cx="110" cy="12" r="3.5" fill="#b84a37"><title>Pinned · click to unpin</title></circle>
+                <text x="61" y="31" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#17231e">Worker</text>
+              </g>
+
+              <g class="svg-node-dlq" id="node-dlq" transform="translate(367, 206)" style="opacity:0; pointer-events:none;">
+                <rect width="140" height="48" rx="7" fill="#eaf5ee" stroke="#1f6a46" stroke-width="1.5" />
+                <text x="70" y="29" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="500" fill="#1f603f">Dead-Letter Queue</text>
+              </g>
+            </svg>
+
+            <div class="canvas-footer">
+              <span class="pin-legend"><span class="pin-dot"></span> Pinned stays put · unpinned reflows</span>
+              <span id="canvas-status">Baseline · 4 of 4 pinned</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 01: ONE SOURCE, EVERY SURFACE -->
+    <section class="section" id="surfaces">
+      <div class="container">
+        <div class="section-intro">
+          <span class="section-num">01 / ONE SOURCE, EVERY SURFACE</span>
+          <h2>Clean diagrams are nice for documentation. ASCII is nice in code.</h2>
+          <p>
+            A little &lsquo;pop&rsquo; is nice in presentations and a draft should look like a draft. Diagrams are essential to communicating your thoughts, so Coral helps you present them the right way and in the right place.
+          </p>
+        </div>
+
+        <div class="tabs-bar" role="tablist" aria-label="Diagram output styles">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-surface="arch">Architecture (Anemone)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-surface="sequence">UML Sequence (hifi)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-surface="flowchart">Flowchart (lowfi)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-surface="ascii">Code-Comment ASCII</button>
+        </div>
+
+        <div class="surface-box" data-split-container style="--split-pct: 46%;">
+          <div class="code-pane" style="white-space:pre;" id="surface-code">@diagram architecture
+@coralVersion "0.2.14"
+layout [direction: RIGHT]
+
+client person as "Customer"
+platform systemBoundary as "Order Platform" {
+  api container [technology: "Go"] as "Orders API"
+  orders database [technology: "Postgres"] as "Orders DB"
+  worker container [technology: "Go"] as "Worker"
+}
+
+client -&gt; platform.api as "HTTPS"
+platform.api -&gt; platform.orders [data] as "writes"
+platform.api -&gt; platform.worker as "enqueues"</div>
+          <div class="split-handle" id="surface-split-handle" role="separator" aria-orientation="vertical" aria-label="Slide divider between Coral text and output preview" tabindex="0" title="Drag to resize panes"></div>
+          <div class="surface-output" id="surface-render">
+            <img src="./diagrams/architecture-anemone.svg" alt="Coral architecture diagram rendered in Anemone style" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: LOCAL-FIRST ENGINEERING TOOLCHAIN -->
+    <section class="section" id="tooling">
+      <div class="container">
+        <div class="section-intro">
+          <span class="section-num">02 / LOCAL-FIRST ENGINEERING TOOLCHAIN</span>
+          <h2>Coherent git diffs.</h2>
+          <p>
+            For diagrams-as-code to work, it can&rsquo;t spam your git diffs, and the diagrams need to be portable from inside your IDE, to documents you print, to inside your CI and anywhere else you need it.
+          </p>
+        </div>
+
+        <div class="tracks">
+          <div class="track">
+            <h3>Readable Git diffs</h3>
+            <p>
+              Code review focuses on topology, not JSON churn.
+            </p>
+            <div class="gh-diff" role="region" aria-label="GitHub pull request diff for order-service.coral">
+              <div class="gh-diff-head">
+                <span>order-service.coral</span>
+                <span class="gh-diff-stat">+3</span>
+              </div>
+              <div class="gh-diff-hunk">@@ -6,6 +6,9 @@</div>
+              <div class="gh-diff-body">
+                <div class="gh-row"><span class="gh-num">6</span><span class="gh-num">6</span><span class="gh-sign"> </span><span class="gh-code">worker service as "Worker"</span></div>
+                <div class="gh-row gh-add"><span class="gh-num"></span><span class="gh-num">7</span><span class="gh-sign">+</span><span class="gh-code">dlq queue as "Dead-Letter Queue"</span></div>
+                <div class="gh-row"><span class="gh-num">11</span><span class="gh-num">12</span><span class="gh-sign"> </span><span class="gh-code">worker -&gt; db as "updates"</span></div>
+                <div class="gh-row gh-add"><span class="gh-num"></span><span class="gh-num">13</span><span class="gh-sign">+</span><span class="gh-code">worker -&gt; dlq as "max retries"</span></div>
+                <div class="gh-row gh-add"><span class="gh-num"></span><span class="gh-num">14</span><span class="gh-sign">+</span><span class="gh-code">constraint: node dlq below node worker</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="track">
+            <h3>Standalone coral CLI</h3>
+            <p>
+              Validate syntax, convert formats, and render SVG, HTML, or ASCII right in your CI.
+            </p>
+            <div class="cmd-line">npx -y --package=@coral-viz/render -- \
+  coral render --format svg arch.coral</div>
+          </div>
+
+          <div class="track">
+            <h3>Free MCP server included!</h3>
+            <p>
+              Work with your favorite harness to work with coral diagrams in English. The harness can then generate, render, explain, flow, convert, and validate Coral.
+            </p>
+            <div class="cmd-line">"coral": {
+  "command": "npx",
+  "args": ["-y", "@coral-viz/mcp-server"]
+}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: MERMAID COMPATIBILITY -->
+    <section class="section" id="migrate">
+      <div class="container">
+        <div class="section-intro">
+          <span class="section-num">03 / ALREADY HAVE MERMAID?</span>
+          <h2>Also, mermaid.js compatible when needed.</h2>
+          <p>
+            Coral can deterministically (zero-LLM) transpile your mermaid (Flowchart, Sequence, Class, ER, and State diagrams).
+          </p>
+        </div>
+
+        <div class="tabs-bar" role="tablist" aria-label="Mermaid diagram types">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-mmd="flowchart">Flowchart</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mmd="sequence">Sequence</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mmd="erd">Crow&rsquo;s Foot ERD</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mmd="state">UML State</button>
+        </div>
+
+        <div class="compare-box">
+          <div class="compare-col">
+            <div class="col-label"><strong>Mermaid input</strong><span>Pasted directly</span></div>
+            <div class="mono-block" id="mmd-in">flowchart LR
+  A[API Gateway] --&gt; B{Valid token?}
+  B --&gt;|Yes| C[(Orders DB)]
+  B --&gt;|No| D[401 Unauthorized]</div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label"><strong>.coral</strong><span>Verified · 0 loss</span></div>
+            <div class="mono-block" id="mmd-out">a process as "API Gateway"
+b decision as "Valid token?"
+c database as "Orders DB"
+d terminal as "401 Unauthorized"
+
+a -&gt; b
+b -&gt; c as "Yes"
+b -&gt; d as "No"</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CLOSING CUTTING-MAT BAND & COLOPHON -->
+  <footer class="mat-close">
+    <div class="container">
+      <div class="close-grid">
+        <div>
+          <h2>Start with a real diagram, not an empty page.</h2>
+          <p>
+            Coral runs locally in your browser. No signup (because it is local, in your browser). Try it out.
+          </p>
+        </div>
+        <div class="close-actions">
+          <a class="btn-on-mat" href="https://coreyt.github.io/coral/">Open the editor</a>
+        </div>
+      </div>
+
+      <div class="colophon">
+        <span>Coral 0.2.17</span>
+        <span>
+          <a href="https://coreyt.github.io/coral/docs/embed/reference/language-specification-1.3.0.html">Language Spec 1.3.0</a> ·
+          <a href="https://coreyt.github.io/coral/docs/use/reference/capabilities.html">Capability Matrix</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/scripts/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "coral-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public website for Coral — diagrams-as-code with pinned reflow",
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "generate:diagrams": "node scripts/generate-diagrams.mjs",
+    "test:smoke": "node tests/home.spec.mjs"
+  },
+  "devDependencies": {
+    "@coral-viz/render": "^0.2.17",
+    "vite": "^8.3.5"
+  }
+}

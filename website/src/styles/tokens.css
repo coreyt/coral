@@ -1,0 +1,61 @@
+:root {
+  /* Olfa-inspired Cutting Mat Greens */
+  --mat-deep: #153127;
+  --mat-grid-minor: rgba(245, 250, 247, 0.045);
+  --mat-grid-major: rgba(245, 250, 247, 0.095);
+  --mat-ink: #f4f7f5;
+  --mat-ink-soft: rgba(244, 247, 245, 0.78);
+  --mat-ink-muted: rgba(244, 247, 245, 0.52);
+  --mat-border: rgba(244, 247, 245, 0.16);
+
+  /* Crisp Warm Studio Paper (sheets sitting on top of the cutting mat) */
+  --paper-bg: #faf8f3;
+  --paper-pure: #ffffff;
+  --paper-subtle: #f2efe8;
+  --paper-border: #dfd9cd;
+  --paper-border-strong: #c9c1b2;
+  --ink: #17231e;
+  --ink-soft: #43544d;
+  --ink-muted: #6e7e77;
+
+  /* Coral Pin Signal (used with 60-30-10 restraint) */
+  --coral: #df6b53;
+  --coral-deep: #b84a37;
+
+  /* Typography */
+  --font-logo: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--mat-deep);
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+@media (max-width: 680px) {
+  .container {
+    padding: 0 20px;
+  }
+}
