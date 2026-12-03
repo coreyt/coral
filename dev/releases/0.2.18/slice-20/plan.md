@@ -52,10 +52,11 @@ execution begins.
    and configure deep-links to `@coral-viz/diagram-editor` via an overridable
    editor origin contract coordinated with Slice 40.
 4. Make `website/` genuinely fork-ready (`git subtree split --prefix=website`):
-   configure Vite 8 MPA `rollupOptions.input`, declare `@playwright/test` and
-   accessibility tooling in
-   [website/package.json](../../../../website/package.json), commit a standalone
-   `website/package-lock.json`, extend
+   configure Vite 8 MPA `rollupOptions.input`, add Fontsource WOFF2 and
+   accessibility tooling to
+   [website/package.json](../../../../website/package.json) alongside Slice
+   10's `@playwright/test` `1.65.0` and `vite` `8.3.6` pins, refresh the
+   standalone `website/package-lock.json` bootstrapped in Slice 10, extend
    [website/tests/home.spec.mjs](../../../../website/tests/home.spec.mjs) for
    directory-route serving and zero-CDN/a11y verification across all 5 routes,
    and keep `website/` completely decoupled from `packages/*`, `dev/`, and
@@ -140,11 +141,12 @@ Each item maps to Coral personas (`P1`, `P2`, `P3`, `P5`) and upstream `UN-01`,
   (`VITE_CORAL_EDITOR_ORIGIN`, defaulting to `https://coreyt.github.io/coral/`).
 - **`S20-REQ-5` (Standalone Dependencies, Lockfile & MPA Test Harness, traces to
   `S20-UN-2`, `S20-UN-3`, `S20-UN-4`):**
-  [website/package.json](../../../../website/package.json) declares
-  `@playwright/test`, accessibility checking, and font packages;
-  `website/package-lock.json` is committed cleanly; and `npm run test:smoke`
-  serves directory routes and enforces functional, network-isolation, desktop +
-  `<800px` layout, and WCAG 2.1 AA checks across all 5 routes.
+  [website/package.json](../../../../website/package.json) declares pinned
+  `@playwright/test` (`1.65.0`, bootstrapped in Slice 10), accessibility
+  checking, and font packages; `website/package-lock.json` (bootstrapped in
+  Slice 10) refreshes cleanly; and `npm run test:smoke` serves directory routes
+  and enforces functional, network-isolation, desktop + `<800px` layout, and
+  WCAG 2.1 AA checks across all 5 routes.
 - **`S20-REQ-6` (Strict Monorepo & Online-Delivery Decoupling, traces to
   `S20-UN-4`, upstream `ENG-01`/`ENG-02`):** `website/` imports zero files from
   `../../packages/*` or `../../dev/*`, remains outside root `workspaces`, and
@@ -165,7 +167,7 @@ Each item maps to Coral personas (`P1`, `P2`, `P3`, `P5`) and upstream `UN-01`,
 | `S20-AC-7` | `/compare/` covers Mermaid (`0.2.17` Top-5 transpilation), D2, Excalidraw, and Eraser & LikeC4 with zero `"don't use Coral"`, zero `"X is a great fit"`, and zero external architecture-framework labels on Coral architecture diagrams. | `S20-REQ-2` |
 | `S20-AC-8` | `/examples/` renders flagship catalog cards with `?example=<id>&catalog=1.0.0` links matching [catalog.json](../../../../packages/diagram-editor/src/example-sources/catalog.json) IDs (no retired `erd` link), mobile `<800px` read-only SVG + `.coral` inspection, `@symbol` showcase, and Mermaid-paste CTA. | `S20-REQ-2`, `S20-REQ-4` |
 | `S20-AC-9` | `website/tests/home.spec.mjs` directory server resolves `/route/` to `route/index.html`, redirects `/route` -> `/route/` (`301`), serves `.woff2` (`font/woff2`), and passes all interactions + WCAG 2.1 AA axe audit + `<800px` zero-overflow check on all 5 routes. | `S20-REQ-5` |
-| `S20-AC-10` | `website/package.json` declares `@playwright/test` and dependencies cleanly; `website/package-lock.json` installs cleanly in an isolated directory (`git subtree split` / temp copy) without parent `node_modules` resolution. | `S20-REQ-5`, `S20-REQ-6` |
+| `S20-AC-10` | `website/package.json` pins `@playwright/test` (`1.65.0`), `vite` (`8.3.6`), and Slice 20 dependencies cleanly; the standalone `website/package-lock.json` (bootstrapped in Slice 10 and refreshed in Slice 20) installs cleanly in an isolated directory (`git subtree split` / temp copy) without parent `node_modules` resolution. | `S20-REQ-5`, `S20-REQ-6` |
 | `S20-AC-11` | `grep` across `website/` finds zero `../../packages` or `../../dev` imports; root `npm run lint`, `npm run lint:md`, `npm run check:docs`, `npm run test:online-delivery`, and `npm run check:gitleaks` stay green. | `S20-REQ-6` |
 
 ### 2.3 Architecture Read & Fit Check
@@ -180,7 +182,7 @@ Reviewed [dev/ARCHITECTURE.md](../../../ARCHITECTURE.md), root
 
 1. **Workspace & Build Boundary:** Root `package.json` lists 7 workspaces under
    `packages/*` and intentionally excludes `website/`. Keeping `website/` out of
-   root `workspaces` prevents Vite `8.3.5` in `website/` from colliding with
+   root `workspaces` prevents Vite `8.3.6` in `website/` from colliding with
    VitePress `vite: 6.4.5` overrides in root `package-lock.json`, and keeps
    `git subtree split --prefix=website` self-contained.
 2. **Asset Consumption Contract:**
@@ -500,10 +502,12 @@ to the initial draft:
 - **Exact Steps:**
   1. Add `@fontsource-variable/inter`, `@fontsource-variable/lora`,
      `@fontsource-variable/plus-jakarta-sans`,
-     `@fontsource-variable/jetbrains-mono`, `@playwright/test` (`^1.63.0`), and
-     `@axe-core/playwright` to `website/package.json`; install inside
-     `website/` (`npm install`) to generate standalone `website/package-lock.json`
-     without `file:` or monorepo links.
+     `@fontsource-variable/jetbrains-mono`, and `@axe-core/playwright` to
+     `website/package.json` alongside Slice 10's pinned `@playwright/test`
+     (`1.65.0`, matching root Playwright) and `vite` (`8.3.6`); run
+     `npm install` inside `website/` to refresh the standalone
+     `website/package-lock.json` bootstrapped in Slice 10 without `file:` or
+     monorepo links.
   2. Update `website/vite.config.js` `build.rollupOptions.input` to register
      `main` (`index.html`), `embedMcp` (`embed/mcp/index.html`),
      `learnSpatialIntent` (`learn/spatial-intent/index.html`), `compare`

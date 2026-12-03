@@ -77,7 +77,7 @@ Phase 0:
 | `S60-REQ-1` | System (Tier 2) | Every cross-surface seam introduced in Slices 20–50 (website deep-links -> editor controller, recovery protection, Mermaid-paste entry, `My Icons` pack save/reopen, docs & `capability-matrix.json` truth) is covered by deterministic automated checks alongside existing suites. |
 | `S60-REQ-2` | System / `ENG-01` | All 8 workspace/root manifests, `package-lock.json`, `dev/releases/0.2.18/renderer-candidate.json`, `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`, `.github/workflows/{ci,publish}.yml`, runtime version exports, `catalog.json` (`runtimeVersion`), and `website/` colophon move atomically to `0.2.18` without mutating saved-source editions `0.2.8`–`0.2.17`. |
 | `S60-REQ-3` | System / `ENG-03` | Browser IIFE bundle stays `<= 816 KiB` (`835,584` bytes) at gzip level 9, ESM stays `<=` IIFE, all local `ENG-01`/`ENG-03`/`ENG-05` suites pass, and `website/` passes standalone Vite MPA build + Playwright smoke. |
-| `S60-REQ-4` | Release / `ENG-02`, `ENG-06` | `release/0.2.18` passes exact-SHA `final_candidate=true` CI (`15` closed jobs, `19` required cells, `final-candidate-proof.json` schema `3`), passes controlled-hardware `test:performance` (or honestly marks `NOT MEASURED`), and obtains explicit HITL approval before `main` promotion, npm publish, Pages deploy, and GitHub release creation. |
+| `S60-REQ-4` | Release / `ENG-02`, `ENG-06` | `release/0.2.18` passes exact-SHA `final_candidate=true` CI (`16` closed jobs, `20` required cells, `final-candidate-proof.json` schema `3`), passes controlled-hardware `test:performance` (or honestly marks `NOT MEASURED`), and obtains explicit HITL approval before `main` promotion, npm publish, Pages deploy, and GitHub release creation. |
 
 Proposed Acceptance Criteria (`S60-AC-*`):
 
@@ -113,10 +113,10 @@ architectural constraints for Slice 60:
    ([release-policy.json](../../../release-policy.json),
    [workflow-policy.mjs](../../../../scripts/workflow-policy.mjs),
    [ci-final-candidate.mjs](../../../../scripts/ci-final-candidate.mjs)):**
-   - `CLOSED_JOBS` (`2` always-run jobs + `13` full-matrix jobs, totaling `19`
-     `REQUIRED_CELLS`) must all pass at one exact `headSha` on
-     `refs/heads/release/0.2.18` when triggered by `workflow_dispatch` with
-     `final_candidate: true`.
+   - `CLOSED_JOBS` (`2` always-run jobs + `14` full-matrix jobs incl. `website`
+     added in Slice 10, totaling `20` `REQUIRED_CELLS`) must all pass at one
+     exact `headSha` on `refs/heads/release/0.2.18` when triggered by
+     `workflow_dispatch` with `final_candidate: true`.
    - `candidate-packages` builds once and packs the 6 tarballs using
      `npm pack --ignore-scripts`; `candidate-site` hydrates `dist/` and builds
      `build/site/` via [online-delivery.mjs](../../../../scripts/online-delivery.mjs).
@@ -347,8 +347,9 @@ prerequisites are satisfied:
    are merged and green on `dev/0.2.18`.
 2. **Feature Slices 20–50 complete and green:** Confirm durable status records
    exist and pass for `dev/releases/0.2.18/status/slice-20.md`,
-   `slice-30.md`, `slice-40.md`, and `slice-50.md`, including committed
-   `website/package-lock.json` + `@playwright/test` from Slice 20.
+   `slice-30.md`, `slice-40.md`, and `slice-50.md`, including
+   `website/package-lock.json` + `@playwright/test` (`1.65.0`) bootstrapped in
+   Slice 10 and Fontsource/MPA/a11y completed in Slice 20.
 3. **Controlled reference hardware access (`ENG-03`):** Confirm access to the
    attributable exclusive reference machine for `npm run test:performance`
    (zero retries, serial, matching `CORAL_PERFORMANCE_PROFILE`). If unavailable,
@@ -582,9 +583,10 @@ actual verbatim counts/metrics):
 3. **Dispatch Exact-SHA Hosted Final-Candidate CI:**
    - Trigger `.github/workflows/ci.yml` via `workflow_dispatch` on
      `refs/heads/release/0.2.18` with `final_candidate=true`.
-   - Wait for completion and verify all `15` `CLOSED_JOBS` (`19`
+   - Wait for completion and verify all `16` `CLOSED_JOBS` (`20`
      `REQUIRED_CELLS` across Linux, macOS, Windows, Node `26.8.2` & `24.19.0`,
-     React `18` & `19`) and `final-candidate` succeed with `head_sha == <SHA>`.
+     React `18` & `19`, plus `website`) and `final-candidate` succeed with
+     `head_sha == <SHA>`.
    - Inspect downloaded `final-candidate-proof.json` (`schemaVersion: 3`,
      `version: "0.2.18"`, `headSha: "<SHA>"`, `performanceMeasured: false`) and
      `candidate-manifest.json` SHA-256.
@@ -601,7 +603,7 @@ without explicit human owner authorization.** Present this authorization
 package to the owner:
 
 - Exact product commit SHA (`<SHA>`) on `release/0.2.18`
-- Hosted `Coral CI` (`final_candidate=true`) run ID & URL (`19/19` cells green)
+- Hosted `Coral CI` (`final_candidate=true`) run ID & URL (`20/20` cells green)
 - `candidate-manifest.json` SHA-256 digest & 6 package tarball `sha512` SRIs
 - Browser `@coral-viz/browser` IIFE gzip-9 bytes vs `835,584` B (`816 KiB`) ceiling
 - `npm run audit:dependencies` result (`highOrCritical: 0`)
@@ -678,7 +680,7 @@ Upon explicit HITL authorization:
   runtime consumer smoke, `<= 816 KiB` browser IIFE ceiling, and `website/`
   standalone build + smoke executed by **Standard-tier** subagent and green.
 - [ ] `release/0.2.18` aligned to exact SHA and hosted `Coral CI`
-  (`final_candidate=true`) passed all `15` closed jobs / `19` `REQUIRED_CELLS`.
+  (`final_candidate=true`) passed all `16` closed jobs / `20` `REQUIRED_CELLS`.
 - [ ] Explicit HITL publication authorization recorded; `main` fast-forwarded;
   `publish.yml`, `pages.yml`, and `release.yml` succeeded; independent
   readback verified.
