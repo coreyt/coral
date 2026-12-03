@@ -9,6 +9,8 @@ import {
   assertManifestCompatibility,
   assertArtifactContent,
   assertManifestTargets,
+  compareSemver,
+  consumerCaseApplies,
   isPathWithin,
   compareDeclarationEntries,
   consumerWorkspaces,
@@ -20,6 +22,7 @@ import {
   selectConsumerCases,
   selectNamedCases,
   standaloneManifestEntries,
+  versionAtLeast,
 } from './api-compat-lib.mjs';
 import {
   APPROVED_GRAPH_IR_DELTAS,
@@ -311,6 +314,54 @@ test('explicit consumer cases are obligations for their artifact generation', ()
   assert.throws(() => selectConsumerCases(cases, '', current), /select at least one/);
   assert.throws(() => selectConsumerCases(cases, 'language,language', current), /Duplicate/);
   assert.throws(() => selectConsumerCases([cases[2]], undefined, current), /No consumer cases apply/);
+});
+
+test('minArtifactVersion semver predicates apply to 0.2.17+ while preserving historical gates', () => {
+  assert.equal(compareSemver('0.2.17', '0.2.17'), 0);
+  assert.ok(compareSemver('0.2.18', '0.2.17') > 0);
+  assert.ok(compareSemver('0.2.15', '0.2.17') < 0);
+  assert.ok(compareSemver('0.3.0', '0.2.17') > 0);
+  assert.ok(compareSemver('1.0.0', '0.2.17') > 0);
+  assert.equal(versionAtLeast('0.2.17', '0.2.17'), true);
+  assert.equal(versionAtLeast('0.2.18', '0.2.17'), true);
+  assert.equal(versionAtLeast('0.2.16', '0.2.17'), false);
+  assert.throws(() => versionAtLeast('invalid', '0.2.17'), /not semantic/);
+
+  const hybridCase = {
+    name: 'installed-renderer',
+    artifactVersions: ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
+    requiresBrowser: true,
+  };
+  const floorOnlyCase = {
+    name: 'cli-smoke',
+    minArtifactVersion: '0.2.17',
+  };
+  const ctx = (artifactVersion, browserPublished = true) => ({
+    artifactVersion, browserPublished, coreVersion: '0.2.4',
+  });
+
+  // Historical explicit versions preserved; skipped patch versions remain excluded.
+  for (const v of ['0.2.8', '0.2.9', '0.2.14', '0.2.15', '0.2.17', '0.2.18', '0.3.0']) {
+    assert.equal(consumerCaseApplies(hybridCase, ctx(v)), true, `hybridCase should apply to ${v}`);
+  }
+  for (const v of ['0.2.6', '0.2.7', '0.2.10', '0.2.16']) {
+    assert.equal(consumerCaseApplies(hybridCase, ctx(v)), false, `hybridCase should not apply to ${v}`);
+  }
+  assert.equal(consumerCaseApplies(hybridCase, ctx('0.2.18', false)), false);
+
+  assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.15')), false);
+  assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.17')), true);
+  assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.18')), true);
+
+  assert.deepEqual(
+    selectConsumerCases([hybridCase, floorOnlyCase], undefined, ctx('0.2.18')).map(({ name }) => name),
+    ['installed-renderer', 'cli-smoke'],
+  );
+  assert.throws(
+    () => selectConsumerCases([floorOnlyCase], 'cli-smoke', ctx('0.2.15')),
+    /do not apply to Coral 0\.2\.15/,
+  );
 });
 
 function tarHeader(name, type = '0', link = '') {

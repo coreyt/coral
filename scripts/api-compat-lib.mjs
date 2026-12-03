@@ -119,9 +119,33 @@ export function selectNamedCases(cases, selection) {
   return requested.map((name) => known.get(name));
 }
 
+export function parseSemver(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(String(version ?? ''));
+  if (!match) fail(`artifact version is not semantic: ${version}`);
+  return match.slice(1, 4).map(Number);
+}
+
+export function compareSemver(a, b) {
+  const [aMajor, aMinor, aPatch] = parseSemver(a);
+  const [bMajor, bMinor, bPatch] = parseSemver(b);
+  if (aMajor !== bMajor) return aMajor - bMajor;
+  if (aMinor !== bMinor) return aMinor - bMinor;
+  return aPatch - bPatch;
+}
+
+export function versionAtLeast(version, minimum) {
+  return compareSemver(version, minimum) >= 0;
+}
+
 /** Whether a case exercises this artifact generation, browser package and Core. */
 export function consumerCaseApplies(item, { artifactVersion, browserPublished, coreVersion }) {
-  return (!item.artifactVersions || item.artifactVersions.includes(artifactVersion))
+  const versionMatches = (item.artifactVersions || item.minArtifactVersion)
+    ? Boolean(
+      (item.artifactVersions && item.artifactVersions.includes(artifactVersion))
+      || (item.minArtifactVersion && versionAtLeast(artifactVersion, item.minArtifactVersion)),
+    )
+    : true;
+  return versionMatches
     && (!item.requiresBrowser || browserPublished)
     && (!item.coreVersions || item.coreVersions.includes(coreVersion));
 }
@@ -185,10 +209,7 @@ const releaseDocumentationEntries = new Map([
 ]);
 
 function versionAtLeast025(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(version);
-  if (!match) fail(`artifact version is not semantic: ${version}`);
-  const [, major, minor, patch] = match.map(Number);
-  return major > 0 || minor > 2 || (minor === 2 && patch >= 5);
+  return versionAtLeast(version, '0.2.5');
 }
 
 export function assertArtifactContent(entries, packageName, version) {

@@ -7,6 +7,6 @@ describe('published dependency ownership', () => {
       dependencies?: Record<string, string>;
     };
 
-    expect(manifest.dependencies?.['@xyflow/system']).toBe('0.0.82');
+    expect(manifest.dependencies?.['@xyflow/system']).toBe('0.0.83');
   });
 });

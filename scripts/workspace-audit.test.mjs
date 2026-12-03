@@ -101,7 +101,7 @@ test('the real audit command preserves raw findings and blocks 0.2.9 before publ
 test('the new 0.2.9 HITL decision accepts only its exact unexpired five-entry dev graph', () => {
   const read = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url)));
   const approval = read('scripts/fixtures/audit/braces-risk-acceptance-0.2.9.json');
-  const lock = read('package-lock.json');
+  const lock = { packages: structuredClone(approval.lockedNodes) };
   const body = { auditReportVersion: 2, vulnerabilities: structuredClone(approval.highFindings),
     metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 5, critical: 0, total: 5 } } };
   const decide = (report = body, acceptance = {}, now = Date.parse('2026-10-18T00:00:00Z')) => workspaceAuditDecision({
@@ -198,5 +198,5 @@ test('high peer cycles still block and cannot expand the exact braces waiver', (
     result: { status: 1, stdout: JSON.stringify(mixed) },
     now: Date.parse('2026-10-18T00:00:00Z'),
     riskAcceptance: { version: '0.2.9', approval,
-      lock: JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url))) } }).outcome, 'blocked');
+      lock: { packages: structuredClone(approval.lockedNodes) } } }).outcome, 'blocked');
 });

@@ -31,10 +31,10 @@ flowchart TD
 
 Schema versions remain independent of Coral package releases. Graph-only APIs
 retain GraphIR 3 (`3.0.0`), saved-source portable successor APIs use `4.0.0`,
-and saved-source editions (`0.2.8`, `0.2.9`) evolve under Language
-Specification 1.3.0. Coordinating changes in `graph-ir` and `graph-ir-tools` is
-supported whenever portable authored meaning benefits from an explicit IR
-contract.
+and saved-source editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) evolve under
+Language Specification 1.3.0. Coordinating changes in `graph-ir` and
+`graph-ir-tools` is supported whenever portable authored meaning benefits from
+an explicit IR contract.
 
 ## Personas and Release-Gating Policy
 
@@ -63,8 +63,8 @@ Full definitions and Validation Acceptance Criteria live in
 | [UN-06](requirements/user-needs.md#un-06-non-destructive-diagram-migration-with-fidelity-and-similarity-reporting) | P5, P3 | Primary | Migrate Mermaid/DOT/PlantUML diagrams one-at-a-time or in CLI batches with loss and visual-similarity reports. | `REQ-D3`, `REQ-E3` |
 | [UN-07](requirements/user-needs.md#un-07-local-document-ownership-crash-recovery-and-faithful-multi-format-export) | P1 | Primary | Keep local file ownership, recover unsaved drafts, and export faithful SVG/PNG/JPEG/HTML. | `REQ-A3`, `REQ-B1`, `REQ-B2`, `REQ-B4`, `REQ-B5`, `REQ-C1`, `REQ-D2`, `REQ-E1`, `REQ-E3` |
 | [UN-08](requirements/user-needs.md#un-08-zero-framework-web-embedding-and-reusable-react-integration) | P2 | Primary | Embed standalone source-to-SVG rendering or React 18/19 editor components cleanly. | `REQ-A1`, `REQ-B2`, `REQ-F1`, `REQ-F2`, `REQ-F3`, `REQ-H1` |
-| [UN-09](requirements/user-needs.md#un-09-scriptable-automation-mcp-tooling-and-portable-semantic-interchange) | P3 | Primary | Validate, convert, lay out, and render diagrams headlessly via MCP and GraphIR. | `REQ-A1`, `REQ-A2`, `REQ-A3`, `REQ-B2`, `REQ-B3`, `REQ-D3`, `REQ-E3`, `REQ-F2`, `REQ-F3`, `REQ-H1` |
-| [UN-10](requirements/user-needs.md#un-10-readable-plain-text-and-terminal-diagramming) | P3, P1 | Primary | Produce readable ASCII and controlled MonoTrue diagrams for terminals, RFCs, and prompts. | `REQ-E2` |
+| [UN-09](requirements/user-needs.md#un-09-scriptable-automation-mcp-tooling-and-portable-semantic-interchange) | P3 | Primary | Validate, convert, lay out, and render diagrams headlessly via CLI, MCP, and GraphIR. | `REQ-A1`, `REQ-A2`, `REQ-A3`, `REQ-B2`, `REQ-B3`, `REQ-D3`, `REQ-E3`, `REQ-F2`, `REQ-F3`, `REQ-H1` |
+| [UN-10](requirements/user-needs.md#un-10-readable-plain-text-paginated-document-and-code-comment-diagramming) | P3, P1 | Primary | Produce paginated ASCII documents, code comments, and controlled MonoTrue diagrams across all 13 notations. | `REQ-E2` |
 | [UN-11](requirements/user-needs.md#un-11-private-opt-in-human-reviewed-on-device-ai-editing) | P1 | Primary (0.2.10 opt-in) | Opt into local browser AI editing with full consent, zero exfiltration, and human-reviewed Apply. | `REQ-G1`, `REQ-G2` |
 | [UN-12](requirements/user-needs.md#un-12-complete-keyboard-operability-and-honest-accessibility-semantics) | P4 | **Catch-Up Release** | Operate authoring, review, and export flows via keyboard with clear focus and live status. | `REQ-C3`, `REQ-G2` |
 
@@ -79,7 +79,7 @@ Full requirement statements and Verification Acceptance Criteria live in
 | B. Visual Legibility, Layout & Routing | [REQ-B1](requirements/system-requirements.md#req-b1-independent-symbol-and-caption-geometry), [REQ-B2](requirements/system-requirements.md#req-b2-deterministic-text-measurement-and-cross-surface-scene-parity), [REQ-B3](requirements/system-requirements.md#req-b3-notation-aware-layout-and-generated-route-resilience), [REQ-B4](requirements/system-requirements.md#req-b4-authored-geometry-precedence-and-spatial-constraint-honesty), [REQ-B5](requirements/system-requirements.md#req-b5-diagram-rendering-aesthetics-alignment-and-connector-hygiene) |
 | C. Interactive Editing, Parity & Accessibility | [REQ-C1](requirements/system-requirements.md#req-c1-bidirectional-source-canvas-inspector-parity-and-atomic-history), [REQ-C2](requirements/system-requirements.md#req-c2-precision-canvas-and-connection-gestures), [REQ-C3](requirements/system-requirements.md#req-c3-keyboard-operability-focus-management-and-accessible-semantics) *(Catch-Up)* |
 | D. Notations, Custom Symbols & Migration | [REQ-D1](requirements/system-requirements.md#req-d1-bounded-visual-notations-and-specialized-sequence-semantics), [REQ-D2](requirements/system-requirements.md#req-d2-self-contained-document-local-user-symbols), [REQ-D3](requirements/system-requirements.md#req-d3-non-destructive-foreign-format-migration-and-loss-reporting) |
-| E. Export, Character Output & GraphIR | [REQ-E1](requirements/system-requirements.md#req-e1-faithful-svg-raster-and-standalone-html-export), [REQ-E2](requirements/system-requirements.md#req-e2-character-output-portable-ascii-and-controlled-monotrue), [REQ-E3](requirements/system-requirements.md#req-e3-portable-graphir-interchange-and-coordinated-schema-evolution) |
+| E. Export, Plain-Text Output & GraphIR | [REQ-E1](requirements/system-requirements.md#req-e1-faithful-svg-raster-and-standalone-html-export), [REQ-E2](requirements/system-requirements.md#req-e2-plain-text-and-ascii-output-document-comment-and-controlled-monotrue), [REQ-E3](requirements/system-requirements.md#req-e3-portable-graphir-interchange-and-coordinated-schema-evolution) |
 | F. Embedding, Browser, MCP & Grammar | [REQ-F1](requirements/system-requirements.md#req-f1-standalone-zero-framework-browser-renderer), [REQ-F2](requirements/system-requirements.md#req-f2-composable-public-libraries-and-react-integration), [REQ-F3](requirements/system-requirements.md#req-f3-general-purpose-mcp-server-and-tree-sitter-grammar) |
 | G. Opt-In On-Device AI Editing (0.2.10) | [REQ-G1](requirements/system-requirements.md#req-g1-explicit-opt-in-verified-local-weights-and-zero-exfiltration-privacy), [REQ-G2](requirements/system-requirements.md#req-g2-detached-staged-review-single-transaction-apply-and-resource-ceilings) |
 | H. Product Boundary & Capability Truth | [REQ-H1](requirements/system-requirements.md#req-h1-general-purpose-boundary-and-evidence-backed-capability-truth) |
@@ -91,9 +91,9 @@ inventories, or numeric matrices, the declarative specification itself serves
 as the normative acceptance criterion:
 
 - [Supported Diagram Types](requirements/specs/supported-diagram-types.md) —
-  diagram types, external standards/validators (ISO/IEC, Coral U1/U2), surface
-  support, and explicit exceptions (`UN-01`, `UN-05`, `UN-10`, `REQ-D1`,
-  `REQ-E2`).
+  all 13 diagram notations, external standards/validators (ISO/IEC, Coral
+  U1/U2), visual and `0.2.17` `renderText` plain-text surfaces, and explicit
+  exceptions (`UN-01`, `UN-05`, `UN-10`, `REQ-D1`, `REQ-E2`).
 - [Budgets and Ceilings](requirements/specs/budgets-and-ceilings.md) — layout,
   parse/print/SVG regression, interaction, browser bundle, coverage, visual
   sizing, and on-device memory thresholds (`REQ-A1`, `REQ-A2`, `REQ-B1`,

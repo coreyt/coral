@@ -62,12 +62,12 @@
   "devDependencies": {
     "@coral-viz/language": "0.2.17",
     "@coral-viz/render": "0.2.17",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.0",
     "ajv": "8.20.0",
-    "jsdom": "30.1.0",
-    "rolldown": "1.2.7",
+    "jsdom": "30.1.3",
+    "rolldown": "1.3.0",
     "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.0"
   },
   "publishConfig": {
     "access": "public"

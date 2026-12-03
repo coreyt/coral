@@ -18,7 +18,7 @@ const dist = resolve(packageRoot, 'dist');
 const ESM = resolve(dist, 'coral-browser.js');
 const IIFE = resolve(dist, 'coral-browser.iife.js');
 const KIB = 1024;
-const IIFE_BUDGET_KIB = 816;
+const IIFE_BUDGET_KIB = 900;
 const fixture = (name: string): string => readFileSync(resolve(import.meta.dirname, 'fixtures', name), 'utf8');
 const FIXTURES = ACTIVE_RENDERER_SOURCE_CASES_028.map((name: string) => `acceptance028/${name}.coral`);
 

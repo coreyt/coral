@@ -91,8 +91,10 @@ test('editor build requires HTML, JavaScript, CSS, both feature workers and WASM
 test('output safety rejects source trees and pre-existing destinations', async (t) => {
   const repository = await temporaryDirectory(t, 'coral-online-root-');
   await mkdir(join(repository, 'packages'), { recursive: true });
+  await mkdir(join(repository, 'website'), { recursive: true });
   assert.throws(() => assertSafeOutput(repository, repository), /repository/i);
   assert.throws(() => assertSafeOutput(repository, join(repository, 'packages', 'out')), /source/i);
+  assert.throws(() => assertSafeOutput(repository, join(repository, 'website', 'out')), /source/i);
   const existing = join(repository, 'build', 'site');
   await mkdir(existing, { recursive: true });
   assert.throws(() => assertSafeOutput(repository, existing), /already exists/i);
@@ -100,7 +102,7 @@ test('output safety rejects source trees and pre-existing destinations', async (
 
 test('Windows output safety rejects other drives, UNC shares, parent and cased source paths', () => {
   for (const output of ['D:\\site', '\\\\server\\share\\site', 'C:\\', 'C:\\repo\\..',
-    'c:\\REPO\\Packages\\out', 'C:\\repo\\DOCS\\out', 'C:\\repo\\.GITHUB\\out']) {
+    'c:\\REPO\\Packages\\out', 'C:\\repo\\DOCS\\out', 'C:\\repo\\.GITHUB\\out', 'C:\\repo\\WEBSITE\\out']) {
     assert.throws(() => assertOutputLocation('C:\\repo', output, win32), /repository|source/i, output);
   }
   assert.equal(assertOutputLocation('C:\\repo', 'c:\\REPO\\build\\site', win32), 'c:\\REPO\\build\\site');

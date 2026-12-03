@@ -3,11 +3,11 @@
 ## Part 1: Copy-Paste Prompt for Next Session (Start Website V1 in `dev/0.2.18`)
 
 ```markdown
-You are starting **Website V1 Bootstrap** inside Coral's active **`dev/0.2.18`** worktree (`/home/coreyt/projects/coral/.worktrees/dev-0.2.18`), building on released **Coral `0.2.17`** (`origin/main` `f9e918ee`). The website starts in this repo with a **clean, self-contained package/build boundary** so it can fork directly into its own standalone repository ahead of `0.2.20`'s `Show HN` launch.
+You are starting **Website V1 Bootstrap** inside Coral's active **`dev/0.2.18`** worktree (`/mnt/data/worktrees/dev-0.2.18`), building on released **Coral `0.2.17`** (`origin/main` `f9e918ee`). The website starts in this repo with a **clean, self-contained package/build boundary** so it can fork directly into its own standalone repository ahead of `0.2.20`'s `Show HN` launch.
 
 ### 1. Locked Brand, Visual & Messaging Direction (Owner-Approved)
 Inspect the locked reference mockup committed on branch `website-early-market-strategy`:
-- `/home/coreyt/projects/coral/.worktrees/website-early-market-strategy/website/early-market-strategy/mockups/mockup-cutting-mat-calm-confidence.html`
+- `/mnt/data/worktrees/website-early-market-strategy/website/early-market-strategy/mockups/mockup-cutting-mat-calm-confidence.html`
 - Screenshots: `mockups/screenshots/cutting-mat-hero.png` & `cutting-mat-full.png`
 
 Preserve these **exact locked creative decisions**:
@@ -52,7 +52,7 @@ Preserve these **exact locked creative decisions**:
      - Headline: *"Start with a real diagram, not an empty page."*
      - Subhead: *"Coral runs locally in your browser. No signup (because it is local, in your browser). Try it out."*
      - Action: `Open the editor` CTA only (keep `GitHub` strictly in the top nav—no "Explore the repository on GitHub" link in the footer).
-     - Colophon: `Coral 0.2.17` (omit `"Apache-2.0 · Six modular npm packages"`) + links to `/compare/`, Language Spec `1.3.0`, and Capability Matrix.
+     - Colophon: `Coral 0.2.18` (omit `"Apache-2.0 · Six modular npm packages"`) + links to `/compare/`, Language Spec `1.3.0`, and Capability Matrix.
      - **Messaging rule:** Do NOT include `"don't use Coral"` or `"X is a great fit"` copy anywhere on the site.
 
 ### 2. Core Architectural Constraint: Fork-Ready Repo Boundary
@@ -78,8 +78,20 @@ Inspect `dev/0.2.18` (`PLAN.md`, `dev/releases/0.2.18/plan.md`) and `mockup-cutt
 
 Ready to post immediately while `0.2.18` Website V1 is built:
 
-1. **MCP Directory Submissions (`modelcontextprotocol/servers`, Smithery, Glama, PulseMCP):**
-   - **Package:** `@coral-viz/mcp-server` (`0.2.17`, Apache-2.0, `Node.js >= 24.19.0`)
-   - **Description:** *Deterministic 7-tool stdio diagram compiler, bounded conformance checker, obstacle-verified SVG/HTML/ASCII (`renderText`) renderer, and zero-LLM Mermaid transpiler (Flowchart, Sequence, Class, ER, State — 60/60 corpus pass) for `.coral` DSL (`coral_validate`, `coral_layout`, `coral_render`, `coral_convert`, `coral_check_conformance`, `coral_explain`, `coral_generate`). Preserves human `@ (x, y)` canvas pins across edits.*
+1. **MCP Directory Submissions (`modelcontextprotocol/servers`, Smithery, Glama,
+   PulseMCP):**
+   - **Package:** `@coral-viz/mcp-server` (`0.2.17`, Apache-2.0,
+     `Node.js >= 24.19.0`)
+   - **Description:** *Deterministic 7-tool stdio diagram compiler, bounded
+     conformance checker, obstacle-verified SVG/HTML/ASCII (`renderText`)
+     renderer, and zero-LLM Mermaid transpiler (Flowchart, Sequence, Class, ER,
+     State — 60/60 corpus pass) for `.coral` DSL (`coral_validate`,
+     `coral_layout`, `coral_render`, `coral_convert`, `coral_check_conformance`,
+     `coral_explain`, `coral_generate`). Preserves human `@ (x, y)` canvas pins
+     across edits.*
 2. **`lobste.rs` Soft Launch (`plt`, `graphics` tags):**
-   - **Angle:** *"Authored Spatial Intent vs. Computed Geometry: Deterministic Diagrams-as-Code with Pinned Reflow, All-13-Notation Code-Comment ASCII (`renderText`), and 60/60 Zero-LLM Mermaid Transpilation"* — linking `packages/language/SPEC.md`, the `96.91/100` 12-case benchmark, and `npx -y --package=@coral-viz/render -- coral render --format ascii`.
+   - **Angle:** *"Authored Spatial Intent vs. Computed Geometry: Deterministic
+     Diagrams-as-Code with Pinned Reflow, All-13-Notation Code-Comment ASCII
+     (`renderText`), and 60/60 Zero-LLM Mermaid Transpilation"* — linking
+     `packages/language/SPEC.md`, the `96.91/100` 12-case benchmark, and
+     `npx -y --package=@coral-viz/render -- coral render --format ascii`.

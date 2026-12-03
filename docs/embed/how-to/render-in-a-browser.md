@@ -35,12 +35,20 @@ display projection nor generated SVG replaces its authored meaning.
 
 `renderTo` inserts accessible SVG into a shadow root on the target (or on a
 `<span data-coral-surface>` child of a target that cannot have one), so page
-CSS cannot restyle the diagram. The closed option set is
-`theme` (`light` or `dark`), `style` (`lowfi` or `hifi`), `direction` (`RIGHT`,
-`DOWN`, `LEFT`, or `UP`), and `title`; unknown options fail.
-The default style is `lowfi`; the example explicitly selects `hifi`.
-Invalid source is rejected with
-located diagnostics. Preserve rejected text for correction.
+CSS cannot restyle the diagram. The closed option set is `theme` (`light` or
+`dark`), `style` (`lowfi`, `hifi`, or `anemone` / `ane`), `direction`
+(`RIGHT`, `DOWN`, `LEFT`, or `UP`), and `title`; unknown options fail. The
+default style is `lowfi`; the example explicitly selects `hifi`. Invalid
+source is rejected with located diagnostics. Preserve rejected text for
+correction.
+
+## Plain-text and ASCII output
+
+Call `await renderText(source, options)` from the ES module (or
+`await Coral.renderText(source, options)` from the self-contained script) to
+lay out saved Coral source as paginated US Letter or A4 ASCII documents
+(`profile: 'document'`) or compact code comments (`profile: 'comment'`) across
+all 13 notations. See the [Render API](../reference/render-api.md#character-output).
 
 ## Self-contained script
 

@@ -85,5 +85,7 @@ focused on user outcomes while preserving strict release discipline.
   versioning, validator updates in `graph-ir-tools`, migration adapters for
   older schemas, and synchronized lockfile/round-trip adoption in Coral.
 - **Immutable Published Releases:** Published release tags and release branches
-  are never rewritten. Active release work stays on `release/<version>` in its
-  dedicated worktree, never on `main`.
+  are never rewritten. Pre-candidate development runs on `dev/<version>` in
+  `/mnt/data/worktrees/dev-<version>`, and candidate hardening promotes/aligns
+  `release/<version>` for exact-SHA final CI; `main` receives only fast-forward
+  promotion after explicit HITL authorization.

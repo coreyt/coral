@@ -4,7 +4,7 @@ The `@coral-viz/browser` bundles (`dist/coral-browser.js` and
 `dist/coral-browser.iife.js`) include the following third-party software.
 Coral's own code is licensed under Apache-2.0 (see `LICENSE`).
 
-## elkjs 0.12.0 — Eclipse Public License 2.0
+## elkjs 0.12.1 — Eclipse Public License 2.0
 
 Source: [elkjs on GitHub](https://github.com/kieler/elkjs)
 
@@ -500,7 +500,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-## libavoided-js 0.1.2 — MIT License
+## libavoided-js 0.1.3 — MIT License
 
 The shared spatial router is bundled in Coral rendering code.
 

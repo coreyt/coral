@@ -1,8 +1,11 @@
 # Coral Website
 
-Standalone static website for [Coral](https://github.com/coreyt/coral), built with zero-framework Vite and modular ES modules.
+Standalone static website for [Coral](https://github.com/coreyt/coral), built
+with zero-framework Vite and modular ES modules.
 
-This directory is intentionally self-contained so it can be forked cleanly into its own repository without untangling monorepo internals. All diagram assets are generated via the published `@coral-viz/render` CLI (`coral render`).
+This directory is intentionally self-contained so it can be forked cleanly into
+its own repository without untangling monorepo internals. All diagram assets
+are generated via the published `@coral-viz/render` CLI (`coral render`).
 
 ## Commands
 

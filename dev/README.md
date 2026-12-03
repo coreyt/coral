@@ -1,7 +1,8 @@
 # Development Documents
 
-The active release is **0.2.12** ([launch plan](releases/0.2.12/plan.md)),
-launching Coral as a clean public open-source repository.
+The [active plan](../PLAN.md) names the current baseline and release target;
+active pre-candidate planning and delivery target **0.2.18**
+([release plan](releases/0.2.18/plan.md)).
 
 ## Current authorities
 

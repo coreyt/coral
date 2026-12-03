@@ -28,8 +28,8 @@ Verification Acceptance Criteria (`VerAC`).
   [budgets-and-ceilings.md](specs/budgets-and-ceilings.md)
 - **Requirement:** Coral saved markup is the sole authored source of truth,
   governed by normative Language Specification 1.3.0 whose saved-source
-  editions (`0.2.8`, `0.2.9`), explicit graph-interchange grammar, GraphIR
-  schemas, and npm package versions evolve independently.
+  editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`), explicit graph-interchange
+  grammar, GraphIR schemas, and npm package versions evolve independently.
 - **Verification ACs:**
   - **VerAC-A1.1:** Root saved-source reader requires a valid explicit header,
     retains exact UTF-16 ranges, rejects illegal Unicode separators outside
@@ -333,33 +333,38 @@ Verification Acceptance Criteria (`VerAC`).
 ### REQ-D3: Non-Destructive Foreign-Format Migration and Loss Reporting
 
 - **Traces to:** `UN-06`, `UN-09` | **Gate:** Primary (Shipped Baseline for
-  library converters & Chrome preview; P5 interactive `.coral` adoption, batch
-  CLI, similarity scoring, and side-by-side report scoped as P5 Target per
-  spec)
+  Top-5 Mermaid transpilation, library converters, CLI/MCP, and Chrome preview;
+  P5 interactive DOT/PlantUML adoption, batch CLI, similarity scoring, and
+  side-by-side report scoped as P5 Target per spec)
 - **Decomposed Spec-as-AC:**
   [migration-conversion.md](specs/migration-conversion.md)
-- **Requirement:** Foreign-format importers (Mermaid, Graphviz/DOT, PlantUML)
-  operate non-destructively through one shared language implementation, report
-  every dropped/unsupported construct explicitly, refuse unsupported diagram
-  kinds by name, and support P5 single-diagram Chrome migration plus CLI batch
-  migration with deterministic similarity scoring, safe external renderer
-  execution, and side-by-side reporting.
+- **Requirement:** Foreign-format importers and transpilers (Mermaid,
+  Graphviz/DOT, PlantUML) operate non-destructively through shared language and
+  render implementations, report every dropped/unsupported construct explicitly,
+  refuse unsupported diagram kinds by name, and support deterministic Top-5
+  Mermaid-to-Coral transpilation (`transpileMermaidToCoral` /
+  `transpileAndVerifyMermaidToCoral`) alongside P5 DOT/PlantUML Chrome migration,
+  CLI batch migration with deterministic similarity scoring, safe external
+  renderer execution, and side-by-side reporting.
 - **Verification ACs:**
-  - **VerAC-D3.1 (Shipped Baseline):** All importers convert their declared
-    subsets from [migration-conversion.md](specs/migration-conversion.md),
-    Chrome opens `.mmd`/`.dot`/`.gv`/`.puml` files for non-destructive preview
-    with structured conversion-loss diagnostics (and converts pasted headerless
-    Mermaid on tab switch), unsupported diagram kinds are refused by name, and
-    saved-header Coral text is never silently overwritten.
-  - **VerAC-D3.2 (P5 Target — Adoption, Batch, Similarity & Report):** Chrome
-    adopts opened Mermaid/DOT/PlantUML files non-destructively into editable
-    saved `.coral` drafts; CLI batch migration converts directories without
-    modifying source files using collision-free output naming, computes
+  - **VerAC-D3.1 (Shipped Baseline):** Top-5 Mermaid diagrams (Flowchart,
+    Sequence, Class, ER, and State defaulting to `0.2.17` visual `uml-state`
+    with `0.2.8` opt-in) transpile deterministically without LLM calls across
+    API, `coral convert` CLI, `coral_convert` MCP, and Chrome editor (**Convert
+    to Editable Coral** with pre-commit loss review and 1-step Undo); DOT and
+    PlantUML importers convert their declared subsets and preview cleanly in
+    Chrome with structured conversion-loss diagnostics; unsupported diagram
+    kinds refuse by name; and saved-header Coral text is never silently
+    overwritten.
+  - **VerAC-D3.2 (P5 Target — DOT/PlantUML Adoption, Batch, Similarity &
+    Report):** Chrome adopts opened DOT/PlantUML files non-destructively into
+    editable saved `.coral` drafts; CLI batch migration converts directories
+    without modifying source files using collision-free output naming, computes
     deterministic structural (`0–100%`) and optional safe-sandboxed visual
     similarity scores, and emits a complete side-by-side report per
     [migration-conversion.md](specs/migration-conversion.md).
 
-## Domain E: Export, Character Output and GraphIR Interchange
+## Domain E: Export, Plain-Text Output and GraphIR Interchange
 
 ### REQ-E1: Faithful SVG, Raster and Standalone HTML Export
 
@@ -380,25 +385,33 @@ Verification Acceptance Criteria (`VerAC`).
     serialization ceilings in
     [budgets-and-ceilings.md](specs/budgets-and-ceilings.md).
 
-### REQ-E2: Character Output (Portable ASCII and Controlled MonoTrue)
+### REQ-E2: Plain-Text and ASCII Output (Document, Comment, and Controlled MonoTrue)
 
 - **Traces to:** `UN-10` | **Gate:** Primary
 - **Decomposed Spec-as-AC:**
   [supported-diagram-types.md](specs/supported-diagram-types.md)
-- **Requirement:** A parallel character composer renders admitted source for
-  the character-supported families in
-  [supported-diagram-types.md](specs/supported-diagram-types.md) into printable
-  ASCII + LF or controlled MonoTrue v0.2.0 Diagram Set 1 when exact host font
-  capability matches, refusing unsupported spatial/family constructs explicitly.
+- **Requirement:** The `0.2.17` `renderText` / `renderTextGraph` plain-text
+  pipeline renders all 13 notations across all 5 surfaces (`@coral-viz/render`,
+  `coral` CLI, MCP `coral_render`, `@coral-viz/browser`, and
+  `@coral-viz/diagram-editor`) in paginated `document` mode, compact `comment`
+  mode, or opt-in controlled `monotrue-v1` mode while keeping legacy `0.2.8`
+  character-preview APIs hard-deprecated until `0.3.0`.
 - **Verification ACs:**
-  - **VerAC-E2.1:** Portable output contains only printable ASCII + LF;
-    controlled MonoTrue emits only generated Diagram Set 1 scalars on exact
-    face/hash/role match and otherwise falls back **as a whole picture** to
-    ASCII.
-  - **VerAC-E2.2:** Unsupported authored geometry, ports, routes, constraints,
-    or out-of-subset constructs refuse before composition with typed findings;
-    document-local symbols follow the family-specific fallback/refusal rule in
-    [supported-diagram-types.md](specs/supported-diagram-types.md).
+  - **VerAC-E2.1 (Profiles, Purity & Bijection):** `profile: 'document'` emits
+    strict 7-bit printable ASCII on US Letter (`72x55`) or A4 (`72x60`) pages
+    separated by `\f` with non-splitting boxes and bijective `[-> p.M:K]` /
+    `[p.N:K ->]` continuation markers; `profile: 'comment'` defaults to
+    `utf8-box`, subtracts active comment-prefix width (`slash`, `hash`, `dash`,
+    `block-c`, `html`), and neutralizes closing delimiters (`*/`, `-->`);
+    `monotrue-v1` falls back atomically to `ascii` whenever exact face, SHA-256,
+    or role verification is absent or mismatched.
+  - **VerAC-E2.2 (Overflow Ladder & Artwork Handling):** Authored `@ (x, y)`
+    positions guide relative ordering while visual styling and `@symbol` SVG
+    artwork degrade gracefully to labelled boxes (`text.artwork.ignored`, with
+    opt-in `--strict` refusal); overflowing labels step through the 4-stage
+    readability ladder (wrap, metadata demotion, keyed legend, and fail-closed
+    `TextRenderError` `text.width.unfit` only on indivisible overflow) with zero
+    silent truncation.
 
 ### REQ-E3: Portable GraphIR Interchange and Coordinated Schema Evolution
 
@@ -438,7 +451,7 @@ Verification Acceptance Criteria (`VerAC`).
 - **Verification ACs:**
   - **VerAC-F1.1:** Packed bundle contains zero React/editor dependencies,
     registers zero globals on ESM import, and satisfies the IIFE/ESM gzip size
-    (`<= 816 KiB`), zero runtime fetch, and controlled-Chrome 25-node latency
+    (`<= 900 KiB`), zero runtime fetch, and controlled-Chrome 25-node latency
     budgets in [budgets-and-ceilings.md](specs/budgets-and-ceilings.md).
   - **VerAC-F1.2:** Invalid Coral source in a DOM scan or custom element
     surfaces an isolated diagnostic without breaking sibling diagrams; foreign
@@ -462,15 +475,21 @@ Verification Acceptance Criteria (`VerAC`).
 
 - **Traces to:** `UN-09`, `UN-08`, `UN-02` | **Gate:** Primary
 - **Requirement:** `@coral-viz/mcp-server` provides general diagram validation,
-  conformance, conversion, heuristic generation, layout, rendering, and
-  explanation over stdio using shared language/render engines;
-  `tree-sitter-coral` provides native syntax parsing aligned with saved-source
-  editions without acting as a second semantic authority.
+  conformance, deterministic Top-5 Mermaid conversion (`coral_convert`),
+  heuristic generation, layout, SVG/HTML/plain-text rendering (`coral_render`),
+  and explanation over stdio using shared language/render engines;
+  `@coral-viz/render` exposes the standalone `coral` CLI (`validate`, `render`,
+  `convert`); and `tree-sitter-coral` provides native syntax parsing aligned
+  with saved-source editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) without
+  acting as a second semantic authority.
 - **Verification ACs:**
   - **VerAC-F3.1:** Built `coral-mcp` starts over stdio, reports exact release
-    version, uses shared validation/layout/render engines on nested graphs,
-    labels generation as heuristic, and exposes zero repo-indexing or
-    workspace-management tools.
+    version, uses shared validation/transpilation/layout/render engines
+    (including `coral_convert` Mermaid transpilation and `coral_render`
+    `txt`/`ascii` profiles), labels generation as heuristic, and exposes zero
+    repo-indexing or workspace-management tools; standalone `coral` CLI
+    (`bin.coral` on `@coral-viz/render`) passes `validate`, `render`, and
+    `convert` checks with clean exit codes and `0` browser/DOM dependencies.
   - **VerAC-F3.2:** `tree-sitter-coral` compiles natively on supported
     platforms and matches runtime saved-source grammar over the parity corpus.
 

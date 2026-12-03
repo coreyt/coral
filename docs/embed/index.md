@@ -11,7 +11,7 @@ Language Specification `1.3.0`, and saved source/header editions `0.2.8`,
 | --- | --- | --- |
 | Parse, print, import, transpile Mermaid, diagnose, or repair Coral text | `@coral-viz/language` | root, `@coral-viz/language/parser`, `@coral-viz/language/printer`, `@coral-viz/language/formats` |
 | Render SVG, HTML, or ASCII, compute geometry, or run the standalone CLI | `@coral-viz/render` | root, `@coral-viz/render/layout`, `@coral-viz/render/svg-layout`, executable `coral` |
-| Render Coral source in an ordinary page without React/editor | `@coral-viz/browser` | root ESM, self-contained IIFE |
+| Render Coral source in an ordinary page without React/editor | `@coral-viz/browser` | root ESM (`render`, `renderText`), self-contained IIFE |
 | Embed React editors and editing helpers | `@coral-viz/viz` | root, `@coral-viz/viz/editor`, `@coral-viz/viz/layout`, `@coral-viz/viz/text-editor` |
 | Expose Coral tools to an MCP client | `@coral-viz/mcp-server` | executable `coral-mcp` |
 | Add Coral syntax tooling | `tree-sitter-coral` | package main with `tree-sitter@0.25.1` |

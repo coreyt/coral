@@ -1,11 +1,11 @@
 # Language API
 
-Coral 0.2.9 source parsing and explicit graph interchange;
-governed by [Language Specification 1.3.0](language-specification-1.3.0.md).
+Coral 0.2.17 source parsing, Top-5 Mermaid transpilation, and explicit graph
+interchange; governed by [Language Specification 1.3.0](language-specification-1.3.0.md).
 
 | Entry point | Main exports | Use it for |
 | --- | --- | --- |
-| `@coral-viz/language` | `parse`, `parseDocument028`, `formatDocument028`, header helpers, importers, diagnostics | Saved Coral source, default 0.2.8 or explicit 0.2.9; root `parse` aliases `parseDocument028` |
+| `@coral-viz/language` | `parse`, `parseDocument028`, `formatDocument028`, `transpileMermaidToCoral`, header helpers, importers, diagnostics | Saved Coral source (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) and deterministic Top-5 Mermaid transpilation; root `parse` aliases `parseDocument028` |
 | `@coral-viz/language/parser` | graph-only `parse`, `labelToId` | Deliberate GraphIR 3 text interchange, separate from saved-source authority |
 | `@coral-viz/language/sequence` | structural sequence helpers and validation | Narrow graph-level sequence consumers |
 | `@coral-viz/language/printer` | `print`, `printWithDiagnostics`, formatting | Explicit bounded graph-to-text generation and loss reporting |
@@ -64,6 +64,17 @@ It is not a general formatter for source-owned 0.2.8 documents.
 byte-preserves parser-valid input, records each applied fix and leaves
 ambiguous defects unresolved. Review its result before replacing authored
 text; do not treat it as an automatic 0.2.8 source repair operation.
+
+## Mermaid transpilation
+
+`transpileMermaidToCoral(source, options?)` is a deterministic, zero-LLM
+5-stage transpiler for Mermaid Flowchart, Sequence, Class, ER, and State
+diagrams. It emits verified saved Coral source (defaulting State diagrams to
+`0.2.17` visual `uml-state` with `stateTargetEdition: '0.2.8'` opt-in) with
+Stage 4A syntax/header verification and structured loss diagnostics. For
+Stage 4B installed-catalog and visual-display verification, use
+`transpileAndVerifyMermaidToCoral` from `@coral-viz/render` (or the `coral
+convert` CLI / `coral_convert` MCP tool).
 
 ## Parser ownership and older packages
 

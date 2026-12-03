@@ -1,16 +1,44 @@
 # Top 10 Missing Features for Coral's Innovators & Early Adopters (`0.2.17` Released $\rightarrow$ `0.2.18`–`0.2.26` Train)
 
-**Released Baseline:** **Coral `0.2.17`** (`origin/main` `f9e918ee` — closed and published, building on `0.2.12`–`0.2.15`).  
-**Next Active Target:** **Coral `0.2.18`** (`dev/0.2.18`) — clears immediate runway to **bootstrap the production website in-repo (structured for a clean fork to its own repository)** alongside Editor Pane/Chrome/Default Zoom Overhaul (Step 1), `#3` deep-linked preloaded examples, and `#7` curated `My Icons` starter packs.  
-**Upstream Strategy:** [01-market-research-chasm-report.md](./01-market-research-chasm-report.md) · [02-gtm-channels-and-website-messaging.md](./02-gtm-channels-and-website-messaging.md)
+**Released Baseline:** **Coral `0.2.17`** (`origin/main` `f9e918ee` — closed and
+published, building on `0.2.12`–`0.2.15`).
+
+**Next Active Target:** **Coral `0.2.18`** (`dev/0.2.18`) — clears immediate
+runway to **bootstrap the production website in-repo (structured for a clean
+fork to its own repository)** alongside Editor Pane/Chrome/Default Zoom Overhaul
+(Step 1), `#3` deep-linked preloaded examples, and `#7` curated `My Icons`
+starter packs.
+
+**Upstream Strategy:**
+[01-market-research-chasm-report.md](./01-market-research-chasm-report.md) ·
+[02-gtm-channels-and-website-messaging.md](./02-gtm-channels-and-website-messaging.md)
 
 > [!IMPORTANT]
 > **What Already Shipped in `0.2.12`–`0.2.17`:**
-> - **`0.2.12`–`0.2.15`:** Public OSS launch & public npm packages (`@coral-viz/*`, `tree-sitter-coral`), expanded `@diagram architecture`, dedicated cloud `@diagram infrastructure` (`aws`/`azure`/`gcp`/`generic` + `convert-cloud-icons.mjs`), Crow's Foot `@diagram erd`, `96.91/100` (`12/12` Tier-1 pass, `0` hard defects) 12-case competitor routing benchmark, and `0.2.15` Properties/drag-persistence fixes.
-> - **`0.2.17` (Released `f9e918ee` — knocked out BOTH `#1` and `#2` ahead of schedule):**
->   - **`#1` Deterministic zero-LLM Mermaid.js $\rightarrow$ Coral transpiler:** Detects all 30 Mermaid headers and transpiles Top 5 families (Flowchart, Sequence, Class, ER, State) with Stage 4B verification (`60/60` real-world corpus pass), MCP `coral_convert`, CLI `coral convert`, and in-editor **"Convert to Editable Coral"** with loss review & 1-step Undo.
->   - **`#2` Standalone `coral` CLI + Gate 1/2 Doc & Smoke Closure:** `bin.coral` on `@coral-viz/render` (`validate`, `render --format svg|html|ascii`, `convert`), verified `coral` & `coral-mcp` executables, and reconciled `capabilities.md`, `notations.md`, `conversion-support.md`, and `mcp-server.md`.
->   - **Edition `0.2.17` visual hierarchical UML State** (`uml-state@1.1.0`), **Anemone v2 & Parrotfish Classic (`parrotfish`/`pf`)** presentation upgrade, and the **All-13-Notation Plain-Text & ASCII Renderer (`renderText`)** covering paginated US Letter/A4 documents and compact `utf8-box`/`ascii` source-code comments across CLI, MCP, browser (`816 KiB` IIFE ceiling), and editor.
+> - **`0.2.12`–`0.2.15`:** Public OSS launch & public npm packages
+>   (`@coral-viz/*`, `tree-sitter-coral`), expanded `@diagram architecture`,
+>   dedicated cloud `@diagram infrastructure` (`aws`/`azure`/`gcp`/`generic` +
+>   `convert-cloud-icons.mjs`), Crow's Foot `@diagram erd`, `96.91/100` (`12/12`
+>   Tier-1 pass, `0` hard defects) 12-case competitor routing benchmark, and
+>   `0.2.15` Properties/drag-persistence fixes.
+> - **`0.2.17` (Released `f9e918ee` — knocked out BOTH `#1` and `#2` ahead of
+>   schedule):**
+>   - **`#1` Deterministic zero-LLM Mermaid.js $\rightarrow$ Coral transpiler:**
+>     Detects all 30 Mermaid headers and transpiles Top 5 families (Flowchart,
+>     Sequence, Class, ER, State) with Stage 4B verification (`60/60` real-world
+>     corpus pass), MCP `coral_convert`, CLI `coral convert`, and in-editor
+>     **"Convert to Editable Coral"** with loss review & 1-step Undo.
+>   - **`#2` Standalone `coral` CLI + Gate 1/2 Doc & Smoke Closure:** `bin.coral`
+>     on `@coral-viz/render` (`validate`, `render --format svg|html|ascii`,
+>     `convert`), verified `coral` & `coral-mcp` executables, and reconciled
+>     `capabilities.md`, `notations.md`, `conversion-support.md`, and
+>     `mcp-server.md`.
+>   - **Edition `0.2.17` visual hierarchical UML State** (`uml-state@1.1.0`),
+>     **Anemone v2 & Parrotfish Classic (`parrotfish`/`pf`)** presentation
+>     upgrade, and the **All-13-Notation Plain-Text & ASCII Renderer
+>     (`renderText`)** covering paginated US Letter/A4 documents and compact
+>     `utf8-box`/`ascii` source-code comments across CLI, MCP, browser
+>     (`816 KiB` IIFE ceiling), and editor.
 
 ---
 
@@ -34,7 +62,12 @@
 
 ## Sequenced Execution Order & Clean Even-Numbered `0.2.x` Train (`0.2.18`–`0.2.26`)
 
-With **`0.2.17` released on `origin/main` (`f9e918ee`)**, all remaining Groups 1 and 2 capabilities—plus immediate website bootstrap in `0.2.18` and the two-step editor chrome/stencil upgrade (`dev/designs/editor-stencil-palette-and-layout.md`)—map cleanly onto **5 even-numbered feature releases** (`0.2.18`, `0.2.20`, `0.2.22`, `0.2.24`, `0.2.26`). All odd versions (`0.2.19`, `0.2.21`, `0.2.23`, `0.2.25`) stay reserved exclusively for out-of-band hotfixes and interaction patches.
+With **`0.2.17` released on `origin/main` (`f9e918ee`)**, all remaining Groups 1
+and 2 capabilities—plus immediate website bootstrap in `0.2.18` and the two-step
+editor chrome/stencil upgrade (`dev/designs/editor-stencil-palette-and-layout.md`)—map
+cleanly onto **5 even-numbered feature releases** (`0.2.18`, `0.2.20`, `0.2.22`,
+`0.2.24`, `0.2.26`). All odd versions (`0.2.19`, `0.2.21`, `0.2.23`, `0.2.25`)
+stay reserved exclusively for out-of-band hotfixes and interaction patches.
 
 ```mermaid
 flowchart LR
@@ -65,5 +98,9 @@ flowchart LR
 
 ## Deliberately Excluded From This Top 10
 
-- **Premature Enterprise / Early Majority Traps (Skip until post-Chasm):** Cloud user accounts, real-time multiplayer cursors/CRDTs, SSO/SCIM, RBAC, Confluence/Jira marketplace apps, and native PDF export.
-- **Outside Coral Core Repo Boundary:** Native VS Code / JetBrains IDE extensions (explicitly excluded in `ROADMAP.md`; best left to a sister/community package consuming `tree-sitter-coral` + `@coral-viz/browser`).
+- **Premature Enterprise / Early Majority Traps (Skip until post-Chasm):** Cloud
+  user accounts, real-time multiplayer cursors/CRDTs, SSO/SCIM, RBAC,
+  Confluence/Jira marketplace apps, and native PDF export.
+- **Outside Coral Core Repo Boundary:** Native VS Code / JetBrains IDE
+  extensions (explicitly excluded in `ROADMAP.md`; best left to a
+  sister/community package consuming `tree-sitter-coral` + `@coral-viz/browser`).

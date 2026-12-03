@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { consumerCaseApplies, versionAtLeast } from './api-compat-lib.mjs';
+import { requiresPackedPackage028Validation } from './candidate-artifacts.mjs';
+
 const RELEASE = '0.2.17';
+const NEXT_MINOR_OR_PATCH = '0.2.18';
 const manifests = [
   'package.json',
   'packages/language/package.json',
@@ -17,6 +21,45 @@ const internalPackages = new Set([
   '@coral-viz/language', '@coral-viz/render', '@coral-viz/browser', '@coral-viz/viz',
   '@coral-viz/diagram-editor', '@coral-viz/mcp-server', 'tree-sitter-coral',
 ]);
+const guardedLockfilePins = new Set(['@types/node', '@graph-ir/core', 'libavoided-js']);
+const tsWorkspaces = [
+  'packages/language',
+  'packages/render',
+  'packages/viz',
+  'packages/diagram-editor',
+  'packages/mcp-server',
+];
+const exactSemver = /^\d+\.\d+\.\d+$/;
+
+function resolveNearestLockedVersion(lock, workspaceKey, pkgName) {
+  const candidates = workspaceKey
+    ? [`${workspaceKey}/node_modules/${pkgName}`, `node_modules/${pkgName}`]
+    : [`node_modules/${pkgName}`];
+  for (const key of candidates) {
+    const entry = lock.packages?.[key];
+    if (!entry) continue;
+    if (entry.version) return entry.version;
+    if (entry.link && entry.resolved && lock.packages?.[entry.resolved]?.version) {
+      return lock.packages[entry.resolved].version;
+    }
+  }
+  return undefined;
+}
+
+function escapeRegExp(value) {
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function extractConsumerCaseGate(block) {
+  const versionsMatch = /artifactVersions:\s*\[([^\]]*)\]/.exec(block);
+  const minMatch = /minArtifactVersion:\s*'([^']+)'/.exec(block);
+  return {
+    artifactVersions: versionsMatch
+      ? [...versionsMatch[1].matchAll(/'([^']+)'/g)].map(([, version]) => version)
+      : undefined,
+    minArtifactVersion: minMatch ? minMatch[1] : undefined,
+  };
+}
 
 test('the complete workspace is an atomic 0.2.17 release candidate', async () => {
   for (const path of manifests) {
@@ -28,16 +71,40 @@ test('the complete workspace is an atomic 0.2.17 release candidate', async () =>
       }
     }
   }
+  const releasePattern = escapeRegExp(RELEASE);
   const server = await readFile('packages/mcp-server/src/server.ts', 'utf8');
-  assert.match(server, /version:\s*["']0\.2\.17["']/);
+  assert.match(server, new RegExp(`version:\\s*["']${releasePattern}["']`));
   const browser = await readFile('packages/browser/src/version.ts', 'utf8');
-  assert.match(browser, /version\s*=\s*["']0\.2\.17["']/);
+  assert.match(browser, new RegExp(`version\\s*=\\s*["']${releasePattern}["']`));
+  const cliMain = await readFile('packages/render/src/cliMain.ts', 'utf8');
+  assert.match(cliMain, new RegExp(`CLI_VERSION\\s*=\\s*["']${releasePattern}["']`));
   const guidance = await readFile('packages/diagram-editor/src/guidanceContent.ts', 'utf8');
-  assert.match(guidance, /EXPECTED_RELEASE_VERSION\s*=\s*["']0\.2\.17["']/);
+  assert.match(guidance, new RegExp(`EXPECTED_RELEASE_VERSION\\s*=\\s*["']${releasePattern}["']`));
   const editorController = await readFile(
     'packages/diagram-editor/src/useEditorController.ts', 'utf8',
   );
-  assert.match(editorController, /coral-welcome-seen:0\.2\.17/);
+  assert.match(editorController, new RegExp(`coral-welcome-seen:${releasePattern}`));
+  const exampleCatalogModule = await readFile('packages/diagram-editor/src/exampleCatalog.mjs', 'utf8');
+  assert.match(exampleCatalogModule, new RegExp(`runtimeVersion:\\s*["']${releasePattern}["']`));
+  const exampleCatalogJson = JSON.parse(
+    await readFile('packages/diagram-editor/src/example-sources/catalog.json', 'utf8'),
+  );
+  assert.equal(exampleCatalogJson.runtimeVersion, RELEASE, 'example catalog.json runtimeVersion');
+
+  const pagesRestore = await readFile('scripts/pages-restore.mjs', 'utf8');
+  assert.match(
+    pagesRestore,
+    new RegExp(`supportedRestoreVersions\\s*=\\s*new Set\\(\\[[^\\]]*'${releasePattern}'`),
+    'pages-restore.mjs supportedRestoreVersions must include active RELEASE',
+  );
+
+  assert.equal(requiresPackedPackage028Validation(RELEASE), true, `candidate-artifacts must validate ${RELEASE}`);
+  assert.equal(requiresPackedPackage028Validation(NEXT_MINOR_OR_PATCH), true, 'candidate-artifacts must validate 0.2.18+');
+  assert.equal(requiresPackedPackage028Validation('0.2.6'), false, 'candidate-artifacts must preserve pre-0.2.8 gate');
+
+  const installedRenderer = await readFile('scripts/installed-renderer-runtime.mjs', 'utf8');
+  assert.doesNotMatch(installedRenderer, /mcpManifest\.version\s*===\s*['"]0\.2\.17['"]/);
+  assert.match(installedRenderer, /versionAtLeast0217\(mcpManifest\.version\)/);
 
   const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
   assert.equal(lock.version, RELEASE, 'package-lock root version');
@@ -53,20 +120,80 @@ test('the complete workspace is an atomic 0.2.17 release candidate', async () =>
   }
 });
 
-// A consumer case gated to the previous release silently disappears from the
-// candidate run. Every case introduced for 0.2.5's current API must still run
-// against the 0.2.17 candidate; only explicitly historical variants may not.
-test('current-API consumer cases still apply to the 0.2.17 candidate', async () => {
-  const smoke = await readFile('scripts/consumer-smoke.mjs', 'utf8');
-  const gates = [...smoke.matchAll(/artifactVersions:\s*\[([^\]]*)\]/g)]
-    .map(match => [...match[1].matchAll(/'([^']+)'/g)].map(([, version]) => version));
-  assert.ok(gates.length >= 4, 'expected version-gated consumer cases');
-  for (const versions of gates) {
-    if (versions.includes('0.2.5')) assert.ok(versions.includes(RELEASE), `gate [${versions}] skips ${RELEASE}`);
+// P7-02: resolve workspace exact pins offline via nearest-ancestor lookup
+// (packages/<ws>/node_modules/<pkg> before hoisted node_modules/<pkg>).
+test('workspace exact pins resolve in package-lock.json via nearest-ancestor lookup (P7-02)', async () => {
+  const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
+  for (const path of manifests) {
+    const workspaceKey = path === 'package.json' ? '' : path.replace('/package.json', '');
+    const manifest = JSON.parse(await readFile(path, 'utf8'));
+    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+      for (const [name, declared] of Object.entries(manifest[field] ?? {})) {
+        if (!guardedLockfilePins.has(name) && !internalPackages.has(name)) continue;
+        assert.match(declared, exactSemver, `${path} ${field}.${name} must be an exact semver pin`);
+        const resolved = resolveNearestLockedVersion(lock, workspaceKey, name);
+        assert.equal(
+          resolved,
+          declared,
+          `package-lock nearest-ancestor resolution for ${workspaceKey || 'root'} -> ${name} (${resolved}) must equal ${declared}`,
+        );
+      }
+    }
   }
-  for (const name of ['viz', 'viz-graphir-migration']) {
-    const block = smoke.slice(smoke.indexOf(`name: '${name}',`), smoke.indexOf(`name: '${name}',`) + 200);
-    assert.match(block, new RegExp(`artifactVersions: \\[[^\\]]*'${RELEASE.replaceAll('.', '\\.')}'`), name);
+  for (const ws of tsWorkspaces) {
+    const manifest = JSON.parse(await readFile(`${ws}/package.json`, 'utf8'));
+    const declaredTypesNode = manifest.devDependencies?.['@types/node'];
+    assert.ok(declaredTypesNode, `${ws} must declare @types/node`);
+    assert.equal(
+      resolveNearestLockedVersion(lock, ws, '@types/node'),
+      declaredTypesNode,
+      `${ws} @types/node must resolve via nearest-ancestor lockfile entry`,
+    );
+  }
+});
+
+// HIGH-2: root and standalone website must stay on the exact same Playwright version.
+test('root and website/package.json pin the exact same @playwright/test version (HIGH-2)', async () => {
+  const rootManifest = JSON.parse(await readFile('package.json', 'utf8'));
+  const websiteManifest = JSON.parse(await readFile('website/package.json', 'utf8'));
+  const rootPlaywright = rootManifest.devDependencies?.['@playwright/test'];
+  const websitePlaywright = websiteManifest.devDependencies?.['@playwright/test'];
+  assert.match(String(rootPlaywright ?? ''), exactSemver, 'root @playwright/test must be an exact pin');
+  assert.match(String(websitePlaywright ?? ''), exactSemver, 'website @playwright/test must be an exact pin');
+  assert.equal(websitePlaywright, rootPlaywright, 'website @playwright/test must match root');
+});
+
+// A consumer case gated to the previous release silently disappears from the
+// candidate run. Every case introduced for 0.2.5+ must apply to the active
+// candidate and 0.2.18+ via 0.2.17+ / minArtifactVersion predicates.
+test('current-API consumer cases apply to the active release and 0.2.18+ via minArtifactVersion', async () => {
+  const smoke = await readFile('scripts/consumer-smoke.mjs', 'utf8');
+  const gatedBlocks = [...smoke.matchAll(/artifactVersions:\s*\[[^\]]*\][\s\S]{0,120}?minArtifactVersion:\s*'[^']+'/g)]
+    .map((match) => match[0]);
+  assert.ok(gatedBlocks.length >= 4, 'expected version-gated consumer cases with minArtifactVersion');
+  for (const block of gatedBlocks) {
+    const gate = extractConsumerCaseGate(block);
+    assert.equal(gate.minArtifactVersion, '0.2.17', `expected minArtifactVersion 0.2.17 in ${block}`);
+    for (const version of [RELEASE, NEXT_MINOR_OR_PATCH]) {
+      assert.equal(
+        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.4' }),
+        true,
+        `gate ${JSON.stringify(gate)} skips ${version}`,
+      );
+    }
+  }
+  for (const name of ['viz', 'viz-graphir-migration', 'library-docs-render', 'installed-renderer']) {
+    const index = smoke.indexOf(`name: '${name}',`);
+    assert.ok(index >= 0, name);
+    const gate = extractConsumerCaseGate(smoke.slice(index, index + 240));
+    assert.equal(gate.minArtifactVersion, '0.2.17', `${name} must use minArtifactVersion 0.2.17`);
+    for (const version of [RELEASE, NEXT_MINOR_OR_PATCH]) {
+      assert.equal(
+        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.4' }),
+        true,
+        `${name} must apply to ${version}`,
+      );
+    }
   }
   const renderCase = smoke.slice(smoke.indexOf("name: 'render',"), smoke.indexOf("name: 'render',") + 115);
   assert.match(renderCase, /install: \['@coral-viz\/render', '@coral-viz\/language'\]/,
@@ -83,10 +210,11 @@ test('consumer cases install every internal Coral dependency from the candidate 
     const manifest = JSON.parse(await readFile(`packages/${name}/package.json`, 'utf8'));
     dependencies[manifest.name] = Object.keys(manifest.dependencies ?? {}).filter(dep => dep.startsWith('@coral-viz/'));
   }
-  const gated = [...smoke.matchAll(/artifactVersions: \[([^\]]*'0\.2\.17'[^\]]*)\][\s\S]*?install: \[([^\]]*)\]/g)]
-    .map(match => [match[1], match[2]]);
-  assert.ok(gated.length >= 3, 'expected the current viz consumer cases');
-  for (const [, block] of gated) {
+  const gated = [...smoke.matchAll(/minArtifactVersion:\s*'([^']+)'[\s\S]*?install:\s*\[([^\]]*)\]/g)]
+    .map((match) => [match[1], match[2]]);
+  assert.ok(gated.length >= 6, 'expected all current 0.2.17+ consumer cases');
+  for (const [minVersion, block] of gated) {
+    assert.equal(versionAtLeast(RELEASE, minVersion), true, `${RELEASE} must satisfy ${minVersion}`);
     const installed = [...block.matchAll(/'([^']+)'/g)].map(([, name]) => name);
     for (const name of installed) {
       for (const dependency of dependencies[name] ?? []) {
@@ -98,15 +226,15 @@ test('consumer cases install every internal Coral dependency from the candidate 
 
 // Package identity changes must not select historical source or skip current
 // installed consumers. Source028 remains an independent source edition.
-test('0.2.17 consumers retain source028 readers, writers and semantic assertions', async () => {
+test('0.2.17+ consumers retain source028 readers, writers and semantic assertions', async () => {
   const smoke = await readFile('scripts/consumer-smoke.mjs', 'utf8');
-  assert.doesNotMatch(smoke, /expectedArtifactVersion === '0\.2\.8'/);
-  assert.match(smoke, /const source028 = \['0\.2\.8', '0\.2\.9', '0\.2\.11', '0\.2\.12', '0\.2\.14', '0\.2\.15', '0\.2\.17'\]\.includes\(expectedArtifactVersion\)/);
-  for (const name of ['library-docs-render', 'installed-renderer']) {
-    const index = smoke.indexOf(`name: '${name}',`);
-    assert.ok(index >= 0, name);
-    assert.match(smoke.slice(index, index + 200), /artifactVersions: \[[^\]]*'0\.2\.17'/, name);
-  }
+  assert.doesNotMatch(smoke, /expectedArtifactVersion\s*===\s*'0\.2\.8'/);
+  assert.doesNotMatch(smoke, /expectedArtifactVersion\s*===\s*'0\.2\.17'/);
+  assert.match(smoke, /const isAtLeast0217 = versionAtLeast\(expectedArtifactVersion, '0\.2\.17'\);/);
+  assert.match(
+    smoke,
+    /const source028 = \['0\.2\.8', '0\.2\.9', '0\.2\.11', '0\.2\.12', '0\.2\.14', '0\.2\.15'\]\.includes\(expectedArtifactVersion\) \|\| isAtLeast0217;/,
+  );
   assert.match(smoke, /HEADER_MANIFEST_028\['0\.2\.8'\]/);
   assert.match(smoke, /currentVersion: '0\.2\.8'/);
 });

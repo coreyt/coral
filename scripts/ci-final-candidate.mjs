@@ -17,7 +17,7 @@ export const ALWAYS_JOBS = Object.freeze(['classify', 'source-checks']);
 export const FULL_MATRIX_JOBS = Object.freeze([
   'candidate-packages', 'candidate-site', 'windows-risk', 'contracts',
   'consumers', 'baseline-consumer', 'react-consumers', 'native-smoke',
-  'browser-smoke', 'unit', 'windows-product', 'e2e', 'online-delivery',
+  'browser-smoke', 'website', 'unit', 'windows-product', 'e2e', 'online-delivery',
 ]);
 export const CLOSED_JOBS = Object.freeze([...ALWAYS_JOBS, ...FULL_MATRIX_JOBS]);
 

@@ -271,12 +271,27 @@ test('cancellation applies only to superseded pull request runs', () => {
     /concurrency may cancel only superseded pull request runs/);
 });
 
+test('website verification runs early in working-directory website with Chromium before verify:website', () => {
+  rejects(inJob('website', '      - run: npm run verify:website\n', ''),
+    /website verification \(npm run verify:website\) must run exactly once on ubuntu-latest; found 0/);
+  rejects(inJob('website', '      - working-directory: website\n        run: npm ci\n', '      - run: npm ci\n'),
+    /website verification must run npm ci in working-directory website before npm run verify:website/);
+  rejects(inJob('website', '      - working-directory: website\n        run: npx playwright install --with-deps chromium\n',
+    '      - run: npx playwright install --with-deps chromium\n'),
+    /website verification must install Chromium in working-directory website before npm run verify:website/);
+  rejects(inJob('website',
+    '      - working-directory: website\n        run: npx playwright install --with-deps chromium\n      - run: npm run verify:website\n',
+    '      - run: npm run verify:website\n      - working-directory: website\n        run: npx playwright install --with-deps chromium\n'),
+    /website verification must install Chromium in working-directory website before npm run verify:website/);
+  rejects(inJob('unit', '      - website\n', ''), /long job unit must wait for early risk job website/);
+});
+
 test('an equivalent safe organization is accepted', () => {
   // Step names, explanatory comments, job order and timeouts are incidental.
   let text = replaceOnce(ci, jobBlock('baseline-consumer'), '').replace('jobs:\n', `jobs:\n${jobBlock('baseline-consumer')}\n`);
   text = text.replaceAll(/^( {6}- name: )(.+)$/gm, '$1Renamed $2').replaceAll(/^ {0,4}# .*\n/gm, '');
-  text = text.replace('    timeout-minutes: 45\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0\n      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0\n        with:\n          node-version: 26.8.2\n          package-manager-cache: false\n      - uses: actions/setup-python',
-    '    timeout-minutes: 50\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0\n      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0\n        with:\n          node-version: 26.8.2\n          package-manager-cache: false\n      - uses: actions/setup-python');
+  text = text.replace('    timeout-minutes: 45\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 26.8.2\n          package-manager-cache: false\n      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0',
+    '    timeout-minutes: 50\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 26.8.2\n          package-manager-cache: false\n      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0');
   assert.notEqual(text, ci);
   assert.equal(errors(text), '');
 });

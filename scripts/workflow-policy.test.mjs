@@ -8,7 +8,7 @@ import { CLOSED_JOBS } from './ci-final-candidate.mjs';
 import {
   APPROVED_ACTIONS, FORBIDDEN_ENVIRONMENT, WORKFLOW_INVENTORY, apiPermission, contextErrors, npmFlagErrors,
   scriptApiPaths, tokenPermissionErrors, validatePolicy, validateReleasePolicy, validateReleaseWorkflow,
-  validateRepository, validateWorkflowText,
+  validateRepository, validateWebsitePlaywrightParity, validateWorkflowText,
 } from './workflow-policy.mjs';
 
 // Security and release invariants are exercised by mutating the real
@@ -21,6 +21,8 @@ const inputs = () => ({
   dependabot: readFileSync('.github/dependabot.yml', 'utf8'),
   policy: JSON.parse(readFileSync('dev/release-policy.json', 'utf8')),
   playwrightConfig: readFileSync('playwright.config.ts', 'utf8'),
+  rootPackage: JSON.parse(readFileSync('package.json', 'utf8')),
+  websitePackage: JSON.parse(readFileSync('website/package.json', 'utf8')),
 });
 const keyOf = name => Object.keys(files).find(key => files[key] === name);
 const replaceOnce = (text, from, to) => {
@@ -54,8 +56,8 @@ test('Actions are pinned to reviewed full SHAs with exact version labels', () =>
   }
   rejects('publish.yml', proofStep, `      - uses: someone/export-env@0123456789abcdef0123456789abcdef01234567 # v1.0.0\n${proofStep}`,
     /step "someone\/export-env@\S+" uses an action outside the approved inventory/);
-  rejects('ci.yml', 'actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0\n        if:',
-    'actions/setup-python@0000000000000000000000000000000000000000 # v7.0.0\n        if:', /outside the approved inventory/);
+  rejects('ci.yml', 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        if:',
+    'actions/setup-python@0000000000000000000000000000000000000000 # v7.1.0\n        if:', /outside the approved inventory/);
 });
 
 test('YAML is parsed strictly; unsafe keys fail however they are written (TRO100-15)', () => {
@@ -182,8 +184,8 @@ test('permissions stay least-privilege in every workflow', () => {
       /prepare permissions must be contents\/actions read only|must not request deployments: read/],
     ['release.yml', '      deployments: read\n', '      deployments: read\n      pages: write\n', /verify job must have only contents, actions and deployments read permissions|must not request pages: write/],
     ['release.yml', '      contents: write\n', '      contents: write\n      deployments: read\n', /release job must have only contents write permission/],
-    ['publish.yml', '    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ inputs.commit }}\n          fetch-depth: 0\n      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0\n        with:\n          node-version: 26.8.2\n          registry-url',
-      '    runs-on: [self-hosted, coral-e2e]\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ inputs.commit }}\n          fetch-depth: 0\n      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0\n        with:\n          node-version: 26.8.2\n          registry-url',
+    ['publish.yml', '    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ inputs.commit }}\n          fetch-depth: 0\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 26.8.2\n          registry-url',
+      '    runs-on: [self-hosted, coral-e2e]\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ inputs.commit }}\n          fetch-depth: 0\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 26.8.2\n          registry-url',
       /job publish runs on unreviewed runner self-hosted,coral-e2e/],
   ]) rejects(name, from, to, pattern);
 });
@@ -319,10 +321,21 @@ test('every GitHub API read in a workflow step is covered by its job permissions
   ]) assert.match(tokenPermissionErrors(name, text, reader).join('\n'), pattern);
 });
 
+test('website and root package.json pin the exact same @playwright/test version', () => {
+  const { rootPackage, websitePackage } = inputs();
+  assert.deepEqual(validateWebsitePlaywrightParity(rootPackage, websitePackage), []);
+  assert.match(validateWebsitePlaywrightParity(rootPackage, { devDependencies: { '@playwright/test': '1.64.0' } }).join('\n'),
+    /website\/package\.json.*must match root package\.json/);
+  assert.match(validateWebsitePlaywrightParity(rootPackage, { devDependencies: {} }).join('\n'),
+    /website\/package\.json.*missing/);
+  assert.match(validateWebsitePlaywrightParity({ devDependencies: { '@playwright/test': '^1.65.0' } }, websitePackage).join('\n'),
+    /exact pinned version/);
+});
+
 test('only the five contracted workflow files may exist (TRO100-21)', async () => {
   const root = await mkdtemp(join(tmpdir(), 'coral-workflow-inventory-'));
   try {
-    for (const path of ['.github', 'dev/release-policy.json', 'scripts', 'playwright.config.ts']) {
+    for (const path of ['.github', 'dev/release-policy.json', 'scripts', 'playwright.config.ts', 'package.json', 'website/package.json']) {
       await cp(path, join(root, path), { recursive: true });
     }
     assert.deepEqual(await validateRepository({ root }), []);

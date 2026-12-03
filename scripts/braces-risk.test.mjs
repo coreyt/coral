@@ -6,7 +6,7 @@ import { workspaceAuditDecision } from './workspace-audit.mjs';
 const read = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url)));
 const approval = read('scripts/fixtures/audit/braces-risk-acceptance-0.2.8.json');
 const report = read('scripts/fixtures/audit/dependency-audit-after-0.2.8.json');
-const lock = read('package-lock.json');
+const lock = { packages: structuredClone(approval.lockedNodes) };
 const decide = (body = structuredClone(report), options = {}) => workspaceAuditDecision({
   startIndex: '0', result: { status: 1, stdout: JSON.stringify(body) },
   riskAcceptance: { approval, version: '0.2.8', lock, ...options },

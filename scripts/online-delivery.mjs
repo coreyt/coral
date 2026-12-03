@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const execFileAsync = promisify(execFile);
 const repositoryRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const forbiddenRoots = ['packages', 'docs', 'scripts', '.github', 'dev', 'tools', 'e2e'];
+const forbiddenRoots = ['packages', 'docs', 'scripts', '.github', 'dev', 'tools', 'e2e', 'website'];
 const requiredLicenseFiles = [
   'licenses/CORAL-LICENSE.txt',
   'licenses/fonts-README.md',

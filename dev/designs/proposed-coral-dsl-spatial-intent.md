@@ -1,10 +1,11 @@
 # Proposed Coral DSL changes for authored spatial intent
 
-Status: proposal for Coral review. This proposal assumes a coordinated breaking
-change to Coral DSL and GraphIR is acceptable because both are pre-1.0.
-Release-number allocation and compatibility with the prior geometry spelling
-are deliberately out of scope. This revision incorporates Graph-IR's semantic
-review.
+Status: Historical / Superseded (originally a proposal for Coral review;
+superseded by the implemented Coral DSL and GraphIR spatial intent contracts).
+This proposal assumed a coordinated breaking change to Coral DSL and GraphIR was
+acceptable because both are pre-1.0. Release-number allocation and compatibility
+with the prior geometry spelling were deliberately out of scope. This revision
+incorporated Graph-IR's semantic review.
 
 ## Goal
 

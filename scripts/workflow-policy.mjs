@@ -22,10 +22,10 @@ export const WORKFLOW_INVENTORY = Object.freeze(['ci.yml', 'publish.yml', 'relea
 // The complete Action inventory, each at its reviewed SHA and exact tag.
 export const APPROVED_ACTIONS = Object.freeze(new Map([
   ['actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', 'v7.0.1'],
-  ['actions/setup-node@820762786026740c76f36085b0efc47a31fe5020', 'v7.0.0'],
+  ['actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', 'v7.1.0'],
   ['actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', 'v8.0.2'],
   ['actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2'],
-  ['actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97', 'v7.0.0'],
+  ['actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0', 'v7.1.0'],
   ['actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9', 'v5.0.0'],
   ['actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346', 'v5.0.1'],
 ]));
@@ -522,6 +522,7 @@ const CI_OBLIGATIONS = Object.freeze([
     { id: `native ${platform} install`, run: 'npm run smoke:native', phase: 'early', runner, platform, packages: true },
   ]),
   { id: 'browser smoke', run: 'npm run test:e2e', phase: 'early', runner: BROWSER_RUNNER, e2e: 'smoke', packages: true, site: true },
+  { id: 'website verification', run: 'npm run verify:website', phase: 'early', runner: 'ubuntu-latest' },
   { id: 'unit suites', run: 'npm run ci:unit', phase: 'late', runner: 'ubuntu-latest', packages: true },
   { id: 'Windows product suites', run: 'npm run ci:windows-unit', phase: 'late', runner: 'windows-latest', packages: true },
   { id: 'complete browser correctness', run: 'npm run test:e2e', phase: 'late', runner: BROWSER_RUNNER, e2e: 'full', packages: true, site: true },
@@ -637,7 +638,7 @@ export function validateCiWorkflow(ci, { policy, closedJobs = CLOSED_JOBS, versi
   }
   for (const execution of executions) {
     for (const step of execution.steps) {
-      if (/^npm run (?:ci:|smoke:|test:e2e)/.test(step.run) && !CI_OBLIGATIONS.some(obligation => matchesObligation(obligation, execution, step))
+      if (/^npm run (?:ci:|smoke:|test:e2e|verify:)/.test(step.run) && !CI_OBLIGATIONS.some(obligation => matchesObligation(obligation, execution, step))
           && !['npm run ci:browser-prepare'].includes(step.run)) {
         errors.push(`ci.yml: job ${execution.name} runs ${step.run} outside a current obligation cell`);
       }
@@ -661,6 +662,19 @@ export function validateCiWorkflow(ci, { policy, closedJobs = CLOSED_JOBS, versi
     if (obligation.cases?.some(name => CHROMIUM_CONSUMER_CASES.includes(name))
         && !execution.steps.some(value => /^npx playwright install(?: --with-deps)? chromium$/.test(value.run) && value.index < step.index)) {
       errors.push(`ci.yml: ${obligation.id} must install Chromium earlier in its cell for its installed browser checks`);
+    }
+  }
+  const websiteHost = hosts.get('website verification');
+  if (websiteHost) {
+    const { execution, step } = websiteHost;
+    const ciStep = execution.steps.find(value => value.run === 'npm ci' && value.step['working-directory'] === 'website');
+    const chromiumStep = execution.steps.find(value => value.run === 'npx playwright install --with-deps chromium'
+      && value.step['working-directory'] === 'website');
+    if (!ciStep || ciStep.index >= step.index) {
+      errors.push(`ci.yml: ${websiteHost.obligation.id} must run npm ci in working-directory website before ${websiteHost.obligation.run}`);
+    }
+    if (!chromiumStep || chromiumStep.index >= step.index) {
+      errors.push(`ci.yml: ${websiteHost.obligation.id} must install Chromium in working-directory website before ${websiteHost.obligation.run}`);
     }
   }
   const nativePlatforms = [...hosts.values()].filter(host => host.obligation.run === 'npm run smoke:native').map(host => host.obligation.platform);
@@ -1157,7 +1171,23 @@ export function validateReleasePolicy(policy, { closedJobs = CLOSED_JOBS } = {})
   return errors;
 }
 
-export function validatePolicy({ ci, publish, pages, pagesRestore, release, dependabot, policy, playwrightConfig, closedJobs = CLOSED_JOBS }) {
+export function validateWebsitePlaywrightParity(rootPackage, websitePackage) {
+  const errors = [];
+  const rootVersion = rootPackage?.devDependencies?.['@playwright/test'];
+  const websiteVersion = websitePackage?.devDependencies?.['@playwright/test'];
+  if (typeof rootVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(rootVersion)) {
+    errors.push('package.json: devDependencies["@playwright/test"] must be an exact pinned version');
+  }
+  if (typeof websiteVersion !== 'string' || websiteVersion !== rootVersion) {
+    errors.push(`website/package.json: devDependencies["@playwright/test"] (${websiteVersion ?? 'missing'}) must match root package.json (${rootVersion ?? 'missing'})`);
+  }
+  return errors;
+}
+
+export function validatePolicy({
+  ci, publish, pages, pagesRestore, release, dependabot, policy, playwrightConfig,
+  rootPackage, websitePackage, closedJobs = CLOSED_JOBS,
+}) {
   const errors = [];
   errors.push(...validateReleasePolicy(policy, { closedJobs }));
   for (const [name, text] of [['ci.yml', ci], ['publish.yml', publish], ['pages.yml', pages], ['pages-restore.yml', pagesRestore]]) {
@@ -1173,6 +1203,9 @@ export function validatePolicy({ ci, publish, pages, pagesRestore, release, depe
   if (pagesRestore !== undefined) errors.push(...validatePagesRestoreWorkflow(pagesRestore));
   if (release !== undefined) errors.push(...validateWorkflowText('release.yml', release), ...validateReleaseWorkflow(release, { policy }));
   if (playwrightConfig !== undefined) errors.push(...validateBrowserConfig(playwrightConfig));
+  if (rootPackage !== undefined || websitePackage !== undefined) {
+    errors.push(...validateWebsitePlaywrightParity(rootPackage, websitePackage));
+  }
   for (const required of [
     'npm-compatible-development', 'npm-compatible-production',
     'dependency-name: typescript', 'dependency-name: "@types/node"',
@@ -1202,6 +1235,8 @@ export async function validateRepository({ root = '.' } = {}) {
     dependabot: await readFile(join(root, '.github/dependabot.yml'), 'utf8'),
     policy: JSON.parse(await readFile(join(root, 'dev/release-policy.json'), 'utf8')),
     playwrightConfig: await readFile(join(root, 'playwright.config.ts'), 'utf8'),
+    rootPackage: JSON.parse(await readFile(join(root, 'package.json'), 'utf8')),
+    websitePackage: JSON.parse(await readFile(join(root, 'website/package.json'), 'utf8')),
   }));
   for (const [name, contents] of Object.entries(workflows)) {
     errors.push(...tokenPermissionErrors(name, contents, script => readFileSync(join(root, script), 'utf8')));

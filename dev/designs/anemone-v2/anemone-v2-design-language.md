@@ -1,9 +1,9 @@
 # Anemone v2 — Coral Visual Design Language Specification
 
 **Status:** Design proposal & visual reference pack (`2026-11-27`), replacing
-Anemone v1 (`0.2.14`). **Backup of v1 baseline:**
-[parrotfishCore.v1-0214.ts.bak](./backups/parrotfishCore.v1-0214.ts.bak) and
-[visualStyle028.v1-0214.ts.bak](./backups/visualStyle028.v1-0214.ts.bak).
+Anemone v1 (`0.2.14`). **Historical v1 baseline:** archived in git history
+(formerly `parrotfishCore.v1-0214.ts.bak` and `visualStyle028.v1-0214.ts.bak`,
+removed in `0.2.18` Slice 10).
 **Design bar:** Equal to hand-crafted **Figma / IcePanel / Linear** technical
 diagrams (Precision Register) and **Excalidraw** tactile boards (Sketch
 Register) — deterministic, plain-text authored, zero drift.

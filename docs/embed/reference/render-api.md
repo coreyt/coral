@@ -5,7 +5,7 @@ layout, SVG or standalone HTML serialization, and paginated or comment-ready tex
 
 | Entry point | Main exports | Boundary |
 | --- | --- | --- |
-| `@coral-viz/render` | shapes, symbols, notations, text metrics, `renderSvg`, `renderHtml`, `renderText`, `renderTextGraph` | Serializes supplied geometry or lays out text |
+| `@coral-viz/render` | shapes, symbols, notations, text metrics, `renderSvg`, `renderHtml`, `renderText`, `renderTextGraph`, `parrotfish`, `transpileAndVerifyMermaidToCoral` | Serializes supplied geometry, applies modeled styles, lays out text, or verifies Mermaid transpilation |
 | `@coral-viz/render/layout` | `computeElkLayout`, `resolveSpatialLayout`, option normalization, layout diagnostics | Computes and resolves geometry |
 | `@coral-viz/render/svg-layout` | `layoutGraphForSvg` | Lays out a validated graph for `renderSvg`: sequence graphs keep their interaction without ELK; other graphs get ELK positions and routes |
 | `@coral-viz/render/artwork-import` | `prepareSvgIconImport029`, `checkSvgIconBounds029`, `ICON_IMPORT_LIMITS_029` | Bounds SVG normalization and reports import measures; supply a bounds engine before previewing. It does not provide storage or a browser worker. |
@@ -73,29 +73,37 @@ The legacy `renderInstalledCharacterPreview028`, `renderCharacterGraph028`,
 `adaptCharacterGraph028`, and `createCharacterDebugView028` exports are
 deprecated and unsupported.
 
+The CLI accepts the same custom document dimensions through `--page-width`
+and `--page-height`. Supply `--monotrue-capability FILE` with a JSON
+`MonoTrueCapability` when using a verified MonoTrue display. The engine checks
+its Regular face, SHA-256 and complete role list before emitting MonoTrue.
+
 ## Explicit conformance reports
 
 `checkInstalledSuccessorSourceConformance028` checks saved Coral source without
 rewriting it. A requested level overrides the saved level for that call only.
 `checkGraphConformance028` checks deliberate GraphIR input separately.
 
-The ten approved visual profiles use versioned bounded rule inventories.
+The thirteen registered profiles use versioned bounded rule inventories.
 `report.ruleset.scope === 'coral-bounded-profile'` qualifies a successful strict
 claim: it proves only that Coral inventory, never full ISO/UML/BPMN conformance.
-State keeps a partial card with a named inventory-evidence obligation. Reports
-retain independent integrity/capability errors and applicable direction/port/
-scene uncertainty. Notice filtering does not change full findings or claim status.
+Edition `0.2.8` UML State keeps a partial card with a named inventory-evidence
+obligation, whereas edition `0.2.17` (`@coralVersion "0.2.17"`) enables visual
+rendering and a complete bounded state ruleset. Reports retain independent
+integrity/capability errors and applicable direction/port/scene uncertainty.
+Notice filtering does not change full findings or claim status.
 
 The bounded strict inventories are:
 
 | Profile | Checks and limits |
 | --- | --- |
-| Block, Architecture, AI/ML, Code, Data Engineering, Sketch | Shared symbol membership, with independent integrity and capability checks. No additional notation rules. |
+| Block, Architecture, Infrastructure (`0.2.14`), AI/ML, Code, Data Engineering, Sketch | Shared symbol membership, with independent integrity and capability checks. No additional notation rules. |
 | Flowchart | One decision entry and at least two possible exits. Labels do not prove logical branch exclusivity. |
 | BPMN | Explicit registered connector relations, Sequence Flow endpoint kinds, concrete event kinds and root Start/End Sequence Flow connection rules. Process/pool/lane ownership is outside this inventory. |
+| ERD | Edition `0.2.14` Crow's Foot ERD uses catalog symbol, column, and cardinality checks; legacy `0.2.8` Chen ERD is disabled/retired (`coral.erd.chen.retired`), and the GraphIR 3 ERD rule card stays partial. |
 | UML Class | Authored inheritance ends use an open triangle at the general classifier. Wider UML class constraints are outside this inventory. |
 | UML Sequence | Explicit message types use the supported vocabulary and agree with operator-derived kinds. Source lifecycle integrity remains independent. |
-| UML State | Partial card; the complete bounded notation-rule inventory is unverified. Character subset admission does not certify state conformance. |
+| UML State | Edition `0.2.17` enables visual rendering and a bounded state ruleset (initial incoming/outgoing, final no-outgoing, choice branches, fork/join degrees). Edition `0.2.8` keeps a partial card and character-only subset. |
 
 Every row also retains shared symbol checks and applicable independent
 integrity/capability findings. Only an explicit strict check can certify the
@@ -125,8 +133,3 @@ notices.
 - [Language API](language-api.md)
 - [Viz API](viz-api.md)
 - [Export a diagram](../../use/how-to/export-a-diagram.md)
-
-The CLI accepts the same custom document dimensions through `--page-width`
-and `--page-height`. Supply `--monotrue-capability FILE` with a JSON
-`MonoTrueCapability` when using a verified MonoTrue display. The engine checks
-its Regular face, SHA-256 and complete role list before emitting MonoTrue.

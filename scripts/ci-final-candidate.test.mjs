@@ -32,7 +32,7 @@ test('the closed job set and exact matrix cells match the current CI obligations
   assert.deepEqual(ALWAYS_JOBS, ['classify', 'source-checks']);
   assert.deepEqual(FULL_MATRIX_JOBS, [
     'candidate-packages', 'candidate-site', 'windows-risk', 'contracts', 'consumers',
-    'baseline-consumer', 'react-consumers', 'native-smoke', 'browser-smoke', 'unit',
+    'baseline-consumer', 'react-consumers', 'native-smoke', 'browser-smoke', 'website', 'unit',
     'windows-product', 'e2e', 'online-delivery',
   ]);
   assert.deepEqual(MATRIX_CELLS, {

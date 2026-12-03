@@ -1,9 +1,11 @@
 # Proposed GraphIR changes for Coral authored spatial intent
 
-Status: candidate final contract for Graph-IR review. Breaking changes are
-permitted because both Graph-IR and Coral are pre-1.0. Release-number allocation
-is deliberately out of scope. This revision incorporates Graph-IR's semantic
-review and closes its remaining normative geometry questions.
+Status: Historical / Superseded (originally a candidate final contract for
+Graph-IR review; superseded by the implemented GraphIR spatial contract).
+Breaking changes were permitted because both Graph-IR and Coral are pre-1.0.
+Release-number allocation was deliberately out of scope. This revision
+incorporated Graph-IR's semantic review and closed its remaining normative
+geometry questions.
 
 The [document-local user symbol additions](#proposed-graphir-4-additions-for-document-local-user-symbols)
 are a separate proposal for Coral 0.2.9 Slice 60, added and reviewed

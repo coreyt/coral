@@ -11,8 +11,8 @@ in Coral DSL, refine geometry interactively on the canvas, and export clean
 vector output without creating an account.
 
 **[Try the live web editor](https://coreyt.github.io/coral/)** — runs directly
-in your browser with ten built-in diagram notations, editable examples, and
-deterministic SVG/PNG export.
+in your browser with thirteen built-in diagram notations, editable examples,
+plain-text/ASCII output, and deterministic SVG/PNG export.
 
 ## Visual examples
 
@@ -80,8 +80,10 @@ await renderTo('#diagram', source, { style: 'hifi', theme: 'light' });
 Other published npm packages for Node.js, React, AI tooling, and syntax
 highlighting:
 
-- **Parse, print, and render in Node.js:**
-  `npm install @graph-ir/core @coral-viz/language @coral-viz/render`
+- **Parse, print, render, and run the standalone `coral` CLI in Node.js:**
+  `npm install @graph-ir/core @coral-viz/language @coral-viz/render` (exposes
+  `coral validate`, `coral render`, and `coral convert`, or run
+  `npx -y --package=@coral-viz/render -- coral`)
 - **Embed the React editor:**
   `npm install @graph-ir/core @coral-viz/language @coral-viz/render @coral-viz/viz @xyflow/react react react-dom`
 - **Connect AI clients via MCP:**
@@ -104,7 +106,9 @@ highlighting:
   online-hosted without installation, an offline shell, or a downloadable
   application archive.
 - **Source editions:** Coral 0.2.17 defaults to source edition `0.2.8`;
-  document-local custom symbols explicitly select `0.2.9`.
+  explicit `@coralVersion` headers select `0.2.9` (document-local symbols),
+  `0.2.14` (Crow's Foot ERD, expanded architecture, cloud infrastructure,
+  freeform blocks, and inline styles), or `0.2.17` (visual UML State).
 - **Language specification:** the
   [Language 1.3.0 reference](docs/embed/reference/language-specification-1.3.0.md)
   and [evolution policy](docs/contribute/reference/language-evolution.md)

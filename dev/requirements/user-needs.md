@@ -140,14 +140,14 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 - **Decomposed Spec:**
   [supported-diagram-types.md](specs/supported-diagram-types.md)
 - **Validation Acceptance Criteria:**
-  - **VAC-05.1 (Domain Idiom Fidelity):** Across the active visual domain
-    checklist (`flowchart`, `bpmn`, `architecture`, `aiml`, `data-engineering`,
-    `uml-class`, `uml-sequence`), an author builds one non-trivial diagram per
-    domain using documented notation idioms (with hyphenated `aiml`/
-    `data-engineering` relation spellings gated on `ENG-06` HITL notation
-    review completion) and confirms symbols, arrowheads, and ordering match
+  - **VAC-05.1 (Domain Idiom Fidelity):** Across all 13 active notations
+    (`flowchart`, `bpmn`, `block`, `architecture`, `infrastructure`, `erd`
+    Crow's Foot, `aiml`, `data-engineering`, `code`, `sketch`, `uml-class`,
+    `uml-sequence`, and `uml-state` in edition `0.2.17`), an author builds one
+    non-trivial diagram per domain using documented notation idioms and confirms
+    symbols, arrowheads, and ordering match
     [supported-diagram-types.md](specs/supported-diagram-types.md). *Pass bar:
-    7/7 domain diagrams match their declared idioms with 0 silent symbol
+    13/13 domain diagrams match their declared idioms with 0 silent symbol
     substitutions. Workaround budget: 0.*
   - **VAC-05.2 (Portable Custom Icon Round-Trip):** An author imports a custom
     SVG icon, assigns it to two nodes, saves the `.coral` file, opens that file
@@ -168,17 +168,20 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
   [migration-conversion.md](specs/migration-conversion.md)
 - **Validation Acceptance Criteria:**
   - **VAC-06.1 (Interactive Single-Diagram Migration — Desktop Chrome):**
-    - *Shipped Baseline:* An author opens 3 real-world diagrams (`.mmd`,
-      `.dot`/`.gv`, `.puml`) one at a time in Chrome without modifying original
-      files, inspects the rendered preview and exact plain-language fidelity
-      loss list, converts a pasted headerless Mermaid snippet via tab switch,
+    - *Shipped Baseline:* An author opens Mermaid (`.mmd` across Flowchart,
+      Sequence, Class, ER, and State), `.dot`/`.gv`, and `.puml` diagrams one at
+      a time in Chrome without modifying original files, inspects the rendered
+      preview and exact plain-language fidelity loss list, converts Top-5
+      Mermaid files or pasted headerless Mermaid into editable Coral via
+      **Convert to Editable Coral** with pre-commit loss review and 1-step Undo,
       and confirms unsupported diagram kinds are refused clearly by name.
-      *Pass bar: 3/3 files preview cleanly with complete loss reporting and
+      *Pass bar: Top-5 Mermaid diagrams convert to editable Coral with complete
+      loss review and 1-step Undo, and DOT/PlantUML files preview cleanly with
       zero original-file mutation. Workaround budget: 0.*
-    - *P5 Target:* An author adopts each opened Mermaid, DOT, or PlantUML file
-      into an editable saved `.coral` draft in Chrome without altering the
-      original file and reviews its similarity score and loss breakdown before
-      saving. *Pass bar: 3/3 files adopt non-destructively with visible score
+    - *P5 Target:* An author adopts each opened DOT or PlantUML file into an
+      editable saved `.coral` draft in Chrome without altering the original file
+      and reviews its similarity score and loss breakdown before saving.
+      *Pass bar: DOT/PlantUML files adopt non-destructively with visible score
       and loss list. Workaround budget: 0.*
   - **VAC-06.2 (Batch CLI Migration and Side-by-Side Triage — P5 Target):**
     Given a directory of 10+ existing diagrams across Mermaid, DOT, and
@@ -234,38 +237,45 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 
 - **Persona:** P3 (Automation & Terminal Consumer) | **Gate Class:** Primary
 - **Need:** A developer or AI-agent builder needs deterministic headless tools
-  (MCP server, library APIs, GraphIR JSON) to validate, convert, lay out, and
-  render diagrams reliably without a browser or repository-indexing coupling.
+  (standalone `coral` CLI, MCP server, library APIs, GraphIR JSON) to validate,
+  convert, lay out, and render diagrams reliably without a browser or
+  repository-indexing coupling.
 - **Decomposed Spec:**
   [migration-conversion.md](specs/migration-conversion.md)
 - **Validation Acceptance Criteria:**
-  - **VAC-09.1 (Headless MCP & GraphIR Workflow):** Using only `coral-mcp` over
-    stdio (no browser), an operator or agent validates Coral source, fixes a
-    reported diagnostic, lays out a grouped graph, exports SVG, and round-trips
-    portable semantics through GraphIR JSON with structured diagnostics at
-    every step. *Pass bar: full validate -> fix -> layout -> SVG -> GraphIR
-    round-trip completes headlessly with 0 browser steps. Workaround budget:
-    0.*
+  - **VAC-09.1 (Headless CLI, MCP & GraphIR Workflow):** Using standalone
+    `coral` (`validate`, `render`, `convert`) and `coral-mcp` over stdio
+    (`coral_validate`, `coral_convert`, `coral_layout`, `coral_render` for
+    SVG/HTML/`txt`/`ascii`), an operator or agent validates Coral source, fixes
+    a reported diagnostic, transpiles Top-5 Mermaid source, lays out a grouped
+    graph, exports SVG and plain text, and round-trips portable semantics
+    through GraphIR JSON with structured diagnostics at every step. *Pass bar:
+    full validate -> fix -> convert -> layout -> SVG/text -> GraphIR round-trip
+    completes headlessly with 0 browser steps. Workaround budget: 0.*
 
-## UN-10: Readable Plain-Text and Terminal Diagramming
+## UN-10: Readable Plain-Text, Paginated Document, and Code-Comment Diagramming
 
 - **Persona:** P3 (Automation & Terminal Consumer), P1 (Diagram Author) |
   **Gate Class:** Primary
-- **Need:** An engineer writing RFCs, terminal logs, commit messages, or LLM
-  prompts needs accurate plain-text ASCII (and optionally MonoTrue) renderings
-  of supported diagrams, with explicit refusal when a diagram relies on visual
-  features plain text cannot represent.
+- **Need:** An engineer writing regulated `.txt` filings, source-code comments,
+  RFCs, commit messages, or LLM prompts needs accurate paginated ASCII
+  documents, compact UTF-8/ASCII comment diagrams, and opt-in controlled
+  MonoTrue output across all 13 diagram notations.
 - **Decomposed Spec:**
   [supported-diagram-types.md](specs/supported-diagram-types.md)
 - **Validation Acceptance Criteria:**
-  - **VAC-10.1 (Terminal and Markdown Paste Check):** Render one diagram from
-    each supported character family (Block, Flowchart, BPMN, UML class, UML
-    sequence, bounded flat UML state) to ASCII and paste into a monospace code
-    block. A human reader traces all nodes, labels, and edge directions
-    accurately; requesting MonoTrue without the exact host font falls back as
-    a whole picture to clean ASCII with zero garbled glyphs. *Pass bar: 6/6
-    families traced accurately by a human reader with 0 garbled fallback
-    characters. Workaround budget: 0.*
+  - **VAC-10.1 (Paginated Document, Comment & MonoTrue Check):** Render diagrams
+    across all 13 notations via `renderText` (CLI, MCP, browser, editor, and
+    `@coral-viz/render`) into (a) regulated US Letter (`72x55`) and A4 (`72x60`)
+    ASCII documents with `\f` page breaks, non-splitting boxes, and paired
+    `[-> p.M:K]` / `[p.N:K ->]` continuation markers, and (b) compact
+    `utf8-box`/`ascii` source-code comments (`//`, `#`, `--`, `/* */`,
+    `<!-- -->`) clearing closing delimiters. A human reader traces all nodes,
+    labels, edge directions, and off-page continuations accurately; requesting
+    `monotrue-v1` without the exact host capability falls back atomically to
+    clean ASCII with zero garbled glyphs. *Pass bar: 13/13 notations traced
+    accurately with 0 garbled fallback characters and 0 closing-delimiter
+    collisions. Workaround budget: 0.*
 
 ## UN-11: Private, Opt-In, Human-Reviewed On-Device AI Editing
 

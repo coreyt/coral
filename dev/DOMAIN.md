@@ -96,7 +96,7 @@ Coral supports **nested nodes** (nodes containing children):
 This enables:
 - **Drill-down**: Click a service to see its internal modules
 - **Abstraction levels**: Hide complexity until needed
-- **C4 Model support**: Context → Container → Component → Code
+- **Multi-level architecture support**: System context → Container → Component → Code
 
 ### 1.4 Graph Operations
 
@@ -471,7 +471,7 @@ Challenge: reproduce user's formatting.
 
 ## 5. Architecture Visualization Concepts
 
-### 5.1 The C4 Model
+### 5.1 Multi-Level Architecture Decomposition
 
 A hierarchical approach to architecture diagrams:
 
@@ -696,7 +696,7 @@ React Flow handles this automatically:
 | **AST** | Abstract Syntax Tree - semantic structure without formatting |
 | **Back Edge** | Edge that creates a cycle; rendered specially |
 | **Barycenter** | Method to minimize crossings by averaging neighbor positions |
-| **C4 Model** | Context/Container/Component/Code hierarchy for architecture |
+| **Architecture Hierarchy** | System context, container, component, and code levels of abstraction |
 | **CST** | Concrete Syntax Tree - includes all tokens and whitespace |
 | **DAG** | Directed Acyclic Graph - no cycles allowed |
 | **Debounce** | Delay action until input stops |
@@ -728,7 +728,6 @@ React Flow handles this automatically:
 - [Tree-sitter Documentation](https://tree-sitter.github.io/tree-sitter/)
 
 ### Architecture Visualization
-- [C4 Model](https://c4model.com/) by Simon Brown
 - "Documenting Software Architectures" by Clements et al.
 
 ### React Flow

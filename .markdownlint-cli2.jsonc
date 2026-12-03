@@ -13,9 +13,9 @@
 // the 22 rules that are justified.
 {
   // A pattern that can never match, so a frontmatter block is NOT stripped and
-  // MD041 can see it. SP-R8. markdownlint-cli2 compiles this with `new
-  // RegExp(pattern, "u")` and offers no way to express `null`.
-  "frontMatter": "(?!)",
+  // MD041 can see it. SP-R8. markdownlint >= 0.42 compiles this with RE2JS
+  // (which disallows Perl lookahead `(?!)`) and offers no way to express `null`.
+  "frontMatter": "a^",
 
   // An HTML comment must not be able to disable a rule from inside a file.
   // That would both violate SP-R2 and produce a false green. Note that this
@@ -101,9 +101,7 @@
       // Slice 70 (dev/**).
       "filter": [
         "README.md", // MD013(4) — Slice 60
-        "packages/mcp-server/README.md", // MD013(2) — Slice 65
         "packages/tree-sitter-coral/README.md", // MD013(1) — Slice 65
-        "dev/ARCHITECTURE.md", // MD013(3) — Slice 70
         "dev/designs/canonical-ir.md", // MD013(3) — Slice 70
         "dev/designs/canvas-precision-interactions.md", // MD013(7) — Slice 70
         "dev/designs/collaboration-hosting.md", // MD013(6) — Slice 70
@@ -128,14 +126,6 @@
         "dev/designs/node-26-upgrade.md" // MD013(16) MD040(1)
       ],
       "config": { "MD013": false, "MD040": false },
-      "combine": "merge"
-    },
-    {
-      // Missing space after the hash. Owner: Slice 70.
-      "filter": [
-        "dev/designs/release-0.2.4-closure.md" // MD018(1)
-      ],
-      "config": { "MD018": false },
       "combine": "merge"
     },
     {

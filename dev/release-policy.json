@@ -13,6 +13,7 @@
     "react-consumers",
     "native-smoke",
     "browser-smoke",
+    "website",
     "unit",
     "windows-product",
     "e2e",

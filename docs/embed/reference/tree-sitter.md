@@ -2,10 +2,11 @@
 
 Use `tree-sitter-coral` for native syntax trees, queries, and editor tooling,
 not as Coral's runtime or semantic parser.
-Coral 0.2.9 follows the 0.2.8 compatibility baseline. Its package version is
-distinct from default saved source edition 0.2.8, explicit edition 0.2.9 and
-Language Specification 1.3.0. Historical `tree-sitter-coral@0.2.6`
-has an earlier grammar; use that edition’s documentation for that package.
+Coral 0.2.17 preserves the 0.2.8 compatibility baseline. Its package version
+is distinct from default saved source edition 0.2.8, explicit editions 0.2.9,
+0.2.14, and 0.2.17, and Language Specification 1.3.0. Historical
+`tree-sitter-coral@0.2.6` has an earlier grammar; use that edition’s
+documentation for that package.
 
 | Concern | Contract |
 | --- | --- |
@@ -56,12 +57,12 @@ const tree = parser.parse('@diagram architecture\napi service as "API"');
 if (tree.rootNode.hasError) throw new Error(tree.rootNode.toString());
 ```
 
-The 0.2.9 package grammar recognizes saved editions 0.2.8 and explicit 0.2.9,
-including raw `@symbol`
-blocks, labels,
-semantic ports, connector ends, styles, groups, arrangements, UML class
-members, and recursive UML sequence fragments, notes, and activations. Use
-the edition-aware TypeScript reader to resolve references and report semantic
+The 0.2.17 package grammar recognizes saved editions 0.2.8, 0.2.9 (including
+raw `@symbol` blocks), 0.2.14 (Crow's Foot ERD operators, cloud infrastructure,
+inline styles, and metadata fields), and 0.2.17 (hierarchical `uml-state`
+containers), plus labels, semantic ports, connector ends, groups, arrangements,
+UML class members, and recursive UML sequence fragments, notes, and activations.
+Use the edition-aware TypeScript reader to resolve references and report semantic
 diagnostics. Tree-sitter syntax acceptance alone does not verify GraphIR
 meaning.
 

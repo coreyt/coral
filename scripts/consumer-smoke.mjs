@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
-import { assertArtifactContent, consumerWorkspaces, selectConsumerCases } from './api-compat-lib.mjs';
+import { assertArtifactContent, consumerWorkspaces, selectConsumerCases, versionAtLeast } from './api-compat-lib.mjs';
 import { resolveConsumerGeneration } from './consumer-generation.mjs';
 import { verifyInstalledBrowser028 } from './installed-browser-smoke.mjs';
 import { readRegistryCoreIdentity, validateRegistryCoreIdentity } from './graphir-candidate-identity.mjs';
@@ -159,8 +159,9 @@ const reactDocSource = await readFile(
   'utf8',
 );
 const expectedGraphVersion = artifactGeneration.schema;
+const isAtLeast0217 = versionAtLeast(expectedArtifactVersion, '0.2.17');
 const savedSource028 = '@diagram architecture\nconsumer service as "Consumer"\norders database as "Orders"\nconsumer -> orders\n';
-const source028 = ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(expectedArtifactVersion);
+const source028 = ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'].includes(expectedArtifactVersion) || isAtLeast0217;
 const languageRuntime = source028
   ? `import { HEADER_MANIFEST_028, parse } from '@coral-viz/language';
 const source = ${JSON.stringify(savedSource028)};
@@ -224,7 +225,7 @@ void [HEADER_MANIFEST_028, parse];`
     name: 'render',
     install: ['@coral-viz/render', '@coral-viz/language'],
     runtime: `import { renderHtml } from '@coral-viz/render';
-if (!renderHtml({nodes:[{id:'a',type:'service',label:'Consumer',position:{x:0,y:0}}],edges:[]}).includes('Consumer')) throw new Error('render failed');` + (['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(expectedArtifactVersion) ? userSymbolRuntime029 : '') + (expectedArtifactVersion === '0.2.17' ? `
+if (!renderHtml({nodes:[{id:'a',type:'service',label:'Consumer',position:{x:0,y:0}}],edges:[]}).includes('Consumer')) throw new Error('render failed');` + ((['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'].includes(expectedArtifactVersion) || isAtLeast0217) ? userSymbolRuntime029 : '') + (isAtLeast0217 ? `
 {
   const { existsSync } = await import('node:fs');
   const { spawnSync } = await import('node:child_process');
@@ -263,7 +264,8 @@ declare const values: [SvgOptions, HtmlOptions]; void values;`,
   },
   {
     name: 'library-docs-render',
-    artifactVersions: ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     requiresBrowser: true,
     install: ['@coral-viz/browser'],
     runtimeSourcePath: 'docs/embed/examples/render-diagram.mjs',
@@ -275,7 +277,8 @@ void result.then(({ svg, sourceGraph, diagnostics }) => [svg, sourceGraph, diagn
   },
   {
     name: 'library-docs-source-reader',
-    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     install: ['@coral-viz/language'],
     runtimeSourcePath: 'docs/embed/examples/read-coral-source.mjs',
     types: `import { HEADER_MANIFEST_028, parse } from '@coral-viz/language';
@@ -283,7 +286,8 @@ void [HEADER_MANIFEST_028, parse];`,
   },
   {
     name: 'library-docs-interchange',
-    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     install: ['@coral-viz/language'],
     runtimeSourcePath: 'docs/embed/examples/read-graph-interchange.mjs',
     types: `import { parse } from '@coral-viz/language/parser';
@@ -291,7 +295,8 @@ void parse('service "API"');`,
   },
   {
     name: 'library-docs-browser-esm',
-    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     requiresBrowser: true,
     install: ['@coral-viz/browser'],
     runtimeSourcePath: 'docs/embed/examples/browser-esm.mjs',
@@ -301,7 +306,8 @@ void [render, renderTo, options];`,
   },
   {
     name: 'viz',
-    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     install: ['@coral-viz/viz', '@coral-viz/render', '@coral-viz/language'],
     runtime: `import { CORAL_EDGE_VIEW_METADATA, CORAL_NODE_VIEW_METADATA, DEFAULT_DIAGRAM_FONT_SETTINGS, DEFAULT_FONT_SETTINGS, DiagramFontFaces, FONT_FAMILY_PRESETS, FONT_SIZE_PRESETS, FontSettingsForm, convertGraphToFlow, getFontFamilyPreset, getFontSizePreset, normalizeDiagramFontSettings } from '@coral-viz/viz';
 if (convertGraphToFlow({version:'${expectedGraphVersion}',id:'g',nodes:[{id:'a',type:'service'}],edges:[]}).nodes.length !== 1) throw new Error('viz failed');
@@ -314,7 +320,8 @@ declare const values: [CoralEdgeViewMetadata, CoralEditorProps, CoralNodeViewMet
   },
   {
     name: 'viz-graphir-migration',
-    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     coreVersions: ['0.2.2', '0.2.3', '0.2.4'],
     install: ['@coral-viz/viz', '@coral-viz/render', '@coral-viz/language'],
     typescriptSourcePath: 'docs/embed/examples/graphir-migration.ts',
@@ -332,9 +339,9 @@ function legacyDiagnostic(code: LayoutDiagnosticCode): string {
 }
 function spatialDiagnostic(code: SpatialLayoutDiagnosticCode): string {
   switch (code) {
-    ${['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(expectedArtifactVersion) ? `case 'layout.geometry.invalid': return code;
+    ${(['0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'].includes(expectedArtifactVersion) || isAtLeast0217) ? `case 'layout.geometry.invalid': return code;
     case 'layout.route.invalid': return code;` : ''}
-    ${['0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(expectedArtifactVersion) ? `case 'layout.route.degraded': return code;
+    ${(['0.2.11', '0.2.12', '0.2.14', '0.2.15'].includes(expectedArtifactVersion) || isAtLeast0217) ? `case 'layout.route.degraded': return code;
     case 'layout.route.retried': return code;` : ''}
     case 'layout.capability.unsupported': return code;
     case 'layout.constraint.required-unsatisfied': return code;
@@ -364,7 +371,8 @@ void [resolved, legacyDiagnostic, spatialDiagnostic];`,
     },
   ].map(({ line, react, reactTypes, reactDomTypes }) => ({
     name: `viz-react-${line}`,
-    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     coreVersions: ['0.2.2', '0.2.3', '0.2.4'],
     install: ['@coral-viz/viz', '@coral-viz/render', '@coral-viz/language'],
     extra: [
@@ -503,19 +511,19 @@ const generatedValidation = await client.callTool({ name: 'coral_validate', argu
 if (generatedValidation.isError) throw new Error('Packed MCP could not reparse generated source');
 const generatedRender = await client.callTool({ name: 'coral_render', arguments: { content: generatedSource } });
 if (generatedRender.isError || !generatedRender.content[0].text.includes('<svg')) throw new Error('Packed MCP could not render generated source');
-${expectedArtifactVersion === '0.2.17' ? `const convertedFlow = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
-if (convertedFlow.isError || !convertedFlow.content[0].text.includes('@diagram flowchart')) throw new Error('Packed MCP 0.2.17 did not transpile Mermaid flowchart');
+${isAtLeast0217 ? `const convertedFlow = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
+if (convertedFlow.isError || !convertedFlow.content[0].text.includes('@diagram flowchart')) throw new Error('Packed MCP 0.2.17+ did not transpile Mermaid flowchart');
 const unsupportedMermaid = await client.callTool({ name: 'coral_convert', arguments: { content: 'gantt\\n  title Plan\\n  section A\\n  Task :a1, 2026-01-01, 5d' } });
-if (!unsupportedMermaid.isError || !JSON.stringify(unsupportedMermaid).includes('mermaid.diagram.unsupported')) throw new Error('Packed MCP 0.2.17 did not refuse unsupported Mermaid gantt');
+if (!unsupportedMermaid.isError || !JSON.stringify(unsupportedMermaid).includes('mermaid.diagram.unsupported')) throw new Error('Packed MCP 0.2.17+ did not refuse unsupported Mermaid gantt');
 const unsupportedDot = await client.callTool({ name: 'coral_convert', arguments: { content: 'digraph G { A -> B; }', from: 'dot', to: 'coral' } });
-if (!unsupportedDot.isError || !JSON.stringify(unsupportedDot).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP 0.2.17 did not refuse DOT-to-Coral');` : `const unsupportedImport = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
+if (!unsupportedDot.isError || !JSON.stringify(unsupportedDot).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP 0.2.17+ did not refuse DOT-to-Coral');` : `const unsupportedImport = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
 if (!unsupportedImport.isError || !JSON.stringify(unsupportedImport).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP did not refuse unsupported import-to-Coral');`}` : `const source = 'service "API" as api\\ndatabase "Store" as store\\napi -> store';
 const valid = await client.callTool({ name: 'coral_validate', arguments: { content: source } });
 if (valid.isError || !JSON.stringify(valid).includes('2 nodes')) throw new Error('Packed historical MCP rejected its source generation');
 const rendered = await client.callTool({ name: 'coral_render', arguments: { content: source } });
 if (rendered.isError || !rendered.content[0].text.includes('<svg')) throw new Error('Packed historical MCP could not render its source generation');`}
 } finally { await client.close(); }
-${expectedArtifactVersion === '0.2.17' ? `{
+${isAtLeast0217 ? `{
   // Gate 2: exercise npm's resolved coral-mcp bin directly over stdio and parse
   // every stdout line as a valid MCP JSON-RPC message while capturing stderr.
   const { existsSync } = await import('node:fs');
@@ -621,7 +629,8 @@ void [values, graph, renderTo, scan, defineCustomElement];`,
     // the MCP Mermaid chain, the source x style x theme matrix across browser,
     // MCP and public editor, then Chromium ESM/IIFE and the strict-CSP comparator.
     name: 'installed-renderer',
-    artifactVersions: ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'],
+    artifactVersions: ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
+    minArtifactVersion: '0.2.17',
     requiresBrowser: true,
     install: ['@coral-viz/language', '@coral-viz/render', '@coral-viz/browser', '@coral-viz/viz', '@coral-viz/mcp-server'],
     extra: ['react@19.3.0', 'react-dom@19.3.0', '@xyflow/react@12.11.6'],
@@ -653,7 +662,9 @@ const parser = new Parser(); parser.setLanguage(language);`,
   },
 ];
 
-  const selectedCases = selectConsumerCases(cases, process.env.CORAL_CONSUMER_CASES, {
+  const cliCasesArg = process.argv.slice(2).find((arg) => arg.startsWith('--cases='));
+  const requestedCases = cliCasesArg ? cliCasesArg.slice('--cases='.length) : process.env.CORAL_CONSUMER_CASES;
+  const selectedCases = selectConsumerCases(cases, requestedCases, {
     artifactVersion: expectedArtifactVersion, browserPublished, coreVersion: artifactGeneration.core,
   });
   for (const item of selectedCases) {

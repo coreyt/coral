@@ -147,13 +147,19 @@ try {
   const activation = await client.callTool({ name: 'coral_convert', arguments: {
     content: 'sequenceDiagram\nparticipant A\nparticipant B\nA->>+B: hi\nB-->>-A: done',
     from: 'mermaid', to: 'coral', strict: true } });
-  if (mcpManifest.version === '0.2.17') {
-    assert.equal(activation.isError, false, '0.2.17 transpiler supports Mermaid sequence activations');
+  const versionAtLeast0217 = (version) => {
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(String(version ?? ''));
+    if (!match) return false;
+    const [, major, minor, patch] = match.map(Number);
+    return major > 0 || minor > 2 || (minor === 2 && patch >= 17);
+  };
+  if (versionAtLeast0217(mcpManifest.version)) {
+    assert.equal(activation.isError, false, '0.2.17+ transpiler supports Mermaid sequence activations');
     assert.ok(activation.content.some((item) => item.type === 'text' && item.text.includes('activation ')));
     const unsupported = await client.callTool({ name: 'coral_convert', arguments: {
       content: 'gantt\n  title Plan\n  section A\n  Task :a1, 2026-01-01, 5d',
       from: 'mermaid', to: 'coral', strict: true } });
-    assert.equal(unsupported.isError, true, '0.2.17 installed Mermaid import boundary');
+    assert.equal(unsupported.isError, true, '0.2.17+ installed Mermaid import boundary');
     assert.ok(unsupported.structuredContent?.diagnostics.some((item) => item.code === 'mermaid.diagram.unsupported'));
     assert.ok(!unsupported.content.some((item) => item.type === 'text' && item.text.includes('@diagram')));
   } else {

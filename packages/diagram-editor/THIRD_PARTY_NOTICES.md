@@ -2,14 +2,14 @@
 
 The private Coral diagram editor uses these Slice 46 presentation dependencies:
 
-- `radix-ui` 1.6.7, Copyright 2022 WorkOS, MIT License.
-- `react-resizable-panels` 4.13.1, Copyright 2022 Brian Vaughn, MIT License.
+- `radix-ui` 1.8.1, Copyright 2022 WorkOS, MIT License.
+- `react-resizable-panels` 4.24.1, Copyright 2022 Brian Vaughn, MIT License.
 
 The complete MIT license text for each dependency is included in its installed
 package and source distribution. These dependencies are private implementation
 details and are not exported by Coral's public packages.
 
-## libavoided-js 0.1.2 — MIT License
+## libavoided-js 0.1.3 — MIT License
 
 The shared spatial router is bundled in Coral rendering code.
 

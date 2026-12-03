@@ -46,6 +46,7 @@
     "clean:static": "node scripts/clean.mjs build",
     "build:online": "node scripts/online-delivery.mjs build",
     "verify:online": "node scripts/online-delivery.mjs verify",
+    "verify:website": "node scripts/verify-website.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "npm run docs:api && vitepress build docs",
     "test:online-delivery": "node --test scripts/online-delivery.test.mjs",
@@ -98,19 +99,20 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.0",
     "ajv": "8.20.0",
-    "eslint": "10.11.0",
-    "knip": "6.37.0",
-    "markdownlint-cli2": "0.23.3",
+    "eslint": "10.14.0",
+    "knip": "6.44.1",
+    "markdownlint-cli2": "0.24.2",
     "typedoc": "0.28.20",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.70.0",
+    "typescript-eslint": "8.72.1",
     "vitepress": "1.6.4",
     "yaml": "2.9.1"
   },
   "overrides": {
     "adm-zip": "0.6.1",
+    "cross-spawn": "7.1.2",
     "sharp": "0.35.5",
     "ajv": "8.20.0",
     "vitepress": {

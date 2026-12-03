@@ -88,33 +88,33 @@ closure gates are complete.
   decorations first, then optional deterministic entity highlighting on the
   same editor foundation.
 
-## Planned for 0.2.5
+## 0.2.5 scope (historical / shipped baseline)
 
-0.2.5 productizes Coral as an installable static desktop web application while
-preserving all five public package contracts. The release ladder delivers the
-Node 26/npm 12 foundation and governance prerequisites; credential persistence
-remediation; PWA/offline/update behavior with preferred, verified Whisper
-caching or an honest online-required fallback; canonical Pages/ZIP/integrity;
-Welcome, examples, Help/About; audience-separated documentation; package
-embedding and compatibility evidence; archive cleanup; and exact external
-release closure. Node 24 remains the public minimum-runtime consumer control.
+Historical planning record; 0.2.5 through 0.2.17 have shipped (with PWA later
+retired in favor of online-only delivery). 0.2.5 productized Coral as a static
+desktop web application while preserving the public package contracts. The
+release ladder delivered the Node 26/npm 12 foundation and governance
+prerequisites; credential persistence remediation; online/fallback behavior;
+canonical Pages and integrity checks; Welcome, examples, Help/About;
+audience-separated documentation; package embedding and compatibility evidence;
+archive cleanup; and exact external release closure. Node 24 remains the public
+minimum-runtime consumer control.
 
-The UX collaboration allocates Slice 45 to design/assessment, Slice 46 to the
+The UX collaboration allocated Slice 45 to design/assessment, Slice 46 to the
 visual system, Slice 47 to text-first editing, AI transactions, robust undo and
 layout reconciliation, and Slice 48 to internal semantic-lint assessment/future
-handoff. Semantic lint does not ship or notify users in 0.2.5. Syntax findings
+handoff. Semantic lint does not ship or notify users. Syntax findings
 offer notification → full error → explicit Fix, with no autocorrect/autocomplete;
-Slice 47 owns manual HITL retry/Fix UX validation. End-user documentation is now
-Slice 60 (formerly 50); library
-documentation is Slice 65 (formerly 60). Slice 49's LLM accuracy/corpus/repair
-work is complete at its bounded scope. Slice 50 owns spatial-intent architecture
-reconciliation and the versioned handoff, not the entire proposed spatial
-implementation. Slice 51 completed the packaged Coral Language Specification
-1.0.0 authority, total GraphIR 2.0 disposition, and conformance boundary. Slice
-52 owns the named implementation deltas and minimum coordinated GraphIR/Coral
-spatial-intent vertical slice; Slices 53–59 remain unallocated.
-See the release plan and
-integration task list.
+Slice 47 owned manual HITL retry/Fix UX validation. End-user documentation moved
+to Slice 60 (formerly 50); library documentation moved to Slice 65 (formerly
+60). Slice 49's LLM accuracy/corpus/repair work completed at its bounded scope.
+Slice 50 owned spatial-intent architecture reconciliation and the versioned
+handoff, not the entire proposed spatial implementation. Slice 51 completed the
+packaged Coral Language Specification 1.0.0 authority, total GraphIR 2.0
+disposition, and conformance boundary. Slice 52 owned the named implementation
+deltas and minimum coordinated GraphIR/Coral spatial-intent vertical slice;
+Slices 53–59 remained unallocated. See the release plan and integration task
+list.
 
 ## Assigned to 0.2.7
 
@@ -351,91 +351,72 @@ The development plan completed:
 | 60: custom icons, ports and anchors | Complete; published (2026-11-01) | Portable reusable user symbols with SVG artwork, boundary and interior anchors, closed outlines, port labels and limits, and GraphIR 4 interchange through an updated `@graph-ir/core`. |
 | 70: release hardening | Complete; final CI and publication verified (2026-11-01) | Integrated parsing, rendering, editing, export, website and consumer acceptance, including Slice 60; reconcile and fix omissions. |
 
-## Planned for 0.2.10
+## 0.2.10 scope (shipped)
 
-AI integration and renderer robustness are in scope. The AI
-design and
-implementation plan define a compact diagram
-snapshot, versioned bounded instructions, deterministic source/GraphIR
-construction, staged review and atomic commit. The model receives the original
-human query. The active plan records implementation progress.
+Historical milestone summary (`0.2.10`–`0.2.12` completed/superseded ahead of
+`0.2.17`). AI integration and renderer robustness shipped within bounded scope.
+The AI design and implementation plan defined a compact diagram snapshot,
+versioned bounded instructions, deterministic source/GraphIR construction,
+staged review, and atomic commit. The model receives the original human query.
 
-Before product work, the hypotheses and experiment protocol test actual model
-behavior, native effort sensitivity and operating limits. Offline experimental
-infrastructure exists, verified with scripted responses. No provider
+Before product work, the hypotheses and experiment protocol tested actual model
+behavior, native effort sensitivity, and operating limits. Offline experimental
+infrastructure exists, verified with scripted responses. No external provider
 configuration is qualified, and no paid qualification campaign is authorized.
 
-- **Renderer robustness (approved 2026-11-15).** Phases 1–3 are implemented.
-  Fix the caption-stencil growth, generated-route rejections, unclear route
-  errors and unwritable hyphenated relations found while drawing the coralsmol
-  diagram. See the
-  findings,
-  the plan and its
-  status.
-- **Independent symbol and caption sizing (assigned 2026-11-22).** Let long
-  captions wrap within their own area while the symbol keeps its size.
-  Establish whether shared Coral geometry can meet the requirement. If
-  portability requires a GraphIR change, plan the coordinated change.
-  See the renderer plan.
+- **Renderer robustness (approved 2026-11-15, completed).** Phases 1–3 shipped,
+  fixing the caption-stencil growth, generated-route rejections, unclear route
+  errors, and unwritable hyphenated relations found while drawing the
+  coralsmol diagram.
+- **Independent symbol and caption sizing (assigned 2026-11-22, shipped).**
+  Long captions wrap within their own area while the symbol keeps its size
+  using shared Coral geometry.
 
-The first executable profile is proposed as flowchart, with explicit capability
-coverage for generation, bounded editing, explanations and spatial operations.
-Retained G-34/G-41 AI work is input for review, not an approved integration.
-The historical language reliability proposal
-and review exploration inform this design;
-their historical version labels do not control the current allocation.
+The first executable profile shipped as flowchart, with explicit capability
+coverage for generation, bounded editing, explanations, and spatial
+operations.
 
-The coralsmol on-device model ships in 0.2.10 as an opt-in experimental
+The `coralsmol` on-device model shipped in `0.2.10` as an opt-in experimental
 feature for power users, never enabled by default, under the LFM Open License
-v1.0 and with no model-quality gate (owner decisions, 2026-11-15). Its
-integration plan is the
-product work allocated here. Its known
-shortcomings are tracked in the coralsmol backlog.
+v1.0 and with no model-quality gate (owner decisions, 2026-11-15).
 
-### Retained proposals outside 0.2.10
+### Historical proposals outside 0.2.10
 
-The current scope supersedes the previous allocations below. Preserve
-artifacts and worktrees; no destination version is assigned.
+These older 0.2.10 exclusions are preserved as historical context (superseded
+where noted below):
 
-- MonoTrue v0.2.1 adoption: retained
-  historical proposal, not an AI prerequisite.
-- Main protection: retained
-  unapplied proposal; neither review nor activation is allocated here.
-- Deterministic Mermaid-to-editable Coral conversion (G-42): retain
-  `llm/s70-mermaid-coral` unmerged and existing parsing/preview behavior.
-- Full structured visual sequence editing (U3): retain the
-  earlier scope decision;
-  the AI operation contract does not implement visual mutation parity.
-- Composer voice input: deferred outside this typed-query AI integration.
+- MonoTrue v0.2.1 adoption: retained historical proposal, not an AI
+  prerequisite.
+- Main protection: retained unapplied proposal; neither review nor activation
+  was allocated in 0.2.10.
+- Deterministic Mermaid-to-editable Coral conversion (G-42): *superseded —
+  shipped in `0.2.17`* via the verified five-family Mermaid transpiler (`0.2.10`
+  retained `llm/s70-mermaid-coral` unmerged at the time).
+- Full structured visual sequence editing (U3): deferred; the AI operation
+  contract did not implement visual mutation parity.
+- Composer voice input: disabled outside typed-query AI integration.
 
-## Planned for 0.2.11
+## 0.2.11 historical allocation (AI-edit canvas keeping)
 
-- **Revisit AI-edit canvas keeping (owner, 2026-11-16).** 0.2.10 ships H3 on
-  every AI edit: before an edit is reviewed, Coral writes the canvas place of
+- **Revisit AI-edit canvas keeping (owner, 2026-11-16).** `0.2.10` shipped H3
+  on every AI edit: before an edit is reviewed, Coral writes the canvas place of
   each node a fresh layout would move, so neither Apply nor reopening moves
-  it. Check that it performs as expected in use (diff size, edit latency,
-  inserted nodes among kept ones, and groups) and decide whether H3 on
-  placements only is better. A kept position is written like an authored
-  one, so after Apply a later placement treats it as fixed and Reflow keeps
-  it; decide whether kept positions need to stay distinguishable. The rules
-  relaxed for it are recorded under CS-33 in the coralsmol backlog.
+  it. Evaluating diff size, edit latency, inserted nodes among kept ones, and
+  whether H3 on placements only is preferable remains follow-up review work.
 
-## Planned for 0.2.12
+## 0.2.12 scope (superseded / historical)
 
-The document-local custom-symbol assignment moved to
-0.2.9 Slice 60 by author direction on
-2026-10-21. The earlier built-in-shape proposal is an input to that work;
-custom SVG artwork is confirmed; storage and attachment contracts are proposed there.
-No remaining custom-symbol implementation is assigned here by this move.
+The document-local custom-symbol assignment moved to `0.2.9` Slice 60 by
+author direction on 2026-10-21; `0.2.12` served as the clean public open-source
+launch milestone with no remaining custom-symbol implementation.
 
 ## Early-market priorities
 
 The current feature train follows the market research and ranked top-ten
-assessment in the local `website-early-market-strategy` worktree. Both inputs
-are versioned on branch `website-early-market-strategy` at commit `b36d2cec`.
-Their repository paths are
-`website/early-market-strategy/01-market-research-chasm-report.md` and
-`website/early-market-strategy/04-top-10-missing-features-early-market.md`.
+assessment committed in
+[01-market-research-chasm-report.md](designs/early-market-strategy/01-market-research-chasm-report.md)
+and
+[04-top-10-missing-features-early-market.md](designs/early-market-strategy/04-top-10-missing-features-early-market.md).
 
 The first audience is engineers maintaining architecture and RFC diagrams in
 Git, followed by developers integrating rendering and MCP into their tools.
@@ -535,29 +516,30 @@ overhaul and example/icon activation:
 
 ## Exploration before 0.3.0
 
-- Compare immediate AI application with in-place review/accept/discard after
-  0.2.5 and before 0.3.0. Preserve the required task cases and latency/usability
-  measures in the AI editing exploration.
-  This exploration is outside the 0.2.5 release gates.
-## Planned after 0.2.5
+- Compare immediate AI application with in-place review/accept/discard before
+  0.3.0. Preserve the required task cases and latency/usability measures in the
+  AI editing exploration. This exploration remains outside current 0.2.x release
+  gates.
+
+## Post-0.2.17 deferred remainder
 
 Honest remainder. None of it is claimed as done anywhere else.
 
 - **PDF export.** Postponed by decision rather than deferred by accident. SVG,
-  PNG, JPEG and HTML are the 0.2.3 formats. Printing is a stylesheet over the
-  HTML export.
-- **Tree-sitter as the runtime parser.** Evaluated and declined for this
-  release; see `dev/designs/runtime-parser.md`. The grammar tracks the node
-  declaration syntax only and cannot parse the full language.
+  PNG, JPEG, HTML, and plain-text/ASCII (`0.2.17`) are the shipped export
+  formats. Printing is a stylesheet over the HTML export.
+- **Tree-sitter as the runtime parser.** Evaluated and declined; see
+  [runtime-parser.md](designs/runtime-parser.md). The grammar tracks saved
+  syntax structure only and does not replace semantic resolution.
 - **Optional `@graph` metadata.** `.coral` files support but do not require
   the `@graph` header. When it is absent, the notation and graph metadata come
   from document settings, then defaults.
 - **Collaboration and hosting.** Designed, not built; see
-  `dev/designs/collaboration-hosting.md`.
-- **TypeScript 7 and Node 26 type definitions.** The 0.2.5 release uses Node
-  26.8.2 with npm 12.0.2 and TypeScript 6.0.3 while retaining Node 24 types and
-  the Node 24.19.0 public consumer floor. Compiler/type-major migration remains
-  outside 0.2.5.
+  [collaboration-hosting.md](designs/collaboration-hosting.md).
+- **TypeScript 7 and Node 26 type definitions.** The 0.2.x release line uses
+  Node 26.8.2 with npm 12.0.2 and TypeScript 6.0.3 while retaining Node 24
+  types and the Node 24.19.0 public consumer floor. Compiler/type-major
+  migration remains 0.3.0 work.
 
 Codebase indexing, source navigation, repository workspace ownership,
 codebase-specific MCP tools, and IDE extensions are intentionally excluded.

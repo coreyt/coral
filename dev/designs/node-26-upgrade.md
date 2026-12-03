@@ -1,6 +1,8 @@
 # Node 26 Upgrade Evaluation
 
-Status: evaluated 2026-09-11 against `main` at 5e08330. Not adopted.
+Status: Historical / Superseded (originally evaluated 2026-09-11 against `main`
+at `5e08330` and not adopted at that time; Coral subsequently migrated to
+Node 26).
 
 Coral 0.2.x pins Node 24.19.0, npm 12.0.2 and TypeScript 6.0.3. The roadmap files
 "Node 26 and TypeScript 7" together as one 0.3.0 toolchain migration. This records

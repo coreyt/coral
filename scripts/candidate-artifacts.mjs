@@ -4,6 +4,14 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validatePackedPackage028 } from './packed-package.mjs';
+import { versionAtLeast } from './api-compat-lib.mjs';
+
+const HISTORICAL_PACKED_028_VERSIONS = new Set(['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15']);
+
+export function requiresPackedPackage028Validation(version) {
+  return HISTORICAL_PACKED_028_VERSIONS.has(version)
+    || (/^\d+\.\d+\.\d+(?:-|$)/.test(String(version ?? '')) && versionAtLeast(version, '0.2.17'));
+}
 
 export const CANDIDATE_PACKAGES = Object.freeze([
   '@coral-viz/language',
@@ -90,7 +98,7 @@ export async function createCandidateManifest(directory, {
     });
   }
   if (files.length !== packages.length) throw new Error('Unexpected candidate archives');
-  if (['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(version)) {
+  if (requiresPackedPackage028Validation(version)) {
     for (const pkg of packages) {
       const packed = JSON.parse(tarOutput(['-xOf', join(directory, pkg.filename), 'package/package.json']));
       const errors = validatePackedPackage028(packed, pkg.files, pkg);
@@ -120,7 +128,7 @@ export async function verifyCandidateFiles(directory, manifest, expected) {
   for (const pkg of manifest.packages ?? []) {
     try {
       const bytes = await readFile(join(directory, pkg.filename));
-      if (['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15', '0.2.17'].includes(manifest.version)) {
+      if (requiresPackedPackage028Validation(manifest.version)) {
         const inventory = tarOutput(['-tf', join(directory, pkg.filename)]).split(/\r?\n/).filter(Boolean).sort();
         const packed = JSON.parse(tarOutput(['-xOf', join(directory, pkg.filename), 'package/package.json']));
         errors.push(...validatePackedPackage028(packed, inventory, pkg));

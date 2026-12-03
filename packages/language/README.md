@@ -5,14 +5,17 @@
 Install verified 0.2.17 archives together with the matching published GraphIR
 Core 0.2.4 dependency. The commands below use exact local archive names.
 The root `parse` and `parseDocument028` read saved Coral source: default edition
-0.2.8 and explicitly pinned 0.2.9.
+0.2.8 and explicitly pinned 0.2.9, 0.2.14, and 0.2.17.
 Edition 0.2.9 adds document-local symbols and port labels/connection limits;
+0.2.14 adds Crow's Foot ERD, cloud infrastructure, expanded architecture, and
+inline styles; and 0.2.17 adds visual hierarchical UML State.
 SVG admission and portable projection are separate render operations.
 The graph-only reader remains on the explicit `@coral-viz/language/parser`
 entry for deliberate interchange; it is not saved-source authority.
 
-Portable Coral DSL parsing, deterministic printing, Mermaid/DOT/PlantUML
-imports, diagnostics, and conservative syntax repair.
+Portable Coral DSL parsing, deterministic printing, Top-5 Mermaid-to-Coral
+transpilation (`transpileMermaidToCoral`), Mermaid/DOT/PlantUML imports,
+diagnostics, and conservative syntax repair.
 
 ```sh
 npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.17.tgz
@@ -42,7 +45,7 @@ if (result.header.diagnostics.length || result.syntax.diagnostics.length)
 
 Language Specification **1.3.0** owns syntax, meaning and declared entry-point
 contracts. `CORAL_LANGUAGE_VERSION` exposes that identity independently of
-package 0.2.17 and source/header editions 0.2.8, 0.2.9, and 0.2.14.
+package 0.2.17 and source/header editions 0.2.8, 0.2.9, 0.2.14, and 0.2.17.
 The TypeScript reader implements the saved contract; its optional GraphIR 3
 staging view is not a complete portable successor projection.
 `repairCoralDsl` byte-preserves parser-valid legacy input, reports every
@@ -59,11 +62,16 @@ header fields through an exact installed catalog snapshot. The version-pin
 helper inserts a pin only when explicitly called; ordinary editor save keeps
 the authored source bytes. These APIs do not imply an installed GraphIR 4
 package or complete recursive scene and conformance support.
+The root entry also exports deterministic 5-stage `transpileMermaidToCoral`
+for Mermaid Flowchart, Sequence, Class, ER, and State diagrams (with Stage 4B
+catalog/display verification available in `@coral-viz/render` as
+`transpileAndVerifyMermaidToCoral`).
 The normative saved-source grammar is `spec/grammar-028.ebnf`, separate from
 graph interchange in `spec/grammar.ebnf`, and is
 exercised by parser tests. The native Tree-sitter grammar recognizes the saved
-0.2.8/0.2.9 syntax and is checked against the runtime reader; semantic interpretation
-and runtime diagnostics remain implemented by the TypeScript reader. `SPEC.md`
+0.2.8/0.2.9/0.2.14/0.2.17 syntax and is checked against the runtime reader;
+semantic interpretation and runtime diagnostics remain implemented by the
+TypeScript reader. `SPEC.md`
 and the versioned `spec/` assets form the joined Language 1.3.0 contract, including
 entry-point conformance, current support and exact schema/field dispositions.
 

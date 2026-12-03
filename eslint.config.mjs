@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   { ignores: ['**/dist/**', '**/build/**', '**/coverage/**', '**/node_modules/**', '**/playwright-report/**',
+    '**/.vite/**', '**/test-results/**', '**/blob-report/**',
     'dev/experiments/**', 'docs/public/api/**',
     'packages/tree-sitter-coral/src/**', 'packages/tree-sitter-coral/**/*.js'] },
   eslint.configs.recommended,

@@ -145,7 +145,7 @@ workflows:
 
 Phase 1 notations (7):
 
-1. **`architecture` (C4-grade):** Clean boxes with optional `[tech]` sub-line,
+1. **`architecture`:** Clean boxes with optional `[tech]` sub-line,
    nested boundary frames (`group`, `boundary`), external-system cue `(ext)`,
    actor cue `(actor)`, and directional arrows with sync/async/data labels.
 2. **`infrastructure` (Cloud):** Boundary/subnet nesting, compact provider tag

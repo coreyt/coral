@@ -5,8 +5,11 @@
 Install the verified 0.2.17 grammar archive with its exact Tree-sitter peer.
 Existing examples retain their documented compatibility API contracts.
 
-Native Tree-sitter grammar for Coral syntax tooling. This package implements Language Specification 1.3.0 syntax for saved source/header
-editions 0.2.8 and explicitly pinned 0.2.9, including raw `@symbol` blocks.
+Native Tree-sitter grammar for Coral syntax tooling. This package implements
+Language Specification 1.3.0 syntax for saved source/header editions 0.2.8,
+0.2.9 (including raw `@symbol` blocks), 0.2.14 (Crow's Foot ERD, cloud
+infrastructure, inline styles, and metadata fields), and 0.2.17 (hierarchical
+`uml-state` containers).
 It recognizes the saved `@diagram` document syntax: ID-first declarations,
 paired-quoted rendered labels, keyed node and edge fields, ports, groups,
 arrangements, UML class members, and recursive UML sequence fragments, notes,
@@ -27,8 +30,9 @@ test. The package manifest identifies this version as 0.2.17.
 npm install ./tree-sitter-coral-0.2.17.tgz tree-sitter@0.25.1
 ```
 
-Coral 0.2.8 is the compatibility baseline; 0.2.9 retains its default saved
-source edition and adds the explicitly pinned 0.2.9 extension.
+Saved source defaults to edition 0.2.8; explicit `@coralVersion` headers
+select 0.2.9 (custom `@symbol` blocks), 0.2.14 (Crow's Foot ERD, cloud
+infrastructure, inline styles), or 0.2.17 (hierarchical UML State).
 Use the [Tree-sitter embedding reference](https://coreyt.github.io/coral/docs/embed/reference/tree-sitter)
 for installation and native binding examples.
 This package compiles from source during installation; it doesn't ship

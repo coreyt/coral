@@ -21,7 +21,7 @@ export const SCRIPT_SUITES = Object.freeze({
     'candidate-artifacts', 'ci-final-candidate', 'release-archive-contract',
     'renderer-candidate-config', 'github-release-guard', 'release-notes', 'pages-restore',
     'release-workflow-steps', 'release-closure', 'cdn-readback', 'api-compat',
-    'consumer-generation', 'performance-policy',
+    'consumer-generation', 'performance-policy', 'requirements-traceability',
   ],
   contracts: CONTRACTS,
   windows: Object.freeze([...new Set([...CONTRACTS, ...WINDOWS_FIXTURES])]),

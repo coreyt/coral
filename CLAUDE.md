@@ -9,15 +9,21 @@ project authorities. `PLAN.md` names the active release and links its release
 plan.
 
 Coral **0.2.17 is released and closed**. Its
-[closure record](dev/releases/0.2.17/closure.md) contains publication evidence.
-The next planning target is **0.2.18** ([plan](dev/releases/0.2.18/plan.md)),
-including payload management carried from 0.2.17. Package version 0.2.17
-identifies the published baseline until the coordinated implementation kickoff.
-Language Specification 1.3.0 and published saved-source catalogs are immutable.
+[closure record](dev/releases/0.2.17/closure.md) contains publication evidence
+and remains immutable. The active pre-candidate planning and feature target is
+**0.2.18** ([plan](dev/releases/0.2.18/plan.md)); browser payload measurement
+and code-splitting moved to **0.2.22** while `0.2.18` keeps the `816 KiB`
+browser ceiling. Package version `0.2.17` identifies the published baseline
+until Slice 60 candidate kickoff. Language Specification 1.3.0 and
+saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` (plus
+published catalogs) are immutable.
 
-Published releases are immutable. Active implementation belongs on the
-`release/<version>` branch for the release named in `PLAN.md`. Keep release
-work off `main`, and verify the active branch with `git branch --show-current`.
+Published releases are immutable. Coral uses a two-stage release branch flow:
+pre-candidate development runs on `dev/<version>` in
+`/mnt/data/worktrees/dev-<version>`, and candidate hardening promotes/aligns
+`release/<version>` (`refs/heads/release/<version>`) for exact-SHA final CI.
+Keep work off `main`, and verify the active branch with
+`git branch --show-current`.
 
 The release toolchain is exactly Node.js 26.8.2 and npm 12.0.2. Run
 `npm run check:toolchain` before release validation, then use `npm run verify`

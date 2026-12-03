@@ -51,9 +51,16 @@ Without `source`, it reads the element's text the first time and reuses that
 text afterwards. The target may belong to another window, such as a
 same-origin iframe.
 
-The options include `style` (`lowfi` or `hifi`), `theme`
-(`light` or `dark`), `direction` (`RIGHT`, `DOWN`,
-`LEFT`, or `UP`), and `title`. Reserved or unsupported options are refused.
+The options include `style` (`lowfi`, `hifi`, or `anemone` / `ane`), `theme`
+(`light` or `dark`), `direction` (`RIGHT`, `DOWN`, `LEFT`, or `UP`), and
+`title`. Reserved or unsupported options are refused.
+
+## Plain-text and ASCII output
+
+Use `await renderText(source, options)` from the ES module (or
+`await Coral.renderText(source, options)` from the self-contained script) to
+render paginated US Letter or A4 ASCII documents (`profile: 'document'`) or
+compact code comments (`profile: 'comment'`) across all 13 diagram notations.
 
 ## Render from a script tag
 
