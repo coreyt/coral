@@ -7,6 +7,7 @@ import { RecoveryBanner } from './RecoveryBanner';
 import { AppHeader } from './components/AppHeader';
 import { SequencePane } from './components/SequencePane';
 import { CanvasPane } from './components/CanvasPane';
+import { DeepLinkCue } from './components/DeepLinkCue';
 import { EditorPane } from './components/EditorPane';
 import { InspectorPane } from './components/InspectorPane';
 import { PreferencesDialog } from './components/PreferencesDialog';
@@ -286,27 +287,35 @@ export function AppView({ controller }: AppViewProps) {
               )}
             />
             <Panel id="canvas" minSize={224}>
-              <div
-                ref={canvasStageRef}
-                className="coral-canvas-stage"
-                style={{ '--coral-properties-safe-width': `${effectivePropertiesWidth}px` } as CSSProperties}
-              >
-                {sequence
-                  ? <SequencePane graph={sequence.graph} selected={sequence.selected} error={sequence.error}
-                    onSelect={sequence.onSelect} theme={canvas.theme} themeMode={themeName === 'dark' ? 'dark' : 'light'} fontSettings={fontSettings}
-                    renderStyle028={sequence.renderStyle028}
-                    onRenderStyle028Change={sequence.onRenderStyle028Change}
-                    updateStatus={canvas.updateStatus} />
-                  : <CanvasPane {...canvas} />}
-                {inspector && <InspectorPane
-                  {...inspector}
-                  sequence={sequence ?? undefined}
-                  activeTab={workspace.preferences.propertiesTab}
-                  onTabChange={workspace.onPropertiesTabChange}
-                  widthPx={workspace.preferences.propertiesWidthPx}
-                  onWidthChange={workspace.onPropertiesWidthChange}
-                  onClose={closeProperties}
-                />}
+              <div className="coral-canvas-column">
+                {controller.deepLinkCue && (
+                  <DeepLinkCue
+                    cue={controller.deepLinkCue}
+                    sourceCollapsed={editor.sourceCollapsed}
+                  />
+                )}
+                <div
+                  ref={canvasStageRef}
+                  className="coral-canvas-stage"
+                  style={{ '--coral-properties-safe-width': `${effectivePropertiesWidth}px` } as CSSProperties}
+                >
+                  {sequence
+                    ? <SequencePane graph={sequence.graph} selected={sequence.selected} error={sequence.error}
+                      onSelect={sequence.onSelect} theme={canvas.theme} themeMode={themeName === 'dark' ? 'dark' : 'light'} fontSettings={fontSettings}
+                      renderStyle028={sequence.renderStyle028}
+                      onRenderStyle028Change={sequence.onRenderStyle028Change}
+                      updateStatus={canvas.updateStatus} />
+                    : <CanvasPane {...canvas} />}
+                  {inspector && <InspectorPane
+                    {...inspector}
+                    sequence={sequence ?? undefined}
+                    activeTab={workspace.preferences.propertiesTab}
+                    onTabChange={workspace.onPropertiesTabChange}
+                    widthPx={workspace.preferences.propertiesWidthPx}
+                    onWidthChange={workspace.onPropertiesWidthChange}
+                    onClose={closeProperties}
+                  />}
+                </div>
               </div>
             </Panel>
           </Group>

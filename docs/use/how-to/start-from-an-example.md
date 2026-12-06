@@ -12,11 +12,15 @@ example text stays unchanged.
    saved document keeps your exact Coral text; the bundled example stays
    unchanged.
 
-Browse previews and download source, documents or SVG from the
+Browse previews and download source, documents, or SVG from the
 [example gallery](https://coreyt.github.io/coral/examples/). Each
-**Open in Coral** link selects the matching catalog edition in Welcome. Choose
-**Open requested example** there to use a local copy. An unavailable edition
-leaves your current work unchanged.
+**Open in Coral** link points to `?example=<id>&catalog=1.0.0` for the
+matching catalog edition. When this browser has no unsaved recovery draft,
+valid deep links bypass Welcome, open an editable local copy directly, and
+display a dismissible status cue above the canvas. When unsaved recovery data
+exists, Welcome opens with **Recover your work** first so your draft stays
+protected until you choose **Open requested example**, recover, or discard. An
+unavailable or retired link leaves your current work unchanged.
 
 ## Result
 

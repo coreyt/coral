@@ -19,7 +19,7 @@ async function settle(page) {
 
 async function verifyHappyPath(page, request, screenshots) {
   await page.goto('/coral/examples/');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(12);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(15);
   for (const id of ['flowchart', 'order-service', 'uml-class', 'uml-sequence', 'user-symbol']) {
     const card = page.locator(`article#${id}`);
     await card.scrollIntoViewIfNeeded();
@@ -29,17 +29,19 @@ async function verifyHappyPath(page, request, screenshots) {
   }
   await page.getByRole('link', { name: 'Open An order, from request to storage in Coral', exact: true }).click();
   await expect(page).toHaveURL(/example=order-service&catalog=1.0.0/);
-  await expect(page.getByRole('dialog', { name: 'Welcome to Coral' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open requested example' }).click();
+  await expect(page.getByRole('dialog', { name: 'Welcome to Coral' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Deep-link guidance' })).toBeVisible();
   await expect(editor(page)).toHaveValue(source('order-service'));
-  await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('hifi');
+  await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('anemone');
+  await page.getByRole('button', { name: 'Dismiss notice' }).click();
+  await expect(page.getByRole('region', { name: 'Deep-link guidance' })).toHaveCount(0);
   const downloaded = await request.get('/coral/examples/order-service.coral.json');
   expect(downloaded.ok()).toBe(true);
   const document = await downloaded.json();
   expect(document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source('order-service') });
   await fileInput(page).setInputFiles({ name: 'order-service.coral.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(document)) });
   await expect(editor(page)).toHaveValue(source('order-service'));
-  await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('hifi');
+  await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('anemone');
   const edited = `${source('order-service')}// Local catalog verification\n`;
   await editor(page).fill(edited);
   const save = page.waitForEvent('download');
@@ -47,6 +49,7 @@ async function verifyHappyPath(page, request, screenshots) {
   const saved = JSON.parse(await readFile((await (await save).path()), 'utf8'));
   expect(saved.content.text).toBe(edited);
   expect(saved.settings.renderStyle028).toBe('hifi');
+  expect(saved.settings.renderStyle0214).toBe('anemone');
   await fileInput(page).setInputFiles({ name: 'edited.coral.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
   await expect(editor(page)).toHaveValue(edited);
   await settle(page);
@@ -113,7 +116,7 @@ async function verifyCancellation(page) {
 
 async function verifyUserSymbolCopy(page) {
   await page.goto('/coral/?example=user-symbol&catalog=1.0.0');
-  await page.getByRole('button', { name: 'Open requested example' }).click();
+  await expect(page.getByRole('dialog', { name: 'Welcome to Coral' })).toHaveCount(0);
   await expect(editor(page)).toHaveValue(source('user-symbol'));
   await settle(page);
   await expect(page.locator('.react-flow__node')).toHaveCount(2);

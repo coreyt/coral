@@ -1,5 +1,5 @@
 import { useMyIcons029 } from './useMyIcons029';
-import { iconRecord029, type MyIcon029 } from './myIcons029';
+import { defaultMyIconPlacementType029, iconRecord029, type MyIcon029 } from './myIcons029';
 import { userSymbolPaletteEntry029 } from './authoringModel';
 import { AI_FEATURES_AVAILABLE } from './releaseFeatures029.js';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
@@ -129,6 +129,8 @@ import {
 import {
   approvedNotationTypeWords028,
   getAvailableNotations028,
+  getAvailableNotations0214,
+  getAvailableNotations0217,
   effectiveGraphNotationId028,
   resolveNotationNode028,
   fontData,
@@ -199,7 +201,8 @@ import {
 import { captureCredentialPersistenceSnapshot } from './llm/credentialPersistence';
 import { createBlankDocument } from './blankDocument';
 import { bundledSourceExamples028, exampleCatalog } from './exampleSources028';
-import { createExampleDocument, resolveExample } from './exampleCatalog.mjs';
+import { createExampleDocument, type ExampleCatalogEntry } from './exampleCatalog.mjs';
+import { parseStartupDeepLink, type MermaidPasteSampleId, type StartupDeepLink } from './deepLink';
 import { startupSource } from './startupSource';
 import { readDisplayIdentity } from './guidanceContent';
 import { readOnDevicePreference, writeOnDevicePreference } from './onDevicePreference';
@@ -211,6 +214,21 @@ import { capturePlanSnapshot, discardPlanStage, planCaptureIsCurrent, planStageI
 export type PlanApplyResult = { ok: true } | { ok: false; refusal: PlanRefusal };
 const PLAN_BUSY: PlanRefusal = { code: 'coral.plan.busy',
   message: 'AI editing needs accepted, rendered Coral source with no edit or update in progress.' };
+const MERMAID_PASTE_LINK_ID = '__mermaid-paste__';
+
+export interface DeepLinkCueViewModel {
+  readonly kind: 'example' | 'mermaid-paste';
+  readonly message: string;
+  readonly actionLabel: string;
+  readonly onAction: () => void;
+  readonly onDismiss: () => void;
+}
+
+function availableNotationsForEdition(edition: string | undefined) {
+  if (edition === '0.2.17') return getAvailableNotations0217();
+  if (edition === '0.2.14') return getAvailableNotations0214();
+  return getAvailableNotations028();
+}
 
 // Windows reserves these device stems even with a file extension.
 function downloadStem(documentName: string): string {
@@ -1173,6 +1191,7 @@ export interface TextOpen {
   /** Present when the source has errors: the export-blocked label. */
   blockWith?: string;
   positions?: Record<string, Position>;
+  mermaidPasteEntry?: boolean;
 }
 
 /** How an open changed the file's source format, for the user-facing notice (R-064 AC-3). */
@@ -1291,7 +1310,10 @@ function blocked(code: string, messages: string[]): FileOpenPlan {
  * or GraphIR, unrecognized content, and an import with errors are blocked
  * with every reason.
  */
-export function planFileOpen(file: OpenFileInput): FileOpenPlan {
+export function planFileOpen(
+  file: OpenFileInput,
+  options?: { mermaidPasteEntry?: boolean },
+): FileOpenPlan {
   const baseName = file.name.replace(OPEN_EXTENSION, '') || 'Untitled Diagram';
   const detection = detectFormat(file.text, { fileName: file.name });
   const expected = detection.candidates.map((format) => FORMAT_LABELS[format]).join(', ');
@@ -1369,6 +1391,7 @@ export function planFileOpen(file: OpenFileInput): FileOpenPlan {
         text, format, envelope: { ...envelope, version: '3.0.0' } as Omit<GraphIR, 'nodes' | 'edges'>,
         canonicalInput: recoveredLayoutInput(parsed.nodes, parsed.edges),
         diagnostics: [...diagnostics, ...restored],
+        ...(options?.mermaidPasteEntry ? { mermaidPasteEntry: true } : {}),
         ...(errors.length ? { blockWith: recoveredGraphLabel(errors) } : {}),
         ...(base?.nodePositions ? { positions: base.nodePositions } : {}),
       },
@@ -1388,7 +1411,7 @@ export function planFileOpen(file: OpenFileInput): FileOpenPlan {
 
   const openImport = (text: string, format: 'mermaid' | 'dot' | 'plantuml', base?: CoralDocument): FileOpenPlan => {
     if (format !== 'mermaid') return openText(text, format, base);
-    if (/^\s*sequenceDiagram\b/m.test(text)) {
+    if (!options?.mermaidPasteEntry && /^\s*sequenceDiagram\b/m.test(text)) {
       const convertedSequence = transpileAndVerifyMermaidToCoral(text, { mode: 'best-effort' });
       // Lossy or refused inputs stay exact until the user reviews conversion.
       if (!convertedSequence.ok || !convertedSequence.coral || convertedSequence.lossSummary.lossy)
@@ -1539,16 +1562,16 @@ export function useEditorController() {
   // Command Palette visibility (Ctrl+K)
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
-  const [exampleLink] = useState(() => {
-    const query = new URLSearchParams(window.location.search);
-    if (!query.has('example') && !query.has('catalog')) return null;
-    try {
-      const entry = resolveExample(exampleCatalog, query.get('catalog'), query.get('example'));
-      return { entry, error: null };
-    } catch (error) {
-      return { entry: null, error: `${error instanceof Error ? error.message : 'Invalid example link.'} Your current work is unchanged.` };
-    }
-  });
+  const [deepLink] = useState<StartupDeepLink>(() =>
+    parseStartupDeepLink(window.location.search, exampleCatalog, window.location.hash),
+  );
+  const [deepLinkCue, setDeepLinkCue] = useState<{
+    kind: 'example' | 'mermaid-paste';
+    exampleId?: string;
+    sampleId?: MermaidPasteSampleId | null;
+    message: string;
+    actionLabel: string;
+  } | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [guidanceAnnouncement, setGuidanceAnnouncement] = useState('');
@@ -2180,15 +2203,6 @@ export function useEditorController() {
   // Startup guidance is presented once after recovery discovery. Applying or
   // discarding recovery must not present the original URL selection again.
   const startupGuidancePresentedRef = useRef(false);
-  useEffect(() => {
-    if (!recoverySettled || startupGuidancePresentedRef.current) return;
-    startupGuidancePresentedRef.current = true;
-    if (exampleLink || hasRecoveryData || localStorage.getItem(WELCOME_SEEN_KEY) !== 'true') {
-      modalInvokerRef.current = document.activeElement as HTMLElement | null;
-      setShowWelcome(true);
-      setGuidanceAnnouncement(hasRecoveryData ? 'Recovery is available.' : 'Welcome to Coral.');
-    }
-  }, [exampleLink, hasRecoveryData, recoverySettled]);
 
   // Settings hook (CORAL-REQ-009)
   const [credentialPersistenceSnapshot] = useState(
@@ -2257,9 +2271,15 @@ export function useEditorController() {
   const handleDocumentSettingsChange = useCallback((settings: typeof documentSettings) => {
     if (structuralLayoutPendingRef.current !== null) return;
     const previous = documentSettingsRef.current;
+    const activeEdition = dslTypeRef.current === 'coral' && isAuthored028Source(dslRef.current)
+      ? (() => {
+          const parsedHeader = parseInstalledDocument028(dslRef.current).header;
+          return parsedHeader.header?.effectiveCoralVersion ?? parsedHeader.effectiveCoralVersion ?? '0.2.8';
+        })()
+      : '0.2.8';
     if (settings.notation !== previous.notation &&
-        !getAvailableNotations028().some((candidate) => candidate.id === settings.notation)) {
-      setGuidanceAnnouncement(`Diagram type ${settings.notation} is unavailable in Coral 0.2.8.`);
+        !availableNotationsForEdition(activeEdition).some((candidate) => candidate.id === settings.notation)) {
+      setGuidanceAnnouncement(`Diagram type ${settings.notation} is unavailable in Coral ${activeEdition}.`);
       return;
     }
     if (settings.notation !== previous.notation && dslTypeRef.current === 'coral' &&
@@ -2807,7 +2827,16 @@ export function useEditorController() {
   clearConversationRef.current = llmChat.clearChat;
 
   // Get available notations for UI
-  const availableNotations = useMemo(() => getAvailableNotations028(), []);
+  const activeNotationEdition = dslType === 'coral' && isAuthored028Source(dsl)
+    ? (() => {
+        const parsedHeader = parseInstalledDocument028(dsl).header;
+        return parsedHeader.header?.effectiveCoralVersion ?? parsedHeader.effectiveCoralVersion ?? '0.2.8';
+      })()
+    : '0.2.8';
+  const availableNotations = useMemo(
+    () => availableNotationsForEdition(activeNotationEdition),
+    [activeNotationEdition],
+  );
 
   // Build node connection info for compatibility checking (CORAL-REQ-010)
   const nodeConnectionInfo = useMemo(
@@ -5161,6 +5190,7 @@ export function useEditorController() {
     previousGraphRef.current = { nodes: [], edges: [] };
     setFormatSwitchPending(true);
     setMermaidConversion(null);
+    setDeepLinkCue(null);
     setGuidanceAnnouncement(`Converted Mermaid to editable Coral (${result.targetNotation ?? 'coral'}).`);
     return result;
   }, [
@@ -5853,7 +5883,7 @@ export function useEditorController() {
       sourceGraphRef.current = { ...textOpen.envelope, nodes: [], edges: [] } as GraphIR;
     }
     textProjectionRef.current = { text: source, format: sourceFormat, notation: prepared.notation };
-    setMermaidFileSource(sourceFormat === 'mermaid' && Boolean(textOpen));
+    setMermaidFileSource(sourceFormat === 'mermaid' && Boolean(textOpen) && !textOpen?.mermaidPasteEntry);
     setDslType(sourceFormat);
     setDsl(source);
     formatSwitchDiagnosticsRef.current = prepared.sourceDiagnostics;
@@ -5910,6 +5940,7 @@ export function useEditorController() {
     if (!confirmReplacement()) return false;
     commitPreparedDocument(prepared);
     setOpenFailure(null);
+    setDeepLinkCue(null);
     replacementNeedsConfirmationRef.current = false;
     return true;
   }, [commitPreparedDocument, confirmReplacement, notation, refuseDuringUpdate]);
@@ -5923,10 +5954,11 @@ export function useEditorController() {
   const commitPlannedOpen = useCallback((
     file: OpenFileInput,
     blocked: { fileName: string; announcement: string },
+    options?: { mermaidPasteEntry?: boolean },
   ): Extract<FileOpenPlan, { kind: 'open' }> | null => {
     let plan: FileOpenPlan;
     try {
-      plan = planFileOpen(file);
+      plan = planFileOpen(file, options);
     } catch (error) {
       plan = { kind: 'blocked', reasons: [{ severity: 'error', code: 'coral.open.failed',
         message: error instanceof Error ? error.message : String(error) }] };
@@ -5943,13 +5975,14 @@ export function useEditorController() {
   }, [commitPreparedDocument, confirmReplacement]);
 
   /** The one open pipeline behind Load, Welcome, Ctrl+O, and drop (R-064). */
-  const openFile = useCallback((file: OpenFileInput): boolean => {
+  const openFile = useCallback((file: OpenFileInput, options?: { mermaidPasteEntry?: boolean }): boolean => {
     if (llmChat.isMutationPending) return false;
     if (refuseDuringUpdate('open') !== null) return false;
     const plan = commitPlannedOpen(file, {
       fileName: file.name, announcement: `Could not open ${file.name}. Your current work is unchanged.`,
-    });
+    }, options);
     if (!plan) return false;
+    setDeepLinkCue(null);
     replacementNeedsConfirmationRef.current = false;
     const outcome = plan.outcome?.kind === 'converted'
       ? ` Imported from ${plan.outcome.formatLabel} and converted to editable Coral source.`
@@ -6320,6 +6353,7 @@ export function useEditorController() {
         })) return;
         replacementNeedsConfirmationRef.current = true;
         applyRecovery();
+        setDeepLinkCue(null);
         setShowWelcome(false);
         localStorage.setItem(WELCOME_SEEN_KEY, 'true');
         setGuidanceAnnouncement('Recovered your unsaved work.');
@@ -6346,6 +6380,7 @@ export function useEditorController() {
         }
         replacementNeedsConfirmationRef.current = true;
         applyRecovery();
+        setDeepLinkCue(null);
         setShowWelcome(false);
         localStorage.setItem(WELCOME_SEEN_KEY, 'true');
         setGuidanceAnnouncement('Recovered your unsaved work.');
@@ -6374,6 +6409,7 @@ export function useEditorController() {
       })) return;
       replacementNeedsConfirmationRef.current = true;
       applyRecovery();
+      setDeepLinkCue(null);
       setShowWelcome(false);
       localStorage.setItem(WELCOME_SEEN_KEY, 'true');
       setGuidanceAnnouncement('Recovered your unsaved work.');
@@ -6975,6 +7011,7 @@ export function useEditorController() {
   const handleWelcomeBlank = useCallback((_invoker: HTMLElement | null) => {
     if (llmChat.isMutationPending) return;
     if (!openFile({ name: 'Untitled Diagram.coral', text: '@diagram flowchart\n' })) return;
+    setDeepLinkCue(null);
     setSourceCollapsed(false);
     focusSourceAfterWelcomeRef.current = true;
     closeWelcome();
@@ -6989,18 +7026,112 @@ export function useEditorController() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [showWelcome, sourceCollapsed]);
+  const openExampleDocument = useCallback((
+    entry: ExampleCatalogEntry,
+    options?: { showCue?: boolean },
+  ): boolean => {
+    if (llmChat.isMutationPending) return false;
+    const example = bundledSourceExamples028.find((candidate) => candidate.id === entry.id);
+    if (!example) {
+      setGuidanceAnnouncement('The selected example is unavailable or invalid. Your current work is unchanged.');
+      return false;
+    }
+    const document = createExampleDocument(exampleCatalog, example.id, example.source);
+    if (!openFile({ name: `${example.name}.coral.json`, text: JSON.stringify(document) })) return false;
+    if (options?.showCue) {
+      setDeepLinkCue({
+        kind: 'example',
+        exampleId: example.id,
+        message: example.id === 'order-service'
+          ? `Opened "${example.name}" — uncomment the dead-letter queue lines and click Reflow to see pinned nodes hold.`
+          : `Opened "${example.name}" (${example.notation} example) as a local editable copy.`,
+        actionLabel: example.id === 'order-service' ? 'Reflow' : 'Open Welcome and Examples',
+      });
+    }
+    setGuidanceAnnouncement(`Opened ${example.name} as a new local document.`);
+    return true;
+  }, [llmChat.isMutationPending, openFile]);
+  const openMermaidPasteWorkspace = useCallback((
+    sampleId: MermaidPasteSampleId | null,
+    sourceText: string,
+    options?: { showCue?: boolean },
+  ): boolean => {
+    if (llmChat.isMutationPending) return false;
+    const accepted = openFile(
+      { name: sampleId ? `mermaid-${sampleId}.mmd` : 'mermaid-paste.mmd', text: sourceText },
+      { mermaidPasteEntry: true },
+    );
+    if (!accepted) return false;
+    setSourceCollapsed(false);
+    if (options?.showCue) {
+      setDeepLinkCue({
+        kind: 'mermaid-paste',
+        sampleId,
+        message: sampleId
+          ? `Mermaid ${sampleId} sample loaded — edit Mermaid or click Convert to Editable Coral.`
+          : 'Mermaid paste mode — paste Mermaid in the editor and click Convert to Editable Coral.',
+        actionLabel: 'Convert to Editable Coral',
+      });
+    }
+    setGuidanceAnnouncement(
+      sampleId
+        ? `Opened Mermaid ${sampleId} sample. Convert to Editable Coral when ready.`
+        : 'Opened Mermaid paste mode. Paste Mermaid in the editor and convert when ready.',
+    );
+    return true;
+  }, [llmChat.isMutationPending, openFile, setSourceCollapsed]);
+  useEffect(() => {
+    if (!recoverySettled || startupGuidancePresentedRef.current) return;
+    startupGuidancePresentedRef.current = true;
+    if (deepLink.kind === 'error') {
+      modalInvokerRef.current = document.activeElement as HTMLElement | null;
+      setShowWelcome(true);
+      setGuidanceAnnouncement(deepLink.message);
+      return;
+    }
+    if (hasRecoveryData) {
+      modalInvokerRef.current = document.activeElement as HTMLElement | null;
+      setShowWelcome(true);
+      setGuidanceAnnouncement('Recovery is available.');
+      return;
+    }
+    if (deepLink.kind === 'example') {
+      setShowWelcome(false);
+      openExampleDocument(deepLink.entry, { showCue: true });
+      return;
+    }
+    if (deepLink.kind === 'mermaid-paste') {
+      setShowWelcome(false);
+      openMermaidPasteWorkspace(deepLink.sampleId, deepLink.source, { showCue: true });
+      return;
+    }
+    if (localStorage.getItem(WELCOME_SEEN_KEY) !== 'true') {
+      modalInvokerRef.current = document.activeElement as HTMLElement | null;
+      setShowWelcome(true);
+      setGuidanceAnnouncement('Welcome to Coral.');
+    }
+  }, [deepLink, hasRecoveryData, openExampleDocument, openMermaidPasteWorkspace, recoverySettled]);
   const handleWelcomeExample = useCallback((id: string) => {
     if (llmChat.isMutationPending) return;
+    if (id === MERMAID_PASTE_LINK_ID && deepLink.kind === 'mermaid-paste') {
+      if (!openMermaidPasteWorkspace(deepLink.sampleId, deepLink.source, { showCue: true })) return;
+      closeWelcome();
+      return;
+    }
     const example = bundledSourceExamples028.find((candidate) => candidate.id === id);
     if (!example) {
       setGuidanceAnnouncement('The selected example is unavailable or invalid. Your current work is unchanged.');
       return;
     }
-    const document = createExampleDocument(exampleCatalog, example.id, example.source);
-    if (!openFile({ name: `${example.name}.coral.json`, text: JSON.stringify(document) })) return;
+    const catalogEntry = exampleCatalog.entries.find((entry) => entry.id === example.id);
+    if (!catalogEntry) {
+      setGuidanceAnnouncement('The selected example is unavailable or invalid. Your current work is unchanged.');
+      return;
+    }
+    const showCue = deepLink.kind === 'example' && deepLink.entry.id === example.id;
+    if (!openExampleDocument(catalogEntry, { showCue })) return;
     closeWelcome();
-    setGuidanceAnnouncement(`Opened ${example.name} as a new local document.`);
-  }, [closeWelcome, llmChat.isMutationPending, openFile]);
+  }, [closeWelcome, deepLink, llmChat.isMutationPending, openExampleDocument, openMermaidPasteWorkspace]);
   const handleWelcomeOpenFile = useCallback((file: OpenFileInput): boolean => {
     if (llmChat.isMutationPending) return false;
     const accepted = openFile(file);
@@ -7368,7 +7499,7 @@ export function useEditorController() {
         }
         const ids = new Set(flattenAuthoringNodes(authoringGraph).map((node) => node.id));
         let n = 1; while (ids.has(`icon${n}`)) n++;
-        return appendSourceOwnedNode028(next, { id: `icon${n}`, type: sourceNodeWords028.find((word) => word !== 'group') ?? 'service',
+        return appendSourceOwnedNode028(next, { id: `icon${n}`, type: defaultMyIconPlacementType029(documentSettings.notation, sourceNodeWords028),
           label: icon.definition.name, symbol: icon.definition.symbolId, definition: icon.definition });
       }),
     },
@@ -7376,6 +7507,24 @@ export function useEditorController() {
     fontSettings: editorVisualFonts028(documentSettings.font, renderStyle028),
     rasterExportError,
     guidanceAnnouncement,
+    deepLinkCue: deepLinkCue ? {
+      kind: deepLinkCue.kind,
+      message: deepLinkCue.message,
+      actionLabel: deepLinkCue.actionLabel,
+      onAction: () => {
+        if (deepLinkCue.kind === 'mermaid-paste') {
+          handleConvertMermaidToCoral();
+        } else if (deepLinkCue.exampleId === 'order-service') {
+          if (!llmChat.isMutationPending) void handleReflow();
+        } else {
+          openGuidance('welcome');
+        }
+      },
+      onDismiss: () => {
+        setDeepLinkCue(null);
+        setGuidanceAnnouncement('Dismissed notice.');
+      },
+    } : null,
     openFailure,
     onDismissOpenFailure: () => setOpenFailure(null),
     sourceErrorsLocked,
@@ -7856,8 +8005,16 @@ export function useEditorController() {
     },
     welcome: {
       isOpen: showWelcome,
-      linkedExample: exampleLink?.entry ?? null,
-      exampleLinkError: exampleLink?.error ?? null,
+      linkedExample: deepLink.kind === 'example'
+        ? deepLink.entry
+        : deepLink.kind === 'mermaid-paste'
+          ? {
+              id: MERMAID_PASTE_LINK_ID,
+              name: deepLink.sampleId ? `Mermaid paste (${deepLink.sampleId})` : 'Mermaid paste workspace',
+              description: 'Start in Mermaid source mode and convert to editable Coral in one click.',
+            }
+          : null,
+      exampleLinkError: deepLink.kind === 'error' ? deepLink.message : null,
       hasRecovery: hasRecoveryData,
       announcement: guidanceAnnouncement,
       onRecover: () => { if (!llmChat.isMutationPending) handleApplyRecovery(); },

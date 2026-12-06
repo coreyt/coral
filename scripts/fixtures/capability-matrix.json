@@ -80,6 +80,18 @@
   ],
   "notations": [
     {
+      "id": "notation-block",
+      "audiences": ["user", "in-product"],
+      "status": "partial",
+      "summary": "Edition 0.2.8 tests block and signal edges; edition 0.2.14 expands @diagram block with ten freeform shapes and inline styles across hifi and anemone.",
+      "limitations": ["Bounded installed vocabulary; no circuit or hardware simulation."],
+      "surfaces": [
+        { "name": "example", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "executes the generic-notation canvas and SVG capability matrix" }] },
+        { "name": "canvas", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "projects the %s example onto the editor canvas" }] },
+        { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 40: renders expanded freeform @diagram block shapes and inline styles in hifi and anemone" }] }
+      ]
+    },
+    {
       "id": "notation-flowchart",
       "audiences": ["user", "in-product"],
       "status": "partial",
@@ -120,6 +132,17 @@
       "surfaces": [{ "name": "example", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "executes the generic-notation canvas and SVG capability matrix" }] }, { "name": "canvas", "evidence": [{ "path": "packages/diagram-editor/test/examples.test.ts", "caseId": "projects the %s example onto the editor canvas" }] }, { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 50: renders @diagram architecture with technology/description in monochrome hifi and anemone" }] }]
     },
     {
+      "id": "notation-infrastructure",
+      "audiences": ["user", "in-product"],
+      "status": "partial",
+      "summary": "Edition 0.2.14 adds @diagram infrastructure with nested VPC/subnet boundaries, provider tags, built-in geometric glyphs, and optional My Icons vendor SVG artwork.",
+      "limitations": ["Proprietary vendor cloud icon packs are not bundled; built-in glyphs or user-imported My Icons SVG artwork apply."],
+      "surfaces": [
+        { "name": "coral-source", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 55: renders @diagram infrastructure with nested VPC/subnets and AWS/Azure/GCP providers" }] },
+        { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0214Notations.test.ts", "caseId": "Slice 55: renders @diagram infrastructure with nested VPC/subnets and AWS/Azure/GCP providers" }] }
+      ]
+    },
+    {
       "id": "notation-aiml",
       "audiences": ["user", "in-product"],
       "status": "partial",
@@ -158,6 +181,18 @@
       "summary": "Ordered participants/actors, sync/async/return messages, scoped activations, notes, recursive fragments (alt, opt, loop, par, critical, break), Mermaid conversion, SVG, and browser rendering are tested.",
       "limitations": ["Target-capability findings refuse unsupported visual constructs while keeping source saveable; full structured visual editing and complete Mermaid sequence compatibility are separate."],
       "surfaces": [{ "name": "coral-source", "evidence": [{ "path": "packages/language/test/uml-sequence.test.ts", "caseId": "parses every supported entity into the GraphIR 3 interaction" }] }, { "name": "import", "evidence": [{ "path": "packages/language/test/mermaid-sequence.test.ts", "caseId": "maps the supported subset to the same structured interaction as Coral" }] }, { "name": "svg", "evidence": [{ "path": "packages/render/test/uml-sequence.test.ts", "caseId": "emits one accessible group per scene element" }, { "path": "packages/render/test/uml-sequence.test.ts", "caseId": "keeps tab ink and first guards clear of the tab border at hifi text size" }] }, { "name": "browser", "evidence": [{ "path": "packages/browser/test/render.test.ts", "caseId": "renders class and sequence notation through their shared scenes" }] }]
+    },
+    {
+      "id": "notation-uml-state",
+      "audiences": ["user", "in-product"],
+      "status": "partial",
+      "summary": "Edition 0.2.17 adds visual and hierarchical @diagram uml-state (state, composite, initial, final, choice, fork, join, note), bounded U2 conformance checks, and Mermaid state conversion; 0.2.8 remains character-only.",
+      "limitations": ["Bounded U2 UML State subset; full UML 2.5 statechart semantics are unsupported."],
+      "surfaces": [
+        { "name": "coral-source", "evidence": [{ "path": "packages/render/test/edition0217StateVisual.test.ts", "caseId": "evaluates U2 bounded 0.2.17 UML State ruleset with positive and negative evidence" }] },
+        { "name": "svg", "evidence": [{ "path": "packages/render/test/edition0217StateVisual.test.ts", "caseId": "renders flat state machine with descriptions, inline styles, self-transition, and pseudostates across lowfi/hifi/anemone" }] },
+        { "name": "import", "evidence": [{ "path": "packages/render/test/mermaidTranspileVerify.test.ts", "caseId": "verifies and renders State diagram under default Edition 0.2.17 with visualRenderable: true" }] }
+      ]
     }
   ],
   "packages": [

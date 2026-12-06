@@ -1,0 +1,12 @@
+@diagram uml-state
+@coralVersion "0.2.17"
+layout [direction: RIGHT]
+start initial
+pending state [description: "Awaiting payment"] as "Pending"
+paid state [description: "Payment captured"] as "Paid"
+shipped state as "Shipped"
+done final
+start -> pending
+pending -> paid as "capture"
+paid -> shipped as "dispatch"
+shipped -> done

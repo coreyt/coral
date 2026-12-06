@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getAvailableNotations028, projectInstalledSourceToSuccessor028,
+import { getAvailableNotations0217, projectInstalledSourceToSuccessor028,
   resolveSuccessorGraphNodes028 } from '@coral-viz/render';
 import { bundledSourceExamples028, exampleCatalog } from '../src/exampleSources028';
 
 describe('Coral-authored bundled example sources', () => {
-  it('covers every enabled 0.2.8 profile with accepted, source-owned text', () => {
+  it('covers every enabled 0.2.17 profile with accepted, source-owned text', () => {
     expect([...new Set(bundledSourceExamples028.map(({ notation }) => notation))].sort())
-      .toEqual(getAvailableNotations028().map(({ id }) => id).sort());
+      .toEqual(getAvailableNotations0217().map(({ id }) => id).sort());
     for (const example of bundledSourceExamples028) {
       expect(Object.keys(example).sort(), example.id)
         .toEqual(['description', 'id', 'name', 'notation', 'source']);
@@ -16,7 +16,7 @@ describe('Coral-authored bundled example sources', () => {
       expect(projected.graph?.nodes.length, example.id).toBeGreaterThan(0);
       expect(projected.graph?.edges.length, example.id).toBeGreaterThan(0);
       expect(projected.graph?.profile?.id, example.id)
-        .toBe(example.notation.startsWith('uml-') ? 'uml' : example.notation);
+        .toBe(example.notation.startsWith('uml-') && example.notation !== 'uml-state' ? 'uml' : example.notation);
       const resolved = resolveSuccessorGraphNodes028(projected.graph!);
       for (const [id, node] of resolved) {
         expect(node.effectiveSymbolId, `${example.id}.${id}`).toBeTruthy();
@@ -48,15 +48,17 @@ it('retains the approved data-engineering relation fidelity in the authored exam
   ]);
 });
 
-it('preserves the migrated order-service identities, labels, and authored positions', () => {
+it('preserves the migrated order-service identities, labels, pinned positions, and uncommentable dlq constraint', () => {
   const example = bundledSourceExamples028.find(({ id }) => id === 'order-service')!;
+  expect(example.source).toContain('@coralVersion "0.2.14"');
+  expect(example.source).toContain('layout [direction: RIGHT]');
   const projected = projectInstalledSourceToSuccessor028(example.source);
   expect(projected.diagnostics).toEqual([]);
-  expect(projected.graph?.nodes.map(({ id, type, label, position }) => ({ id, type, label, position }))).toEqual([
-    { id: 'client', type: 'service', label: 'Web app', position: { x: 0, y: 90 } },
-    { id: 'api', type: 'service', label: 'Orders API', position: { x: 240, y: 90 } },
-    { id: 'orders', type: 'database', label: 'Orders', position: { x: 480, y: 0 } },
-    { id: 'worker', type: 'service', label: 'Order worker', position: { x: 480, y: 180 } },
+  expect(projected.graph?.nodes.map(({ id, type, label, position, pinned }) => ({ id, type, label, position, pinned }))).toEqual([
+    { id: 'client', type: 'service', label: 'Web app', position: { x: 0, y: 90 }, pinned: true },
+    { id: 'api', type: 'service', label: 'Orders API', position: { x: 240, y: 90 }, pinned: true },
+    { id: 'orders', type: 'database', label: 'Orders', position: { x: 480, y: 180 }, pinned: true },
+    { id: 'worker', type: 'service', label: 'Order worker', position: undefined, pinned: undefined },
   ]);
   expect(projected.graph?.edges.map(({ id, first, second, label }) => ({ id, source: first.node, target: second.node, label }))).toEqual([
     { id: 'request', source: 'client', target: 'api', label: 'request' },
@@ -64,6 +66,10 @@ it('preserves the migrated order-service identities, labels, and authored positi
     { id: 'work', source: 'api', target: 'worker', label: 'dispatch' },
     { id: 'update', source: 'worker', target: 'orders', label: 'update' },
   ]);
+  const uncommented = example.source.replace(/^\/\/ /gm, '');
+  const withDlq = projectInstalledSourceToSuccessor028(uncommented);
+  expect(withDlq.diagnostics).toEqual([]);
+  expect(withDlq.graph?.nodes.some((node) => node.id === 'dlq')).toBe(true);
 });
 
 it('freezes catalog metadata and source adapters', () => {

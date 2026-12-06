@@ -450,6 +450,28 @@ describe('App (characterization)', () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
       expect(dslEditor().value).toBe(partial);
     });
+
+    it('renders DeepLinkCue inside #canvas above .coral-canvas-stage without a modal and restores focus on Dismiss', async () => {
+      window.history.replaceState(null, '', '/?example=order-service&catalog=1.0.0');
+      try {
+        render(<App />);
+        const cue = await screen.findByRole('region', { name: 'Deep-link guidance' });
+        expect(screen.queryByRole('dialog', { name: 'Welcome to Coral' })).toBeNull();
+        const canvasCol = cue.closest('.coral-canvas-column')!;
+        expect(canvasCol).not.toBeNull();
+        expect(canvasCol.closest('#canvas')).not.toBeNull();
+        const stage = canvasCol.querySelector('.coral-canvas-stage')!;
+        expect(stage).not.toBeNull();
+        expect(Boolean(cue.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+        expect(guidanceRegion().textContent).toContain('An order, from request to storage');
+
+        fireEvent.click(within(cue).getByRole('button', { name: 'Dismiss notice' }));
+        await waitFor(() => expect(screen.queryByRole('region', { name: 'Deep-link guidance' })).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(dslEditor()));
+      } finally {
+        window.history.replaceState(null, '', '/');
+      }
+    });
   });
 
   describe('font settings composition', () => {

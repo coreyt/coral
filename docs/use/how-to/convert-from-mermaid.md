@@ -1,8 +1,9 @@
 # How to convert from Mermaid
 
-Open a supported Mermaid sequence file to create editable Coral source. The
-shared transpiler accepts messages, notes, recursive fragments and verified
-activations. Conversion diagnostics describe unsupported or lossy constructs.
+Open a supported Mermaid file or launch Mermaid paste mode to create editable
+Coral source. The shared transpiler accepts messages, notes, recursive
+fragments, and verified activations. Conversion diagnostics describe unsupported
+or lossy constructs.
 
 1. Save this text as `request.mmd` on your computer:
 
@@ -21,15 +22,23 @@ activations. Conversion diagnostics describe unsupported or lossy constructs.
    reopen preserve the resulting Coral source. Keep the original Mermaid file
    if you need its original formatting.
 
+To paste Mermaid directly without saving a local `.mmd` file first, open the
+editor with `?entry=mermaid-paste` (or add `&sample=flowchart`,
+`&sample=sequence`, `&sample=erd`, or `&sample=state`). When no unsaved recovery
+draft exists, Coral expands the source pane directly in Mermaid mode with the
+**Mermaid | Coral** toggle active and no network or model calls. Paste or edit
+your Mermaid text, then choose **Convert to Editable Coral**.
+
 Flowchart, Sequence, Class, ER, and State diagrams use the deterministic
 Mermaid-to-Coral transpiler. For a Mermaid draft, choose **Convert to Editable
 Coral**. Review any conversion notes before accepting a lossy conversion.
 An accepted conversion is one Undo step.
 
 Lossless sequence files open directly as verified Coral source. Other Mermaid
-files and lossy or refused sequences retain their original Mermaid text for
-review. Save preserves that original text until you accept conversion. Saved
-Coral documents keep their source ownership when using the format selector.
+files, Mermaid paste sessions, and lossy or refused sequences retain their
+original Mermaid text for review. Save preserves that original text until you
+accept conversion. Saved Coral documents keep their source ownership when using
+the format selector.
 
 ## Result
 

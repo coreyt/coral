@@ -13,7 +13,8 @@ export type NotationType =
   | 'data-engineering'
   | 'sketch'
   | 'uml-class'
-  | 'uml-sequence';
+  | 'uml-sequence'
+  | 'uml-state';
 
 interface NotationSemanticMapping {
   readonly symbolTypes: Readonly<Record<string, string>>;
@@ -187,6 +188,7 @@ const NOTATION_SEMANTICS: Readonly<Record<NotationType, NotationSemanticMapping>
     symbolTypes: { 'uml-participant': 'participant', 'uml-actor': 'actor' },
     typeSymbols: { participant: 'uml-participant', actor: 'uml-actor' },
   },
+  'uml-state': { symbolTypes: {}, typeSymbols: {} },
 };
 
 const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);

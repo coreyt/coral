@@ -60,7 +60,7 @@ while retired Chen syntax emits `coral.erd.chen.retired`.
 Code supplies functions, classes, modules, variables, types, namespaces,
 external dependencies, and comments.
 
-## Architecture and infrastructure {#architecture}
+## Architecture {#architecture}
 
 Edition `0.2.8` architecture supplies services, stores, queues, infrastructure,
 boundaries, and annotations for individual diagrams. Edition `0.2.14` expands
@@ -69,13 +69,15 @@ boundaries, and annotations for individual diagrams. Edition `0.2.14` expands
 `containerBoundary`) and structured `[technology: "..."]` and
 `[description: "..."]` metadata.
 
-Edition `0.2.14` also adds dedicated cloud `@diagram infrastructure` (`users`,
-`cdn`, `dns`, `waf`, `gateway`, `loadBalancer`, `compute`, `container`,
-`kubernetes`, `function`, `database`, `cache`, `storage`, `queue`, `iam`,
-`monitoring`, `ml`, `boundary`, `vpc`, `subnet`, `region`, `account`, `zone`,
-`cluster`, `note`) with `[provider: "aws" | "azure" | "gcp" | "generic"]`,
-built-in Apache-2.0 geometric glyphs, and optional imported vendor SVG artwork
-through My Icons (`0.2.9`+ document-local symbols).
+## Infrastructure {#infrastructure}
+
+Edition `0.2.14` adds dedicated cloud `@diagram infrastructure` (`users`, `cdn`,
+`dns`, `waf`, `gateway`, `loadBalancer`, `compute`, `container`, `kubernetes`,
+`function`, `database`, `cache`, `storage`, `queue`, `iam`, `monitoring`, `ml`,
+`boundary`, `vpc`, `subnet`, `region`, `account`, `zone`, `cluster`, `note`)
+with `[provider: "aws" | "azure" | "gcp" | "generic"]`, built-in Apache-2.0
+geometric glyphs, and optional imported vendor SVG artwork through My Icons
+(`0.2.9`+ document-local symbols).
 
 ## AI and ML {#aiml}
 

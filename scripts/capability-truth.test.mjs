@@ -73,7 +73,7 @@ async function validateMatrix(matrix) {
       }
     }
   }
-  check(matrix.notations.length === 10, 'notation count');
+  check(matrix.notations.length === 13, 'notation count');
   check(matrix.packages.length === 6, 'package count');
   return errors;
 }
@@ -115,7 +115,7 @@ test('public projection covers every matrix entry and states unsupported scope',
   }
 });
 
-test('current audience and Help surfaces agree on ten notations and six packages', async () => {
+test('current audience and Help surfaces agree on thirteen notations and six packages', async () => {
   const examples = await read('docs/use/how-to/start-from-an-example.md');
   const notations = await read('docs/use/reference/notations.md');
   const embed = await read('docs/embed/index.md');
@@ -126,8 +126,8 @@ test('current audience and Help surfaces agree on ten notations and six packages
 
   const labels = catalog.entries.map(entry => entry.name);
   const profiles = catalog.entries.map(entry => entry.notation);
-  assert.equal(labels.length, 12, 'ten profile examples, website architecture and document-local symbol');
-  assert.equal(new Set(profiles).size, 10, 'every enabled profile is represented');
+  assert.equal(labels.length, 15, 'thirteen profile examples, website architecture and document-local symbol');
+  assert.equal(new Set(profiles).size, 13, 'every enabled profile is represented');
   assert.match(examples, /\[example gallery\]\(https:\/\/coreyt\.github\.io\/coral\/examples\/\)/);
   assert.match(examples, /matching catalog edition/);
   for (const id of profiles) {
@@ -281,12 +281,12 @@ test('current user recipes distinguish source-owned operations and notation pres
 });
 
 test('current capability and notation guides consume current inventory and catalog ownership', async () => {
-  const { getAvailableNotations028 } = await import('@coral-viz/render');
+  const { getAvailableNotations0217 } = await import('@coral-viz/render');
   const capabilities = await read(projectionPath);
   const notations = await read('docs/use/reference/notations.md');
   const catalog = JSON.parse(await read('packages/diagram-editor/src/example-sources/catalog.json'));
   assert.match(capabilities, new RegExp(`Coral ${currentRelease.replaceAll('.', '\\.')}`));
-  for (const { id } of getAvailableNotations028()) {
+  for (const { id } of getAvailableNotations0217()) {
     assert(capabilities.includes(`\`notation-${id}\``), id);
     assert(notations.includes(`{#${id}}`), id);
   }

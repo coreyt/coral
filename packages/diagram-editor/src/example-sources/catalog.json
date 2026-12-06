@@ -96,7 +96,7 @@
       "sourceFile": "architecture.coral",
       "preview": {
         "theme": "light",
-        "style": "hifi",
+        "style": "anemone",
         "direction": "RIGHT"
       },
       "capabilities": [
@@ -107,6 +107,50 @@
       ],
       "limitations": [
         "Source editing is supported; canvas editing capabilities vary by notation."
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "notation": "infrastructure",
+      "name": "Cloud infrastructure",
+      "description": "Provider-tagged cloud edge, compute, and database topology.",
+      "sourceFile": "infrastructure.coral",
+      "sourceEdition": "0.2.14",
+      "preview": {
+        "theme": "light",
+        "style": "anemone",
+        "direction": "RIGHT"
+      },
+      "capabilities": [
+        "source-open",
+        "source-edit",
+        "source-save",
+        "svg-export"
+      ],
+      "limitations": [
+        "Requires explicit source edition 0.2.14; uses built-in geometric glyphs without vendor cloud icon packs."
+      ]
+    },
+    {
+      "id": "crows-foot-erd",
+      "notation": "erd",
+      "name": "Order store schema",
+      "description": "Customers and orders with typed columns, keys, and Crow's Foot cardinality.",
+      "sourceFile": "crows-foot-erd.coral",
+      "sourceEdition": "0.2.14",
+      "preview": {
+        "theme": "light",
+        "style": "anemone",
+        "direction": "RIGHT"
+      },
+      "capabilities": [
+        "source-open",
+        "source-edit",
+        "source-save",
+        "svg-export"
+      ],
+      "limitations": [
+        "Requires explicit source edition 0.2.14; Crow's Foot subset only, not a full logical or physical data-modeling system."
       ]
     },
     {
@@ -215,14 +259,37 @@
       ]
     },
     {
+      "id": "uml-state",
+      "notation": "uml-state",
+      "name": "Order lifecycle state",
+      "description": "Order fulfillment lifecycle with initial, labeled states, and final transition.",
+      "sourceFile": "uml-state.coral",
+      "sourceEdition": "0.2.17",
+      "preview": {
+        "theme": "light",
+        "style": "anemone",
+        "direction": "RIGHT"
+      },
+      "capabilities": [
+        "source-open",
+        "source-edit",
+        "source-save",
+        "svg-export"
+      ],
+      "limitations": [
+        "Requires explicit source edition 0.2.17 for visual rendering; edition 0.2.8 UML state remains character-only."
+      ]
+    },
+    {
       "id": "order-service",
       "notation": "architecture",
       "name": "An order, from request to storage",
       "description": "An illustrative service architecture.",
       "sourceFile": "order-service.coral",
+      "sourceEdition": "0.2.14",
       "preview": {
         "theme": "light",
-        "style": "hifi",
+        "style": "anemone",
         "direction": "RIGHT"
       },
       "capabilities": [

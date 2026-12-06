@@ -624,45 +624,64 @@ class Order {
     expect(result.current.editor.dsl).toBe('service "Fallback history"');
   });
 
-  it('offers a linked example explicitly without replacing current work and honors cancellation', async () => {
+  it('opens a clean ?example deep link directly with cue and honors dirty replacement cancellation', async () => {
     window.history.replaceState(null, '', '/?example=order-service&catalog=1.0.0');
-    window.localStorage.setItem(`coral-welcome-seen:${EXPECTED_RELEASE_VERSION}`, 'true');
     try {
       const { result } = renderHook(() => useEditorController());
-      await waitFor(() => expect(result.current.welcome.isOpen).toBe(true));
-      expect(result.current.welcome.linkedExample).toMatchObject({ id: 'order-service' });
-      expect(result.current.editor.dsl).not.toBe(bundledSourceExamples028.find(e => e.id === 'order-service')!.source);
+      const expectedSource = bundledSourceExamples028.find(e => e.id === 'order-service')!.source;
+      await waitFor(() => expect(result.current.editor.dsl).toBe(expectedSource));
+      expect(result.current.welcome.isOpen).toBe(false);
+      expect(result.current.deepLinkCue).toMatchObject({
+        kind: 'example',
+        actionLabel: 'Reflow',
+      });
+      expect(result.current.canvas.renderStyle028).toBe('anemone');
+      expect(result.current.canvas.documentKey).toBeGreaterThan(0);
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBeNull();
+      expect(window.localStorage.getItem(`coral-welcome-seen:${EXPECTED_RELEASE_VERSION}`)).toBeNull();
+
       act(() => result.current.editor.onDslChange('@diagram architecture\nkept service as "Keep me"\n'));
       await quiesce(result);
+      act(() => result.current.commandPalette.commands.find(command => command.id === 'welcome')!.action());
+      expect(result.current.welcome.isOpen).toBe(true);
+      expect(result.current.welcome.linkedExample).toMatchObject({ id: 'order-service' });
+
       vi.mocked(window.confirm).mockReturnValue(false);
       act(() => result.current.welcome.onExample('order-service'));
       expect(result.current.editor.dsl).toContain('Keep me');
       expect(result.current.welcome.isOpen).toBe(true);
+
       vi.mocked(window.confirm).mockReturnValue(true);
       act(() => result.current.welcome.onExample('order-service'));
-      expect(result.current.editor.dsl).toBe(bundledSourceExamples028.find(e => e.id === 'order-service')!.source);
+      expect(result.current.editor.dsl).toBe(expectedSource);
     } finally { window.history.replaceState(null, '', '/'); }
   });
 
   it('presents the linked example only once when pending recovery is restored', async () => {
     window.history.replaceState(null, '', '/?example=order-service&catalog=1.0.0');
     const recovered = '@diagram architecture\nrecovered service as "Recovered work"\n';
-    window.localStorage.setItem('coral-diagram-recovery', JSON.stringify({
+    const rawRecovery = JSON.stringify({
       timestamp: Date.now(), documentName: 'Recovered', dslType: 'coral',
       dsl: recovered, notation: 'architecture', nodePositions: {},
-    }));
+    });
+    window.localStorage.setItem('coral-diagram-recovery', rawRecovery);
     try {
       const { result } = renderHook(() => useEditorController());
       await waitFor(() => expect(result.current.welcome.hasRecovery).toBe(true));
+      expect(result.current.welcome.isOpen).toBe(true);
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBe(rawRecovery);
       await quiesce(result);
       act(() => result.current.welcome.onExample('order-service'));
       await waitFor(() => expect(result.current.welcome.isOpen).toBe(false));
+      expect(result.current.deepLinkCue).not.toBeNull();
       expect(result.current.recovery.hasData).toBe(true);
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBe(rawRecovery);
       await quiesce(result);
       act(() => result.current.recovery.onRecover());
       await waitFor(() => expect(result.current.editor.dsl).toBe(recovered));
       await quiesce(result);
       expect(result.current.welcome.isOpen).toBe(false);
+      expect(result.current.deepLinkCue).toBeNull();
       const edited = recovered + '// Keep editing after recovery\n';
       act(() => result.current.editor.onDslChange(edited));
       await quiesce(result);
@@ -674,7 +693,21 @@ class Order {
     } finally { window.history.replaceState(null, '', '/'); }
   });
 
-  it.each(['example=unknown&catalog=1.0.0', 'example=architecture', 'example=architecture&catalog=9.9.9', 'catalog=1.0.0', 'example=erd&catalog=1.0.0'])(
+  it.each([
+    'example=unknown&catalog=1.0.0',
+    'example=architecture',
+    'example=architecture&catalog=9.9.9',
+    'catalog=1.0.0',
+    'example=erd&catalog=1.0.0',
+    'entry=unknown',
+    'entry=mermaid-paste&sample=evil',
+    'sample=flowchart',
+    'example=order-service&catalog=1.0.0&entry=mermaid-paste',
+    'dsl=flowchart%20LR',
+    'code=evil',
+    'source=evil',
+    'graph=%7B%7D',
+  ])(
     'shows invalid linked selection without mutation: %s', async query => {
       window.history.replaceState(null, '', `/?${query}`);
       try {
@@ -683,8 +716,159 @@ class Order {
         expect(result.current.welcome.linkedExample).toBeNull();
         expect(result.current.welcome.exampleLinkError).toContain('Your current work is unchanged');
         expect(result.current.editor.dsl).toBe(legacyStartupSource.text);
+        expect(result.current.deepLinkCue).toBeNull();
       } finally { window.history.replaceState(null, '', '/'); }
     });
+
+  it('opens ?entry=mermaid-paste cleanly with 0 parse errors, expands collapsed source, converts offline, and undoes in one step', async () => {
+    window.localStorage.setItem('coral.workspace.v1', JSON.stringify({
+      version: 1, sourceWidthPercent: 26, propertiesWidthPx: 320, bottomHeightPx: 180,
+      inspectorOpen: false, bottomCollapsed: true, sourceCollapsed: true,
+      bottomTab: 'diagnostics', propertiesTab: 'selection',
+    }));
+    window.history.replaceState(null, '', '/?entry=mermaid-paste');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+      expect(result.current.welcome.isOpen).toBe(false);
+      expect(result.current.editor.dsl).toBe('');
+      expect(result.current.editor.parseErrors).toEqual([]);
+      expect(result.current.editor.sourceOwnedImport).toBe(false);
+      expect(result.current.editor.sourceCollapsed).toBe(false);
+      expect(result.current.deepLinkCue).toMatchObject({
+        kind: 'mermaid-paste',
+        actionLabel: 'Convert to Editable Coral',
+      });
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBeNull();
+      expect(window.localStorage.getItem(`coral-welcome-seen:${EXPECTED_RELEASE_VERSION}`)).toBeNull();
+      await quiesce(result);
+
+      // Converting an empty buffer refuses cleanly while preserving the cue.
+      act(() => { result.current.deepLinkCue!.onAction(); });
+      expect(result.current.editor.mermaidConversion?.kind).toBe('refused');
+      expect(result.current.deepLinkCue).not.toBeNull();
+
+      // Paste valid Mermaid, convert in 1 click, verify 0 network calls, cue clears, and 1-step Undo restores Mermaid.
+      const pasted = 'flowchart LR\n  A[Client] --> B[Orders API]\n';
+      act(() => { result.current.editor.onDslChange(pasted); });
+      await quiesce(result);
+      act(() => { result.current.deepLinkCue!.onAction(); });
+      await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+      expect(result.current.editor.dsl).toContain('@diagram flowchart');
+      expect(result.current.deepLinkCue).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      act(() => result.current.canvas.onUndo());
+      await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+      expect(result.current.editor.dsl).toBe(pasted);
+    } finally {
+      fetchSpy.mockRestore();
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('opens ?entry=mermaid-paste&sample=sequence without auto-converting sequenceDiagram until Convert is clicked', async () => {
+    window.history.replaceState(null, '', '/?entry=mermaid-paste&sample=sequence');
+    try {
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+      expect(result.current.welcome.isOpen).toBe(false);
+      expect(result.current.editor.sourceOwnedImport).toBe(false);
+      expect(result.current.editor.dsl).toContain('sequenceDiagram');
+      expect(result.current.deepLinkCue?.kind).toBe('mermaid-paste');
+      await quiesce(result);
+
+      act(() => { result.current.editor.onConvertMermaidToCoral(); });
+      await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+      expect(result.current.editor.dsl).toContain('@diagram uml-sequence');
+      expect(result.current.deepLinkCue).toBeNull();
+
+      act(() => result.current.canvas.onUndo());
+      await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+      expect(result.current.editor.dsl).toContain('sequenceDiagram');
+    } finally { window.history.replaceState(null, '', '/'); }
+  });
+
+  it('preserves recovery byte-for-byte on ?entry=mermaid-paste conflict and clears deepLinkCue across dismiss/open/replace/blank', async () => {
+    const recovered = '@diagram flowchart\nrecovered process as "Keep me"\n';
+    const rawRecovery = JSON.stringify({
+      timestamp: Date.now(), documentName: 'Saved draft', dslType: 'coral',
+      dsl: recovered, notation: 'flowchart', nodePositions: {},
+    });
+    window.localStorage.setItem('coral-diagram-recovery', rawRecovery);
+    window.history.replaceState(null, '', '/?entry=mermaid-paste&sample=flowchart');
+    try {
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.welcome.isOpen).toBe(true));
+      expect(result.current.welcome.hasRecovery).toBe(true);
+      expect(result.current.welcome.linkedExample).toBeTruthy();
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBe(rawRecovery);
+      await quiesce(result);
+
+      act(() => result.current.welcome.onExample(result.current.welcome.linkedExample!.id));
+      await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+      expect(result.current.deepLinkCue).not.toBeNull();
+      expect(window.localStorage.getItem('coral-diagram-recovery')).toBe(rawRecovery);
+
+      // Manual dismiss clears cue
+      act(() => result.current.deepLinkCue!.onDismiss());
+      expect(result.current.deepLinkCue).toBeNull();
+
+      // Re-open linked mermaid workspace, then clear via handleApplyRecovery
+      act(() => result.current.welcome.onExample(result.current.welcome.linkedExample!.id));
+      await waitFor(() => expect(result.current.deepLinkCue).not.toBeNull());
+      await quiesce(result);
+      act(() => result.current.recovery.onRecover());
+      await waitFor(() => expect(result.current.editor.dsl).toBe(recovered));
+      expect(result.current.deepLinkCue).toBeNull();
+
+      // Re-open linked mermaid workspace, then clear via openFile
+      act(() => result.current.welcome.onExample(result.current.welcome.linkedExample!.id));
+      await waitFor(() => expect(result.current.deepLinkCue).not.toBeNull());
+      await quiesce(result);
+      vi.mocked(window.confirm).mockReturnValue(true);
+      act(() => { result.current.header.onOpenFile({ name: 'other.coral', text: '@diagram flowchart\nother process\n' }); });
+      expect(result.current.deepLinkCue).toBeNull();
+
+      // Re-open linked mermaid workspace, then clear via replaceDocument (onLoad)
+      act(() => result.current.welcome.onExample(result.current.welcome.linkedExample!.id));
+      await waitFor(() => expect(result.current.deepLinkCue).not.toBeNull());
+      await quiesce(result);
+      act(() => { result.current.header.onLoad(cloneBundledExample('code')); });
+      expect(result.current.deepLinkCue).toBeNull();
+
+      // Re-open linked mermaid workspace, then clear via handleWelcomeBlank
+      act(() => result.current.welcome.onExample(result.current.welcome.linkedExample!.id));
+      await waitFor(() => expect(result.current.deepLinkCue).not.toBeNull());
+      await quiesce(result);
+      act(() => result.current.welcome.onBlank(null));
+      expect(result.current.deepLinkCue).toBeNull();
+    } finally { window.history.replaceState(null, '', '/'); }
+  });
+
+  it('gates notation options by document edition (0.2.8 vs 0.2.14 vs 0.2.17)', async () => {
+    const { result } = renderHook(() => useEditorController());
+    await waitFor(() => expect(result.current.welcome.isOpen).toBe(true));
+    act(() => result.current.welcome.onClose());
+
+    const infra = bundledSourceExamples028.find(e => e.id === 'infrastructure')!;
+    act(() => result.current.welcome.onExample(infra.id));
+    await waitFor(() => expect(result.current.canvas.notation).toBe('infrastructure'));
+    if (!result.current.inspector) act(() => result.current.header.onToggleInspector());
+    expect(result.current.inspector!.availableNotations.map(n => n.id)).toContain('erd');
+    expect(result.current.inspector!.availableNotations.map(n => n.id)).not.toContain('uml-state');
+    act(() => result.current.inspector!.onDocumentSettingsChange({
+      ...result.current.inspector!.documentSettings, notation: 'uml-state',
+    }));
+    expect(result.current.guidanceAnnouncement).toBe('Diagram type uml-state is unavailable in Coral 0.2.14.');
+
+    const state = bundledSourceExamples028.find(e => e.id === 'uml-state')!;
+    act(() => result.current.welcome.onExample(state.id));
+    await waitFor(() => expect(result.current.canvas.notation).toBe('uml-state'));
+    expect(result.current.inspector!.availableNotations).toHaveLength(13);
+    expect(result.current.inspector!.availableNotations.map(n => n.id)).toContain('uml-state');
+  });
 
   it('creates a source-first blank document without opening an authoring dialog', async () => {
     const { result } = renderHook(() => useEditorController());
@@ -722,9 +906,12 @@ class Order {
         await waitFor(() => expect(result.current.editor.dsl).toBe(example.source));
         expect(result.current.editor.dslType).toBe('coral');
         expect(result.current.header.documentName).toBe(example.name);
+        const preview = exampleCatalog.entries.find(entry => entry.id === example.id)!.preview;
         expect(saveInAct(result).settings).toMatchObject({
-          notation: example.notation, renderStyle028: 'hifi',
-          layout: { direction: exampleCatalog.entries.find(entry => entry.id === example.id)!.preview.direction },
+          notation: example.notation,
+          renderStyle028: preview.style === 'anemone' ? 'hifi' : preview.style,
+          ...(preview.style === 'anemone' ? { renderStyle0214: 'anemone' } : {}),
+          layout: { direction: preview.direction },
         });
         expect(result.current.editor.parseErrors.filter((item) => item.severity === 'error'), example.id).toEqual([]);
         await waitFor(() => expect(result.current.canvas.notation).toBe(example.notation));

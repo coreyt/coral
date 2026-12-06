@@ -1,0 +1,16 @@
+@diagram erd
+@coralVersion "0.2.14"
+customers entity as "Customers" {
+  columns {
+    id uuid [pk]
+    email varchar(255) [uk, not null]
+  }
+}
+orders entity as "Orders" {
+  columns {
+    id uuid [pk]
+    customer_id uuid [fk, not null]
+    total decimal(10, 2) [not null]
+  }
+}
+customers ||--o{ orders [firstLabel: "1", secondLabel: "0..*"] as "places"

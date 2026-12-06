@@ -532,7 +532,7 @@ function documentCatalogFor029(notation: NotationType,
     }
   }
   const catalog = catalogForInterpretations029(notation, semanticInterpretations, edition);
-  return catalog.userSymbols.size > 0 || (edition === '0.2.17' && catalog.allowedSymbolIds.size > 0)
+  return catalog.userSymbols.size > 0 || ((edition === '0.2.14' || edition === '0.2.17') && catalog.allowedSymbolIds.size > 0)
     ? catalog : undefined;
 }
 

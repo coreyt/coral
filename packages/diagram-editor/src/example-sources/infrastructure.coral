@@ -1,0 +1,13 @@
+@diagram infrastructure
+@coralVersion "0.2.14"
+users users as "Users"
+cdn cdn [provider: "aws", technology: "CloudFront"] as "Edge CDN"
+vpc vpc [provider: "aws", technology: "10.0.0.0/16"] as "Production VPC" {
+  alb loadBalancer [provider: "aws", technology: "ALB"] as "Load Balancer"
+  api container [provider: "aws", technology: "ECS"] as "Orders API"
+  db database [provider: "aws", technology: "Aurora"] as "Orders DB"
+}
+users -> cdn [technology: "HTTPS"] as "browse"
+cdn -> vpc.alb as "origin"
+vpc.alb -> vpc.api [technology: "HTTP"] as "route"
+vpc.api -> vpc.db [data, technology: "SQL"] as "query"

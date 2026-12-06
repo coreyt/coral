@@ -50,11 +50,13 @@ MonoTrue v0.2.0 Regular with a verified font capability. See the
 | `notation-erd` | `0.2.14` Crow's Foot ERD (`entity`, `columns` with PK/FK/UK/nullability, Crow's Foot connectors); Chen ERD remains disabled in `0.2.8` and retired in `0.2.14` | Not a complete logical or physical data-modeling system |
 | `notation-code` | `0.2.8` module, class, function, variable, abstract/static, containment | No source-code analysis |
 | `notation-architecture` | `0.2.8` actor, service, database, API glyph; `0.2.14` adds structured architecture nodes (`person`, `system`, `externalSystem`, `container`, `component`, boundaries) and `technology`/`description` metadata; `infrastructure` (`0.2.14`) adds cloud nodes with built-in geometric glyphs and imported vendor artwork via My Icons | Individual diagram scope; proprietary vendor-specific cloud icon packs are not bundled |
+| `notation-infrastructure` | `0.2.14` cloud `@diagram infrastructure` (`users`, `cdn`, `dns`, `waf`, `gateway`, `loadBalancer`, `compute`, `container`, `kubernetes`, `function`, `database`, `cache`, `storage`, `queue`, `iam`, `monitoring`, `ml`, boundaries) with `[provider]` and geometric glyphs | Built-in geometric glyphs and optional user-imported SVG via My Icons; proprietary cloud packs are not bundled |
 | `notation-aiml` | `0.2.8` dataset, training, model, inference, training/inference edges | No model execution or inspection |
 | `notation-data-engineering` | `0.2.8` source, transform, quality, warehouse, sink, batch/quality edges | No platform connection or pipeline execution |
 | `notation-sketch` | `0.2.8` cloud, decision, step, flow edges | No UI wireframes or freehand drawing |
 | `notation-uml-class` | `0.2.8`/`0.2.14` structured class/interface/enum, members, finite relationships, Coral/Mermaid conversion, canvas/SVG/browser render | No complete UML 2.5, packages/templates, association classes, arbitrary stereotypes, UML export, or AI UML generation |
 | `notation-uml-sequence` | `0.2.8`/`0.2.14` ordered participants/messages, recursive fragments, scoped activations, notes, Mermaid conversion, and admitted SVG/browser rendering | Target-capability findings refuse unsupported meaning; full structured visual editing remains separate |
+| `notation-uml-state` | `0.2.17` visual and hierarchical `@diagram uml-state` (`state`, `composite`, `initial`, `final`, `choice`, `fork`, `join`, `note`) and bounded U2 ruleset; `0.2.8` remains character-only | Bounded U2 state subset; full UML 2.5 statechart semantics are unsupported |
 
 Edition `0.2.17` (`@coralVersion "0.2.17"`) also enables visual and hierarchical
 `@diagram uml-state` (`uml-state@1.1.0`) with `state`, nested `composite`,

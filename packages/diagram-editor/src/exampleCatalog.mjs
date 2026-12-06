@@ -1,5 +1,11 @@
 const versions = { catalogVersion: '1.0.0', languageVersion: '1.3.0', sourceEdition: '0.2.8', runtimeVersion: '0.2.17' };
-const notations = new Set(['block', 'flowchart', 'bpmn', 'code', 'architecture', 'aiml', 'data-engineering', 'sketch', 'uml-class', 'uml-sequence']);
+const notations = new Set([
+  'block', 'flowchart', 'bpmn', 'code', 'architecture', 'infrastructure',
+  'erd', 'aiml', 'data-engineering', 'sketch', 'uml-class', 'uml-sequence', 'uml-state',
+]);
+const sourceEditions = new Set(['0.2.8', '0.2.9', '0.2.14', '0.2.17']);
+const previewStyles = new Set(['lowfi', 'hifi', 'anemone']);
+const mermaidEntrySamples = new Set(['flowchart', 'sequence', 'erd', 'state']);
 const capabilities = new Set(['source-open', 'source-edit', 'source-save', 'svg-export']);
 const identity = /^[a-z][a-z0-9-]*$/;
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
@@ -16,9 +22,9 @@ export function validateExampleCatalog(manifest) {
     if (!entry || typeof entry.id !== 'string' || !identity.test(entry.id)) throw new Error('Invalid example identity.');
     if (ids.has(entry.id)) throw new Error(`Duplicate example identity: ${entry.id}.`);
     ids.add(entry.id);
-    if (!notations.has(entry.notation) || !nonempty(entry.name) || !nonempty(entry.description) || (entry.sourceEdition !== undefined && !['0.2.8', '0.2.9'].includes(entry.sourceEdition))) throw new Error(`Invalid example metadata: ${entry.id}.`);
+    if (!notations.has(entry.notation) || !nonempty(entry.name) || !nonempty(entry.description) || (entry.sourceEdition !== undefined && !sourceEditions.has(entry.sourceEdition))) throw new Error(`Invalid example metadata: ${entry.id}.`);
     if (typeof entry.sourceFile !== 'string' || !/^[a-z][a-z0-9-]*\.coral$/.test(entry.sourceFile)) throw new Error(`Unsafe example source: ${entry.id}.`);
-    if (!entry.preview || entry.preview.theme !== 'light' || entry.preview.style !== 'hifi' || !['RIGHT', 'DOWN'].includes(entry.preview.direction) || Object.keys(entry.preview).length !== 3) throw new Error(`Unsupported preview options: ${entry.id}.`);
+    if (!entry.preview || entry.preview.theme !== 'light' || !previewStyles.has(entry.preview.style) || !['RIGHT', 'DOWN'].includes(entry.preview.direction) || Object.keys(entry.preview).length !== 3) throw new Error(`Unsupported preview options: ${entry.id}.`);
     if (!Array.isArray(entry.capabilities) || !entry.capabilities.length || entry.capabilities.some(value => !capabilities.has(value)) || new Set(entry.capabilities).size !== entry.capabilities.length) throw new Error(`Unsupported capabilities: ${entry.id}.`);
     if (!Array.isArray(entry.limitations) || !entry.limitations.every(nonempty)) throw new Error(`Invalid limitations: ${entry.id}.`);
   }
@@ -44,18 +50,32 @@ export function exampleHref(manifest, id, editorPath = '../') {
   return `${editorPath}?${new URLSearchParams({ example: id, catalog: manifest.catalogVersion })}`;
 }
 
+export function mermaidEntryHref(sample, editorPath = '../') {
+  const params = new URLSearchParams({ entry: 'mermaid-paste' });
+  if (sample !== undefined) {
+    if (!mermaidEntrySamples.has(sample)) throw new Error(`Unsupported Mermaid sample: ${sample}.`);
+    params.set('sample', sample);
+  }
+  return `${editorPath}?${params}`;
+}
+
 /** A portable source-owned copy uses the same render/layout inputs as its preview. */
 export function createExampleDocument(manifest, id, source) {
   const entry = resolveExample(manifest, manifest.catalogVersion, id);
   if (typeof source !== 'string' || !source.startsWith(`@diagram ${entry.notation}\n`)) {
     throw new Error(`Example source notation mismatch: ${id}.`);
   }
+  const isAnemone = entry.preview.style === 'anemone';
   return {
     schemaVersion: '1.0.0',
     metadata: { name: entry.name, description: entry.description,
       created: '2026-10-19T00:00:00.000Z', modified: '2026-10-19T00:00:00.000Z' },
     content: { format: 'dsl', dslType: 'coral', text: source },
-    settings: { notation: entry.notation, renderStyle028: entry.preview.style,
-      layout: { algorithm: 'layered', direction: entry.preview.direction } },
+    settings: {
+      notation: entry.notation,
+      renderStyle028: isAnemone ? 'hifi' : entry.preview.style,
+      ...(isAnemone ? { renderStyle0214: 'anemone' } : {}),
+      layout: { algorithm: 'layered', direction: entry.preview.direction },
+    },
   };
 }

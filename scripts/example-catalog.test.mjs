@@ -8,10 +8,12 @@ import { loadExampleCatalog, generateExampleGallery } from './example-catalog.mj
 
 test('catalog resolves exact source and rejects incompatible runtime', async () => {
   const catalog = await loadExampleCatalog();
-  assert.equal(catalog.entries.length, 12);
-  assert.equal(new Set(catalog.entries.map(e => e.id)).size, 12);
+  assert.equal(catalog.entries.length, 15);
+  assert.equal(new Set(catalog.entries.map(e => e.id)).size, 15);
   assert(!catalog.entries.some(e => e.id === 'erd'));
-  assert(catalog.entries.some(e => e.id === 'order-service'));
+  for (const id of ['order-service', 'infrastructure', 'crows-foot-erd', 'uml-state']) {
+    assert(catalog.entries.some(e => e.id === id), id);
+  }
   await assert.rejects(() => loadExampleCatalog({ runtimeVersion: '0.2.8' }), /runtime|edition/i);
 });
 
@@ -31,7 +33,11 @@ test('fresh gallery derives exact source, documents, previews and versioned link
     assert.deepEqual(document.content, { format: 'dsl', dslType: 'coral', text: source });
     assert.equal(document.metadata.name, entry.name);
     assert.equal(document.settings.notation, entry.notation);
-    assert.equal(document.settings.renderStyle028, entry.preview.style);
+    const expectedStyle028 = entry.preview.style === 'anemone' ? 'hifi' : entry.preview.style;
+    assert.equal(document.settings.renderStyle028, expectedStyle028);
+    if (entry.preview.style === 'anemone') {
+      assert.equal(document.settings.renderStyle0214, 'anemone');
+    }
     assert.equal(document.settings.layout.direction, entry.preview.direction);
     const svg = await readFile(join(out, `${entry.id}.svg`), 'utf8');
     assert.match(svg, /<svg/);

@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../src/example-sources/catalog.json';
-import { validateExampleCatalog, resolveExample, exampleHref, createExampleDocument } from '../src/exampleCatalog.mjs';
+import { validateExampleCatalog, resolveExample, exampleHref, mermaidEntryHref, createExampleDocument } from '../src/exampleCatalog.mjs';
 
 describe('canonical example catalog', () => {
   it('validates the catalog and resolves stable versioned links', () => {
     expect(validateExampleCatalog(manifest)).toBe(manifest);
-    expect(manifest.entries).toHaveLength(12);
+    expect(manifest.entries).toHaveLength(15);
     expect(resolveExample(manifest, '1.0.0', 'order-service').notation).toBe('architecture');
+    expect(resolveExample(manifest, '1.0.0', 'infrastructure').notation).toBe('infrastructure');
+    expect(resolveExample(manifest, '1.0.0', 'crows-foot-erd').notation).toBe('erd');
+    expect(resolveExample(manifest, '1.0.0', 'uml-state').notation).toBe('uml-state');
     expect(exampleHref(manifest, 'order-service', '/coral/')).toBe('/coral/?example=order-service&catalog=1.0.0');
+    expect(mermaidEntryHref(undefined, '/coral/')).toBe('/coral/?entry=mermaid-paste');
+    expect(mermaidEntryHref('flowchart', '/coral/')).toBe('/coral/?entry=mermaid-paste&sample=flowchart');
+    expect(() => mermaidEntryHref('invalid' as any, '/coral/')).toThrow(/sample/i);
     expect(manifest.retired.some(entry => entry.id === 'erd')).toBe(true);
   });
   it('creates a source-owned document with the same options as the preview', () => {
     const source = '@diagram architecture\napi service\n';
     const document = createExampleDocument(manifest, 'order-service', source);
     expect(document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
-    expect(document.settings).toEqual({ notation: 'architecture', renderStyle028: 'hifi',
-      layout: { algorithm: 'layered', direction: 'RIGHT' } });
+    expect(document.settings).toEqual({
+      notation: 'architecture',
+      renderStyle028: 'hifi',
+      renderStyle0214: 'anemone',
+      layout: { algorithm: 'layered', direction: 'RIGHT' },
+    });
     expect(document).toEqual(createExampleDocument(manifest, 'order-service', source));
     expect(() => createExampleDocument(manifest, 'order-service', '@diagram flowchart\n')).toThrow(/notation mismatch/);
   });
