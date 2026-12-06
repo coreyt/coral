@@ -19,6 +19,7 @@ export function initSurfaceTabs() {
     } else if (sample.ascii) {
       const pre = document.createElement('div');
       pre.className = 'ascii-preview';
+      pre.tabIndex = 0;
       pre.textContent = sample.ascii;
       renderEl.appendChild(pre);
     }

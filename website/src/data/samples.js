@@ -1,74 +1,31 @@
-// Single source of truth for Section 01 (shared with scripts/generate-diagrams.mjs)
+// Single source of truth for Section 01 (backed by diagram-sources.js + CLI outputs)
 // and Section 03 (Mermaid -> headerless .coral comparison).
+
+import archAnemoneSvg from '../assets/diagrams/architecture-anemone.svg';
+import flowchartLowfiSvg from '../assets/diagrams/flowchart-lowfi.svg';
+import sequenceHifiSvg from '../assets/diagrams/sequence-hifi.svg';
+import { SURFACE_TEXT_SOURCES } from './diagram-sources.js';
+import { GENERATED_TEXT_FIXTURES } from './generated-text-fixtures.js';
 
 export const SURFACE_SOURCES = {
   arch: {
-    code: `@diagram architecture
-@coralVersion "0.2.14"
-layout [direction: RIGHT]
-
-client person as "Customer"
-platform systemBoundary as "Order Platform" {
-  api container [technology: "Go"] as "Orders API"
-  orders database [technology: "Postgres"] as "Orders DB"
-  worker container [technology: "Go"] as "Worker"
-}
-
-client -> platform.api as "HTTPS"
-platform.api -> platform.orders [data] as "writes"
-platform.api -> platform.worker as "enqueues"`,
-    image: './diagrams/architecture-anemone.svg',
-    alt: 'Coral architecture diagram rendered in Anemone style',
+    code: SURFACE_TEXT_SOURCES.arch.code,
+    image: archAnemoneSvg,
+    alt: SURFACE_TEXT_SOURCES.arch.alt,
   },
   sequence: {
-    code: `@diagram uml-sequence
-
-client participant as "Web App"
-api participant as "Orders API"
-db participant as "Orders DB"
-
-client -#> api [sync] as "POST /orders"
-api -#> db [sync] as "INSERT order"
-db -.-> api [return] as "201 Created"
-api -.-> client [return] as "order_id"`,
-    image: './diagrams/sequence-hifi.svg',
-    alt: 'Coral UML sequence diagram rendered in hifi style',
+    code: SURFACE_TEXT_SOURCES.sequence.code,
+    image: sequenceHifiSvg,
+    alt: SURFACE_TEXT_SOURCES.sequence.alt,
   },
   flowchart: {
-    code: `@diagram flowchart
-layout [direction: RIGHT]
-
-start terminal as "Request"
-auth decision as "Valid token?"
-route process as "Orders API"
-deny terminal as "401 Denied"
-
-start -> auth
-auth -> route as "Yes"
-auth -> deny as "No"`,
-    image: './diagrams/flowchart-lowfi.svg',
-    alt: 'Coral flowchart diagram rendered in lowfi style',
+    code: SURFACE_TEXT_SOURCES.flowchart.code,
+    image: flowchartLowfiSvg,
+    alt: SURFACE_TEXT_SOURCES.flowchart.alt,
   },
   ascii: {
-    code: `// Generated via: coral render --format ascii --comment //
-@diagram architecture
-
-client service as "Web App"
-api service as "Orders API"
-orders database as "Orders"
-worker service as "Worker"
-
-client -> api as "request"
-api -> orders as "write"
-api -> worker as "dispatch"`,
-    ascii: `// ┌─────────┐  request  ┌────────────┐  write  ┌────────┐
-// │ Web App │──────────▶│ Orders API │────────▶│ Orders │
-// └─────────┘           └─────┬──────┘         └────────┘
-//                             │ dispatch
-//                             ▼
-//                       ┌────────────┐
-//                       │   Worker   │
-//                       └────────────┘`,
+    code: `${SURFACE_TEXT_SOURCES.ascii.commentHeader}\n${SURFACE_TEXT_SOURCES.ascii.code}`,
+    ascii: GENERATED_TEXT_FIXTURES.homeAsciiComment,
   },
 };
 

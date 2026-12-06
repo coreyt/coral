@@ -1,12 +1,21 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SURFACE_SOURCES } from '../src/data/samples.js';
+import {
+  CATALOG_EXAMPLES,
+  HERO_ORDER_SERVICE_BASELINE,
+  HERO_ORDER_SERVICE_REFLOW,
+  LEARN_PENETRATION_SOURCE,
+  MCP_STAGE3_SOURCE,
+  SURFACE_TEXT_SOURCES,
+} from '../src/data/diagram-sources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = resolve(__dirname, '..');
-const outDir = join(websiteRoot, 'public', 'diagrams');
+const outDir = join(websiteRoot, 'src', 'assets', 'diagrams');
+const legacyDir = join(websiteRoot, 'public', 'diagrams');
+const fixturesPath = join(websiteRoot, 'src', 'data', 'generated-text-fixtures.js');
 
 function resolveCoralCli() {
   const entryPath = fileURLToPath(import.meta.resolve('@coral-viz/render'));
@@ -17,27 +26,119 @@ function resolveCoralCli() {
   return cliPath;
 }
 
-const cliPath = resolveCoralCli();
-mkdirSync(outDir, { recursive: true });
-
-const targets = [
-  { file: 'architecture-anemone.svg', source: SURFACE_SOURCES.arch.code, style: 'anemone' },
-  { file: 'sequence-hifi.svg', source: SURFACE_SOURCES.sequence.code, style: 'hifi' },
-  { file: 'flowchart-lowfi.svg', source: SURFACE_SOURCES.flowchart.code, style: 'lowfi' },
-];
-
-for (const target of targets) {
-  const svg = execFileSync(
-    process.execPath,
-    [cliPath, 'render', '--format', 'svg', '--style', target.style, '--theme', 'light'],
-    {
-      input: target.source + '\n',
+function runCli(cliPath, args, source, allowFail = false) {
+  try {
+    return execFileSync(process.execPath, [cliPath, ...args], {
+      input: `${source}\n`,
       encoding: 'utf8',
       maxBuffer: 20 * 1024 * 1024,
-    },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    if (allowFail) {
+      return (err.stderr || err.stdout || '').trim();
+    }
+    throw err;
+  }
+}
+
+const cliPath = resolveCoralCli();
+
+if (existsSync(legacyDir)) {
+  rmSync(legacyDir, { recursive: true, force: true });
+}
+mkdirSync(outDir, { recursive: true });
+
+// Validate all canonical Coral snippets before generating outputs
+const toValidate = [
+  ['HERO_ORDER_SERVICE_BASELINE', HERO_ORDER_SERVICE_BASELINE],
+  ['HERO_ORDER_SERVICE_REFLOW', HERO_ORDER_SERVICE_REFLOW],
+  ['MCP_STAGE3_SOURCE', MCP_STAGE3_SOURCE],
+  ['SURFACE_TEXT_SOURCES.arch', SURFACE_TEXT_SOURCES.arch.code],
+  ['SURFACE_TEXT_SOURCES.sequence', SURFACE_TEXT_SOURCES.sequence.code],
+  ['SURFACE_TEXT_SOURCES.flowchart', SURFACE_TEXT_SOURCES.flowchart.code],
+  ['SURFACE_TEXT_SOURCES.ascii', SURFACE_TEXT_SOURCES.ascii.code],
+  ...CATALOG_EXAMPLES.map((entry) => [`catalog:${entry.id}`, entry.code]),
+];
+
+for (const [label, source] of toValidate) {
+  runCli(cliPath, ['validate'], source);
+  console.log(`Validated ${label}`);
+}
+
+const svgTargets = [
+  { file: 'architecture-anemone.svg', source: SURFACE_TEXT_SOURCES.arch.code, style: 'anemone' },
+  { file: 'sequence-hifi.svg', source: SURFACE_TEXT_SOURCES.sequence.code, style: 'hifi' },
+  { file: 'flowchart-lowfi.svg', source: SURFACE_TEXT_SOURCES.flowchart.code, style: 'lowfi' },
+  { file: 'mcp-order-idempotency.svg', source: MCP_STAGE3_SOURCE, style: 'anemone' },
+  ...CATALOG_EXAMPLES.map((entry) => ({
+    file: `example-${entry.id}.svg`,
+    source: entry.code,
+    style: entry.style,
+  })),
+];
+
+for (const target of svgTargets) {
+  const svg = runCli(
+    cliPath,
+    ['render', '--format', 'svg', '--style', target.style, '--theme', 'light'],
+    target.source,
   );
   const dest = join(outDir, target.file);
   writeFileSync(dest, svg, 'utf8');
   const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1] ?? 'unknown';
   console.log(`Generated ${target.file} (${target.style}, ${svg.length} bytes, viewBox="${viewBox}")`);
 }
+
+const textFixtures = {
+  homeAsciiComment: runCli(
+    cliPath,
+    ['render', '--format', 'ascii', '--profile', 'comment', '--comment', 'slash'],
+    SURFACE_TEXT_SOURCES.ascii.code,
+  ).trimEnd(),
+  spatialCommentArch: runCli(
+    cliPath,
+    ['render', '--format', 'ascii', '--profile', 'comment', '--comment', 'slash'],
+    SURFACE_TEXT_SOURCES.arch.code,
+  ).trimEnd(),
+  spatialDocArch: runCli(
+    cliPath,
+    ['render', '--format', 'ascii'],
+    SURFACE_TEXT_SOURCES.arch.code,
+  ).trimEnd(),
+  spatialCommentFlowchart: runCli(
+    cliPath,
+    ['render', '--format', 'ascii', '--profile', 'comment', '--comment', 'slash'],
+    SURFACE_TEXT_SOURCES.flowchart.code,
+  ).trimEnd(),
+  spatialDocFlowchart: runCli(
+    cliPath,
+    ['render', '--format', 'ascii'],
+    SURFACE_TEXT_SOURCES.flowchart.code,
+  ).trimEnd(),
+  spatialCommentSequence: runCli(
+    cliPath,
+    ['render', '--format', 'ascii', '--profile', 'comment', '--comment', 'slash'],
+    SURFACE_TEXT_SOURCES.sequence.code,
+  ).trimEnd(),
+  spatialDocSequence: runCli(
+    cliPath,
+    ['render', '--format', 'ascii'],
+    SURFACE_TEXT_SOURCES.sequence.code,
+  ).trimEnd(),
+  penetrationRefusalOutput: runCli(
+    cliPath,
+    ['render', '--format', 'svg'],
+    LEARN_PENETRATION_SOURCE,
+    true,
+  ),
+};
+
+const fixtureModule = `// Auto-generated by scripts/generate-diagrams.mjs via @coral-viz/render CLI.
+// Do not edit by hand; run "npm run generate:diagrams".
+
+export const GENERATED_TEXT_FIXTURES = ${JSON.stringify(textFixtures, null, 2)};
+`;
+
+writeFileSync(fixturesPath, fixtureModule, 'utf8');
+console.log(`Generated ${fixturesPath}`);

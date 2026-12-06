@@ -4,8 +4,8 @@
   --mat-grid-minor: rgba(245, 250, 247, 0.045);
   --mat-grid-major: rgba(245, 250, 247, 0.095);
   --mat-ink: #f4f7f5;
-  --mat-ink-soft: rgba(244, 247, 245, 0.78);
-  --mat-ink-muted: rgba(244, 247, 245, 0.52);
+  --mat-ink-soft: rgba(244, 247, 245, 0.82);
+  --mat-ink-muted: rgba(244, 247, 245, 0.72);
   --mat-border: rgba(244, 247, 245, 0.16);
 
   /* Crisp Warm Studio Paper (sheets sitting on top of the cutting mat) */
@@ -16,17 +16,17 @@
   --paper-border-strong: #c9c1b2;
   --ink: #17231e;
   --ink-soft: #43544d;
-  --ink-muted: #6e7e77;
+  --ink-muted: #55645d;
 
   /* Coral Pin Signal (used with 60-30-10 restraint) */
   --coral: #df6b53;
   --coral-deep: #b84a37;
 
   /* Typography */
-  --font-logo: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Lora', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-logo: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Lora Variable', 'Lora', Georgia, serif;
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -46,6 +46,11 @@ body {
   background: var(--paper-bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
 }
 
 .container {

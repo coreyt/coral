@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Coral — Honest trade-offs vs. Mermaid, D2, Excalidraw, Eraser &amp; LikeC4</title>
+  <meta
+    name="description"
+    content="Candid technical comparison between Coral 0.2.17 and Mermaid, D2, Excalidraw, Eraser, and LikeC4 — covering deterministic transpilation, pinned reflow, Git diffs, and local Apache-2.0 ownership."
+  />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+</head>
+<body id="top">
+
+  <header class="mat-hero mat-hero--compact">
+    <svg class="mat-angles-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMin slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <line x1="1440" y1="520" x2="880" y2="0" stroke="rgba(245,250,247,0.09)" stroke-width="1" />
+      <line x1="1440" y1="520" x2="1120" y2="0" stroke="rgba(245,250,247,0.06)" stroke-width="1" stroke-dasharray="6 6" />
+      <path d="M 1180 0 A 260 260 0 0 0 1440 260" stroke="rgba(245,250,247,0.09)" stroke-width="1" />
+    </svg>
+
+    <div class="container">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="brand" href="../">
+          <svg class="brand-mark-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="coral-badge-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e5775f" />
+                <stop offset="100%" stop-color="#cf5d46" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="15" fill="url(#coral-badge-grad)" />
+            <text x="15.6" y="16.4" text-anchor="middle" dominant-baseline="central" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="18.5" fill="#fffaf7">C</text>
+          </svg>
+          <span class="brand-word">Coral</span>
+        </a>
+        <div class="nav-links">
+          <a href="../examples/">Examples</a>
+          <a href="../learn/spatial-intent/">Spatial Intent</a>
+          <a href="../embed/mcp/">MCP &amp; Embed</a>
+          <a href="./" aria-current="page">Compare</a>
+          <a href="https://github.com/coreyt/coral">GitHub</a>
+        </div>
+      </nav>
+
+      <div class="hero-copy">
+        <h1>Honest comparisons for engineers choosing a diagram workflow.</h1>
+        <p>
+          Every diagramming tool optimizes for a different trade-off. Below is where Coral&rsquo;s co-primary text DSL + pinned canvas stands out, where alternatives fit better, and what migrates cleanly in Coral 0.2.17.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-on-mat" href="https://coreyt.github.io/coral/?entry=mermaid-paste" data-editor-entry="mermaid-paste">Paste Mermaid &rarr; Convert to Coral</a>
+          <a class="link-on-mat" href="../examples/">Browse 12 examples</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- MATRIX OVERVIEW -->
+    <section class="section" id="summary-matrix">
+      <div class="container">
+        <div class="section-intro">
+          <span class="section-num">01 / WORKFLOW &amp; OWNERSHIP COMPARISON</span>
+          <h2>Co-primary text and canvas without SaaS rent or JSON churn.</h2>
+          <p>
+            Coral stores documents locally in your browser or Git repository under Apache-2.0, supports 13 visual and ASCII notations, and keeps human layout pins across auto-layout passes.
+          </p>
+        </div>
+
+        <div class="data-table-wrap" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Coral (0.2.17)</th>
+                <th scope="col">Mermaid</th>
+                <th scope="col">D2</th>
+                <th scope="col">Excalidraw</th>
+                <th scope="col">Eraser / LikeC4</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Primary editing model</td>
+                <td>Co-primary <code>.coral</code> DSL + draggable canvas pins</td>
+                <td>Text only</td>
+                <td>Text only (D2 Studio shut down)</td>
+                <td>Canvas-first JSON</td>
+                <td>Eraser: cloud SaaS; LikeC4: text + view sidecars</td>
+              </tr>
+              <tr>
+                <td>Pinned layout survival</td>
+                <td><code>@ (x, y) pinned</code> holds 0px drift across Reflow</td>
+                <td>Auto-rank only; 1 edge can flip layout</td>
+                <td>Deterministic seed shifts when topology changes</td>
+                <td>Manual only; no auto-layout reflow</td>
+                <td>LikeC4 <code>.snap</code> sidecars; Eraser cloud state</td>
+              </tr>
+              <tr>
+                <td>Notations &amp; ASCII</td>
+                <td>13 notations + <code>renderText</code> code comments + <code>@symbol</code> SVG</td>
+                <td>Many web charts; no code-comment ASCII</td>
+                <td>Architecture, sequence, SQL, grid</td>
+                <td>Freehand whiteboard shapes</td>
+                <td>Eraser: cloud shapes; LikeC4: hierarchical software views only</td>
+              </tr>
+              <tr>
+                <td>License &amp; cost</td>
+                <td>Apache-2.0 core ($0, local storage)</td>
+                <td>MIT (Mermaid Chart paid SaaS)</td>
+                <td>MPL-2.0 CLI (TALA proprietary/commercial)</td>
+                <td>MIT (Excalidraw+ paid)</td>
+                <td>Eraser: $45&ndash;$60/mo; LikeC4: MIT</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUR CANDID COMPARISONS -->
+    <section class="section" id="alternatives">
+      <div class="container">
+        <div class="section-intro">
+          <span class="section-num">02 / SIDE-BY-SIDE TRADE-OFFS</span>
+          <h2>Detailed evaluation by alternative.</h2>
+        </div>
+
+        <div class="card-grid-2">
+          <article class="panel-card">
+            <span class="panel-kicker">Coral vs. Mermaid</span>
+            <h3>Deterministic zero-LLM migration when Mermaid tangles</h3>
+            <p>
+              <strong>Proof:</strong> On our 12-case routing suite, Mermaid scored <code>34.43/100</code> (<code>89</code> hard defects) while Coral scored <code>96.91/100</code> with <code>0</code> hard defects. Once a diagram grows past 10 nodes, Coral lets you pin key boxes without leaving plain text.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Where Mermaid fits better:</strong> Inline <code>&lt;10</code>-node fenced blocks directly inside GitHub/GitLab <code>README.md</code> files or Notion where zero-build native Markdown rendering matters, or Gantt, Pie, and GitGraph charts outside Coral&rsquo;s scope.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Migration reality (0.2.17):</strong> Coral&rsquo;s deterministic 5-stage transpiler converts Top-5 Mermaid diagrams (Flowchart, Sequence, Class, ER, and visual State) to self-verified editable <code>.coral</code> with pre-commit loss review and single-step Undo. Unsupported kinds refuse cleanly (<code>mermaid.diagram.unsupported</code>).
+            </p>
+          </article>
+
+          <article class="panel-card">
+            <span class="panel-kicker">Coral vs. D2</span>
+            <h3>Live browser canvas alongside TypeScript packages</h3>
+            <p>
+              <strong>Proof:</strong> Coral pairs <code>@coral-viz/language</code>, <code>@coral-viz/render</code>, <code>@coral-viz/browser</code>, and <code>@coral-viz/mcp-server</code> under Apache-2.0 with an interactive Chrome workbench where dragging a node writes exact <code>@ (x, y) pinned</code> source bytes.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Where D2 fits better:</strong> Terminal-only pipelines seeking a mature standalone Go binary (<code>MPL-2.0</code>), rich Markdown text blocks inside nodes, or built-in SQL schema tables without a visual browser workbench.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Migration reality:</strong> No automated D2 importer ships in <code>0.2.17</code>. Authors map D2 containers to Coral <code>group</code> / <code>systemBoundary</code> blocks and pin positions explicitly with <code>@ (x, y) pinned</code> or <code>constraint</code> rules.
+            </p>
+          </article>
+
+          <article class="panel-card">
+            <span class="panel-kicker">Coral vs. Excalidraw</span>
+            <h3>3-line Git diffs instead of 400-line JSON churn</h3>
+            <p>
+              <strong>Proof:</strong> Moving a service and adding a dead-letter queue in Coral produces a three-line topology diff; moving one box in Excalidraw rewrites element coordinates, version counters, and random seeds across hundreds of JSON lines.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Where Excalidraw fits better:</strong> Freehand tablet or stylus ideation, rapid unstructured brainstorming, and loose UI wireframing (Coral&rsquo;s <code>@diagram sketch</code> is a structured graph notation, not freehand ink).
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Migration reality:</strong> Teams keep Excalidraw for early whiteboard workshops and move living RFC/ADR architecture diagrams into committed <code>.coral</code> + exported SVG assets so pull requests review cleanly.
+            </p>
+          </article>
+
+          <article class="panel-card">
+            <span class="panel-kicker">Coral vs. Eraser &amp; LikeC4</span>
+            <h3>$0 local ownership across 13 notations + custom @symbol SVGs</h3>
+            <p>
+              <strong>Proof:</strong> Coral provides Apache-2.0 local browser storage, 13 notations (architecture, cloud infrastructure, Crow&rsquo;s Foot ERD, BPMN, AI/ML, UML Sequence/Class/State), document-local <code>@symbol</code> SVG definitions, and <code>coral-mcp</code> at zero seat cost.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Where Eraser or LikeC4 fits better:</strong> Eraser fits teams requiring hosted multiplayer commenting, cloud codebase sync, and SOC2 SaaS vendor billing (Business tier <code>$45&ndash;$60/member/mo</code> after 3 free files). LikeC4 fits organizations wanting a multi-zoom hierarchical software-architecture catalog with a VS Code extension.
+            </p>
+            <p style="margin-top: 10px;">
+              <strong>Migration reality:</strong> Teams hitting Eraser&rsquo;s free-file limit or InfoSec cloud blocks adopt Coral&rsquo;s local-first workbench and <code>npx @coral-viz/mcp-server</code> without seat licenses or vendor lock-in.
+            </p>
+          </article>
+        </div>
+
+        <!-- INTERACTIVE DIFF PROOF -->
+        <div class="panel-card" style="margin-top: 28px;">
+          <div class="tabs-bar" role="tablist" aria-label="Pull request diff comparison">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-compare-diff="coral">Coral (.coral diff)</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-compare-diff="excalidraw">Excalidraw (.excalidraw diff)</button>
+          </div>
+          <div class="col-label">
+            <strong id="compare-diff-label">order-service.coral (+3 lines)</strong>
+            <span>Adding Dead-Letter Queue below Worker</span>
+          </div>
+          <pre class="mono-block" id="compare-diff-body" tabindex="0">  worker service as "Order Worker"
++ dlq queue as "Dead-Letter Queue"
+  worker -&gt; orders [data] as "updates"
++ worker -&gt; dlq as "max retries"
++ constraint dlq_below: node dlq below node worker</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mat-close">
+    <div class="container">
+      <div class="close-grid">
+        <div>
+          <h2>Test your own Mermaid diagram in one click.</h2>
+          <p>
+            Paste a Mermaid Flowchart, Sequence, Class, ER, or State diagram into Coral&rsquo;s zero-LLM converter with pre-commit loss review.
+          </p>
+        </div>
+        <div class="close-actions">
+          <a class="btn-on-mat" href="https://coreyt.github.io/coral/?entry=mermaid-paste" data-editor-entry="mermaid-paste">Paste Mermaid &rarr; Convert to Coral</a>
+        </div>
+      </div>
+
+      <div class="colophon">
+        <span>Coral 0.2.17</span>
+        <span>
+          <a href="./" aria-current="page">Compare</a> ·
+          <a href="https://coreyt.github.io/coral/docs/embed/reference/language-specification-1.3.0.html">Language Spec 1.3.0</a> ·
+          <a href="https://coreyt.github.io/coral/docs/use/reference/capabilities.html">Capability Matrix</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/scripts/compare-page.js"></script>
+</body>
+</html>
