@@ -51,19 +51,55 @@ export function AppView({ controller }: AppViewProps) {
   const sourceGroupRef = useGroupRef();
   const sourcePanelRef = usePanelRef();
   const bottomPanelRef = usePanelRef();
+  const bottomHostRef = useRef<HTMLDivElement>(null);
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const propertiesInvokerRef = useRef<HTMLElement | null>(null);
   const [effectivePropertiesWidth, setEffectivePropertiesWidth] = useState(0);
-  const bottomHeight = editor.diagnosticsCollapsed ? 30 : workspace.preferences.bottomHeightPx;
+  const [collapsedBottomPx, setCollapsedBottomPx] = useState(30);
+  const bottomHeight = editor.diagnosticsCollapsed ? collapsedBottomPx : workspace.preferences.bottomHeightPx;
 
   useEffect(() => {
+    if (editor.sourceCollapsed) {
+      sourcePanelRef.current?.collapse();
+      return;
+    }
+    if (sourcePanelRef.current?.isCollapsed()) sourcePanelRef.current.expand();
     sourceGroupRef.current?.setLayout({ source: editorWidthPct, canvas: 100 - editorWidthPct });
-  }, [editorWidthPct, sourceGroupRef]);
+  }, [editor.sourceCollapsed, editorWidthPct, sourceGroupRef, sourcePanelRef]);
 
   useEffect(() => {
-    if (editor.diagnosticsCollapsed) bottomPanelRef.current?.collapse();
-    else bottomPanelRef.current?.resize(workspace.preferences.bottomHeightPx);
-  }, [bottomPanelRef, editor.diagnosticsCollapsed, workspace.preferences.bottomHeightPx]);
+    if (!editor.sourceCollapsed) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest('[aria-label="DSL editor region"]')) {
+      const toggle = document.querySelector<HTMLElement>('.coral-source-toggle');
+      if (toggle) toggle.focus();
+      else canvasStageRef.current?.querySelector<HTMLElement>('[aria-label="Diagram editor"]')?.focus();
+    }
+  }, [editor.sourceCollapsed]);
+
+  useEffect(() => {
+    if (editor.diagnosticsCollapsed) {
+      bottomPanelRef.current?.collapse();
+      const raf = window.requestAnimationFrame(() => {
+        bottomPanelRef.current?.collapse();
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+    bottomPanelRef.current?.resize(workspace.preferences.bottomHeightPx);
+  }, [bottomPanelRef, collapsedBottomPx, editor.diagnosticsCollapsed, workspace.preferences.bottomHeightPx]);
+
+  useEffect(() => {
+    const bar = bottomHostRef.current?.querySelector<HTMLElement>('.coral-bottom-panel__bar');
+    if (!bar) return;
+    const update = () => {
+      const height = bar.getBoundingClientRect().height;
+      setCollapsedBottomPx(Math.max(30, Math.ceil(height)));
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    update();
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const stage = canvasStageRef.current;
@@ -104,17 +140,37 @@ export function AppView({ controller }: AppViewProps) {
     shrinkingKey: string,
     growingKey: string,
     persist: (size: { asPercentage: number; inPixels: number }) => void,
+    onCollapsedChange?: (collapsed: boolean) => void,
+    wasCollapsed?: boolean,
   ) => {
     if (event.key !== shrinkingKey && event.key !== growingKey) return;
     const handle = panel.current;
     if (!handle) return;
     event.preventDefault();
     event.stopPropagation();
+    if (event.key === shrinkingKey && handle.isCollapsed()) return;
     const current = handle.getSize();
     const direction = event.key === shrinkingKey ? -1 : 1;
     handle.resize(`${current.inPixels + direction * (event.shiftKey ? 4 : 16)}px`);
-    window.requestAnimationFrame(() => panel.current && persist(panel.current.getSize()));
+    window.requestAnimationFrame(() => {
+      const latest = panel.current;
+      if (!latest) return;
+      const collapsed = latest.isCollapsed();
+      if (onCollapsedChange && wasCollapsed !== undefined && collapsed !== wasCollapsed) {
+        onCollapsedChange(collapsed);
+      }
+      const size = latest.getSize();
+      if (!collapsed && !wasCollapsed && size.asPercentage > 0 && size.inPixels > 0) {
+        persist(size);
+      }
+    });
   };
+
+  const documentSummaryText = `${
+    editor.dslType === 'coral' ? 'Coral DSL' : editor.dslType === 'mermaid'
+      ? editor.sourceOwnedImport ? 'Mermaid source' : 'Mermaid'
+      : editor.dslType === 'dot' ? 'DOT source' : 'PlantUML source'
+  } · ${canvas.nodes.length} nodes · ${canvas.edges.length} edges · ${canvas.notation} notation`;
 
   const bottomTheme = {
     bg: editor.theme.editorBg,
@@ -188,13 +244,32 @@ export function AppView({ controller }: AppViewProps) {
             className="coral-upper-workspace"
             id="workspace-horizontal"
             groupRef={sourceGroupRef}
-            defaultLayout={{ source: editorWidthPct, canvas: 100 - editorWidthPct }}
+            defaultLayout={editor.sourceCollapsed
+              ? { source: 0, canvas: 100 }
+              : { source: editorWidthPct, canvas: 100 - editorWidthPct }}
             onLayoutChanged={(layout, meta) => {
-              if (meta.isUserInteraction) workspace.onSourceWidthChange(layout.source);
+              if (!meta.isUserInteraction || !sourcePanelRef.current) return;
+              const collapsed = sourcePanelRef.current.isCollapsed();
+              if (collapsed !== editor.sourceCollapsed) {
+                workspace.onSourceCollapsedChange(collapsed);
+              }
+              if (!collapsed && !editor.sourceCollapsed && layout.source > 0) {
+                workspace.onSourceWidthChange(layout.source);
+              }
             }}
           >
-            <Panel id="source" panelRef={sourcePanelRef} minSize={240} maxSize={520}>
-              <EditorPane {...editor} />
+            <Panel
+              id="source"
+              panelRef={sourcePanelRef}
+              collapsible
+              collapsedSize={0}
+              minSize={220}
+              maxSize={520}
+              defaultSize={editor.sourceCollapsed ? '0%' : `${editorWidthPct}%`}
+            >
+              <div className="coral-source-host" hidden={editor.sourceCollapsed}>
+                <EditorPane {...editor} />
+              </div>
             </Panel>
             <Separator
               id="source-separator"
@@ -206,6 +281,8 @@ export function AppView({ controller }: AppViewProps) {
                 'ArrowLeft',
                 'ArrowRight',
                 (size) => workspace.onSourceWidthChange(size.asPercentage),
+                workspace.onSourceCollapsedChange,
+                editor.sourceCollapsed,
               )}
             />
             <Panel id="canvas" minSize={224}>
@@ -244,6 +321,10 @@ export function AppView({ controller }: AppViewProps) {
             'ArrowDown',
             'ArrowUp',
             (size) => workspace.onBottomHeightChange(size.inPixels),
+            (collapsed) => {
+              if (collapsed !== editor.diagnosticsCollapsed) editor.onToggleDiagnostics();
+            },
+            editor.diagnosticsCollapsed,
           )}
         />
         <Panel
@@ -251,47 +332,50 @@ export function AppView({ controller }: AppViewProps) {
           panelRef={bottomPanelRef}
           defaultSize={bottomHeight}
           minSize={120}
-          collapsedSize={30}
+          collapsedSize={collapsedBottomPx}
           collapsible
           groupResizeBehavior="preserve-pixel-size"
         >
-          <BottomPanel
-            activeTab={editor.bottomPanelTab}
-            onTabChange={editor.onBottomPanelTabChange}
-            collapsed={editor.diagnosticsCollapsed}
-            onToggleCollapsed={editor.onToggleDiagnostics}
-            diagnosticEntries={editor.diagnosticEntries}
-            onDiagnosticHover={editor.onDiagnosticHover}
-            onAskAboutDiagnostic={editor.onAskAboutDiagnostic}
-            canCheckConformance={editor.canCheckConformance}
-            onCheckConformance={editor.onCheckConformance}
-            notificationLevel={editor.notificationLevel}
-            onNotificationLevelChange={editor.onNotificationLevelChange}
-            conformanceReport={editor.conformanceReport}
-            conformanceCheckError={editor.conformanceCheckError}
-            conformanceNotChecked={editor.conformanceNotChecked}
-            chatEntries={editor.chatEntries}
-            turnCount={editor.turnCount}
-            activityEntries={editor.activityEntries}
-            isGenerating={editor.isGenerating}
-            hasApiKey={editor.hasApiKey}
-            onSubmit={editor.onPromptSubmit}
-            submitDisabledReason={editor.promptDisabledReason}
-            onCancelGeneration={editor.onCancelGeneration}
-            onConfirmChatAction={editor.onConfirmChatAction}
-            onCancelChatAction={editor.onCancelChatAction}
-            onDevicePanel={OnDevicePanel && controller.onDevice.enabled
-              ? <Suspense fallback={null}><OnDevicePanel host={controller.onDevice.host} /></Suspense> : undefined}
-            theme={bottomTheme}
-          />
+          <div ref={bottomHostRef} style={{ height: '100%' }}>
+            <BottomPanel
+              activeTab={editor.bottomPanelTab}
+              onTabChange={editor.onBottomPanelTabChange}
+              collapsed={editor.diagnosticsCollapsed}
+              onToggleCollapsed={editor.onToggleDiagnostics}
+              onExpand={editor.onExpandDiagnostics}
+              diagnosticEntries={editor.diagnosticEntries}
+              sourceDiagnostics={editor.sourceDiagnostics}
+              documentSummary={(
+                <div role="status" className="coral-document-summary" title={documentSummaryText}>
+                  {documentSummaryText}
+                </div>
+              )}
+              onDiagnosticHover={editor.onDiagnosticHover}
+              onAskAboutDiagnostic={editor.onAskAboutDiagnostic}
+              canCheckConformance={editor.canCheckConformance}
+              onCheckConformance={editor.onCheckConformance}
+              notificationLevel={editor.notificationLevel}
+              onNotificationLevelChange={editor.onNotificationLevelChange}
+              conformanceReport={editor.conformanceReport}
+              conformanceCheckError={editor.conformanceCheckError}
+              conformanceNotChecked={editor.conformanceNotChecked}
+              chatEntries={editor.chatEntries}
+              turnCount={editor.turnCount}
+              activityEntries={editor.activityEntries}
+              isGenerating={editor.isGenerating}
+              hasApiKey={editor.hasApiKey}
+              onSubmit={editor.onPromptSubmit}
+              submitDisabledReason={editor.promptDisabledReason}
+              onCancelGeneration={editor.onCancelGeneration}
+              onConfirmChatAction={editor.onConfirmChatAction}
+              onCancelChatAction={editor.onCancelChatAction}
+              onDevicePanel={OnDevicePanel && controller.onDevice.enabled
+                ? <Suspense fallback={null}><OnDevicePanel host={controller.onDevice.host} /></Suspense> : undefined}
+              theme={bottomTheme}
+            />
+          </div>
         </Panel>
       </Group>
-
-      <div role="status" className="coral-document-summary">
-        {editor.dslType === 'coral' ? 'Coral DSL' : editor.dslType === 'mermaid'
-          ? editor.sourceOwnedImport ? 'Mermaid source' : 'Mermaid'
-          : editor.dslType === 'dot' ? 'DOT source' : 'PlantUML source'} · {canvas.nodes.length} nodes · {canvas.edges.length} edges · {canvas.notation} notation
-      </div>
 
       <CommandPalette {...commandPalette} themeName={themeName} />
       {authoring && <AuthoringDialog {...authoring} themeName={themeName} />}

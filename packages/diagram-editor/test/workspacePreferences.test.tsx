@@ -29,7 +29,8 @@ const changedPreferences = (): WorkspacePreferences => ({
   propertiesWidthPx: 400,
   bottomHeightPx: 360,
   inspectorOpen: false,
-  bottomCollapsed: true,
+  bottomCollapsed: false,
+  sourceCollapsed: true,
   bottomTab: 'activity',
   propertiesTab: 'diagram',
 });
@@ -39,11 +40,12 @@ describe('workspace preference persistence', () => {
     expect(WORKSPACE_PREFERENCES_KEY).toBe('coral.workspace.v1');
     expect(DEFAULT_WORKSPACE_PREFERENCES).toEqual({
       version: 1,
-      sourceWidthPercent: 34,
+      sourceWidthPercent: 26,
       propertiesWidthPx: 320,
       bottomHeightPx: 220,
       inspectorOpen: false,
-      bottomCollapsed: false,
+      bottomCollapsed: true,
+      sourceCollapsed: false,
       bottomTab: 'diagnostics',
       propertiesTab: 'selection',
     });
@@ -62,6 +64,33 @@ describe('workspace preference persistence', () => {
     expect(loadWorkspacePreferences(storage)).toEqual(preferences);
   });
 
+  it('migrates legacy 8-key v1 payloads non-destructively with sourceCollapsed false', () => {
+    const legacy = {
+      version: 1,
+      sourceWidthPercent: 41,
+      propertiesWidthPx: 400,
+      bottomHeightPx: 360,
+      inspectorOpen: false,
+      bottomCollapsed: false,
+      bottomTab: 'activity',
+      propertiesTab: 'diagram',
+    };
+    const storage = memoryStorage({ [WORKSPACE_PREFERENCES_KEY]: JSON.stringify(legacy) });
+
+    expect(loadWorkspacePreferences(storage)).toEqual({
+      ...legacy,
+      sourceCollapsed: false,
+    });
+    expect(storage.setItem).not.toHaveBeenCalled();
+
+    const { result } = renderHook(() => useWorkspacePreferences(storage));
+    act(() => result.current.update({ sourceCollapsed: true }));
+    expect(JSON.parse(storage.setItem.mock.calls.at(-1)![1])).toEqual({
+      ...legacy,
+      sourceCollapsed: true,
+    });
+  });
+
   it('falls back safely for unavailable, throwing, malformed, or unknown storage', () => {
     const throwing = {
       getItem: vi.fn(() => { throw new Error('unavailable'); }),
@@ -69,6 +98,11 @@ describe('workspace preference persistence', () => {
     };
     expect(loadWorkspacePreferences(null)).toEqual(DEFAULT_WORKSPACE_PREFERENCES);
     expect(loadWorkspacePreferences(throwing)).toEqual(DEFAULT_WORKSPACE_PREFERENCES);
+
+    const { sourceCollapsed: _omitted, ...legacyEight } = changedPreferences();
+    void _omitted;
+    const { propertiesTab: _droppedValid, ...sevenValid } = legacyEight;
+    void _droppedValid;
 
     for (const raw of [
       '{not-json',
@@ -79,9 +113,13 @@ describe('workspace preference persistence', () => {
       JSON.stringify({ ...changedPreferences(), propertiesWidthPx: 441 }),
       JSON.stringify({ ...changedPreferences(), bottomHeightPx: 119 }),
       JSON.stringify({ ...changedPreferences(), inspectorOpen: 'yes' }),
+      JSON.stringify({ ...changedPreferences(), bottomCollapsed: 'no' }),
+      JSON.stringify({ ...changedPreferences(), sourceCollapsed: 'yes' }),
       JSON.stringify({ ...changedPreferences(), bottomTab: 'transcript' }),
       JSON.stringify({ ...changedPreferences(), propertiesTab: 'history' }),
       JSON.stringify({ ...changedPreferences(), document: 'must not be retained' }),
+      JSON.stringify({ ...sevenValid, unknownKey: true }),
+      JSON.stringify({ ...legacyEight, unknownKey: true }),
     ]) {
       const storage = memoryStorage({ [WORKSPACE_PREFERENCES_KEY]: raw });
       expect(loadWorkspacePreferences(storage)).toEqual(DEFAULT_WORKSPACE_PREFERENCES);
@@ -114,7 +152,7 @@ describe('workspace preference persistence', () => {
     const thrown = commitWorkspacePreferencesUpdate(
       throwing,
       current,
-      { bottomCollapsed: false },
+      { bottomCollapsed: true },
     );
     expect(thrown).toEqual({ ok: false, preferences: current });
     expect(thrown.preferences).toBe(current);
@@ -124,7 +162,7 @@ describe('workspace preference persistence', () => {
     const mismatched = commitWorkspacePreferencesUpdate(
       unverifiable,
       current,
-      { bottomCollapsed: false },
+      { bottomCollapsed: true },
     );
     expect(mismatched).toEqual({ ok: false, preferences: current });
     expect(mismatched.preferences).toBe(current);

@@ -28,4 +28,17 @@ describe('controlSafeFitPadding', () => {
       { top: '16px', right: '16px', bottom: '16px', left: '16px' },
     );
   });
+
+  it('supports 24px initial-fit margin across toolbar, minimap, Properties, and top-right Style overlays', () => {
+    expect(controlSafeFitPadding(
+      rect(200, 44, 1000, 700),
+      [
+        rect(750, 684, 434, 44), // toolbar bottom
+        rect(215, 579, 200, 150), // minimap bottom-left
+        rect(920, 44, 280, 700), // properties right
+        rect(1050, 52, 142, 34), // style top-right
+      ],
+      24,
+    )).toEqual({ top: '66px', right: '304px', bottom: '189px', left: '24px' });
+  });
 });

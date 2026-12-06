@@ -16,6 +16,7 @@ export interface WorkspacePreferences {
   readonly bottomHeightPx: number;
   readonly inspectorOpen: boolean;
   readonly bottomCollapsed: boolean;
+  readonly sourceCollapsed: boolean;
   readonly bottomTab: BottomPanelTab;
   readonly propertiesTab: PropertiesPanelTab;
 }
@@ -33,16 +34,17 @@ export type WorkspacePreferencesCommit =
 
 export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = Object.freeze({
   version: 1,
-  sourceWidthPercent: 34,
+  sourceWidthPercent: 26,
   propertiesWidthPx: 320,
   bottomHeightPx: 220,
   inspectorOpen: false,
-  bottomCollapsed: false,
+  bottomCollapsed: true,
+  sourceCollapsed: false,
   bottomTab: 'diagnostics',
   propertiesTab: 'selection',
 });
 
-const WORKSPACE_PREFERENCE_KEYS = Object.freeze([
+const LEGACY_WORKSPACE_PREFERENCE_KEYS = Object.freeze([
   'version',
   'sourceWidthPercent',
   'propertiesWidthPx',
@@ -52,6 +54,15 @@ const WORKSPACE_PREFERENCE_KEYS = Object.freeze([
   'bottomTab',
   'propertiesTab',
 ]);
+
+const WORKSPACE_PREFERENCE_KEYS = Object.freeze([
+  ...LEGACY_WORKSPACE_PREFERENCE_KEYS,
+  'sourceCollapsed',
+]);
+
+function matchesExactKeys(keys: readonly string[], expected: readonly string[]): boolean {
+  return keys.length === expected.length && keys.every((key) => expected.includes(key));
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -78,8 +89,9 @@ function isKnownValue<const Value extends string>(
 function validatedWorkspacePreferences(value: unknown): WorkspacePreferences | undefined {
   if (!isRecord(value)) return undefined;
   const keys = Object.keys(value);
-  if (keys.length !== WORKSPACE_PREFERENCE_KEYS.length
-    || keys.some((key) => !WORKSPACE_PREFERENCE_KEYS.includes(key))) {
+  const isNineKey = matchesExactKeys(keys, WORKSPACE_PREFERENCE_KEYS);
+  const isLegacyEightKey = !isNineKey && matchesExactKeys(keys, LEGACY_WORKSPACE_PREFERENCE_KEYS);
+  if (!isNineKey && !isLegacyEightKey) {
     return undefined;
   }
   if (value.version !== 1
@@ -88,6 +100,7 @@ function validatedWorkspacePreferences(value: unknown): WorkspacePreferences | u
     || !isFiniteInRange(value.bottomHeightPx, 120, Number.MAX_SAFE_INTEGER)
     || typeof value.inspectorOpen !== 'boolean'
     || typeof value.bottomCollapsed !== 'boolean'
+    || (isNineKey && typeof value.sourceCollapsed !== 'boolean')
     || !isKnownValue(value.bottomTab, BOTTOM_PANEL_TABS)
     || !isKnownValue(value.propertiesTab, PROPERTIES_PANEL_TABS)) {
     return undefined;
@@ -99,6 +112,7 @@ function validatedWorkspacePreferences(value: unknown): WorkspacePreferences | u
     bottomHeightPx: value.bottomHeightPx,
     inspectorOpen: value.inspectorOpen,
     bottomCollapsed: value.bottomCollapsed,
+    sourceCollapsed: isNineKey ? (value.sourceCollapsed as boolean) : false,
     // The AI tab exists for provider AI or the on-device model; the bottom panel hides it while neither is on.
     bottomTab: !AI_FEATURES_AVAILABLE && !ON_DEVICE_MODEL_AVAILABLE && value.bottomTab === 'ai' ? 'diagnostics' : value.bottomTab,
     propertiesTab: value.propertiesTab,

@@ -1876,6 +1876,9 @@ class Order {
 
     act(() => result.current.header.onToggleOverflowMenu());
     expect(result.current.header.overflowMenuOpen).toBe(true);
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    act(() => result.current.editor.onToggleDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
     act(() => result.current.editor.onToggleDiagnostics());
     expect(result.current.editor.diagnosticsCollapsed).toBe(true);
     act(() => result.current.editor.onBottomPanelTabChange('activity'));
@@ -1884,6 +1887,148 @@ class Order {
 
     act(() => result.current.editor.onDslChange('service "Direct source"'));
     expect(result.current.editor.dsl).toBe('service "Direct source"');
+  });
+
+  it('owns sourceCollapsed, Ctrl/Cmd+B guards, Welcome Blank expand, and bottom expand/dedupe contracts', async () => {
+    const { result } = renderHook(() => useEditorController());
+    await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+    await waitFor(() => expect(result.current.welcome.isOpen).toBe(true));
+
+    expect(result.current.editorWidthPct).toBe(26);
+    expect(result.current.header.sourceCollapsed).toBe(false);
+    expect(result.current.editor.sourceCollapsed).toBe(false);
+    expect(result.current.canvas.fitViewOnLoad).toBe(true);
+    const initialDocumentKey = result.current.canvas.documentKey;
+
+    // Guarded while Welcome modal is open
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true })); });
+    expect(result.current.editor.sourceCollapsed).toBe(false);
+    act(() => result.current.welcome.onClose());
+    expect(result.current.welcome.isOpen).toBe(false);
+
+    act(() => result.current.header.onToggleSource());
+    expect(result.current.header.sourceCollapsed).toBe(true);
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem('coral.workspace.v1') ?? '{}'))
+      .toMatchObject({ sourceCollapsed: true });
+
+    // Ctrl+B and Cmd+B toggle sourceCollapsed
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true })); });
+    expect(result.current.editor.sourceCollapsed).toBe(false);
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'B', metaKey: true, cancelable: true })); });
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+
+    // Guard branches: AltGraph, isComposing, altKey, shiftKey, editable focus, and open modals do not toggle
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    const editableEvent = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => { input.dispatchEvent(editableEvent); });
+    expect(editableEvent.defaultPrevented).toBe(false);
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+    input.remove();
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const dialogButton = document.createElement('button');
+    dialog.append(dialogButton);
+    document.body.append(dialog);
+    dialogButton.focus();
+    const dialogEvent = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => { dialogButton.dispatchEvent(dialogEvent); });
+    expect(dialogEvent.defaultPrevented).toBe(false);
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+    dialog.remove();
+
+    for (const init of [
+      { key: 'b', ctrlKey: true, altKey: true, cancelable: true },
+      { key: 'b', ctrlKey: true, shiftKey: true, cancelable: true },
+      { key: 'b', ctrlKey: true, isComposing: true, cancelable: true },
+    ]) {
+      act(() => { document.dispatchEvent(new KeyboardEvent('keydown', init)); });
+      expect(result.current.editor.sourceCollapsed).toBe(true);
+    }
+    const altGraph = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, altKey: true, cancelable: true });
+    Object.defineProperty(altGraph, 'getModifierState', { value: (modifier: string) => modifier === 'AltGraph' });
+    act(() => { document.dispatchEvent(altGraph); });
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+
+    // Guarded when a controller modal (Command Palette) is open
+    act(() => result.current.header.onToggleCommandPalette());
+    expect(result.current.commandPalette.isOpen).toBe(true);
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true })); });
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+    const toggleCommand = result.current.commandPalette.commands.find((command) => command.id === 'toggle-source');
+    expect(toggleCommand).toMatchObject({ shortcut: 'Ctrl+B', category: 'View' });
+    act(() => toggleCommand!.action({ invoker: null }));
+    expect(result.current.editor.sourceCollapsed).toBe(false);
+    act(() => result.current.commandPalette.onClose());
+
+    // Welcome -> Blank expands collapsed Source and increments documentKey
+    act(() => result.current.workspace.onSourceCollapsedChange(true));
+    expect(result.current.editor.sourceCollapsed).toBe(true);
+    act(() => result.current.help.onOpenWelcome());
+    act(() => result.current.welcome.onBlank(null));
+    await waitFor(() => expect(result.current.editor.sourceCollapsed).toBe(false));
+    expect(result.current.canvas.documentKey).toBeGreaterThan(initialDocumentKey);
+
+    // Consecutive synchronous functional toggles do not suffer from stale closures
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    act(() => {
+      result.current.editor.onToggleDiagnostics();
+      result.current.editor.onToggleDiagnostics();
+    });
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+
+    // onExpandDiagnostics is idempotent and opens bottom panel
+    act(() => result.current.editor.onExpandDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+    act(() => result.current.editor.onExpandDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+
+    // Check Conformance and Fix expand collapsed BottomPanel; deduplicated parseErrors omit formatSwitchDiagnostics duplicates
+    act(() => result.current.editor.onToggleDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    act(() => result.current.editor.onDslChange('@diagram block\n@conformanceLevel typical\nitem block as "Item"\n'));
+    await quiesce(result);
+    expect(result.current.editor.canCheckConformance).toBe(true);
+    act(() => result.current.editor.onCheckConformance());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+
+    // Load a GraphIR 2 file that emits formatSwitchDiagnostics AND feeds parseErrors: deduplicated sourceDiagnostics drops duplicates
+    act(() => result.current.editor.onToggleDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    const legacy = { version: '2.0.0', id: 'legacy', metadata: { notation: 'uml-class' }, nodes: [{ id: 'a', type: 'service', label: 'A' }], edges: [] };
+    act(() => { result.current.header.onOpenFile({ name: 'legacy.json', text: JSON.stringify(legacy) }); });
+    await waitFor(() => expect(result.current.editor.diagnosticEntries.some((d) => d.code?.startsWith('coral.open.migration'))).toBe(true));
+    await quiesce(result);
+    expect(result.current.editor.sourceDiagnostics.filter((d) => d.code?.startsWith('coral.open.migration'))).toHaveLength(0);
+
+    // Ask about diagnostic expands collapsed bottom panel
+    act(() => result.current.editor.onAskAboutDiagnostic(result.current.editor.diagnosticEntries[0]!));
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+
+    // 0.2.8 syntax error populates sourceDiagnostics; non-0.2.8 syntax error also lets handleSourceFix expand bottom panel
+    act(() => result.current.editor.onToggleDiagnostics());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    act(() => result.current.header.onOpenFile({
+      name: 'bad028.coral',
+      text: '@diagram flowchart\na process\nfirst =\n',
+    }));
+    await waitFor(() => expect(result.current.editor.sourceDiagnostics.some((d) => d.code === 'coral.syntax.node.kind-required')).toBe(true));
+    await quiesce(result);
+    act(() => result.current.header.onOpenFile({
+      name: 'bad-legacy.coral',
+      text: 'service "A"\nfirst =\n',
+    }));
+    await waitFor(() => expect(result.current.editor.sourceDiagnostics.some((d) => d.code === 'header.diagram.required')).toBe(true));
+    await quiesce(result);
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    await act(async () => { await result.current.editor.onFixSourceError(); });
+    expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+    act(() => result.current.workspace.onReset());
+    expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+    expect(result.current.editor.sourceCollapsed).toBe(false);
   });
 
   it('routes secondary view callbacks through their controller owners', async () => {

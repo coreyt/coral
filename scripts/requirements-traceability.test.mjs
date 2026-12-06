@@ -59,6 +59,12 @@ const REQ_VERIFICATION_LEDGER = Object.freeze({
     'e2e/acceptance028-keyboard-authoring.spec.ts',
     'e2e/acceptance028-visual-accessibility.spec.ts',
   ],
+  'REQ-WS1': [
+    'packages/diagram-editor/test/workspacePreferences.test.tsx',
+    'packages/diagram-editor/test/BottomPanel.test.tsx',
+    'packages/diagram-editor/test/components/CanvasPane.test.tsx',
+    'e2e/slice30-layout-overhaul.spec.ts',
+  ],
   'REQ-D1': [
     'dev/requirements/specs/supported-diagram-types.md',
     'packages/language/test/uml-sequence.test.ts',

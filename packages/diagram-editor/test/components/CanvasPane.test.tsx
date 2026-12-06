@@ -4,11 +4,19 @@
  * Behavioral tests for the extracted CanvasPane component.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { StrictMode } from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import { CanvasPane, type CanvasPaneProps } from '../../src/components/CanvasPane';
+import { CanvasPane, FIT_VIEW_OPTIONS, type CanvasPaneProps } from '../../src/components/CanvasPane';
 
 const testViewport = vi.hoisted(() => ({ x: 0, y: 0, zoom: 1 }));
+const reactFlowMock = vi.hoisted(() => ({
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+  fitView: vi.fn(async () => true),
+  setViewport: vi.fn(async () => true),
+  viewportInitialized: true,
+}));
 
 const capturedNodeClass = vi.hoisted(() => vi.fn());
 const capturedEdges = vi.hoisted(() => vi.fn());
@@ -21,15 +29,15 @@ vi.mock('@xyflow/react', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@xyflow/react');
   return {
     ...actual,
-    ReactFlow: ({ children, nodes = [], edges = [], deleteKeyCode, ...flowProps }: any) => <div data-testid="react-flow"
+    ReactFlow: ({ children, nodes = [], edges = [], deleteKeyCode, ...flowProps }: any) => <div className="react-flow" data-testid="react-flow"
       data-node-positions={nodes.map((node: any) => `${node.id}:${node.position.x},${node.position.y}`).join(';')}
       onPointerDownCapture={(event) => {
       capturedNodeClass((event.target as Element).closest('.react-flow__node')?.classList.contains('nokey'));
     }}>{capturedDeleteKeyCode(deleteKeyCode)}{capturedFlowProps(flowProps)}{capturedEdges(edges)}{nodes.map((node: any) => <div key={node.id} className={`react-flow__node ${node.className ?? ''}`} data-id={node.id} tabIndex={0} data-testid="test-node">Node</div>)}{edges.map((edge: any) => <div key={edge.id} className="react-flow__edge" data-id={edge.id} tabIndex={0}>Edge</div>)}{children}</div>,
     ReactFlowProvider: ({ children }: any) => <div>{children}</div>,
     Background: () => null,
-    MiniMap: () => <div data-testid="minimap" />,
-    useReactFlow: () => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), fitView: vi.fn() }),
+    MiniMap: () => <div className="react-flow__minimap" data-testid="minimap" />,
+    useReactFlow: () => reactFlowMock,
     useViewport: () => testViewport,
   };
 });
@@ -720,5 +728,143 @@ describe('node label offset handle admission', () => {
     pointer(current, 'pointerup', 1, 10, 40);
     expect(commit).not.toHaveBeenCalled();
     Object.assign(testViewport, { x: 0, y: 0, zoom: 1 });
+  });
+});
+
+describe('CanvasPane viewport framing (Slice 30)', () => {
+  beforeEach(() => {
+    reactFlowMock.fitView.mockClear();
+    reactFlowMock.setViewport.mockClear();
+    reactFlowMock.zoomIn.mockClear();
+    reactFlowMock.zoomOut.mockClear();
+    reactFlowMock.viewportInitialized = true;
+    capturedFlowProps.mockClear();
+  });
+
+  const flushRaf = async () => {
+    await act(async () => {
+      await new Promise((resolve) => window.requestAnimationFrame(() => resolve(undefined)));
+    });
+  };
+
+  it('exports FIT_VIEW_OPTIONS with padding 0.08 and maxZoom 1.0 and leaves interactive maxZoom uncapped', () => {
+    expect(FIT_VIEW_OPTIONS).toEqual({ padding: 0.08, maxZoom: 1.0 });
+    render(<CanvasPane {...defaultProps({ nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[] })} />);
+    expect(capturedFlowProps).toHaveBeenLastCalledWith(expect.objectContaining({
+      defaultViewport: { x: 0, y: 0, zoom: 1 },
+    }));
+    const lastFlow = capturedFlowProps.mock.lastCall![0];
+    expect(lastFlow.fitView).toBeUndefined();
+    expect(lastFlow.maxZoom).toBeUndefined();
+  });
+
+  it('waits until viewportInitialized, !isLoading, and updateStatus === null, then frames once per documentKey', async () => {
+    const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+    reactFlowMock.viewportInitialized = false;
+    const { rerender } = render(<CanvasPane {...defaultProps({
+      nodes, documentKey: 0, isLoading: true, updateStatus: { kind: 'structural-layout', message: 'Updating' },
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+    reactFlowMock.viewportInitialized = true;
+    rerender(<CanvasPane {...defaultProps({
+      nodes, documentKey: 0, isLoading: true, updateStatus: null,
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+    rerender(<CanvasPane {...defaultProps({
+      nodes, documentKey: 0, isLoading: false, updateStatus: null,
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.fitView).toHaveBeenCalledExactlyOnceWith({
+      padding: 0.08,
+      minZoom: 0.01,
+      maxZoom: 1.0,
+      duration: 0,
+    });
+
+    // Subsequent edits with the same documentKey must not steal camera
+    rerender(<CanvasPane {...defaultProps({
+      nodes: [...nodes, { id: 'n2', position: { x: 100, y: 0 }, data: {} }] as any[],
+      documentKey: 0, isLoading: false, updateStatus: null,
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.fitView).toHaveBeenCalledOnce();
+
+    // New documentKey frames once more
+    rerender(<CanvasPane {...defaultProps({
+      nodes, documentKey: 1, isLoading: false, updateStatus: null,
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.fitView).toHaveBeenCalledTimes(2);
+  });
+
+  it('frames once under React StrictMode double-mount', async () => {
+    const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+    render(
+      <StrictMode>
+        <CanvasPane {...defaultProps({ nodes, documentKey: 5, isLoading: false, updateStatus: null })} />
+      </StrictMode>,
+    );
+    await flushRaf();
+    expect(reactFlowMock.fitView).toHaveBeenCalledOnce();
+  });
+
+  it('reserves Style overlay in both initial framing (24px margin) and manual Fit (16px margin)', async () => {
+    const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('react-flow')) {
+        return { left: 200, top: 44, right: 1200, bottom: 744, width: 1000, height: 700, x: 200, y: 44, toJSON: () => ({}) };
+      }
+      if (this.getAttribute('data-coral-canvas-overlay') === 'style') {
+        return { left: 1050, top: 52, right: 1192, bottom: 86, width: 142, height: 34, x: 1050, y: 52, toJSON: () => ({}) };
+      }
+      if (this.classList.contains('coral-canvas-toolbar')) {
+        return { left: 750, top: 684, right: 1184, bottom: 728, width: 434, height: 44, x: 750, y: 684, toJSON: () => ({}) };
+      }
+      if (this.classList.contains('react-flow__minimap')) {
+        return { left: 215, top: 579, right: 415, bottom: 729, width: 200, height: 150, x: 215, y: 579, toJSON: () => ({}) };
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+    });
+    try {
+      render(<CanvasPane {...defaultProps({ nodes, documentKey: 2, isLoading: false })} />);
+      await flushRaf();
+      expect(reactFlowMock.fitView).toHaveBeenCalledWith({
+        padding: { top: '66px', right: '24px', bottom: '189px', left: '24px' },
+        minZoom: 0.01,
+        maxZoom: 1.0,
+        duration: 0,
+      });
+
+      reactFlowMock.fitView.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Fit diagram to view' }));
+      expect(reactFlowMock.fitView).toHaveBeenCalledWith({
+        padding: { top: '58px', right: '16px', bottom: '181px', left: '16px' },
+        minZoom: 0.01,
+      });
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it('initializes blank documents and fitViewOnLoad: false at 100% zoom without calling fitView', async () => {
+    const { rerender } = render(<CanvasPane {...defaultProps({ nodes: [], documentKey: 10, isLoading: false })} />);
+    await flushRaf();
+    expect(reactFlowMock.setViewport).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
+    expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+    reactFlowMock.setViewport.mockClear();
+    rerender(<CanvasPane {...defaultProps({
+      nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[],
+      documentKey: 11,
+      fitViewOnLoad: false,
+      isLoading: false,
+    })} />);
+    await flushRaf();
+    expect(reactFlowMock.setViewport).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
+    expect(reactFlowMock.fitView).not.toHaveBeenCalled();
   });
 });

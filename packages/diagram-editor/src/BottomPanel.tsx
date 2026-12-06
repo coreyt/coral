@@ -7,7 +7,7 @@
  */
 
 import { AI_FEATURES_AVAILABLE } from './releaseFeatures029.js';
-import { memo, useState, useCallback, useRef, useEffect, useId, type ReactNode } from 'react';
+import { memo, useState, useCallback, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
 import type { SpeechRecognitionMode } from '@coral-viz/viz';
 import type { ConformanceLevel, ConformanceReport, NotificationLevel } from '@coral-viz/render';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
@@ -90,9 +90,12 @@ export interface BottomPanelProps {
   onTabChange: (tab: BottomPanelTab) => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  onExpand?: () => void;
 
   // Diagnostics tab
   diagnosticEntries: DiagnosticEntry[];
+  sourceDiagnostics?: DiagnosticEntry[];
+  documentSummary?: ReactNode;
   onDiagnosticHover: (edgeId: string | null, severity: 'error' | 'warning' | null) => void;
   onAskAboutDiagnostic: (entry: DiagnosticEntry) => void;
   canCheckConformance?: boolean;
@@ -289,7 +292,10 @@ export const BottomPanel = memo(function BottomPanel({
   onTabChange,
   collapsed,
   onToggleCollapsed,
+  onExpand,
   diagnosticEntries,
+  sourceDiagnostics = [],
+  documentSummary,
   onDiagnosticHover,
   onAskAboutDiagnostic,
   canCheckConformance = false,
@@ -395,8 +401,36 @@ export const BottomPanel = memo(function BottomPanel({
     [handleSubmit],
   );
 
-  const diagCount = diagnosticEntries.length;
+  const allDiagnosticEntries = useMemo(
+    () => (sourceDiagnostics.length > 0 ? [...diagnosticEntries, ...sourceDiagnostics] : diagnosticEntries),
+    [diagnosticEntries, sourceDiagnostics],
+  );
+  const diagCount = allDiagnosticEntries.length;
+  const errorCount = allDiagnosticEntries.filter((entry) => entry.severity === 'error').length;
+  const warningCount = allDiagnosticEntries.filter((entry) => entry.severity === 'warning').length;
+  const infoCount = allDiagnosticEntries.filter((entry) => entry.severity === 'info').length;
+  const badgeParts: string[] = [];
+  if (errorCount > 0) badgeParts.push(`✗ ${errorCount}`);
+  if (warningCount > 0) badgeParts.push(`⚠ ${warningCount}`);
+  const badgeLabelParts: string[] = [];
+  if (errorCount > 0) badgeLabelParts.push(`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`);
+  if (warningCount > 0) badgeLabelParts.push(`${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'}`);
+  if (infoCount > 0) badgeLabelParts.push(`${infoCount} ${infoCount === 1 ? 'note' : 'notes'}`);
+  const badgeAriaLabel = badgeLabelParts.join(', ');
+  const badgeColor = errorCount > 0 ? theme.errorText : warningCount > 0 ? theme.warningText : theme.textMuted;
   const chatCount = chatEntries.length;
+  const showClearButton = Boolean(providerAi && activeTab === 'ai' && chatCount > 0 && onClearChat);
+
+  const expandIfCollapsed = () => {
+    if (!collapsed) return;
+    if (onExpand) onExpand();
+    else onToggleCollapsed();
+  };
+  const handleTabKeyDown = (event: React.KeyboardEvent) => {
+    if (collapsed && (event.key === 'Enter' || event.key === ' ')) {
+      expandIfCollapsed();
+    }
+  };
 
   return (
     <Tabs.Root
@@ -406,14 +440,22 @@ export const BottomPanel = memo(function BottomPanel({
       data-testid="bottom-panel"
       className="coral-bottom-panel"
       style={{
-        borderTop: `1px solid ${theme.border}`,
         background: theme.bg,
         fontSize: '11px',
         flexShrink: 0,
       }}
     >
       {/* Tab Bar + Collapse Toggle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0' }}>
+      <div
+        className="coral-bottom-panel__bar"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          minHeight: '30px',
+          borderTop: `1px solid ${theme.border}`,
+          borderBottom: collapsed ? 'none' : `1px solid ${theme.border}`,
+        }}
+      >
         <button
           onClick={onToggleCollapsed}
           aria-label="Toggle bottom panel"
@@ -435,7 +477,8 @@ export const BottomPanel = memo(function BottomPanel({
           {aiTab && (
           <Tabs.Trigger
             value="ai"
-            onClick={() => { if (collapsed) onToggleCollapsed(); }}
+            onClick={expandIfCollapsed}
+            onKeyDown={handleTabKeyDown}
             style={{
               padding: '4px 12px',
               fontSize: '11px',
@@ -451,7 +494,9 @@ export const BottomPanel = memo(function BottomPanel({
           </Tabs.Trigger>)}
           <Tabs.Trigger
             value="diagnostics"
-            onClick={() => { if (collapsed) onToggleCollapsed(); }}
+            aria-label={badgeAriaLabel ? `Diagnostics (${badgeAriaLabel})` : undefined}
+            onClick={expandIfCollapsed}
+            onKeyDown={handleTabKeyDown}
             style={{
               padding: '4px 12px',
               fontSize: '11px',
@@ -463,11 +508,24 @@ export const BottomPanel = memo(function BottomPanel({
               cursor: 'pointer',
             }}
           >
-            Diagnostics{diagCount > 0 ? ` (${diagCount})` : ''}
+            Diagnostics
+            {badgeAriaLabel && (
+              <>
+                {badgeParts.length > 0 && ' '}
+                <span
+                  className="coral-bottom-panel__badge"
+                  aria-label={badgeAriaLabel}
+                  style={{ color: badgeColor }}
+                >
+                  {badgeParts.length > 0 ? badgeParts.join(' ') : ` (${infoCount})`}
+                </span>
+              </>
+            )}
           </Tabs.Trigger>
           <Tabs.Trigger
             value="activity"
-            onClick={() => { if (collapsed) onToggleCollapsed(); }}
+            onClick={expandIfCollapsed}
+            onKeyDown={handleTabKeyDown}
             style={{
               padding: '4px 12px', fontSize: '11px', fontWeight: 500,
               background: 'transparent', border: 'none',
@@ -480,25 +538,38 @@ export const BottomPanel = memo(function BottomPanel({
           </Tabs.Trigger>
         </Tabs.List>
 
-        {/* Clear conversation button */}
-        {providerAi && activeTab === 'ai' && chatCount > 0 && onClearChat && (
-          <button
-            onClick={onClearChat}
-            aria-label="Clear conversation"
+        {(showClearButton || documentSummary) && (
+          <div
+            className="coral-bottom-panel__trailing"
             style={{
               marginLeft: 'auto',
-              marginRight: '8px',
-              padding: '2px 8px',
-              fontSize: '10px',
-              background: 'none',
-              border: `1px solid ${theme.border}`,
-              borderRadius: '3px',
-              color: theme.textMuted,
-              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              minWidth: 0,
+              flex: '0 1 auto',
             }}
           >
-            Clear
-          </button>
+            {showClearButton && (
+              <button
+                onClick={onClearChat}
+                aria-label="Clear conversation"
+                style={{
+                  padding: '2px 8px',
+                  fontSize: '10px',
+                  background: 'none',
+                  border: `1px solid ${theme.border}`,
+                  borderRadius: '3px',
+                  color: theme.textMuted,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                Clear
+              </button>
+            )}
+            {documentSummary}
+          </div>
         )}
       </div>
 
@@ -585,7 +656,7 @@ export const BottomPanel = memo(function BottomPanel({
                   {conformanceReport ? 'No editor diagnostics' : 'No issues'}
                 </div>
               ) : (
-                diagnosticEntries.map((entry) => (
+                allDiagnosticEntries.map((entry) => (
                   <div
                     key={entry.edgeId}
                     data-testid={`diagnostic-entry-${entry.edgeId}`}

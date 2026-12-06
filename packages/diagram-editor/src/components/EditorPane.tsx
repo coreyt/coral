@@ -28,6 +28,9 @@ export interface EditorPaneProps {
   isDslReadOnly: boolean;
   isDslReadOnlyReason?: string;
   parseErrors: Array<{ line?: number; code?: string; message: string; severity?: 'error' | 'warning' | 'info'; hint?: string }>;
+  sourceCollapsed?: boolean;
+  sourceDiagnostics?: DiagnosticEntry[];
+  onExpandDiagnostics?: () => void;
   /** The canvas shows the graph recovered from an opened file with errors (R-064). */
   recoveredGraph?: boolean;
   editorAnalysis: {

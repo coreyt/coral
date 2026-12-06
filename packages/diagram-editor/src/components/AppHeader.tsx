@@ -1,7 +1,7 @@
 /**
  * AppHeader - Top application bar extracted from App.tsx
  *
- * 48px bar containing logo, document name, file controls, and action buttons.
+ * 44px bar containing logo, document name, file controls, and action buttons.
  * Follows Coral Design Standard (M3 compact density).
  */
 
@@ -14,6 +14,8 @@ export interface AppHeaderProps {
   onDocumentNameChange: (name: string) => void;
   isDirty: boolean;
   lastSaveTime: number | null;
+  sourceCollapsed?: boolean;
+  onToggleSource?: () => void;
   inspectorCollapsed: boolean;
   onToggleInspector: (invoker?: HTMLElement) => void;
   onToggleCommandPalette: () => void;
@@ -42,6 +44,8 @@ export function AppHeader({
   onDocumentNameChange,
   isDirty,
   lastSaveTime,
+  sourceCollapsed = false,
+  onToggleSource,
   inspectorCollapsed,
   onToggleInspector,
   onToggleCommandPalette,
@@ -96,13 +100,13 @@ export function AppHeader({
     <header
       className="coral-app-header"
       style={{
-        padding: '8px 16px',
+        padding: '4px 12px',
         background: theme.headerBg,
         color: theme.headerText,
         display: 'flex',
         alignItems: 'center',
-        gap: '16px',
-        height: '48px',
+        gap: '12px',
+        minHeight: '44px',
         flexShrink: 0,
       }}
     >
@@ -266,7 +270,7 @@ export function AppHeader({
         aria-label="Preferences"
         title="Preferences (Ctrl+,)"
         style={{
-          padding: '6px 10px',
+          padding: '4px 10px',
           fontSize: '14px',
           borderRadius: '4px',
           border: 'none',
@@ -278,6 +282,26 @@ export function AppHeader({
         Preferences
       </button>
 
+      {/* Source Toggle */}
+      <button
+        type="button"
+        className="coral-button coral-button--quiet coral-source-toggle"
+        onClick={onToggleSource}
+        aria-pressed={!sourceCollapsed}
+        title="Toggle Source Pane (Ctrl+B)"
+        style={{
+          padding: '4px 10px',
+          fontSize: '12px',
+          borderRadius: '4px',
+          border: 'none',
+          background: sourceCollapsed ? theme.controlBg : theme.controlBgActive,
+          color: theme.controlText,
+          cursor: 'pointer',
+        }}
+      >
+        Source
+      </button>
+
       {/* Inspector Toggle */}
       <button
         className="coral-button coral-button--quiet coral-inspector-toggle"
@@ -285,7 +309,7 @@ export function AppHeader({
         aria-label={inspectorCollapsed ? 'Show inspector' : 'Hide inspector'}
         aria-pressed={!inspectorCollapsed}
         style={{
-          padding: '6px 10px',
+          padding: '4px 10px',
           fontSize: '12px',
           borderRadius: '4px',
           border: 'none',

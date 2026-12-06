@@ -115,7 +115,7 @@ import {
 } from './authoringModel';
 import { isAuthoringShortcutEligible, isNativeEditingTarget } from './authoringShortcuts';
 import type { ActivityEntry, DiagnosticEntry, BottomPanelTab } from './BottomPanel';
-import { useWorkspacePreferences } from './workspacePreferences';
+import { DEFAULT_WORKSPACE_PREFERENCES, useWorkspacePreferences } from './workspacePreferences';
 import {
   CORAL_EDGE_VIEW_METADATA,
   CORAL_NODE_VIEW_METADATA,
@@ -1570,13 +1570,32 @@ export function useEditorController() {
   // Diagnostics panel state
   const [highlightedEdgeId, setHighlightedEdgeId] = useState<string | null>(null);
   const diagnosticsCollapsed = workspacePreferences.bottomCollapsed;
+  const diagnosticsCollapsedRef = useRef(diagnosticsCollapsed);
+  diagnosticsCollapsedRef.current = diagnosticsCollapsed;
   const setDiagnosticsCollapsed = useCallback((next: boolean | ((previous: boolean) => boolean)) => {
-    const collapsed = typeof next === 'function' ? next(workspacePreferences.bottomCollapsed) : next;
+    const collapsed = typeof next === 'function' ? next(diagnosticsCollapsedRef.current) : next;
+    diagnosticsCollapsedRef.current = collapsed;
     workspaceStore.update({ bottomCollapsed: collapsed });
-  }, [workspacePreferences.bottomCollapsed, workspaceStore.update]);
+  }, [workspaceStore.update]);
+  const onExpandDiagnostics = useCallback(() => {
+    diagnosticsCollapsedRef.current = false;
+    workspaceStore.update({ bottomCollapsed: false });
+  }, [workspaceStore.update]);
+  const sourceCollapsed = workspacePreferences.sourceCollapsed;
+  const sourceCollapsedRef = useRef(sourceCollapsed);
+  sourceCollapsedRef.current = sourceCollapsed;
+  const setSourceCollapsed = useCallback((next: boolean | ((previous: boolean) => boolean)) => {
+    const collapsed = typeof next === 'function' ? next(sourceCollapsedRef.current) : next;
+    sourceCollapsedRef.current = collapsed;
+    workspaceStore.update({ sourceCollapsed: collapsed });
+  }, [workspaceStore.update]);
+  const toggleSourceCollapsed = useCallback(() => {
+    setSourceCollapsed((previous) => !previous);
+  }, [setSourceCollapsed]);
   // Bottom panel state (issue #48)
   const bottomPanelTab = workspacePreferences.bottomTab;
   const setBottomPanelTab = useCallback((tab: BottomPanelTab) => {
+    diagnosticsCollapsedRef.current = false;
     workspaceStore.update({ bottomTab: tab, bottomCollapsed: false });
   }, [workspaceStore.update]);
   // Chat entries and LLM state managed by useLlmChat hook below
@@ -3419,6 +3438,60 @@ export function useEditorController() {
     }
     return entries;
   }, [edges, nodes, getEdgeStatus, getEdgeValidation, formatSwitchDiagnostics, dslType, dsl]);
+
+  const deduplicatedParseErrors = useMemo(() => {
+    const remainingCounts = new Map<string, number>();
+    const diagnosticKey = (item: {
+      code?: string;
+      message: string;
+      line?: number;
+      column?: number;
+      position?: { line: number; column: number };
+      range?: { start: { line: number; column: number } };
+    }) => {
+      const line = item.line ?? item.position?.line ?? item.range?.start.line ?? '';
+      const column = item.column ?? item.position?.column ?? item.range?.start.column ?? '';
+      return `${item.code ?? ''}\u0000${item.message}\u0000${line}\u0000${column}`;
+    };
+    for (const item of formatSwitchDiagnostics) {
+      const k = diagnosticKey(item);
+      remainingCounts.set(k, (remainingCounts.get(k) ?? 0) + 1);
+    }
+    return parseErrors.filter((item) => {
+      const k = diagnosticKey(item);
+      const count = remainingCounts.get(k) ?? 0;
+      if (count > 0) {
+        remainingCounts.set(k, count - 1);
+        return false;
+      }
+      return true;
+    });
+  }, [formatSwitchDiagnostics, parseErrors]);
+
+  const sourceDiagnostics = useMemo<DiagnosticEntry[]>(() => {
+    const targetLabels: Record<DSLType, string> = {
+      coral: 'Coral DSL',
+      mermaid: 'Mermaid DSL',
+      dot: 'DOT',
+      plantuml: 'PlantUML',
+    };
+    const targetLabel = targetLabels[dslType];
+    return deduplicatedParseErrors.map((item, index) => {
+      const line = item.position?.line ?? (item.line && item.line > 0 ? item.line : undefined);
+      const position = item.position ?? (line !== undefined
+        ? { line, column: item.column ?? 0, offset: item.offset ?? 0 }
+        : undefined);
+      return {
+        ...item,
+        edgeId: `source-diagnostic-${index}`,
+        severity: item.severity ?? 'error',
+        sourceLabel: line !== undefined ? `Source line ${line}` : 'Source',
+        targetLabel,
+        ...(position ? { position } : {}),
+        message: item.message,
+      };
+    });
+  }, [deduplicatedParseErrors, dslType]);
 
   // Waypoint operations and their immutable before/current transaction pairs.
   // Their shared refusal announces the update owner first, then refuses
@@ -6902,19 +6975,20 @@ export function useEditorController() {
   const handleWelcomeBlank = useCallback((_invoker: HTMLElement | null) => {
     if (llmChat.isMutationPending) return;
     if (!openFile({ name: 'Untitled Diagram.coral', text: '@diagram flowchart\n' })) return;
+    setSourceCollapsed(false);
     focusSourceAfterWelcomeRef.current = true;
     closeWelcome();
     setGuidanceAnnouncement('Blank diagram created. Coral source is ready.');
-  }, [closeWelcome, llmChat.isMutationPending, openFile]);
+  }, [closeWelcome, llmChat.isMutationPending, openFile, setSourceCollapsed]);
 
   useEffect(() => {
-    if (showWelcome || !focusSourceAfterWelcomeRef.current) return;
+    if (showWelcome || sourceCollapsed || !focusSourceAfterWelcomeRef.current) return;
     const timer = window.setTimeout(() => {
       document.querySelector<HTMLTextAreaElement>('[aria-label="DSL editor"]')?.focus();
       focusSourceAfterWelcomeRef.current = false;
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [showWelcome]);
+  }, [showWelcome, sourceCollapsed]);
   const handleWelcomeExample = useCallback((id: string) => {
     if (llmChat.isMutationPending) return;
     const example = bundledSourceExamples028.find((candidate) => candidate.id === id);
@@ -6962,6 +7036,15 @@ export function useEditorController() {
         openAuthoring(authoringKey === 'n' ? 'node' : 'edge', document.activeElement as HTMLElement | null);
         return;
       }
+      const modalOrDialogOpen = showWelcome || showHelp || showAbout || showCommandPalette
+        || showPreferences || authoringSession !== null || textExport !== null || myIconsOpen029
+        || (e.target instanceof Element && e.target.closest('[role="dialog"]') !== null);
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
+        if (!isAuthoringShortcutEligible(e, modalOrDialogOpen)) return;
+        e.preventDefault();
+        toggleSourceCollapsed();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setShowWelcome(false);
@@ -7006,7 +7089,8 @@ export function useEditorController() {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [authoringSession, handleSaveDownload, handleReflow, handleUndo, handleRedo, chooseFileToOpen,
-    llmChat.isMutationPending, openAuthoring, openPreferences, refuseDuringUpdate, showCommandPalette, showPreferences]);
+    llmChat.isMutationPending, myIconsOpen029, openAuthoring, openPreferences, refuseDuringUpdate,
+    showAbout, showCommandPalette, showHelp, showPreferences, showWelcome, textExport, toggleSourceCollapsed]);
 
   // Close overflow menu on outside click
   useEffect(() => {
@@ -7119,6 +7203,29 @@ export function useEditorController() {
     { id: 'notation-code', label: 'Notation: Code', category: 'View', action: () => handleNotationChange('code'), disabled: historyMutationLocked || notation === 'code' },
     { id: 'notation-block', label: 'Notation: Block', category: 'View', action: () => handleNotationChange('block'), disabled: historyMutationLocked || notation === 'block' },
     {
+      id: 'toggle-source',
+      label: 'Toggle Source Pane',
+      shortcut: 'Ctrl+B',
+      category: 'View',
+      transfersFocus: !sourceCollapsed,
+      action: (context) => {
+        const invoker = context?.invoker ?? null;
+        const collapsing = !sourceCollapsedRef.current;
+        const invokerInSource = Boolean(invoker?.closest?.('[aria-label="DSL editor region"]'));
+        toggleSourceCollapsed();
+        if (collapsing) {
+          queueMicrotask(() => {
+            if (invoker && invoker.isConnected && !invokerInSource) invoker.focus();
+            else {
+              const toggle = document.querySelector<HTMLElement>('.coral-source-toggle');
+              if (toggle) toggle.focus();
+              else document.querySelector<HTMLElement>('[aria-label="Diagram editor"]')?.focus();
+            }
+          });
+        }
+      },
+    },
+    {
       id: 'toggle-inspector',
       label: inspectorCollapsed ? 'Show Inspector' : 'Hide Inspector',
       category: 'View',
@@ -7131,7 +7238,7 @@ export function useEditorController() {
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
     { id: 'help', label: 'Help', category: 'Help', transfersFocus: true, action: (context) => openGuidance('help', context?.invoker) },
     { id: 'about', label: 'About Coral', category: 'Help', transfersFocus: true, action: (context) => openGuidance('about', context?.invoker) },
-  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handleSaveDownload, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openPreferences, graphExportLabel]);
+  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handleSaveDownload, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openPreferences, graphExportLabel]);
 
   // Command Palette theme
   const commandPaletteTheme = useMemo<CommandPaletteTheme>(() => ({
@@ -7288,6 +7395,8 @@ export function useEditorController() {
       },
       isDirty,
       lastSaveTime,
+      sourceCollapsed,
+      onToggleSource: toggleSourceCollapsed,
       inspectorCollapsed,
       onToggleInspector: () => {
         propertiesInvokerRef.current = null;
@@ -7327,16 +7436,22 @@ export function useEditorController() {
     workspace: {
       preferences: workspacePreferences,
       onSourceWidthChange: setEditorWidthPct,
+      onSourceCollapsedChange: (collapsed: boolean) => setSourceCollapsed(collapsed),
       onPropertiesWidthChange: (propertiesWidthPx: number) => workspaceStore.update({ propertiesWidthPx }),
       onBottomHeightChange: (bottomHeightPx: number) => workspaceStore.update({ bottomHeightPx }),
       onPropertiesTabChange: (propertiesTab: 'selection' | 'diagram') => workspaceStore.update({ propertiesTab }),
-      onReset: workspaceStore.reset,
+      onReset: () => {
+        workspaceStore.reset();
+        diagnosticsCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.bottomCollapsed;
+        sourceCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.sourceCollapsed;
+      },
     },
     editorWidthPct,
     editor: {
       recoveredGraph,
       dsl,
       dslType,
+      sourceCollapsed,
       sourceOwnedImport: dslType === 'mermaid' && mermaidFileSource,
       isDslReadOnly: formatSwitchPending || llmChat.isMutationPending || structuralLayoutPendingRef.current !== null
         || graphIRPreviewSourceRef.current === dsl,
@@ -7344,6 +7459,7 @@ export function useEditorController() {
         ? 'GraphIR interchange preview'
         : structuralLayoutPendingRef.current !== null ? STRUCTURAL_UPDATE_LABEL : undefined,
       parseErrors,
+      sourceDiagnostics,
       editorAnalysis,
       entityHighlightingEnabled: userPreferences.editorEntityHighlighting === true,
       debugInfo,
@@ -7403,6 +7519,7 @@ export function useEditorController() {
       onBottomPanelTabChange: setBottomPanelTab,
       diagnosticsCollapsed,
       onToggleDiagnostics: () => setDiagnosticsCollapsed((previous) => !previous),
+      onExpandDiagnostics,
       diagnosticEntries,
       canCheckConformance: dslType === 'coral' && isAuthored028Source(dsl),
       onCheckConformance: handleCheckConformance,
@@ -7469,6 +7586,8 @@ export function useEditorController() {
       activeColor: theme.controlBgActive,
     },
     canvas: {
+      documentKey: documentKeyRef.current,
+      fitViewOnLoad: userPreferences.fitViewOnLoad,
       scene028: canvasScene028.scene,
       sceneError028: canvasScene028.error,
       sceneTransient028: canvasTransient028,

@@ -154,6 +154,22 @@ describe('AppHeader', () => {
     expect(onToggleInspector).toHaveBeenCalledOnce();
   });
 
+  it('renders a compact 44px header with a Source toggle pill that preserves aria-pressed', () => {
+    const onToggleSource = vi.fn();
+    const { rerender } = render(<AppHeader {...defaultProps({ sourceCollapsed: false, onToggleSource })} />);
+    const header = document.querySelector<HTMLElement>('.coral-app-header')!;
+    expect(header.style.height).toBe('');
+    expect(header.style.minHeight).toBe('44px');
+    const sourceToggle = screen.getByRole('button', { name: 'Source' });
+    expect(sourceToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(sourceToggle.getAttribute('title')).toBe('Toggle Source Pane (Ctrl+B)');
+    fireEvent.click(sourceToggle);
+    expect(onToggleSource).toHaveBeenCalledOnce();
+
+    rerender(<AppHeader {...defaultProps({ sourceCollapsed: true, onToggleSource })} />);
+    expect(screen.getByRole('button', { name: 'Source' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('closes More with Escape and restores focus to its invoker', async () => {
     const onToggleOverflowMenu = vi.fn();
     render(<AppHeader {...defaultProps({ overflowMenuOpen: true, onToggleOverflowMenu })} />);

@@ -203,10 +203,54 @@ describe('BottomPanel', () => {
     expect(onDiagnosticHover).toHaveBeenLastCalledWith('note-1', null);
   });
 
-  it('shows diagnostic counts in tab badge', () => {
+  it('shows diagnostic severity counts in tab badge with accessible label', () => {
     renderBottomPanel();
     const diagTab = screen.getByRole('tab', { name: /diagnostics/i });
-    expect(diagTab.textContent).toContain('2');
+    expect(diagTab.textContent).toContain('✗ 1');
+    expect(diagTab.textContent).toContain('⚠ 1');
+    expect(screen.getByLabelText('1 error, 1 warning').textContent).toBe('✗ 1 ⚠ 1');
+  });
+
+  it('shows note count badge when only info diagnostics exist', () => {
+    renderBottomPanel({
+      diagnosticEntries: [{
+        edgeId: 'info-1',
+        severity: 'info',
+        sourceLabel: 'Source',
+        targetLabel: 'Coral DSL',
+        message: 'Informational note',
+      }],
+    });
+    const diagTab = screen.getByRole('tab', { name: /diagnostics/i });
+    expect(diagTab.textContent).toContain(' (1)');
+    expect(screen.getByLabelText('1 note')).toBeDefined();
+  });
+
+  it('renders deduplicated sourceDiagnostics in the Diagnostics log and badge instead of No issues', () => {
+    renderBottomPanel({
+      diagnosticEntries: [],
+      sourceDiagnostics: [{
+        edgeId: 'source-diagnostic-0',
+        severity: 'error',
+        sourceLabel: 'Source line 3',
+        targetLabel: 'Coral DSL',
+        code: 'coral.syntax.node.kind-required',
+        message: 'Node kind required',
+      }],
+    });
+    expect(screen.queryByTestId('diagnostics-empty')).toBeNull();
+    expect(screen.getByRole('log', { name: 'Diagnostics log' }).textContent).toContain('Node kind required');
+    expect(screen.getByRole('tab', { name: /diagnostics/i }).textContent).toContain('✗ 1');
+  });
+
+  it('renders documentSummary inside the bottom panel strip', () => {
+    renderBottomPanel({
+      collapsed: true,
+      documentSummary: <div role="status" className="coral-document-summary">Coral DSL · 5 nodes · 5 edges · flowchart notation</div>,
+    });
+    const bar = document.querySelector('.coral-bottom-panel__bar')!;
+    expect(bar.querySelector('.coral-document-summary')?.textContent)
+      .toContain('Coral DSL · 5 nodes · 5 edges · flowchart notation');
   });
 
   // ============================================================================
@@ -228,7 +272,28 @@ describe('BottomPanel', () => {
     expect(onToggleCollapsed).toHaveBeenCalledTimes(1);
   });
 
-  it('expands when a tab is clicked while collapsed', () => {
+  it('calls idempotent onExpand on tab click and Enter/Space while collapsed without double-toggling', () => {
+    const onExpand = vi.fn();
+    const onToggleCollapsed = vi.fn();
+    const onTabChange = vi.fn();
+    renderBottomPanel({ collapsed: true, onExpand, onToggleCollapsed, onTabChange });
+    const diagTab = screen.getByRole('tab', { name: /diagnostics/i });
+    fireEvent.click(diagTab);
+    fireEvent.keyDown(diagTab, { key: 'Enter' });
+    fireEvent.keyDown(diagTab, { key: ' ' });
+    expect(onExpand).toHaveBeenCalledTimes(3);
+    expect(onToggleCollapsed).not.toHaveBeenCalled();
+
+    const activityTab = screen.getByRole('tab', { name: /activity log/i });
+    fireEvent.keyDown(activityTab, { key: 'Enter' });
+    expect(onTabChange).toHaveBeenCalledWith('activity');
+    expect(onExpand).toHaveBeenCalledTimes(4);
+
+    fireEvent.click(screen.getByLabelText('Toggle bottom panel'));
+    expect(onToggleCollapsed).toHaveBeenCalledOnce();
+  });
+
+  it('falls back to onToggleCollapsed when onExpand is not provided', () => {
     const onToggleCollapsed = vi.fn();
     renderBottomPanel({ collapsed: true, onToggleCollapsed });
     fireEvent.click(screen.getByRole('tab', { name: /diagnostics/i }));

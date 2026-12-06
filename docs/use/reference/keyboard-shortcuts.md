@@ -6,6 +6,7 @@ excluded.
 | Chord | Action | Scope |
 | --- | --- | --- |
 | `Ctrl/Command+K` | Command palette | Application |
+| `Ctrl/Command+B` | Toggle Source Pane | Application |
 | `Ctrl/Command+Alt+N` | Create Node | Document |
 | `Ctrl/Command+Alt+E` | Create Edge | Document |
 | `Ctrl/Command+S` | Save | Document |
@@ -17,8 +18,9 @@ excluded.
 | `Escape`, then `Tab` | Leave source forward | DSL editor |
 | `Escape`, then `Shift+Tab` | Leave source backward | DSL editor |
 
-AltGr character entry and input-method composition do not trigger application
-shortcuts. Native text fields retain their own undo and redo.
+AltGr character entry, input-method composition, open dialogs, and native text
+fields do not trigger application shortcuts such as `Ctrl/Command+B`. Native
+text fields retain their own undo and redo.
 
 | Palette command | Category |
 | --- | --- |
@@ -27,7 +29,7 @@ shortcuts. Native text fields retain their own undo and redo.
 | Save Document and five Export commands | File |
 | Switch to Mermaid, Switch to Coral DSL | Editor |
 | Five Notation commands | View |
-| Show or Hide Inspector, Preferences | View |
+| Toggle Source Pane, Show or Hide Inspector, Preferences | View |
 | Welcome and Examples, Help, About Coral | Help |
 
 ## Related

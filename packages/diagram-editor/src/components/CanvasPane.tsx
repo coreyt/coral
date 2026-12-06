@@ -32,7 +32,7 @@ import { SymbolNode, EditProvider, CompatibilityEdge, useAxisConstrain,
   SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
 import { caveatFontCss028, embeddedFontCssFor, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { isNativeEditingTarget } from '../authoringShortcuts';
 import { controlSafeFitPadding, MIN_CANVAS_ZOOM } from '../fitInsets';
 
@@ -48,7 +48,20 @@ const edgeTypes = { compatibility: CanvasCompatibilityEdge };
 const EMPTY_SCENE_PARTS028: readonly ScenePartRecord028[] = [];
 // React Flow publishes changed option identities to every subscribed edge.
 const DEFAULT_EDGE_OPTIONS = { style: { strokeWidth: 2 } };
-const FIT_VIEW_OPTIONS = { padding: 0.2 };
+const DEFAULT_VIEWPORT = { x: 0, y: 0, zoom: 1 };
+export const FIT_VIEW_OPTIONS = { padding: 0.08, maxZoom: 1.0 } as const;
+
+function collectCanvasOverlayRects(flow: Element): DOMRect[] {
+  const main = flow.closest('main') ?? document;
+  return [
+    flow.querySelector('.coral-canvas-toolbar'),
+    flow.querySelector('.react-flow__minimap'),
+    document.querySelector('[aria-label="Properties panel"]'),
+    main.querySelector('[data-coral-canvas-overlay="style"]'),
+  ]
+    .filter((element): element is Element => element !== null)
+    .map((element) => element.getBoundingClientRect());
+}
 
 /** One-dimensional drag keeps the existing side equation exactly representable. */
 function NodeLabelPlacementHandle028({ scene, node, basis, onCommit }: {
@@ -116,6 +129,8 @@ export interface CanvasUpdateStatus {
 }
 
 export interface CanvasPaneProps {
+  documentKey?: number;
+  fitViewOnLoad?: boolean;
   /** The same resolved scene used for SVG export at this document revision. */
   scene028?: PreparedSpatialScene028;
   /** Explicit capability failure for the current revision. */
@@ -258,20 +273,19 @@ function FloatingToolbar({
 }: FloatingToolbarProps) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   const toolbarRef = useRef<HTMLDivElement>(null);
-  // Fit into the canvas area the toolbar, minimap, and open Properties panel
-  // leave visible, measured now rather than reserved at a maximum (R-044 AC-7).
+  // Fit into the canvas area the toolbar, minimap, Properties panel, and Style
+  // control leave visible, measured now rather than reserved at a maximum (R-044 AC-7).
   const fitToVisibleCanvas = () => {
     const toolbar = toolbarRef.current;
     const flow = toolbar?.closest('.react-flow');
     if (!toolbar || !flow) {
-      void fitView({ padding: 0.2, minZoom: MIN_CANVAS_ZOOM });
+      void fitView({ padding: FIT_VIEW_OPTIONS.padding, minZoom: MIN_CANVAS_ZOOM });
       return;
     }
-    const overlays = [toolbar, flow.querySelector('.react-flow__minimap'),
-      document.querySelector('[aria-label="Properties panel"]')]
-      .filter((element): element is Element => element !== null)
-      .map((element) => element.getBoundingClientRect());
-    void fitView({ padding: controlSafeFitPadding(flow.getBoundingClientRect(), overlays), minZoom: MIN_CANVAS_ZOOM });
+    void fitView({
+      padding: controlSafeFitPadding(flow.getBoundingClientRect(), collectCanvasOverlayRects(flow)),
+      minZoom: MIN_CANVAS_ZOOM,
+    });
   };
 
   const buttonStyle = {
@@ -414,7 +428,66 @@ function FloatingToolbar({
   );
 }
 
+interface CanvasViewportControllerProps {
+  canvasRootRef: RefObject<HTMLElement | null>;
+  documentKey: number;
+  fitViewOnLoad: boolean;
+  nodesLength: number;
+  isLoading: boolean;
+  updateStatus: CanvasUpdateStatus | null;
+}
+
+function CanvasViewportController({
+  canvasRootRef,
+  documentKey,
+  fitViewOnLoad,
+  nodesLength,
+  isLoading,
+  updateStatus,
+}: CanvasViewportControllerProps) {
+  const { fitView, setViewport, viewportInitialized } = useReactFlow();
+  const framedDocumentKeyRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (viewportInitialized === false || isLoading || updateStatus !== null) return;
+    if (framedDocumentKeyRef.current === documentKey) return;
+    const raf = window.requestAnimationFrame(() => {
+      framedDocumentKeyRef.current = documentKey;
+      if (nodesLength === 0 || !fitViewOnLoad) {
+        void setViewport?.({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
+        return;
+      }
+      const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+      const flowRect = flow?.getBoundingClientRect();
+      const padding = flow && flowRect && flowRect.width > 0 && flowRect.height > 0
+        ? controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24)
+        : FIT_VIEW_OPTIONS.padding;
+      void fitView({
+        padding,
+        minZoom: MIN_CANVAS_ZOOM,
+        maxZoom: FIT_VIEW_OPTIONS.maxZoom,
+        duration: 0,
+      });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [
+    canvasRootRef,
+    documentKey,
+    fitView,
+    fitViewOnLoad,
+    isLoading,
+    nodesLength,
+    setViewport,
+    updateStatus,
+    viewportInitialized,
+  ]);
+
+  return null;
+}
+
 export function CanvasPane({
+  documentKey = 0,
+  fitViewOnLoad = true,
   scene028,
   sceneError028,
   sceneTransient028 = false,
@@ -794,9 +867,12 @@ export function CanvasPane({
       }}
     >
       <style>{scene028 ? embeddedFontCssFor(scene028.fontFaces) : caveatFontCss028()}</style>
-      <label style={{ position: 'absolute', top: 8, right: 8, zIndex: 11,
-        background: theme.floatingToolbarBg, color: theme.controlText,
-        padding: '4px 6px', borderRadius: 4, fontSize: 12 }}>
+      <label
+        data-coral-canvas-overlay="style"
+        style={{ position: 'absolute', top: 8, right: 8, zIndex: 11,
+          background: theme.floatingToolbarBg, color: theme.controlText,
+          padding: '4px 6px', borderRadius: 4, fontSize: 12 }}
+      >
         Style{' '}
         <select aria-label="Diagram style" value={renderStyle028}
           onChange={(event) => onRenderStyle028Change(event.target.value as RenderStyleInput0214)}>
@@ -883,8 +959,7 @@ export function CanvasPane({
               onReconnectEnd={onReconnectEnd}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
-              fitView
-              fitViewOptions={FIT_VIEW_OPTIONS}
+              defaultViewport={DEFAULT_VIEWPORT}
               defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
               style={{ background: theme.canvasBg }}
             >
@@ -930,6 +1005,14 @@ export function CanvasPane({
               )}
             </ReactFlow>
           </EditProvider>
+          <CanvasViewportController
+            canvasRootRef={canvasRootRef}
+            documentKey={documentKey}
+            fitViewOnLoad={fitViewOnLoad}
+            nodesLength={nodes.length}
+            isLoading={isLoading}
+            updateStatus={updateStatus}
+          />
           {editingEdge && <div style={{ position: 'absolute',
             left: `clamp(8px, ${editingEdge.x}px, calc(100% - var(--coral-properties-safe-width, 0px) - 228px))`,
             top: edgeLabelPopupTop, maxHeight: `calc(100% - ${edgeLabelPopupTop} - 8px)`, overflowY: 'auto',

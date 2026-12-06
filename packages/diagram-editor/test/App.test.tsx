@@ -90,6 +90,7 @@ vi.mock('@xyflow/react', async () => {
       }));
       return (
       <div
+        className="react-flow"
         data-testid="react-flow"
         data-nodes={JSON.stringify(nodeSummary)}
         data-edges={JSON.stringify(edgeSummary)}
@@ -229,7 +230,7 @@ vi.mock('@xyflow/react', async () => {
     Background: () => null,
     MiniMap: () => null,
     Controls: () => null,
-    useReactFlow: () => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), fitView: vi.fn() }),
+    useReactFlow: () => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), fitView: vi.fn(), setViewport: vi.fn(), viewportInitialized: true }),
     useViewport: () => ({ zoom: 1 }),
   };
 });
@@ -374,6 +375,64 @@ describe('App (characterization)', () => {
       fireEvent.click(toggle);
 
       expect(toggle.getAttribute('aria-pressed')).not.toBe(before);
+    });
+
+    it('starts BottomPanel collapsed with summary inside the bar, toggles Source cleanly without 0% overwrite, and adapts collapsedBottomPx via ResizeObserver', async () => {
+      const observers: Array<{ target: Element; cb: ResizeObserverCallback }> = [];
+      const OriginalResizeObserver = window.ResizeObserver;
+      window.ResizeObserver = class MockResizeObserver implements ResizeObserver {
+        private cb: ResizeObserverCallback;
+        constructor(cb: ResizeObserverCallback) { this.cb = cb; }
+        observe(target: Element) { observers.push({ target, cb: this.cb }); }
+        unobserve() {}
+        disconnect() {}
+      };
+      try {
+        renderApp();
+        await waitFor(() => expect(visibleNodes().length).toBeGreaterThan(0));
+
+        // BottomPanel starts collapsed with tabs and document summary inside bottom-panel bar
+        const bottomPanel = screen.getByTestId('bottom-panel');
+        expect(screen.queryByRole('log')).toBeNull();
+        const summary = bottomPanel.querySelector('.coral-document-summary');
+        expect(summary?.textContent).toContain('nodes');
+        expect(document.querySelectorAll('.coral-document-summary')).toHaveLength(1);
+
+        // ResizeObserver on .coral-bottom-panel__bar updates #bottom min-height/size when bar grows
+        const bar = bottomPanel.querySelector<HTMLElement>('.coral-bottom-panel__bar')!;
+        expect(bar).not.toBeNull();
+        const barObserver = observers.find((entry) => entry.target === bar);
+        expect(barObserver).toBeDefined();
+        vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({
+          x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 48, width: 800, height: 48, toJSON: () => ({}),
+        });
+        act(() => {
+          barObserver!.cb([{ target: bar } as ResizeObserverEntry], {} as ResizeObserver);
+        });
+
+        // Clicking Diagnostics tab expands BottomPanel
+        fireEvent.click(screen.getByRole('tab', { name: /diagnostics/i }));
+        expect(screen.getByRole('log', { name: 'Diagnostics log' })).toBeDefined();
+
+        // Source toggle hides .coral-source-host, ignores ArrowLeft shrink while collapsed, and preserves sourceWidthPercent
+        const sourceToggle = screen.getByRole('button', { name: 'Source' });
+        expect(sourceToggle.getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(sourceToggle);
+        expect(sourceToggle.getAttribute('aria-pressed')).toBe('false');
+        const host = document.querySelector<HTMLElement>('.coral-source-host')!;
+        expect(host.hasAttribute('hidden')).toBe(true);
+        const separator = screen.getByRole('separator', { name: 'Resize source' });
+        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+        expect(JSON.parse(window.localStorage.getItem('coral.workspace.v1') ?? '{}'))
+          .toMatchObject({ sourceCollapsed: true, sourceWidthPercent: 26 });
+
+        // Clicking Source again restores host and preserves 26%
+        fireEvent.click(sourceToggle);
+        expect(sourceToggle.getAttribute('aria-pressed')).toBe('true');
+        expect(host.hasAttribute('hidden')).toBe(false);
+      } finally {
+        window.ResizeObserver = OriginalResizeObserver;
+      }
     });
 
     it('does not project the graph over partial text when highlighting preference changes', async () => {

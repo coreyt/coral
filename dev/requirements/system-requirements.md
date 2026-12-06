@@ -282,6 +282,51 @@ Verification Acceptance Criteria (`VerAC`).
     inspector editing, reflow, undo/redo, dialog focus restoration, export, and
     opt-in AI review/apply/discard without pointer events or focus traps.
 
+### REQ-WS1: Editor Workspace Layout, Chrome and Default Zoom (Step 1)
+
+- **Traces to:** `UN-01`, `UN-02`, `UN-03`, `UN-04`, `UN-12` | **Gate:**
+  Primary (Slice 30; keyboard sub-clauses follow `REQ-C3` catch-up gating)
+- **Requirement:** The editor workspace maximizes unobstructed canvas space on
+  first paint via a `44px` header, a default-collapsed `30px` `BottomPanel`
+  strip with live diagnostic counts and merged document summary, a collapsible
+  `26%` source pane (`Ctrl/Cmd+B`) with non-destructive `coral.workspace.v1`
+  migration, and one-shot scene-ready initial `fitView` capped at `<= 100%`
+  zoom (`100%` for blank documents).
+- **Verification ACs:**
+  - **VerAC-WS1.1 (Collapsed Bottom Strip, Diagnostics Badge & Header Chrome):**
+    Initial load collapses `BottomPanel` to a `30px` min-height strip with live
+    error/warning counts on `Diagnostics` and deduplicated source diagnostics,
+    hosts `.coral-document-summary` inside the strip without clipping across
+    `800px`–`1440px` or `2x` text scale, auto-expands idempotently on tab
+    activation or error action, and renders the app header at `44px` min-height
+    (`>= 34px` hit targets) (`packages/diagram-editor/test/BottomPanel.test.tsx`,
+    `e2e/slice30-layout-overhaul.spec.ts`).
+  - **VerAC-WS1.2 (Collapsible Source Pane & Preference Migration):** Source
+    pane defaults to `26%` (`minSize: 220`, `maxSize: 520`), toggles via the
+    header `Source` control, `Ctrl/Cmd+B`, Command Palette, separator `Enter`,
+    or drag-collapse without overwriting `sourceWidthPercent` with `0`,
+    isolates collapsed controls from `Tab` order with clean focus handoff,
+    auto-expands on `Welcome -> Blank`, and migrates legacy 8-key
+    `coral.workspace.v1` payloads non-destructively to 9 keys
+    (`sourceCollapsed: false`) while rejecting invalid keys or versions
+    (`packages/diagram-editor/test/workspacePreferences.test.tsx`,
+    `e2e/slice30-layout-overhaul.spec.ts`).
+  - **VerAC-WS1.3 (Focus Budget, Text Scale & Artwork CSS Isolation):**
+    `Document name` to `DSL editor` stays reachable within `<= 12` `Tab`
+    presses, `2x` text scale at `1024x768` stays operable, and new `.coral-*`
+    CSS selectors never match bare SVG artwork elements
+    (`e2e/slice30-layout-overhaul.spec.ts`).
+  - **VerAC-WS1.4 (Scene-Ready Initial Fit & `100%` Blank Scale):** Once per
+    opened document after load and layout settle, initial `fitView` clears
+    floating toolbar, minimap, properties overlay, and style control (`24px`
+    margin, `0.08` fallback) capped at `maxZoom: 1.0`; blank documents
+    (`nodes.length === 0`) and `fitViewOnLoad: false` open at
+    `{ x: 0, y: 0, zoom: 1 }` (`100%`) even after zoomed-out diagrams; manual
+    `Zoom in` remains uncapped (`<= 2.0`), and subsequent source edits preserve
+    camera state
+    (`packages/diagram-editor/test/components/CanvasPane.test.tsx`,
+    `e2e/slice30-layout-overhaul.spec.ts`).
+
 ## Domain D: Notations, Custom Symbols and Migration
 
 ### REQ-D1: Bounded Visual Notations and Specialized Sequence Semantics

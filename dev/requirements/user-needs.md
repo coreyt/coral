@@ -48,6 +48,14 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     which notations are unsupported or disabled, and (d) which browsers and
     platforms carry support claims. *Pass bar: 4/4 accurate. Workaround
     budget: 0.*
+  - **VAC-01.3 (Visual-First Workspace & True-Scale Startup):** Opening Coral
+    on `1024x768` or `1280x800` gives the diagram canvas the clear majority of
+    the viewport on first paint—`44px` header, default-collapsed `30px`
+    `BottomPanel` strip (with live diagnostics counts and merged document
+    summary), and a collapsible `26%` source pane (`Ctrl/Cmd+B`)—while framing
+    initial diagrams at `<= 100%` zoom and blank documents at `100%`. *Pass
+    bar: unobstructed canvas on first paint, 1-action source toggle and
+    diagnostics expand, and true-scale startup zoom. Workaround budget: 0.*
 
 ## UN-02: Frictionless Text-First Authoring and Lossless Round-Tripping
 
@@ -130,6 +138,13 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     blank error. *Pass bar: diagram renders and author locates the exact
     failing connector from the diagnostic on the first attempt. Workaround
     budget: 0.*
+  - **VAC-04.4 (Bounded Initial Framing & Overlay Clearance):** Opening small
+    (`2–5` node) or large diagrams never overscales initial automatic `fitView`
+    past `100%`, clears canvas overlays (`FloatingToolbar`, `MiniMap`,
+    `Properties`, `Style`), opens blank documents at `100%` scale, and
+    preserves manual zoom/pan on subsequent source edits. *Pass bar: `<= 100%`
+    initial fit with zero overlay overlap and `100%` blank-document scale.
+    Workaround budget: 0.*
 
 ## UN-05: Domain-Accurate Notations and Self-Contained Custom Symbols
 
@@ -309,7 +324,7 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 
 - **Persona:** P4 (Keyboard / Accessibility-First Author) | **Gate Class:**
   **Secondary — Catch-Up Releases (Non-Blocking)**
-- **Release Gating Note:** `UN-12`, its derived `REQ-C3`, and `VAC-12.1` are
+- **Release Gating Note:** `UN-12`, its derived `REQ-C3`, and `VAC-12.*` are
   maintained continuously so accessibility debt stays visible and structured,
   and are formally validated during dedicated accessibility catch-up releases.
   They do **not** block regular feature releases.
@@ -325,6 +340,14 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     explicitly labeled experimental until tested with target assistive
     technologies. *Pass bar: full end-to-end session completed with 0 pointer
     events and 0 focus traps. Workaround budget: 0.*
+  - **VAC-12.2 (Workspace Pane Toggles & Enlarged-Text Operability — Catch-Up
+    Gate):** Via keyboard alone, an author toggles the collapsible source pane
+    with `Ctrl/Cmd+B` (confirming collapsed source controls leave `Tab` order
+    cleanly and focus hands off safely), auto-expands the collapsed
+    `BottomPanel` via tab activation, reaches the DSL editor within the header
+    `Tab` budget, and operates header and bottom controls at `2x` text scale on
+    `1024x768` without clipping or horizontal overflow. *Pass bar: 0 focus
+    traps, 0 clipped tabs, and 0 pointer events. Workaround budget: 0.*
 
 ## Validation Evidence Record Template
 
