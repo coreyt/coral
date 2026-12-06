@@ -1,8 +1,8 @@
 # @coral-viz/render
 
-## Coral 0.2.17
+## Coral 0.2.18
 
-Install verified 0.2.17 archives together with the matching published GraphIR
+Install verified 0.2.18 archives together with the matching published GraphIR
 Core 0.2.4 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
@@ -10,7 +10,7 @@ DOM-free Coral shapes, symbols, notations, text measurement, layout, SVG, and
 standalone HTML rendering.
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.17.tgz ./coral-viz-render-0.2.17.tgz
+npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.18.tgz ./coral-viz-render-0.2.18.tgz
 ```
 
 ```javascript
@@ -48,7 +48,7 @@ The legacy `renderInstalledCharacterPreview028`, `renderCharacterGraph028`,
 deprecated and unsupported. Controlled `monotrue-v1` displays supply the
 MonoTrue v0.2.0 Regular font and its verified roles.
 
-Coral 0.2.17 keeps `lowfi` and `hifi` as basic monochrome black-and-white
+Coral 0.2.18 keeps `lowfi` and `hifi` as basic monochrome black-and-white
 outputs, exports `parrotfish` (`anemone`) for modeled presentation styling
 without changing layout, flow, or routing, adds visual and hierarchical
 `@diagram uml-state` in edition `0.2.17`, exports

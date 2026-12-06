@@ -5,6 +5,50 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.18
+
+Release `0.2.18` builds directly on `0.2.17`.
+
+### Added
+
+- Standalone `website/` 5-route Vite 8 MPA (`/`, `/embed/mcp/`,
+  `/learn/spatial-intent/`, `/compare/`, `/examples/`) with self-hosted
+  `@fontsource-variable/*` fonts, single-source `15`-example catalog sync
+  across all `13` notations, WCAG 2.1 AA audits, and the 16th `website` CI job.
+- Editor workspace layout overhaul (`coral.workspace.v1` additive 8-to-9-key
+  migration): collapsible `#source` pane (`26%` default width, `Ctrl/Cmd+B`
+  toggle), compact `44px` header, `ResizeObserver`-measured default-collapsed
+  `BottomPanel` with live severity badges, and `StrictMode`-safe
+  `<CanvasViewportController />` with 4-overlay `controlSafeFitPadding`,
+  `100%`-capped initial `fitView`, and one-shot re-fit on `<DeepLinkCue />`
+  dismissal.
+- Shareable `?example=<id>&catalog=1.0.0` and `?entry=mermaid-paste` deep
+  links, dismissible `<DeepLinkCue />` with `Escape` and focus restoration,
+  non-destructive `recoverySettled` startup arbitration, and a `15`-entry
+  `catalog.json` spanning all `13` notations (adding `crows-foot-erd`,
+  `infrastructure`, and `uml-state` alongside pre-pinned `order-service.coral`
+  at `0.2.14`).
+- Offline `My Icons` starter icon packs (`74` Apache-2.0 / CC0-1.0 monochrome
+  SVGs across `k8s-cncf`, `cloud-generic`, and `platform-primitives`,
+  lazy-loaded in 3 Vite chunks with `0` B impact on `@coral-viz/render` and
+  `@coral-viz/browser`), `Ctrl/Cmd+K` `My Icons` command, dark-mode
+  `fill`/`currentColor` SVG preview parity, inline 3-way conflict resolution,
+  and IndexedDB `16 MiB` quota recovery.
+
+### Changed
+
+- Toolchain and dependency hygiene: upgraded `elkjs@0.12.1` (under the
+  owner-approved `900 KiB` browser IIFE gzip-9 ceiling exemption), rolled up
+  `20` npm packages including `markdownlint-cli2@0.24.2`,
+  `react-resizable-panels@4.24.1`, and `@xyflow/system@0.0.83`, and cleared all
+  high/critical audit advisories (`0` high/critical).
+
+### Fixed
+
+- Preserved `0.2.14` and `0.2.17` saved-source editions when embedding
+  document-local custom symbols via `My Icons` instead of downgrading headers
+  to `0.2.9`.
+
 ## 0.2.17
 
 Release `0.2.17` builds directly on `0.2.15`.

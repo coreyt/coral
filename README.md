@@ -105,7 +105,7 @@ highlighting:
 - **Web application:** the [hosted editor](https://coreyt.github.io/coral/) is
   online-hosted without installation, an offline shell, or a downloadable
   application archive.
-- **Source editions:** Coral 0.2.17 defaults to source edition `0.2.8`;
+- **Source editions:** Coral 0.2.18 defaults to source edition `0.2.8`;
   explicit `@coralVersion` headers select `0.2.9` (document-local symbols),
   `0.2.14` (Crow's Foot ERD, expanded architecture, cloud infrastructure,
   freeform blocks, and inline styles), or `0.2.17` (visual UML State).

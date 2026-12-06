@@ -5,8 +5,8 @@ import test from 'node:test';
 import { consumerCaseApplies, versionAtLeast } from './api-compat-lib.mjs';
 import { requiresPackedPackage028Validation } from './candidate-artifacts.mjs';
 
-const RELEASE = '0.2.17';
-const NEXT_MINOR_OR_PATCH = '0.2.18';
+const RELEASE = '0.2.18';
+const NEXT_MINOR_OR_PATCH = '0.2.19';
 const manifests = [
   'package.json',
   'packages/language/package.json',
@@ -61,7 +61,7 @@ function extractConsumerCaseGate(block) {
   };
 }
 
-test('the complete workspace is an atomic 0.2.17 release candidate', async () => {
+test('the complete workspace is an atomic 0.2.18 release candidate', async () => {
   for (const path of manifests) {
     const manifest = JSON.parse(await readFile(path, 'utf8'));
     assert.equal(manifest.version, RELEASE, `${path} version`);

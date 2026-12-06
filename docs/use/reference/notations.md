@@ -1,6 +1,6 @@
 # Notation libraries
 
-Enabled visual vocabularies for Coral 0.2.17. Saved source defaults to edition
+Enabled visual vocabularies for Coral 0.2.18. Saved source defaults to edition
 `0.2.8` (ten baseline visual libraries) and explicitly pins `0.2.9` for
 document-local custom symbols, `0.2.14` for Crow's Foot ERD, expanded
 architecture, cloud infrastructure, and freeform blocks, or `0.2.17` for visual

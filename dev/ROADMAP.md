@@ -435,9 +435,9 @@ reserved for hotfixes and interaction fixes.
 | --- | --- | --- | --- |
 | 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss (`60/60` corpus pass). |
 | 2 | Standalone CLI and verified MCP install | 0.2.17 released | Validate, render and convert work through installed executables with reconciled docs. |
-| — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 | Fork-ready static website scaffold (Mockup 1 + `0.2.17` capabilities + sub-routes); bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
-| 3 | Loaded example links and lightweight cue | 0.2.18 | A shared example URL opens the intended pre-pinned diagram (incl. Mermaid-paste entry) without throwaway no-toolbar modal UI. |
-| 7 | Curated starter packs in My Icons | 0.2.18 | A licensed starter pack imports in one action, survives save/reopen, and exposes entries for `0.2.20`'s stencil dock. |
+| — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 candidate | 5-route Vite 8 MPA with self-hosted fonts and 16th `website` CI job; bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
+| 3 | Loaded example links and lightweight cue | 0.2.18 candidate | `15`-entry catalog (`13` notations) with `?example=` / `?entry=mermaid-paste` deep links, `recoverySettled` arbitration, and dismissible `<DeepLinkCue />`. |
+| 7 | Curated starter packs in My Icons | 0.2.18 candidate | `74` Apache-2.0/CC0 icons across `3` lazy-loaded Vite chunks (`0` B browser impact), 3-way conflict resolution, and `16 MiB` quota recovery ready for `0.2.20`'s stencil dock. |
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) + Website fork & `Show HN` launch | 0.2.20 | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; website forked/live for Wave 2 `Show HN` launch. |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source ahead of `Show HN`. |
 | 5 | Render Action, documentation plugins & browser payload budgeting | 0.2.22 | Source renders reproducibly in PRs with conformance findings, visual diffs, and VitePress/Astro embeds, paired with browser payload attribution and code-splitting against the `816 KiB` baseline. |
@@ -470,28 +470,38 @@ The [closure record](releases/0.2.17/closure.md) links all publication evidence.
   engineering, code, and sketch.
   See [text-renderer-spec.md](designs/text-renderer-spec.md).
 
-## Planned for 0.2.18
+## Candidate for 0.2.18
 
-The [release plan](releases/0.2.18/plan.md) allocates immediate runway for the
-in-repo website bootstrap (fork-ready) alongside Step 1 of the editor layout
-overhaul and example/icon activation:
+The [release plan](releases/0.2.18/plan.md) delivers Slices 10–52 on
+`dev/0.2.18` ahead of Slice 60 `release/0.2.18` final-candidate verification:
 
-- **Website V1 bootstrap (fork-ready in-repo):** Build the production static
-  site (Mockup 1 base upgraded for `0.2.17` Anemone v2, 60/60 Mermaid
-  transpiler, `96.91/100` routing benchmark, and all-13-notation code-comment
-  ASCII output) with clean package boundaries so it forks cleanly to its own
-  repository.
-- **Editor pane, chrome, and default zoom overhaul (Step 1):** Collapse
-  `BottomPanel` by default (`30px` strip with live error/warning badge), make
-  `EditorPane` collapsible at `26%` default width, merge
-  `.coral-document-summary` into the bottom strip, trim `AppHeader` to `44px`,
-  and update initial `fitView` to `padding: 0.08`, `maxZoom: 1.0`, and
-  `controlSafeFitPadding`. See
+- **Toolchain & dependency hygiene (Slice 10):** Upgraded `elkjs@0.12.1`
+  (owner-approved `900 KiB` browser IIFE gzip-9 ceiling exemption), rolled up
+  `20` npm packages including `markdownlint-cli2@0.24.2`, cleared all
+  high/critical audit advisories (`0`), and added the 16th `website` CI job.
+- **Standalone `website/` 5-route Vite 8 MPA (Slices 20 & 52):** Built `/`,
+  `/embed/mcp/`, `/learn/spatial-intent/`, `/compare/`, and `/examples/` with
+  self-hosted `@fontsource-variable/*` fonts, single-source `15`-example
+  catalog sync across `13` notations, and WCAG 2.1 AA audits, decoupled from
+  root workspaces for clean `git subtree split` forking.
+- **Editor pane, chrome, and default zoom overhaul (Step 1, Slices 30 & 52):**
+  Collapsed `BottomPanel` by default (`ResizeObserver`-measured `>= 30px` strip
+  with live error/warning badge), made `EditorPane` collapsible at `26%`
+  default width (`Ctrl/Cmd+B`), merged `.coral-document-summary` into the
+  bottom strip, trimmed `AppHeader` to `44px`, and added `StrictMode`-safe
+  `<CanvasViewportController />` (`padding: 0.08`, `maxZoom: 1.0`, 4-overlay
+  `controlSafeFitPadding`, and one-shot re-fit on `<DeepLinkCue />` dismissal).
+  See
   [editor-stencil-palette-and-layout.md](designs/editor-stencil-palette-and-layout.md).
 - **Deep-linked preloaded examples (`#3`) & curated `My Icons` starter packs
-  (`#7`):** Direct example links (incl. Mermaid-paste entry) with a lightweight
-  status cue (no throwaway no-toolbar modal) and 1-click Apache-2.0/CC0 icon
-  packs ready for `0.2.20`'s stencil dock.
+  (`#7`, Slices 40, 50 & 52):** Added `?example=<id>&catalog=1.0.0` and
+  `?entry=mermaid-paste` deep links with `recoverySettled` arbitration and
+  `<DeepLinkCue />` (`Escape` + focus restoration), expanded `catalog.json` to
+  `15` entries across all `13` notations, and shipped `74` Apache-2.0/CC0
+  starter icons across `3` lazy-loaded Vite chunks (`0` B impact on
+  `@coral-viz/render`/`@coral-viz/browser`) with `Ctrl/Cmd+K` `My Icons`
+  access, dark-mode SVG preview parity, 3-way conflict resolution, and `16 MiB`
+  IndexedDB quota recovery.
 
 ## Planned for 0.2.20
 
@@ -512,7 +522,8 @@ overhaul and example/icon activation:
 - **Render Action, documentation plugins (`#5`) & browser payload management:**
   Ship the official GitHub Action (`.coral` → `.svg`/ASCII + conformance gate +
   PR visual diff), VitePress/Astro/Remark docs plugins, and purposeful browser
-  payload attribution/code-splitting against the `0.2.17` `816 KiB` gzip ceiling.
+  payload attribution/code-splitting against the `0.2.18` `900 KiB` exemption
+  (`816 KiB` pre-`elkjs@0.12.1` baseline).
 
 ## Exploration before 0.3.0
 

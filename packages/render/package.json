@@ -1,6 +1,6 @@
 {
   "name": "@coral-viz/render",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Shape, symbol and notation definitions plus deterministic text measurement and SVG serialization, with no browser or React dependency",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {
@@ -69,7 +69,7 @@
     "node": ">=24.19.0"
   },
   "dependencies": {
-    "@coral-viz/language": "0.2.17",
+    "@coral-viz/language": "0.2.18",
     "@graph-ir/core": "0.2.4",
     "elkjs": "0.12.1",
     "libavoided-js": "0.1.3",

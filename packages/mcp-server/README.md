@@ -1,6 +1,6 @@
 # @coral-viz/mcp-server
 
-## Coral 0.2.17
+## Coral 0.2.18
 
 Seven bounded Coral diagram, conversion, and conformance tools over MCP stdio.
 Run directly from npm without a local project install:
@@ -9,11 +9,11 @@ Run directly from npm without a local project install:
 npx -y @coral-viz/mcp-server
 ```
 
-For managed environments, install verified 0.2.17 archives together with the
+For managed environments, install verified 0.2.18 archives together with the
 matching published GraphIR Core 0.2.4 dependency:
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.17.tgz ./coral-viz-render-0.2.17.tgz ./coral-viz-mcp-server-0.2.17.tgz
+npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.18.tgz ./coral-viz-render-0.2.18.tgz ./coral-viz-mcp-server-0.2.18.tgz
 ```
 
 Run the installed executable:

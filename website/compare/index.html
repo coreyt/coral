@@ -6,7 +6,7 @@
   <title>Compare Coral — Honest trade-offs vs. Mermaid, D2, Excalidraw, Eraser &amp; LikeC4</title>
   <meta
     name="description"
-    content="Candid technical comparison between Coral 0.2.17 and Mermaid, D2, Excalidraw, Eraser, and LikeC4 — covering deterministic transpilation, pinned reflow, Git diffs, and local Apache-2.0 ownership."
+    content="Candid technical comparison between Coral 0.2.18 and Mermaid, D2, Excalidraw, Eraser, and LikeC4 — covering deterministic transpilation, pinned reflow, Git diffs, and local Apache-2.0 ownership."
   />
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
 </head>
@@ -46,7 +46,7 @@
       <div class="hero-copy">
         <h1>Honest comparisons for engineers choosing a diagram workflow.</h1>
         <p>
-          Every diagramming tool optimizes for a different trade-off. Below is where Coral&rsquo;s co-primary text DSL + pinned canvas stands out, where alternatives fit better, and what migrates cleanly in Coral 0.2.17.
+          Every diagramming tool optimizes for a different trade-off. Below is where Coral&rsquo;s co-primary text DSL + pinned canvas stands out, where alternatives fit better, and what migrates cleanly in Coral 0.2.18.
         </p>
         <div class="hero-actions">
           <a class="btn-on-mat" href="https://coreyt.github.io/coral/?entry=mermaid-paste" data-editor-entry="mermaid-paste">Paste Mermaid &rarr; Convert to Coral</a>
@@ -73,7 +73,7 @@
             <thead>
               <tr>
                 <th scope="col">Dimension</th>
-                <th scope="col">Coral (0.2.17)</th>
+                <th scope="col">Coral (0.2.18)</th>
                 <th scope="col">Mermaid</th>
                 <th scope="col">D2</th>
                 <th scope="col">Excalidraw</th>
@@ -138,7 +138,7 @@
               <strong>Where Mermaid fits better:</strong> Inline <code>&lt;10</code>-node fenced blocks directly inside GitHub/GitLab <code>README.md</code> files or Notion where zero-build native Markdown rendering matters, or Gantt, Pie, and GitGraph charts outside Coral&rsquo;s scope.
             </p>
             <p style="margin-top: 10px;">
-              <strong>Migration reality (0.2.17):</strong> Coral&rsquo;s deterministic 5-stage transpiler converts Top-5 Mermaid diagrams (Flowchart, Sequence, Class, ER, and visual State) to self-verified editable <code>.coral</code> with pre-commit loss review and single-step Undo. Unsupported kinds refuse cleanly (<code>mermaid.diagram.unsupported</code>).
+              <strong>Migration reality (0.2.18):</strong> Coral&rsquo;s deterministic 5-stage transpiler converts Top-5 Mermaid diagrams (Flowchart, Sequence, Class, ER, and visual State) to self-verified editable <code>.coral</code> with pre-commit loss review and single-step Undo. Unsupported kinds refuse cleanly (<code>mermaid.diagram.unsupported</code>).
             </p>
           </article>
 
@@ -152,7 +152,7 @@
               <strong>Where D2 fits better:</strong> Terminal-only pipelines seeking a mature standalone Go binary (<code>MPL-2.0</code>), rich Markdown text blocks inside nodes, or built-in SQL schema tables without a visual browser workbench.
             </p>
             <p style="margin-top: 10px;">
-              <strong>Migration reality:</strong> No automated D2 importer ships in <code>0.2.17</code>. Authors map D2 containers to Coral <code>group</code> / <code>systemBoundary</code> blocks and pin positions explicitly with <code>@ (x, y) pinned</code> or <code>constraint</code> rules.
+              <strong>Migration reality:</strong> No automated D2 importer ships in <code>0.2.18</code>. Authors map D2 containers to Coral <code>group</code> / <code>systemBoundary</code> blocks and pin positions explicitly with <code>@ (x, y) pinned</code> or <code>constraint</code> rules.
             </p>
           </article>
 
@@ -220,7 +220,7 @@
       </div>
 
       <div class="colophon">
-        <span>Coral 0.2.17</span>
+        <span>Coral 0.2.18</span>
         <span>
           <a href="./" aria-current="page">Compare</a> ·
           <a href="https://coreyt.github.io/coral/docs/embed/reference/language-specification-1.3.0.html">Language Spec 1.3.0</a> ·

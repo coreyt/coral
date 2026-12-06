@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.18",
+  "candidateRef": "refs/heads/release/0.2.18",
+  "integrationRef": "refs/heads/release/0.2.18",
+  "mergeTarget": "refs/heads/release/0.2.18",
+  "packages": [
+    "@coral-viz/language",
+    "@coral-viz/render",
+    "@coral-viz/browser",
+    "@coral-viz/viz",
+    "@coral-viz/mcp-server",
+    "tree-sitter-coral"
+  ],
+  "dependenciesManifest": "package-lock.json",
+  "identityState": "public dependencies adopted",
+  "publicationAuthorized": true,
+  "hostedEvidence": "Pending exact-SHA final-candidate CI and immutable artifact readback for Coral 0.2.18.",
+  "ownerBlockers": [
+    "The owner authorized preparing the Coral 0.2.18 candidate (website MPA & deep-links, editor Step 1 layout, Mermaid-paste entry, My Icons starter packs, and catalog single-sourcing) via Kickoff authorization.",
+    "Every required cell and the final-candidate aggregate must pass for the exact committed SHA on refs/heads/release/0.2.18.",
+    "Explicit Phase 5 HITL publication authorization is a mandatory STOP-gate before fast-forwarding main or dispatching publish.yml, pages.yml, or release.yml.",
+    "A fresh workspace audit and the six retained archive digests must pass before the first registry mutation.",
+    "Registry, publisher, Pages and immutable-release identities require independent readback against the selected proof, and main must remain pinned to the verified 0.2.18 commit through release completion."
+  ]
+}

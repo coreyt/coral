@@ -16,7 +16,7 @@ successful preview does not imply that Coral can write another source format.
 | MCP and CLI DOT or PlantUML to Coral | Refuses cleanly (`mcp.coral028.writer.unavailable` / `coral.cli.writer.unavailable`) | No verified Coral source writer for DOT or PlantUML; GraphIR JSON import stays bounded |
 | Graph interchange printers | Declared graph-to-text conversions with loss diagnostics | Display/staging graphs are not saved-source masters |
 
-Coral `0.2.17` ships the deterministic, zero-LLM Mermaid-to-Coral transpiler
+Coral `0.2.18` ships the deterministic, zero-LLM Mermaid-to-Coral transpiler
 across `@coral-viz/language` (`transpileMermaidToCoral`), `@coral-viz/render`
 (`transpileAndVerifyMermaidToCoral` and `coral convert`), `@coral-viz/mcp-server`
 (`coral_convert`), and the diagram editor's **Convert to Editable Coral**

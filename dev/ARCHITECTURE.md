@@ -1,11 +1,10 @@
-# Coral 0.2.17 Architecture
+# Coral 0.2.18 Architecture
 
-Status: published `0.2.17` implementation baseline ahead of `0.2.18`. The
-[0.2.18 release plan](releases/0.2.18/plan.md) and approved Slice 10 baseline
-reconciliation govern current pre-candidate development on `dev/0.2.18` in
-`/mnt/data/worktrees/dev-0.2.18`, promoting `release/0.2.18` for exact-SHA
-final CI. Package version `0.2.17` remains the published baseline until Slice 60
-candidate kickoff, and prior `0.2.8`–`0.2.17` tags remain immutable.
+Status: `0.2.18` release candidate baseline. The
+[0.2.18 release plan](releases/0.2.18/plan.md) governs candidate hardening on
+`dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18`, promoting `release/0.2.18`
+for exact-SHA final CI. Package version `0.2.18` identifies the active
+candidate, and prior `0.2.8`–`0.2.17` tags remain immutable.
 
 ## Language authority
 
@@ -15,8 +14,8 @@ entry-point-labelled conformance, current support facts and total field
 matrices are checked together and distributed in the language package. The
 [evolution policy](designs/language-design-and-evolution.md) owns proposal
 criteria and change review. Runtime acceptance alone is not another authority.
-Language `1.3.0`, package `0.2.17` (ahead of `0.2.18`), and saved-source
-editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` are distinct.
+Language `1.3.0`, package `0.2.18`, and saved-source editions `0.2.8`,
+`0.2.9`, `0.2.14`, and `0.2.17` are distinct.
 
 Released GraphIR 3 provenance and the separately pinned installed successor
 candidate have independent schema/type identities. A candidate field
@@ -122,8 +121,8 @@ version strings or implementation files do not establish package identity.
 Clean installation and current consumer checks verify package provenance
 independently of prior publication evidence.
 
-Package release `0.2.17` (ahead of `0.2.18`), saved-source editions `0.2.8`,
-`0.2.9`, `0.2.14`, and `0.2.17`, GraphIR and catalog versions are independent.
+Package release `0.2.18`, saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
+and `0.2.17`, GraphIR and catalog versions are independent.
 The [language specification](../packages/language/SPEC.md) is normative
 Language `1.3.0`, joining the saved-source and explicit graph-interchange
 contracts with their separately pinned schema snapshots, field dispositions
@@ -347,7 +346,7 @@ preview options. Its adjacent `.coral` files are the only authored masters.
 the editor and website generator. Source/header, language specification, example
 catalog, symbol catalog and runtime versions remain independent.
 
-Catalog `1.0.0` targets runtime `0.2.17` and Language `1.3.0`, shipping `15`
+Catalog `1.0.0` targets runtime `0.2.18` and Language `1.3.0`, shipping `15`
 entries across all `13` active notations spanning editions `0.2.8` (default),
 `0.2.9` (user-symbol entry), `0.2.14` (`infrastructure`, Crow's Foot `erd`),
 and `0.2.17` (visual hierarchical `uml-state`). The older website prototype

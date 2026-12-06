@@ -1,7 +1,7 @@
 # Embed Coral
 
 Choose among six public packages, install only what your application needs, and
-compose Coral's public APIs or standalone executables. Package version `0.2.17`,
+compose Coral's public APIs or standalone executables. Package version `0.2.18`,
 Language Specification `1.3.0`, and saved source/header editions `0.2.8`,
 `0.2.9`, `0.2.14`, and `0.2.17` are distinct.
 
@@ -50,7 +50,7 @@ installed-package acceptance.
 ## Shared requirements
 
 - Node.js 24.19.0 or newer is the consumer runtime for the five JavaScript
-  packages. Coral 0.2.17 is built with Node 26.8.2 and npm 12.0.2.
+  packages. Coral 0.2.18 is built with Node 26.8.2 and npm 12.0.2.
 - `@coral-viz/viz` has peers on React and React DOM 18.3 or 19 and
   `@xyflow/react` 12. Import the React Flow stylesheet once.
 - `tree-sitter-coral` compiles a native addon from source. Python is required
@@ -74,29 +74,29 @@ npm install @graph-ir/core@0.2.4 @coral-viz/language @coral-viz/render
 npm install @graph-ir/core@0.2.4 @coral-viz/browser
 ```
 
-For managed environments using verified 0.2.17 archives, install matching local
+For managed environments using verified 0.2.18 archives, install matching local
 tarballs together so Coral dependencies resolve to the same version. Archive
 names identify inputs, not publication evidence.
 
 For the canonical rendering chain:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.17.tgz \
-  ./coral-viz-render-0.2.17.tgz
+npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.18.tgz \
+  ./coral-viz-render-0.2.18.tgz
 ```
 
 For the React editor:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.17.tgz \
-  ./coral-viz-render-0.2.17.tgz ./coral-viz-viz-0.2.17.tgz \
+npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.18.tgz \
+  ./coral-viz-render-0.2.18.tgz ./coral-viz-viz-0.2.18.tgz \
   @xyflow/react@^12 react@^19 react-dom@^19
 ```
 
 For browser rendering without React:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-browser-0.2.17.tgz
+npm install @graph-ir/core@0.2.4 ./coral-viz-browser-0.2.18.tgz
 ```
 
 The browser archive bundles its Coral language and rendering implementation.

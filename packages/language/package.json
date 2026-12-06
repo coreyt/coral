@@ -1,6 +1,6 @@
 {
   "name": "@coral-viz/language",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Coral DSL parser and printer",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {

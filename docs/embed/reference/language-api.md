@@ -1,6 +1,6 @@
 # Language API
 
-Coral 0.2.17 source parsing, Top-5 Mermaid transpilation, and explicit graph
+Coral 0.2.18 source parsing, Top-5 Mermaid transpilation, and explicit graph
 interchange; governed by [Language Specification 1.3.0](language-specification-1.3.0.md).
 
 | Entry point | Main exports | Use it for |
@@ -13,10 +13,10 @@ interchange; governed by [Language Specification 1.3.0](language-specification-1
 
 ## Install the package
 
-Install the verified 0.2.17 archive with its exact published GraphIR Core pin:
+Install the verified 0.2.18 archive with its exact published GraphIR Core pin:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.17.tgz
+npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.18.tgz
 ```
 
 ## Read saved source
