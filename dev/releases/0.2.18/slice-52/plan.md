@@ -1,11 +1,10 @@
 # Coral 0.2.18 — Slice 52 Plan: Post-Feature Polish & Cross-Surface Craft
 
-Status: **Draft Slice Plan (Pending Max-Tier Review Gate)** — authored on
-`dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18` against post-Slice-50 `HEAD`
-(`cd42f842`), governed by the [0.2.18 Release Plan](../plan.md) and
-[Slice Execution Prompt](../../../templates/slice-execution-prompt.md). Do not
-implement product changes until this plan passes its **Max-tier** plan and
-design review gate.
+Status: **Finalized Slice Plan (Max-Tier Review Passed; FIX-1 Applied)** —
+authored on `dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18` against `HEAD`
+`8b2331da` (post-`0533d60d`), governed by the [0.2.18 Release Plan](../plan.md)
+and [Slice Execution Prompt](../../../templates/slice-execution-prompt.md).
+Ready for TDD implementation.
 
 ## 1. Header & Context
 
@@ -16,39 +15,43 @@ surfaced by the **Slices 30–50 adversarial review** after Slices 20, 30, 40, a
 [slice-50.md](../status/slice-50.md)), clearing cross-surface drift before
 Slice 60 candidate alignment (`S20/S40/S50 --> S52 --> S60`).
 
-### Verified Post-Slice-50 Baseline (`HEAD` `cd42f842`)
+### Verified Baseline (`HEAD` `8b2331da`, post-`0533d60d`)
 
-1. **`website/` catalog drift (`12` stale entries vs. `15` in `catalog.json`):**
+1. **`website/` catalog drift & missing generator/parity gate:**
    - [catalog.json](../../../../packages/diagram-editor/src/example-sources/catalog.json)
-     now owns `15` entries across all `13` active notations (including updated
-     pinned `order-service.coral` at edition `0.2.14` plus `infrastructure`,
+     owns `15` entries across all `13` active notations (including pinned
+     `order-service.coral` at edition `0.2.14` plus `infrastructure`,
      `crows-foot-erd`, and `uml-state`).
-   - Meanwhile, [diagram-sources.js](../../../../website/src/data/diagram-sources.js)
-     (`CATALOG_EXAMPLES`), [links.js](../../../../website/src/data/links.js)
-     (`ACTIVE_CATALOG_IDS`),
-     [examples-data.js](../../../../website/src/data/examples-data.js),
-     [website/examples/index.html](../../../../website/examples/index.html),
-     and [home.spec.mjs](../../../../website/tests/home.spec.mjs) still carry
-     a hand-maintained `12`-entry snapshot with the stale unpinned
-     `order-service` snippet (`@ (0, 90)`) and mismatched titles/styles (`aiml`
-     `anemone` vs. `hifi`, `user-symbol` title/style).
+   - Commit `0533d60d` manually added the `15` cards to `website/`, but there
+     is still no generator (`scripts/sync-website-catalog.mjs`) or `--check`
+     gate; [diagram-sources.js](../../../../website/src/data/diagram-sources.js)
+     still mismatches `catalog.json` on `aiml` (`anemone` vs. `hifi`, stale
+     description), `user-symbol` (`"Document-local @symbol gateway"` / `anemone`
+     vs. `"Document-local gateway"` / `hifi`), and `10` other descriptions.
+   - [website/examples/index.html](../../../../website/examples/index.html)
+     (`line 81`) still says `<strong>Document-local @symbol gateway</strong>`,
+     and [generate-diagrams.mjs](../../../../website/scripts/generate-diagrams.mjs)
+     (`lines 74-86`) omits `--direction` (causing `example-bpmn.svg` to render
+     `RIGHT` instead of `DOWN`, while `example-aiml.svg` and
+     `example-user-symbol.svg` are in `anemone` instead of `hifi`).
 2. **`MyIcons029` dark-mode preview gap (`previewSvgDataUrl029`):**
    - [MyIcons029.tsx](../../../../packages/diagram-editor/src/components/MyIcons029.tsx)
-     (`lines 45-54`) currently rewrites `stroke="#..."` to `#edf1f4` when
+     (`lines 48-57`) currently rewrites `stroke="#..."` to `#edf1f4` when
      `dark && tint === 'stroke'`, leaving `tint === 'fill'` (`fill="#..."`)
      and `currentColor` SVG icons invisible on dark backgrounds (`#222` preview
      strip and dark-theme `#1e242b` list thumbnails).
 3. **Keyboard, Command Palette & `<DeepLinkCue />` focus gaps:**
    - [useEditorController.ts](../../../../packages/diagram-editor/src/useEditorController.ts)
-     exposes **My Icons** only in `overflowItems` (`line 7573`), omitting it
-     from `commands` (`lines 7310-7372`, `Ctrl+K`), and `MyIcons029Props` lacks
+     exposes **My Icons** only in `overflowItems` (`lines 7681-7682`), omitting
+     it from `commands` (`lines 7390-7452`, `Ctrl+K`), omits `myIconsOpen029`
+     from `captureModalInvoker` (`lines 7056-7061`), and `MyIcons029Props` lacks
      `restoreFocusTo` handoff from `CommandPalette`.
    - [DeepLinkCue.tsx](../../../../packages/diagram-editor/src/components/DeepLinkCue.tsx)
      restores workspace focus on **Dismiss** click (`restoreWorkspaceFocus`),
      but lacks `Escape` key dismissal on the cue region and drops focus to
      `document.body` when **Convert to Editable Coral** unmounts the cue on
-     clean conversion (`handleConvertMermaidToCoral`, `line 5193`).
-   - `handleDslTypeChange` (`useEditorController.ts:5041-5112`) does not clear
+     clean conversion (`handleConvertMermaidToCoral`, `lines 5188-5277`).
+   - `handleDslTypeChange` (`useEditorController.ts:5110-5181`) does not clear
      `deepLinkCue` when switching away from `'mermaid'` (leaving a stale
      Mermaid-paste cue mounted after switching to `'coral'`).
 4. **Canvas viewport off-center after dismissing `<DeepLinkCue />`:**
@@ -252,77 +255,103 @@ files establishes five architectural boundaries:
      via an explicit `FLAGSHIP_WEBSITE_ORDER` list validated as a bijection
      against `catalog.entries`.
    - Emit `website/src/data/generated-catalog.js` (pure JS, zero `.svg`
-     imports, Node-safe for `website/scripts/generate-diagrams.mjs`) exporting
-     `CATALOG_VERSION`, `ACTIVE_CATALOG_IDS`, and `CATALOG_EXAMPLES` (`id`,
-     `notation`, `name`, `description`, `style`, `theme`, `direction`,
-     `edition`, `flagship`, `code`).
+     imports, Node-safe for `website/scripts/generate-diagrams.mjs` and
+     `website/tests/home.spec.mjs`) exporting `CATALOG_VERSION`,
+     `ACTIVE_CATALOG_IDS`, and `CATALOG_EXAMPLES` (`id`, `notation`, `name`,
+     `description`, `style`, `theme`, `direction`, `edition:
+     entry.sourceEdition ?? catalog.sourceEdition`, `flagship`, `code`).
    - Emit `website/src/data/examples-data.js` importing each generated
      `../assets/diagrams/example-<id>.svg` and mapping `EXAMPLE_CARDS`.
-   - Re-export `ACTIVE_CATALOG_IDS` and `CATALOG_VERSION` in `website/src/data/links.js`
-     from `./generated-catalog.js`, and re-export `CATALOG_EXAMPLES` in
-     `website/src/data/diagram-sources.js` from `./generated-catalog.js`.
+   - Re-export `ACTIVE_CATALOG_IDS` and `CATALOG_VERSION` in
+     `website/src/data/links.js` from `./generated-catalog.js` (and guard
+     `import.meta.env?.VITE_CORAL_EDITOR_ORIGIN` for Node safety), and
+     re-export `CATALOG_EXAMPLES` in `website/src/data/diagram-sources.js` from
+     `./generated-catalog.js`.
    - Render `website/src/assets/diagrams/example-<id>.svg` for all `15` entries
      with `--style <entry.preview.style> --theme light --direction
-     <entry.preview.direction>` using `@coral-viz/render` CLI (matching
-     `website/scripts/generate-diagrams.mjs`, which also passes `--direction`
-     so standalone `npm run generate:diagrams` yields identical SVGs).
-   - Sync `website/examples/index.html` count copy (`12` -> `15`, `"Document-local
-     gateway"`) and `website/README.md` (`15` cards), and update
-     `website/tests/home.spec.mjs` to import `ACTIVE_CATALOG_IDS` from
-     `../src/data/links.js` (`assert.equal(cardCount, ACTIVE_CATALOG_IDS.length)`).
+     <entry.preview.direction>` by invoking `packages/render/dist/cli.js`
+     directly (so `CONTRACTS` CI runs cleanly where `website/node_modules` is
+     absent), and update `website/scripts/generate-diagrams.mjs` to pass
+     `--direction` (confirmed empirically `15/15` byte-identical with
+     `@coral-viz/render@0.2.17`).
+   - Apply bounded copy token sync/check in `website/examples/index.html`
+     (including `15` count and `"Document-local gateway"`), verify
+     `website/compare/index.html` matches `15`, sync `website/README.md`, and
+     update `website/tests/home.spec.mjs` to import `ACTIVE_CATALOG_IDS` from
+     Node-safe `../src/data/generated-catalog.js`, replacing hardcoded `15`
+     assertions (`lines 509, 536`) with `ACTIVE_CATALOG_IDS.length`.
    - Register a parity check (`checkWebsiteCatalogParity()`) in
      `scripts/example-catalog.test.mjs` so CI (`CONTRACTS`) fails on any drift.
 2. **Opportunity 2 — Dark-mode SVG preview parity in `MyIcons029.tsx`:**
    - Widen `previewSvgDataUrl029` internally to accept `tint:
-     SuccessorUserSymbol029['tint'] | 'fill'` (exported for direct unit testing
-     or tested through `MyIcons029`).
+     SuccessorUserSymbol029['tint'] | 'fill'` while keeping it **non-exported**
+     (tested through `<MyIcons029>` component tests so `knip.json` `"vitest":
+     false` stays clean).
    - When `!dark`, return `data:image/svg+xml,${encodeURIComponent(artworkText)}`
      unchanged.
    - When `dark`:
      - Replace explicit `currentColor` tokens (case-insensitive `\bcurrentColor\b`)
-       with `#edf1f4` (or `#edf1f4` on `color="..."` attributes if `currentColor`
-       appears).
-     - If `tint === 'stroke'`, rewrite concrete `stroke="#..."` hex colors to
-       `stroke="#edf1f4"` (leaving `stroke="none"` and `stroke="url(...)"` intact).
-     - If `tint === 'fill'`, rewrite concrete `fill="#..."` hex colors to
-       `fill="#edf1f4"` (leaving `fill="none"` and `fill="url(...)"` intact).
+       with `#edf1f4`, using attribute-boundary / negative-lookbehind matching
+       (`(?<![\w-])color=`) so `stop-color`, `flood-color`, and
+       `lighting-color` are never corrupted.
+     - If `tint === 'stroke'`, rewrite concrete `stroke` hex colors using
+       attribute-boundary matching (`(?<![\w-])stroke=`) and inline `style="..."`
+       `stroke:` declarations to `#edf1f4` (preserving `none` and `url(...)`).
+     - If `tint === 'fill'`, rewrite concrete `fill` hex colors using
+       attribute-boundary matching (`(?<![\w-])fill=`) and inline `style="..."`
+       `fill:` declarations to `#edf1f4` (preserving `none` and `url(...)`).
 3. **Opportunity 3 — Keyboard & focus polish:**
    - In `useEditorController.ts`:
      - Extract `openMyIcons = useCallback((invoker?: HTMLElement | null) => {
-       captureModalInvoker(invoker); setShowCommandPalette(false);
-       setMyIconsOpen029(true); }, [captureModalInvoker])`, add `{ id:
-       'my-icons', label: 'My Icons', category: 'View', transfersFocus: true,
-       action: (context) => openMyIcons(context?.invoker) }` to `commands`, and
-       pass `restoreFocusTo: modalInvokerRef.current` inside `myIcons` props.
-     - In `handleDslTypeChange`, when `dslType === 'mermaid' && newType !==
-       'mermaid'`, clear `deepLinkCue` (`setDeepLinkCue((cur) => cur?.kind ===
-       'mermaid-paste' ? null : cur)`).
+       captureModalInvoker(invoker); ... setMyIconsOpen029(true); }, [...])`
+       enforcing dialog mutual exclusion with `myIconsOpen029`, update
+       `captureModalInvoker` (`lines 7056-7061`) to include `myIconsOpen029`,
+       wire `overflowItems` `'My Icons'` (`lines 7681-7682`) to call
+       `openMyIcons()`, add `{ id: 'my-icons', label: 'My Icons', category:
+       'View', transfersFocus: true, action: (context) =>
+       openMyIcons(context?.invoker) }` to `commands` (`lines 7390-7452`) with
+       `openMyIcons` in `commands` `useMemo` deps, and pass `restoreFocusTo:
+       modalInvokerRef.current` inside `myIcons` props.
+     - In `handleDslTypeChange` (`lines 5110-5181`), clear `deepLinkCue`
+       (`setDeepLinkCue((cur) => cur?.kind === 'mermaid-paste' ? null : cur)`)
+       **only** after all early-return refusal checks, alongside
+       `setDslType(newType)`.
    - In `MyIcons029.tsx`: add optional `restoreFocusTo?: HTMLElement | null` and
      forward it to `<CoralDialog restoreFocusTo={restoreFocusTo} ... />`.
    - In `DeepLinkCue.tsx`: add `onKeyDown` on `<div role="region">` handling
      `Escape` (`preventDefault()`, `stopPropagation()`, `cue.onDismiss()`,
      `restoreWorkspaceFocus(sourceCollapsed)`), export `restoreWorkspaceFocus`,
      and track post-convert unmount focus restoration cleanly.
-   - In `AppView.tsx`: track cue dismissal/conversion transitions so if
-     `deepLinkCue` unmounts while focus was inside `.coral-notice--cue` (or fell
-     to `document.body`) and no `[role="dialog"]` / refusal banner holds focus,
-     `restoreWorkspaceFocus(editor.sourceCollapsed)` runs via microtask.
+   - In `AppView.tsx`: guard cue-unmount focus restoration so
+     `restoreWorkspaceFocus(editor.sourceCollapsed)` is called **only** when
+     `deepLinkCue` transitions `non-null -> null` AND
+     `(document.activeElement === null || document.activeElement ===
+     document.body)` AND `!document.querySelector('[role="dialog"][aria-modal="true"]')`
+     AND `!editor.mermaidConversion`.
 4. **Opportunity 4 — Viewport re-centering after dismissing `<DeepLinkCue />`:**
    - Pass `topCueVisible={Boolean(controller.deepLinkCue)}` from `AppView.tsx` to
      `CanvasPane` (default `false` in `CanvasPaneProps`).
-   - Inside `CanvasPane`: track `userViewportInteractedRef` (set `true` on
-     `ReactFlow` `onMoveStart={(event) => { if (event !== null) ... }}` and on
-     `FloatingToolbar` zoom/fit button clicks; reset `false` when `documentKey`
-     changes).
+   - Inside `CanvasPane`: track `userViewportInteractedRef` via `useCallback`-
+     wrapped `onMoveStart` (`event !== null`) and `FloatingToolbar`
+     `onUserViewportInteraction` (preserving `CanvasPane.renderStability.test.tsx`).
    - Inside `CanvasViewportController`: attach a `ResizeObserver` to `.react-flow`
-     (falling back gracefully when `ResizeObserver` is unavailable), record the
-     height at initial frame (`framedHeightRef`), and when `topCueVisible` has
-     transitioned from `true` to `false` AND `.react-flow` height increased
-     (`height > framedHeightRef.current`) AND `!userViewportInteractedRef.current`
-     AND `!recenteredAfterCueRef.current` AND `fitViewOnLoad && nodesLength > 0
-     && !isLoading && updateStatus === null`, call `fitView` once with
-     `controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24)` and
-     `maxZoom: FIT_VIEW_OPTIONS.maxZoom`.
+     (falling back gracefully when `ResizeObserver` is unavailable):
+     - Reset `userViewportInteractedRef`, `recenteredAfterCueRef`,
+       `cueDismissPendingRef`, and `prevTopCueVisibleRef` when `documentKey`
+       changes **before** checking `topCueVisible` `true -> false` (preventing
+       cross-document false positives).
+     - Update `cueBaselineHeightRef` inside `ResizeObserver` whenever
+       `topCueVisible === true` (after initial frame).
+     - On `topCueVisible` `true -> false`, set `cueDismissPendingRef = true`;
+       when `ResizeObserver` fires, ignore subpixel noise (`height >
+       baselineHeight + 1`) and expire `cueDismissPendingRef = false` if
+       `height <= baselineHeight + 1`.
+     - When `cueDismissPendingRef.current && height > baselineHeight + 1 &&
+       !userViewportInteractedRef.current && !recenteredAfterCueRef.current &&
+       fitViewOnLoad && nodesLength > 0 && !isLoading && updateStatus === null`,
+       call `fitView` once with
+       `controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24)` and
+       `maxZoom: FIT_VIEW_OPTIONS.maxZoom`.
 5. **Opportunity 5 — Non-frozen legacy cleanup & capitalization fix:**
    - Update `packages/diagram-editor/src/hooks/diagramUtils.ts:717` comment to
      neutral wording (`// ELK's input (0.2.9 Slice 60 user-symbol layout
@@ -346,9 +375,10 @@ Targeted `search_web` checks during Slice Prep surfaced five concrete hazards:
      unresolved `currentColor` falls back to black `#000000`, disappearing on
      dark thumbnails (`#1e242b`) and dark preview strips (`#222`).
    - *Mitigation:* Rewrite `currentColor` (and dark-theme concrete
-     `stroke="#..."` / `fill="#..."` per `tint`, while preserving `none` and
-     `url(...)`) directly inside the SVG string when `dark === true`, while
-     returning `light` (`dark === false`) URLs untouched so
+     `stroke` / `fill` per `tint` via attribute-boundary / negative-lookbehind
+     matching and `style="..."` handling, preserving `none`, `url(...)`, and
+     `*-color` attributes) directly inside the SVG string when `dark === true`,
+     while returning `light` (`dark === false`) URLs untouched so
      `e2e/my-icons-import-performance029.spec.ts` keeps canonical light SVGs.
 2. **React Flow `ResizeObserver` `fitView` vs. user pan/zoom (`onMoveStart`):**
    - *Web finding:* Listening blindly to `ResizeObserver` height changes after
@@ -356,10 +386,12 @@ Targeted `search_web` checks during Slice Prep surfaced five concrete hazards:
      or the window resizes, whereas `@xyflow/react` `onMoveStart` passes
      `(event, viewport)` where DOM user gestures have `event !== null` and
      programmatic `fitView` / `setViewport` calls pass `event === null`.
-   - *Mitigation:* Gate one-shot re-fit strictly on `topCueVisible` `true ->
-     false` + vertical `.react-flow` expansion + `!userViewportInteractedRef`
-     (set on `onMoveStart` with `event !== null` and toolbar zoom/fit actions),
-     resetting per `documentKey`.
+   - *Mitigation:* Reset cue/interaction refs on `documentKey` change before
+     checking `topCueVisible` `true -> false`, update `cueBaselineHeightRef`
+     while `topCueVisible === true`, ignore `<= 1px` noise (`height >
+     baselineHeight + 1`), expire `cueDismissPendingRef` on non-growing
+     resizes, and wrap `onMoveStart` / `onUserViewportInteraction` in
+     `useCallback`.
 3. **Focus restoration on transient cue unmount vs. non-blocking mount:**
    - *Web finding:* Transient banners must never steal focus on mount (violating
      `DeepLinkCue.test.tsx:36` and `slice40-deep-links.spec.ts:106`), yet
@@ -367,20 +399,25 @@ Targeted `search_web` checks during Slice Prep surfaced five concrete hazards:
      Editable Coral`) drops `document.activeElement` to `document.body` unless
      restored after unmount.
    - *Mitigation:* Handle `Escape` on `<DeepLinkCue />`'s `role="region"` and
-     restore workspace focus whenever `<DeepLinkCue />` unmounts while
-     focus was inside it or fell to `document.body` (skipping restoration if a
-     modal dialog or `MermaidConversionBanner` took focus or stays mounted).
+     in `AppView.tsx` restore workspace focus only when `deepLinkCue`
+     transitions `non-null -> null` AND `(document.activeElement === null ||
+     document.activeElement === document.body)` AND
+     `!document.querySelector('[role="dialog"][aria-modal="true"]')` AND
+     `!editor.mermaidConversion`.
 4. **Single-source `website/` generation without breaking `git subtree split`:**
    - *Hazard:* Any `../../packages` or `../../dev` import inside `website/`
      breaks standalone `git subtree split --prefix=website` builds and fails
      `website/tests/home.spec.mjs:281`. Also, `website/package.json` uses
      published `@coral-viz/render@^0.2.17` while monorepo sync runs against
-     `packages/render/dist/cli.js` / `catalog.json`.
-   - *Mitigation:* Keep all monorepo reading inside `scripts/sync-website-catalog.mjs`,
-     emit self-contained data/assets into `website/src/`, and keep
-     `website/scripts/generate-diagrams.mjs` reading `website/src/data/diagram-sources.js`
-     so both monorepo `--check` parity and standalone `website/` regeneration
-     work identically.
+     `packages/render/dist/cli.js` / `catalog.json` (and `CONTRACTS` CI has no
+     `website/node_modules`).
+   - *Mitigation:* Keep all monorepo reading inside `scripts/sync-website-catalog.mjs`
+     (invoking `packages/render/dist/cli.js`), emit self-contained data/assets
+     into `website/src/`, import `ACTIVE_CATALOG_IDS` in `home.spec.mjs` from
+     Node-safe `generated-catalog.js`, and keep
+     `website/scripts/generate-diagrams.mjs` reading `diagram-sources.js` with
+     `--direction` (empirically `15/15` byte-identical with
+     `@coral-viz/render@0.2.17`).
 5. **Maintaining `useEditorController.ts` coverage & frozen `0.2.14` digests:**
    - *Hazard:* `vite.config.ts` enforces `perFile: true` (`80%`/`75%`) on
      `useEditorController.ts`, and `snapshotFor0214`/`0217` hashes
@@ -395,58 +432,63 @@ Targeted `search_web` checks during Slice Prep surfaced five concrete hazards:
 Applying Section 2.3 and Section 2.5 yields four concrete refinements:
 
 1. **Dual-mode SVG generation parity for `website/`:** Ensure
-   `scripts/sync-website-catalog.mjs` passes `--direction <preview.direction>`
-   alongside `--style <preview.style> --theme light` via `@coral-viz/render`
-   CLI (and update `website/scripts/generate-diagrams.mjs` identically using
-   `entry.direction ?? 'RIGHT'`), so running `npm run generate:diagrams` inside
-   `website/` produces the exact same SVGs as `scripts/sync-website-catalog.mjs
-   --check`.
+   `scripts/sync-website-catalog.mjs` invokes `packages/render/dist/cli.js`
+   with `--style <preview.style> --theme light --direction <preview.direction>`
+   (and update `website/scripts/generate-diagrams.mjs` identically using
+   `entry.direction ?? 'RIGHT'`), verified empirically `15/15` byte-identical
+   with `@coral-viz/render@0.2.17`, and enforce bounded copy tokens in
+   `website/examples/index.html` plus `15`-entry parity in
+   `website/compare/index.html`.
 2. **Narrow dark-preview rewrite boundary in `MyIcons029.tsx`:** Keep
    `SuccessorUserSymbol029` language schema unchanged (`'none' | 'stroke'`),
-   accept `'fill'` at the preview helper boundary (`SuccessorUserSymbol029['tint']
-   | 'fill'`), preserve `stroke="none"`, `fill="none"`, and `url(...)` paints,
-   and guard `currentColor` resolution (`\bcurrentColor\b` + root `<svg
-   color="...">` when `currentColor` is present) strictly behind `if (!dark)
-   return ...`.
+   keep `previewSvgDataUrl029` non-exported (`knip.json` `"vitest": false`),
+   accept `'fill'` internally (`SuccessorUserSymbol029['tint'] | 'fill'`), use
+   attribute-boundary matching (`(?<![\w-])color=`, `(?<![\w-])stroke=`,
+   `(?<![\w-])fill=`) + `style="..."` `fill:`/`stroke:` handling while
+   preserving `none`, `url(...)`, and `*-color` attributes, and guard all
+   rewrites strictly behind `if (!dark) return ...`.
 3. **Cue-scoped focus restoration without breaking existing `DeepLinkCue` tests:**
    Keep `DeepLinkCue` accepting `(cue, sourceCollapsed)` unchanged, attach
-   `onKeyDown` (`Escape`) on `.coral-notice--cue`, and track focus-in-cue state
-   so both `Escape` / `Dismiss` AND cue-triggered lossless `Convert to Editable
-   Coral` restore focus via `restoreWorkspaceFocus(sourceCollapsed)` while
-   leaving `WelcomeDialog` / `MermaidConversionBanner` focus flows undisturbed.
+   `onKeyDown` (`Escape`) on `.coral-notice--cue`, and in `AppView.tsx` call
+   `restoreWorkspaceFocus(editor.sourceCollapsed)` only on `deepLinkCue`
+   `non-null -> null` when `(document.activeElement === null ||
+   document.activeElement === document.body)` AND
+   `!document.querySelector('[role="dialog"][aria-modal="true"]')` AND
+   `!editor.mermaidConversion`.
 4. **Defensive `ResizeObserver` + `onMoveStart` wiring in `CanvasPane.tsx`:**
-   Guard `typeof ResizeObserver !== 'undefined'` in `CanvasViewportController`
-   so jsdom unit tests and browsers both work cleanly; expose `onMoveStart`
-   through `ReactFlow` props in `CanvasPane.tsx` without disturbing existing
-   `FIT_VIEW_OPTIONS` or `CanvasPane.renderStability.test.tsx` memoization.
+   Guard `typeof ResizeObserver !== 'undefined'` in `CanvasViewportController`,
+   reset cue/interaction refs on `documentKey` change before checking
+   `topCueVisible` `true -> false`, update `cueBaselineHeightRef` while
+   `topCueVisible === true`, require `height > baselineHeight + 1` (expiring
+   `cueDismissPendingRef` otherwise), and wrap `onMoveStart` (`event !== null`)
+   and `onUserViewportInteraction` in `useCallback` to preserve
+   `CanvasPane.renderStability.test.tsx`.
 
-### 2.7 Prerequisite Work & Confirmations for Review Gate
+### 2.7 Review Gate Confirmations (`FIX-1` Resolved)
 
-Before entering Phase 1 implementation, the **Max-tier** plan/design review
-confirms:
+The **Max-tier** plan/design review confirmed and resolved all findings:
 
-1. **Scope of Opportunity 5 on `HEAD` (`cd42f842`):** Confirm that
+1. **Baseline & `website/` parity on `HEAD` (`8b2331da`, post-`0533d60d`):**
+   Reconciled the post-`0533d60d` drift (missing generator/`--check` gate,
+   `aiml`/`user-symbol` + `10` description mismatches, `index.html:81` stale
+   heading, missing `--direction` in `generate-diagrams.mjs`, Node-safe
+   `generated-catalog.js` import in `home.spec.mjs`, `edition` fallback, and
+   `packages/render/dist/cli.js` invocation for `CONTRACTS` CI).
+2. **`MyIcons029` regex & `knip` hygiene:** Locked attribute-boundary
+   negative-lookbehind matching (`(?<![\w-])color=`, `stroke=`, `fill=`) +
+   `style="..."` handling and non-exported `previewSvgDataUrl029` tested via
+   `<MyIcons029>`.
+3. **Controller, focus & viewport invariants:** Locked `overflowItems` ->
+   `openMyIcons()`, `captureModalInvoker` + mutual exclusion with
+   `myIconsOpen029`, `handleDslTypeChange` post-refusal cue clear, exact
+   `AppView.tsx` focus guard, and `CanvasViewportController` `documentKey`
+   reset ordering, `> +1px` threshold, and `useCallback` stability.
+4. **Scope of Opportunity 5 & `@coral-viz/render@0.2.17`:** Confirmed
    `capability-matrix.json`, `capability-truth.test.mjs:113`, and
-   `dev/ROADMAP.md:294` were already reconciled by commit `5b53671c` (and
-   verified clean), leaving `diagramUtils.ts:717` and `manifest.json:323`
-   capitalization as the active edits alongside strict freeze verification on
-   `packages/render/src/symbols/architecture.ts:161-214` and
-   `plantuml.c4.unsupported`.
-2. **Sibling `0.2.9` rendering-criterion comments:** Confirm whether sibling
-   `0.2.9` Slice 60 rendering-design comments outside `diagramUtils.ts:717`
-   (e.g., `packages/render` internal comments and `userSymbol*.test.ts*`) remain
-   intentional internal `0.2.9` criterion identifiers per
-   [slice-06-stale-docs.md](../prework/slice-06-stale-docs.md) (`line 218`)
-   while `diagramUtils.ts:717` is neutralized.
-3. **`website/` `package.json` `@coral-viz/render@^0.2.17`:** Confirm that
-   `0.2.17` `@coral-viz/render` CLI cleanly validates and renders all `15`
-   `catalog.json` entries (including `0.2.14` `infrastructure`, `crows-foot-erd`,
-   `order-service`, `anemone`, and `0.2.17` `uml-state`) during standalone
-   `website/` `generate:diagrams` without bumping `website/` to `0.2.18`
-   (deferred to Slice 60).
-4. **Playwright E2E stability:** Confirm `e2e/slice40-deep-links.spec.ts` and
-   `website/tests/home.spec.mjs` cover the new `15`-card gallery, cue `Escape` /
-   post-convert focus, and cue-dismissal viewport re-fit.
+   `dev/ROADMAP.md:294` remain clean, `@coral-viz/render@0.2.17` is empirically
+   `15/15` byte-identical with `--direction`, and
+   `packages/render/src/symbols/architecture.ts:161-214` +
+   `plantuml.c4.unsupported` stay untouched.
 
 ---
 
@@ -456,15 +498,12 @@ confirms:
 
 Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md):
 
-1. **Reconciled baseline:** Checked `HEAD` (`cd42f842`) across `website/`,
-   `packages/diagram-editor/`, `packages/render/`, `packages/language/`,
-   `scripts/`, and `dev/`.
-2. **Max-tier Plan & Design Review Gate:** Invoke a **Max-tier** subagent to
-   critically review this plan and design (fork-ready `website/` sync, dark
-   preview `fill` / `currentColor` safety, `Ctrl+K` `My Icons` + cue focus,
-   cue-dismissal `fitView` gating, and frozen digest / refusal isolation). Fix
-   valid findings in at most **one `FIX-1` cycle**, re-verify, and commit plan
-   updates before product edits.
+1. **Reconciled baseline:** Checked `HEAD` (`8b2331da`, post-`0533d60d`) across
+   `website/`, `packages/diagram-editor/`, `packages/render/`,
+   `packages/language/`, `scripts/`, and `dev/`.
+2. **Max-tier Plan & Design Review Gate (Passed; `FIX-1` Applied):** Completed
+   the **Max-tier** critical plan and design review and applied all `FIX-1`
+   findings above prior to product edits.
 
 ### 3.2 Ordered TDD (RED/GREEN) Implementation Phases
 
@@ -478,7 +517,6 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   - [website/src/data/links.js](../../../../website/src/data/links.js)
   - [website/src/data/examples-data.js](../../../../website/src/data/examples-data.js)
   - [website/scripts/generate-diagrams.mjs](../../../../website/scripts/generate-diagrams.mjs)
-  - [website/src/scripts/examples-gallery.js](../../../../website/src/scripts/examples-gallery.js)
   - `website/src/assets/diagrams/example-*.svg` (`15` generated SVGs)
   - [website/examples/index.html](../../../../website/examples/index.html)
   - [website/tests/home.spec.mjs](../../../../website/tests/home.spec.mjs)
@@ -487,20 +525,31 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   - Add parity assertions in `scripts/example-catalog.test.mjs` verifying
     `sync-website-catalog.mjs --check` matches `catalog.json` + `*.coral`
     (`15` entries, `13` notations, pre-pinned `order-service`, exact
-    `ACTIVE_CATALOG_IDS`, matching SVGs, and `0` `../../packages` or `../../dev`
-    strings in `website/`). Confirm RED failure against current `12`-entry
-    `website/`.
+    `ACTIVE_CATALOG_IDS`, `edition`, descriptions/styles/directions, bounded
+    `website/examples/index.html` copy tokens + `website/compare/index.html`
+    `15` check, matching SVGs, and `0` `../../packages` or `../../dev` strings
+    in `website/`). Confirm RED failure against `HEAD` `8b2331da` (no
+    generator/`--check` gate, `aiml`/`user-symbol` + `10` description
+    mismatches, `website/examples/index.html:81` stale `@symbol` heading,
+    missing `--direction` causing `example-bpmn.svg` `RIGHT` vs. `DOWN`, and
+    `anemone` vs. `hifi` SVGs for `aiml` / `user-symbol`).
 - **GREEN:**
   - Implement `scripts/sync-website-catalog.mjs` (`--check` + sync) reading
-    `loadExampleCatalog()`, generating `website/src/data/generated-catalog.js`,
-    `website/src/data/examples-data.js`, and `example-*.svg` via
-    `@coral-viz/render` CLI (`--style` + `--theme light` + `--direction`),
-    re-exporting `ACTIVE_CATALOG_IDS` in `website/src/data/links.js` and
-    `CATALOG_EXAMPLES` in `website/src/data/diagram-sources.js`, updating
-    `website/scripts/generate-diagrams.mjs` to pass `--direction`, updating
-    `website/examples/index.html` (`15` examples, `"Document-local gateway"`) +
-    `website/README.md`, and wiring `website/tests/home.spec.mjs` to
-    `ACTIVE_CATALOG_IDS` from `../src/data/links.js`.
+    `loadExampleCatalog()`, emitting `website/src/data/generated-catalog.js`
+    (with `edition: entry.sourceEdition ?? catalog.sourceEdition`) and
+    `website/src/data/examples-data.js`, rendering `example-*.svg` via
+    `packages/render/dist/cli.js` (`--style` + `--theme light` + `--direction`,
+    working in `CONTRACTS` CI without `website/node_modules`), re-exporting
+    `ACTIVE_CATALOG_IDS` in `website/src/data/links.js` (guarding
+    `import.meta.env?.VITE_CORAL_EDITOR_ORIGIN`) and `CATALOG_EXAMPLES` in
+    `website/src/data/diagram-sources.js`, updating
+    `website/scripts/generate-diagrams.mjs` to pass `--direction` (confirmed
+    `15/15` byte-identical with `@coral-viz/render@0.2.17`), syncing bounded
+    copy tokens in `website/examples/index.html` (and verifying
+    `website/compare/index.html` matches `15`) + `website/README.md`, and
+    wiring `website/tests/home.spec.mjs` to import `ACTIVE_CATALOG_IDS` from
+    Node-safe `../src/data/generated-catalog.js`, replacing hardcoded `15`
+    assertions (`lines 509, 536`) with `ACTIVE_CATALOG_IDS.length`.
   - Confirm `node --test scripts/example-catalog.test.mjs` and `npm run
     verify:website` turn GREEN.
 
@@ -510,18 +559,23 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   - [MyIcons029.tsx](../../../../packages/diagram-editor/src/components/MyIcons029.tsx)
   - [MyIcons029.test.tsx](../../../../packages/diagram-editor/test/components/MyIcons029.test.tsx)
 - **RED:**
-  - Add component tests in `MyIcons029.test.tsx` covering: (a) `tint: 'fill'`
-    icons with `fill="#1c2530"` rewriting to `fill="#edf1f4"` on dark
-    previews/list thumbnails while preserving `fill="none"` and `fill="url(...)"`;
-    (b) icons using `stroke="currentColor"` or `fill="currentColor"` (including
-    ancestor `color="#..."`) resolving to `#edf1f4` on dark previews/thumbnails;
+  - Add `<MyIcons029>` component tests in `MyIcons029.test.tsx` (keeping
+    `previewSvgDataUrl029` non-exported so `knip.json` `"vitest": false` stays
+    clean) covering: (a) `tint: 'fill'` icons with `fill="#1c2530"` and inline
+    `style="fill:#1c2530"` rewriting to `#edf1f4` on dark previews/thumbnails
+    while preserving `fill="none"`, `fill="url(...)"`, and `stop-color` /
+    `flood-color` / `lighting-color`; (b) icons using `stroke="currentColor"`
+    or `fill="currentColor"` (including ancestor `color="#..."`) and
+    `style="stroke:#..."` resolving to `#edf1f4` on dark previews/thumbnails;
     and (c) canonical `light` preview `src` remaining byte-identical across all
     `tint` modes. Confirm RED failure.
 - **GREEN:**
-  - Update `previewSvgDataUrl029` in `MyIcons029.tsx` to apply dark-background
-    rewrites (`tint === 'stroke'`, `tint === 'fill'`, and `currentColor` / root
-    `color` overrides to `#edf1f4`) strictly when `dark === true`, preserving
-    `light` previews unchanged. Verify `MyIcons029.test.tsx` passes.
+  - Update non-exported `previewSvgDataUrl029` (`MyIcons029.tsx:48-57`) to
+    apply dark-background rewrites using attribute-boundary / negative-lookbehind
+    matching (`(?<![\w-])color=`, `(?<![\w-])stroke=`, `(?<![\w-])fill=`) plus
+    `style="..."` `fill:`/`stroke:` handling (preserving `none`, `url(...)`,
+    and `*-color` attributes) strictly when `dark === true`, preserving `light`
+    previews unchanged. Verify `MyIcons029.test.tsx` passes.
 
 #### Phase 3: Keyboard, Command Palette & `<DeepLinkCue />` Focus Polish
 
@@ -537,24 +591,39 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   - [keyboard-shortcuts.md](../../../../docs/use/reference/keyboard-shortcuts.md)
 - **RED:**
   - Add unit/integration tests covering:
-    1. `commands` contains `id: 'my-icons'` (`View`, `transfersFocus: true`),
-       and opening `My Icons` from Command Palette restores focus to the prior
+    1. `useEditorController.test.tsx`: `commands` `'my-icons'` action (`View`,
+       `transfersFocus: true`), `overflowItems` `'My Icons'` invoking
+       `openMyIcons()`, `captureModalInvoker` including `myIconsOpen029` (plus
+       dialog mutual exclusion), and `handleDslTypeChange` clearing
+       `mermaid-paste` cue on accepted switch while preserving `example` cue
+       (and preserving cue on refused switch).
+    2. Opening `My Icons` from Command Palette restores focus to the prior
        invoker on `Escape` / close.
-    2. Pressing `Escape` inside `<DeepLinkCue />` calls `onDismiss` and
+    3. Pressing `Escape` inside `<DeepLinkCue />` calls `onDismiss` and
        restores workspace focus (`DSL editor` or `.coral-source-toggle`).
-    3. Activating **Convert to Editable Coral** from `<DeepLinkCue />` on
+    4. Activating **Convert to Editable Coral** from `<DeepLinkCue />` on
        clean conversion restores workspace focus instead of leaving focus on
-       `document.body`, while refusal / loss-review keeps focus clean.
-    4. Calling `handleDslTypeChange('coral')` from `?entry=mermaid-paste` clears
-       `deepLinkCue`.
+       `document.body`, while refusal / loss-review (`editor.mermaidConversion`)
+       or an open modal (`[role="dialog"][aria-modal="true"]`) suppresses focus
+       stealing.
   - Confirm RED failure.
 - **GREEN:**
-  - Implement `openMyIcons`, `my-icons` command palette item, `restoreFocusTo`
-    wiring into `MyIcons029` -> `CoralDialog`, `deepLinkCue` clearing on
-    `handleDslTypeChange` away from `'mermaid'`, `Escape` handling on
-    `<DeepLinkCue />`, and cue-unmount workspace focus restoration; update
-    `docs/use/reference/keyboard-shortcuts.md` palette table; confirm all tests
-    pass and `useEditorController.ts` coverage thresholds hold.
+  - Implement `openMyIcons` with dialog mutual exclusion for `myIconsOpen029`,
+    wire `overflowItems` `'My Icons'` (`lines 7681-7682`) to `openMyIcons()`,
+    update `captureModalInvoker` (`lines 7056-7061`) to include
+    `myIconsOpen029`, add `'my-icons'` to `commands` (`lines 7390-7452`) with
+    `openMyIcons` in `commands` `useMemo` deps, forward `restoreFocusTo` into
+    `MyIcons029` -> `CoralDialog`, clear `deepLinkCue` (`cur?.kind ===
+    'mermaid-paste' ? null : cur`) in `handleDslTypeChange` (`lines 5110-5181`)
+    **only** after all early-return refusal checks alongside
+    `setDslType(newType)`, add `Escape` handling on `<DeepLinkCue />`, and add
+    the exact `AppView.tsx` cue-unmount focus restoration guard (`deepLinkCue`
+    `non-null -> null` AND `(document.activeElement === null ||
+    document.activeElement === document.body)` AND
+    `!document.querySelector('[role="dialog"][aria-modal="true"]')` AND
+    `!editor.mermaidConversion`). Update
+    `docs/use/reference/keyboard-shortcuts.md`; confirm all tests pass and
+    `useEditorController.ts` coverage thresholds hold.
 
 #### Phase 4: One-Shot Viewport Re-Centering on `<DeepLinkCue />` Dismissal
 
@@ -567,19 +636,30 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   - Add unit tests in `CanvasPane.test.tsx` and E2E assertions in
     `slice40-deep-links.spec.ts`:
     1. Dismissing `topCueVisible` (`true -> false`) when `.react-flow` height
-       increases before any user pan/zoom calls `fitView` once with
-       `controlSafeFitPadding(..., 24)` and `maxZoom: 1.0`.
+       increases by `> 1px` (`height > baselineHeight + 1`) before any user
+       pan/zoom calls `fitView` once with `controlSafeFitPadding(..., 24)` and
+       `maxZoom: 1.0`.
     2. Firing `onMoveStart` with a non-null DOM event (or clicking toolbar
-       Zoom/Fit) before dismissing `topCueVisible` prevents auto re-fit.
+       Zoom/Fit) before dismissing `topCueVisible` prevents auto re-fit;
+       subpixel (`<= 1px`) or non-growing resizes expire `cueDismissPendingRef`
+       without re-fitting; cross-document `documentKey` changes reset cue refs
+       before checking `topCueVisible` `true -> false`.
     3. Blank documents (`nodes.length === 0`) and `fitViewOnLoad: false` stay at
-       `{ x: 0, y: 0, zoom: 1 }` and never call `fitView` on cue dismissal.
+       `{ x: 0, y: 0, zoom: 1 }` and never call `fitView` on cue dismissal;
+       `CanvasPane.renderStability.test.tsx` remains green.
   - Confirm RED failure.
 - **GREEN:**
   - Wire `topCueVisible={Boolean(controller.deepLinkCue)}` from `AppView.tsx` to
-    `CanvasPane`, track `userViewportInteractedRef` via `onMoveStart` (`event
-    !== null`) and toolbar zoom/fit clicks (reset per `documentKey`), and add
-    guarded `ResizeObserver` + `topCueVisible` one-shot re-fit in
-    `CanvasViewportController`. Confirm tests turn GREEN.
+    `CanvasPane`, wrap `onMoveStart` (`event !== null`) and `FloatingToolbar`
+    `onUserViewportInteraction` in `useCallback`, and in
+    `CanvasViewportController` reset `userViewportInteractedRef`,
+    `recenteredAfterCueRef`, `cueDismissPendingRef`, and `prevTopCueVisibleRef`
+    when `documentKey` changes **before** checking `topCueVisible`
+    `true -> false`, update `cueBaselineHeightRef` inside `ResizeObserver`
+    whenever `topCueVisible === true` (after initial frame), require
+    `height > baselineHeight + 1`, and expire `cueDismissPendingRef = false` if
+    post-dismissal `ResizeObserver` fires with `height <= baselineHeight + 1`.
+    Confirm tests turn GREEN.
 
 #### Phase 5: Non-Frozen Legacy Cleanup, Capitalization & Docs/Ledger Sync
 
@@ -620,7 +700,7 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
 | --- | --- | --- |
 | Build & typecheck | Clean build + `0` TS errors across workspaces | `npm run check:toolchain && npm run build && npm run typecheck` |
 | Website catalog parity & smoke | `15` entries / `13` notations synced; standalone `website/` build, 5-route MPA, zero-CDN, fork guard, and WCAG 2.1 AA pass | `node scripts/sync-website-catalog.mjs --check && node --test scripts/example-catalog.test.mjs && npm run verify:website` |
-| Editor unit & `useEditorController` coverage | `MyIcons029`, `DeepLinkCue`, `CanvasPane`, `useEditorController`, `App` pass; `useEditorController.ts` `>= 80%` / `75%` per-file coverage | `npm run test:coverage -w @coral-viz/diagram-editor` |
+| Editor unit & `useEditorController` coverage | `MyIcons029`, `DeepLinkCue`, `CanvasPane`, `useEditorController`, `App` pass; `useEditorController.ts` `>= 80%` / `75%` per-file coverage | `npm run test:coverage -w @coral-viz/diagram-editor -- --maxWorkers=2` |
 | Frozen digests, starter packs & refusal codes | `0.2.14`/`0.2.17` digests, `plantuml.c4.unsupported`, `build-starter-icon-packs.mjs --check`, and `@coral-viz/browser` `<= 900 KiB` pass | `npm test -w @coral-viz/language && npm test -w @coral-viz/render && npm test -w @coral-viz/browser && node scripts/build-starter-icon-packs.mjs --check && node --test scripts/starter-icon-packs.test.mjs` |
 | E2E Playwright journeys | Deep links (`order-service`, `mermaid-paste`, `Escape`, post-convert focus, cue-dismissal viewport re-fit), `My Icons`, and Step 1 layout pass | `npx playwright test e2e/slice40-deep-links.spec.ts e2e/slice30-layout-overhaul.spec.ts e2e/my-icons029.spec.ts e2e/my-icons-starter-packs029.spec.ts` |
 | Lint, Markdown, links & truth | Zero ESLint, markdownlint (`<= 80` cols), link, docs, or capability-truth errors | `npm run lint && npm run lint:md && node scripts/check-markdown-links.mjs && npm run check:docs && npm run test:capability-truth` |
@@ -630,18 +710,21 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
 - **Risks & Mitigations:**
   - *`@coral-viz/render@^0.2.17` vs. monorepo CLI SVG diff:* `website/`
     standalone `generate:diagrams` uses `@coral-viz/render@^0.2.17` while
-    monorepo sync reads `packages/render`. Mitigation: pin shared `--style`,
-    `--theme light`, and `--direction` CLI flags in both scripts and test
-    standalone `website/scripts/generate-diagrams.mjs`.
+    monorepo sync invokes `packages/render/dist/cli.js`. Mitigation: pin shared
+    `--style`, `--theme light`, and `--direction` CLI flags in both scripts
+    (verified empirically `15/15` byte-identical).
   - *`ResizeObserver` firing spuriously on unrelated pane toggles:* Collapsing
-    `BottomPanel` also expands `.coral-canvas-stage`. Mitigation: gate one-shot
-    re-fit strictly on `topCueVisible` `true -> false` paired with height
-    growth before any `onMoveStart` DOM interaction.
+    `BottomPanel` also expands `.coral-canvas-stage`. Mitigation: reset cue
+    refs on `documentKey` change before checking `topCueVisible` `true ->
+    false`, require `height > baselineHeight + 1`, expire
+    `cueDismissPendingRef` on non-growing resizes, and gate on
+    `!userViewportInteractedRef`.
   - *Focus restoration fighting dialog or banner flows:* Restoring focus
     blindly on `deepLinkCue` clearing could steal focus from `WelcomeDialog` or
-    `OpenFile`. Mitigation: restore focus only when `<DeepLinkCue />`
-    handled `Escape`/`Dismiss` or unmounted directly from focus inside the cue /
-    `document.body` without an open `[role="dialog"]`.
+    `OpenFile`. Mitigation: restore focus only on `deepLinkCue` `non-null ->
+    null` when `(document.activeElement === null || document.activeElement ===
+    document.body)` AND `!document.querySelector('[role="dialog"][aria-modal="true"]')`
+    AND `!editor.mermaidConversion`.
 - **Rollback Plan:** Every change is isolated to `scripts/sync-website-catalog.mjs`,
   `website/src/data/*`, `MyIcons029.tsx`, `DeepLinkCue.tsx`, `CanvasPane.tsx`,
   `useEditorController.ts`, `AppView.tsx`, `diagramUtils.ts:717`, and
@@ -652,8 +735,7 @@ Follow [slice-execution-prompt.md](../../../templates/slice-execution-prompt.md)
   parity output, `git diff` verification on `architecture.ts`, and Pro-tier
   review outcome.
 - **Exit Criteria:**
-  1. This draft plan passes **Max-tier** critical plan and design review (at
-     most one `FIX-1` cycle) prior to implementation.
+  1. Max-tier critical plan and design review passed with `FIX-1` applied.
   2. All five TDD phases (`S52-AC-1`–`S52-AC-5`), **Pro-tier** code review, and
      **Standard-tier** verification matrix pass cleanly.
   3. `packages/render/src/symbols/architecture.ts:161-214`,

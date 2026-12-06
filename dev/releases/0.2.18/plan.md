@@ -52,7 +52,7 @@ drag-and-drop stencil palette and Wave 2 (`Show HN`) launch:
   ([payload-optimization-design-note.md](../../designs/payload-optimization-design-note.md),
   Phases 1–3) remains allocated to **`0.2.22`** alongside `#5` (GitHub Action
   and VitePress/Astro docs plugins) per owner decision (`2026-12-01`). `0.2.18`
-  continues to honor `0.2.17`'s `816 KiB` (`835,584`-byte) gzip ceiling for
+  honors the granted `900 KiB` (`921,600`-byte) gzip ceiling exemption for
   `@coral-viz/browser`.
 - **Notation-scoped drag-and-drop stencil palette (Step 2)**, **Firefox/Safari
   & `<800px` read-only gate (`#8a`)**, and **website fork + `Show HN` launch**
