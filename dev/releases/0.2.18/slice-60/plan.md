@@ -1,16 +1,18 @@
 # Coral 0.2.18 — Slice 60: Release Hardening, Integration & 0.2.18 Closure
 
-Status: **Draft Slice Plan (Part C)** — authored on `dev/0.2.18` in
-`/mnt/data/worktrees/dev-0.2.18`.
+Status: **Finalized Slice Plan (Max-Tier Review Passed; FIX-1 Applied)** —
+authored on `dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18` against `HEAD`
+`bbb3d222` (post-Slice-52).
 
 ## 1. Context & Promotion Model
 
 **Slice 60** closes **Coral `0.2.18`** by integrating all completed Part A/B
-work from `dev/0.2.18` (prework Slices 0–10 plus feature Slices 20–50),
-executing the coordinated `0.2.18` candidate version bump and policy update,
-promoting `dev/0.2.18` to `release/0.2.18` (`refs/heads/release/0.2.18`),
-running the exact-SHA hosted final-candidate CI matrix, and completing
-human-authorized publication and independent readback closure.
+work from `dev/0.2.18` (prework Slices 0–10 plus feature Slices 20–50 and
+post-feature polish Slice 52), executing the coordinated `0.2.18` candidate
+version bump and policy update, promoting `dev/0.2.18` to `release/0.2.18`
+(`refs/heads/release/0.2.18`), running the exact-SHA hosted final-candidate CI
+matrix, and completing human-authorized publication and independent readback
+closure.
 
 Per [CLAUDE.md](../../../../CLAUDE.md),
 [engineering-constraints.md](../../../requirements/engineering-constraints.md)
@@ -18,9 +20,10 @@ Per [CLAUDE.md](../../../../CLAUDE.md),
 [release-policy.json](../../../release-policy.json), Coral uses a strict
 two-stage branch and SHA promotion contract:
 
-1. **Pre-candidate integration (`dev/0.2.18`):** All feature slices (`20`–`50`)
-   and pre-bump cross-surface integration tests land on `dev/0.2.18` while
-   package manifests keep `0.2.17` as the immutable published baseline.
+1. **Pre-candidate integration (`dev/0.2.18`):** All feature slices
+   (`20`–`50`), post-feature polish (`52`), and pre-bump cross-surface
+   integration tests land on `dev/0.2.18` while package manifests keep `0.2.17`
+   as the immutable published baseline.
 2. **Coordinated candidate promotion (`dev/0.2.18` -> `release/0.2.18`):**
    Slice 60 applies the atomic `0.2.18` version bump, creates
    `dev/releases/0.2.18/renderer-candidate.json`, updates candidate policy and
@@ -44,10 +47,14 @@ two-stage branch and SHA promotion contract:
    Step 1 layout, `44px` header, default-collapsed bottom panel, `26%`
    collapsible source pane, `100%` capped initial `fitView`), Slice 40
    (deep-linked preloaded examples `#3`, recovery preservation, 1-click
-   Mermaid-paste entry, lightweight status cue), and Slice 50 (lazy-loaded
-   curated `My Icons` starter packs `#7` with save/reopen round-trip) work
-   coherently end-to-end without regressing existing invariants or the `816 KiB`
-   browser IIFE gzip ceiling.
+   Mermaid-paste entry, lightweight status cue), Slice 50 (lazy-loaded curated
+   `My Icons` starter packs `#7` with save/reopen round-trip), and Slice 52
+   (catalog single-sourcing, dark-mode `My Icons` previews, Command Palette
+   entry, `<DeepLinkCue />` Escape/re-center polish) work coherently end-to-end
+   without regressing existing invariants or the `<= 900 KiB` (`921,600 B`)
+   owner-approved browser IIFE gzip-9 ceiling exemption (`2026-12-03`,
+   `elkjs@0.12.1`, measured `818.2 KiB`), while verifying zero growth in
+   `@coral-viz/browser` from Slices 50/52/60.
 2. **Atomic `0.2.18` candidate identity:** Bump all six public packages, the
    private `@coral-viz/diagram-editor` package, root `package.json`,
    `package-lock.json`, runtime/CLI/MCP/browser/editor version constants,
@@ -74,9 +81,9 @@ Phase 0:
 | --- | --- | --- |
 | `S60-UN-1` | P1, P2, P3 (Tier 1) | Adopters clicking from `website/` into the editor, using CLI/MCP/browser APIs, or saving documents with starter icons experience truthful `0.2.18` behavior with zero broken links, silent overwrites, or unverified claims. |
 | `S60-UN-2` | P1, P2, P3 (Tier 1) | Maintainers and consumers receive cryptographically verifiable `0.2.18` npm tarballs, Pages assets, and an immutable `v0.2.18` GitHub release bound to one exact, clean, audited commit SHA. |
-| `S60-REQ-1` | System (Tier 2) | Every cross-surface seam introduced in Slices 20–50 (website deep-links -> editor controller, recovery protection, Mermaid-paste entry, `My Icons` pack save/reopen, docs & `capability-matrix.json` truth) is covered by deterministic automated checks alongside existing suites. |
+| `S60-REQ-1` | System (Tier 2) | Every cross-surface seam introduced in Slices 20–52 (website deep-links -> `deepLink.ts` / editor controller, recovery protection, Mermaid-paste entry, Slice 52 `<DeepLinkCue />` Escape/re-center/My-Icons command palette, `My Icons` pack save/reopen, docs & `capability-matrix.json` truth) is covered by deterministic automated checks alongside existing suites. |
 | `S60-REQ-2` | System / `ENG-01` | All 8 workspace/root manifests, `package-lock.json`, `dev/releases/0.2.18/renderer-candidate.json`, `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`, `.github/workflows/{ci,publish}.yml`, runtime version exports, `catalog.json` (`runtimeVersion`), and `website/` colophon move atomically to `0.2.18` without mutating saved-source editions `0.2.8`–`0.2.17`. |
-| `S60-REQ-3` | System / `ENG-03` | Browser IIFE bundle stays `<= 816 KiB` (`835,584` bytes) at gzip level 9, ESM stays `<=` IIFE, all local `ENG-01`/`ENG-03`/`ENG-05` suites pass, and `website/` passes standalone Vite MPA build + Playwright smoke. |
+| `S60-REQ-3` | System / `ENG-03` | Browser IIFE bundle stays `<= 900 KiB` (`921,600 B`) under the owner-approved exemption (`2026-12-03`, `elkjs@0.12.1`, measured `818.2 KiB` gzip-9) with zero growth in `@coral-viz/browser` from Slices 50/52/60, ESM stays `<=` IIFE, all local `ENG-01`/`ENG-03`/`ENG-05` suites pass, and `website/` passes standalone Vite MPA build + Playwright smoke. |
 | `S60-REQ-4` | Release / `ENG-02`, `ENG-06` | `release/0.2.18` passes exact-SHA `final_candidate=true` CI (`16` closed jobs, `20` required cells, `final-candidate-proof.json` schema `3`), passes controlled-hardware `test:performance` (or honestly marks `NOT MEASURED`), and obtains explicit HITL approval before `main` promotion, npm publish, Pages deploy, and GitHub release creation. |
 
 Proposed Acceptance Criteria (`S60-AC-*`):
@@ -171,19 +178,26 @@ architectural constraints for Slice 60:
 Slice 60 breaks into four coordinated technical components:
 
 1. **Cross-surface integration harness (on `dev/0.2.18` before bump):**
-   - Add or verify end-to-end integration tests bridging Slices 20–50:
+   - Verify end-to-end integration seams bridging Slices 20–52 (building on
+     existing suites rather than duplicating them):
      - `website/` Playwright smoke verifies rendered deep-link URLs
        (`?example=<id>&catalog=1.0.0`, Mermaid-paste entry) match the contract
-       parsed by `packages/diagram-editor/src/useEditorController.ts`, and
-       zero Google Fonts CDN or broken route links exist across `/`,
-       `/embed/mcp/`, `/learn/spatial-intent/`, `/compare/`, and `/examples/`.
+       parsed by `packages/diagram-editor/src/deepLink.ts` and
+       `useEditorController.ts`, fixes `website/embed/mcp/index.html:282`
+       (`12-example` -> `15-example`), and confirms zero Google Fonts CDN or
+       broken route links exist across `/`, `/embed/mcp/`,
+       `/learn/spatial-intent/`, `/compare/`, and `/examples/`.
      - Editor Playwright integration verifies clean deep-link arrival shows
        Step 1 chrome (`44px` header, collapsed `BottomPanel` with diagnostics
-       badge, `26%` collapsible source pane, `fitView` `maxZoom: 1.0`) and
-       lightweight cue without clobbering `coral-diagram-recovery` when present.
+       badge, `26%` collapsible source pane, `fitView` `maxZoom: 1.0`),
+       Slice 52 `<DeepLinkCue />` Escape/re-center and `My Icons` Command
+       Palette behavior, and non-destructive recovery preservation when
+       `coral-diagram-recovery` is present.
      - `My Icons` integration verifies 1-click starter-pack import, node
        placement, `.coral.json` save/reopen, SVG export, and zero growth in
-       `packages/browser/dist/coral-browser.iife.js` (`<= 835,584` B gzip-9).
+       `packages/browser/dist/coral-browser.iife.js` (`<= 900 KiB` /
+       `921,600 B` owner-approved exemption, `2026-12-03`, `elkjs@0.12.1`,
+       measured `818.2 KiB` gzip-9; zero growth from Slices 50/52/60).
      - Documentation & capability truth tests (`check:docs`,
        `test:capability-truth`, `test:library-docs`) reflect every `0.2.18` user
        change truthfully without pre-release gate wording (`DRO100-3`).
@@ -194,13 +208,13 @@ Slice 60 breaks into four coordinated technical components:
      `"refs/heads/release/0.2.18"`).
    - Update `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`,
      `.github/workflows/ci.yml` (`run-name` + 21 `RELEASE_VERSION` entries),
-     `.github/workflows/publish.yml` (6 tarball filenames), and the manifest set
-     checked by `scripts/release-guard.mjs`, `scripts/release-version.test.mjs`,
-     `scripts/consumer-smoke.mjs`, `scripts/candidate-artifacts.mjs`,
-     `scripts/pages-restore.mjs`, `scripts/packed-package.test.mjs`,
-     `scripts/installed-renderer-runtime.mjs`, `scripts/release-closure.test.mjs`,
-     `scripts/ci-workflow.test.mjs`, `scripts/workflow-policy.test.mjs`, and
-     `scripts/renderer-candidate-config.test.mjs`.
+     `.github/workflows/publish.yml` (6 tarball filenames), overwrite-target
+     tests (`release-version.test.mjs`, `renderer-candidate-config.test.mjs`,
+     `release-closure.test.mjs`, `workflow-policy.test.mjs`,
+     `ci-workflow.test.mjs`), and append-only targets (`pages-restore.mjs`,
+     `packed-package.test.mjs`), while preserving `0.2.17+` floor predicates in
+     `consumer-smoke.mjs`, `installed-renderer-runtime.mjs`, and
+     `candidate-artifacts.mjs`.
    - Bump runtime/display strings (`packages/mcp-server/src/server.ts`,
      `packages/browser/src/version.ts`, `packages/render/src/cliMain.ts`,
      `packages/diagram-editor/src/guidanceContent.ts`,
@@ -233,8 +247,8 @@ Slice Prep confirmed ecosystem root causes and mitigations:
 
 1. **Workspace lockfile drift across Node `24.19.0` / `26.8.2` (`0.2.17` `f77f94a0`):**
    - *Observed repo evidence:* In `0.2.17`, commit `f77f94a0` had to repair
-     `package-lock.json` after `"packages/render/node_modules/@types/node"`
-     (`24.13.5`) went missing, breaking hosted clean `npm ci` builds.
+     `package-lock.json` after nested workspace `@types/node@24.13.5` entries
+     drifted, breaking hosted clean `npm ci` builds.
    - *Web research (`npm workspaces package-lock.json drift`, Node 24/26
      `peerDependencies`/`optionalDependencies`):* npm Arborist can alter or drop
      nested workspace/peer/optional tree entries across Node/npm versions or
@@ -242,10 +256,12 @@ Slice Prep confirmed ecosystem root causes and mitigations:
      lockfile entries or tree mismatches.
    - *Mitigation:* Always regenerate or update `package-lock.json` under exact
      Node `26.8.2` + npm `12.0.2` (`npm run check:toolchain`), explicitly diff
-     `package-lock.json` to verify all nested `@types/node@24.13.5` entries
-     (including `packages/render/node_modules/@types/node`) remain pinned, and
-     validate clean `npm ci` (zero `git diff`) plus `consumers (24.19.0)`
-     against packed tarballs.
+     `package-lock.json` to verify it retains hoisted
+     `node_modules/@types/node@24.13.4`, all 5 nested TS workspace
+     `packages/<ws>/node_modules/@types/node@24.13.5` blocks,
+     `@graph-ir/core@0.2.4`, and `libavoided-js@0.1.3` (confirmed by
+     `npm run test:release-version`), and validate clean `npm ci` (zero
+     `git diff`) plus `consumers (24.19.0)` against packed tarballs.
 2. **Exact-SHA npm OIDC provenance & reproducible tarball verification:**
    - *Observed repo evidence:* `publish.yml` enforces token isolation (`verify`
      job without `id-token`, `publish` job with `id-token: write` and
@@ -345,9 +361,9 @@ prerequisites are satisfied:
    prework fixes (including any CI/CD friction items surfaced in Slice 7 for
    `website/` linting, `eslint.config.mjs`, `ci-local.mjs`, or lockfile pins)
    are merged and green on `dev/0.2.18`.
-2. **Feature Slices 20–50 complete and green:** Confirm durable status records
-   exist and pass for `dev/releases/0.2.18/status/slice-20.md`,
-   `slice-30.md`, `slice-40.md`, and `slice-50.md`, including
+2. **Feature Slices 20–50 & Slice 52 complete and green:** Confirm durable
+   status records exist and pass for `dev/releases/0.2.18/status/slice-20.md`,
+   `slice-30.md`, `slice-40.md`, `slice-50.md`, and `slice-52.md`, including
    `website/package-lock.json` + `@playwright/test` (`1.65.0`) bootstrapped in
    Slice 10 and Fontsource/MPA/a11y completed in Slice 20.
 3. **Controlled reference hardware access (`ENG-03`):** Confirm access to the
@@ -361,11 +377,11 @@ prerequisites are satisfied:
    that forbid direct fast-forward per `github-auth-preflight.mjs`), and npmjs.org
    Trusted Publisher configured for `.github/workflows/publish.yml` on all 6
    packages.
-5. **Reconcile `scripts/consumer-smoke.mjs` & `scripts/installed-renderer-runtime.mjs`:**
-   Check every `=== '0.2.17'` branch (CLI `--version`, `coral convert` Mermaid
-   state default, MCP `coral_convert` Mermaid activation/unsupported diagnostics)
-   and convert current-release guards to support `'0.2.18'` (or
-   `['0.2.17', '0.2.18'].includes(...)`) plus any new `0.2.18` consumer checks.
+5. **Read-only audit of `0.2.17+` floor predicates (`consumer-smoke.mjs`,
+   `installed-renderer-runtime.mjs`, `candidate-artifacts.mjs`):** Verify that
+   `versionAtLeast(..., '0.2.17')` and `minArtifactVersion: '0.2.17'` cover
+   `0.2.18` cleanly without overwriting the `'0.2.17'` floor or breaking
+   `scripts/release-version.test.mjs:176,189,232-236`.
 
 ---
 
@@ -378,9 +394,10 @@ and native subagents only (`Max-tier`, `Pro-tier`, `Standard-tier`, `Light-tier`
 
 1. **Reconcile against live `dev/0.2.18` state:**
    - Audit completed status records (`status/slice-10.md` through
-     `status/slice-50.md`) and `git diff f9e918ee..HEAD --stat` on `dev/0.2.18`.
+     `status/slice-50.md`, plus `status/slice-52.md`) and
+     `git diff f9e918ee..HEAD --stat` on `dev/0.2.18`.
    - Reconcile temporary IDs (`S60-UN-*`, `S60-REQ-*`, `S60-AC-*`), file
-     inventories (especially any files added in Slices 20–50 that reference
+     inventories (especially any files added in Slices 20–52 that reference
      `0.2.17` or `0.2.18` versions), and prerequisite status.
 2. **Plan & Design Review Gate (**Max-tier** subagent):**
    - Dispatch a **Max-tier** subagent to critically review the reconciled
@@ -392,27 +409,29 @@ and native subagents only (`Max-tier`, `Pro-tier`, `Standard-tier`, `Light-tier`
 
 ### Phase 1: Cross-Surface Integration & Drift Reconciliation (Pre-Bump, `dev/0.2.18`)
 
-1. **RED — Cross-surface integration tests:**
-   - Verify or add deterministic integration coverage (without duplicating
-     per-slice unit suites) covering:
-     - `website/` Playwright smoke verifying all 5 routes (`/`, `/embed/mcp/`,
-       `/learn/spatial-intent/`, `/compare/`, `/examples/`), zero external font
-       requests, and canonical editor deep-link query params matching
+1. **RED — Cross-surface drift & seam verification (narrowed to gaps):**
+   - Build on existing Slice 20–52 suites without duplicating them
+     (`website/tests/home.spec.mjs`, `node scripts/sync-website-catalog.mjs
+     --check`, `scripts/example-catalog.test.mjs`, `e2e/slice30*.spec.ts`,
+     `e2e/slice40*.spec.ts`, and `my-icons-starter-packs029` tests).
+   - Fix `website/embed/mcp/index.html:282` (`12-example` -> `15-example`) and
+     audit for any remaining `docs/` truth drift (`check:docs`,
+     `test:capability-truth`, `test:library-docs`).
+   - Verify cross-surface seam integrity:
+     - Deep-link URLs emitted by `website/` match the exact query schema parsed
+       by `packages/diagram-editor/src/deepLink.ts` and
        `useEditorController.ts`.
-     - Editor E2E (`e2e/`) confirming deep-link open with Step 1 chrome (`44px`
-       header, collapsed `BottomPanel`, `26%` source pane, `fitView` `<= 100%`
-       zoom), non-destructive recovery preservation when dirty recovery exists,
-       1-click Mermaid-paste entry, and `My Icons` starter-pack import -> save
-       -> reopen -> SVG export round-trip.
-     - Browser payload invariance confirming `@coral-viz/browser` IIFE gzip-9
-       remains `<= 835,584` bytes (`816 KiB`) and ESM `<=` IIFE with zero
-       `My Icons` or editor bloat leaked into `@coral-viz/render` core or
-       `@coral-viz/browser`.
+     - Slice 52 `<DeepLinkCue />` `Escape` dismissal, one-shot `CanvasPane`
+       re-center, and `My Icons` Command Palette (`Ctrl+K`) entry work cleanly
+       end-to-end.
+     - Browser payload invariance confirms `@coral-viz/browser` IIFE gzip-9
+       remains `<= 900 KiB` (`921,600 B`, owner-approved `2026-12-03` exemption
+       for `elkjs@0.12.1`, measured `818.2 KiB`) and ESM `<=` IIFE with zero
+       growth in `@coral-viz/browser` from Slices 50/52/60.
 2. **GREEN — Fix any discovered integration or docs/truth defects:**
    - Reconcile `docs/use/`, `docs/embed/`, `docs/contribute/`, and
-     `scripts/fixtures/capability-matrix.json` if any Slice 20–50 behavior
-     created truth drift (`check:docs`, `test:capability-truth`,
-     `test:library-docs`).
+     `scripts/fixtures/capability-matrix.json` if any Slice 20–52 behavior
+     created truth drift.
    - Fix any cross-surface defects using strict TDD (failing test first).
 3. **Code Review Gate (**Pro-tier** subagent):**
    - Review all Phase 1 integration tests, docs updates, and defect fixes for
@@ -440,9 +459,11 @@ Obtain **Candidate Kickoff Authorization** from the owner before sealing the
      (`npm install --package-lock-only` or controlled workspace update), then
      inspect `git diff package-lock.json` to confirm:
      - Every workspace entry and internal `@coral-viz/*` pin reflects `0.2.18`.
-     - Nested `"packages/render/node_modules/@types/node"` (`24.13.5`) and all
-       other `@types/node@24.13.5` pins remain intact (preventing `0.2.17`
-       `f77f94a0` drift).
+     - `package-lock.json` retains hoisted `node_modules/@types/node@24.13.4`,
+       all 5 nested TS workspace
+       `packages/<ws>/node_modules/@types/node@24.13.5` blocks,
+       `@graph-ir/core@0.2.4`, and `libavoided-js@0.1.3` (confirmed by
+       `npm run test:release-version`).
      - `npm ci` runs cleanly on a fresh install with zero `git diff` on
        `package-lock.json`.
 2. **Update runtime, catalog, and test version anchors:**
@@ -454,9 +475,14 @@ Obtain **Candidate Kickoff Authorization** from the owner before sealing the
    - `packages/diagram-editor/src/useEditorController.ts`
      (`WELCOME_SEEN_KEY = 'coral-welcome-seen:0.2.18'`)
    - `packages/diagram-editor/src/exampleCatalog.mjs`,
-     `packages/diagram-editor/src/example-sources/catalog.json`
-     (`runtimeVersion: '0.2.18'`), and `scripts/example-catalog.test.mjs`
+     `packages/diagram-editor/src/example-sources/catalog.json:5`
+     (`runtimeVersion: "0.2.18"`), and `scripts/example-catalog.test.mjs`;
+     immediately run `npm run build -w @coral-viz/render && node
+     scripts/sync-website-catalog.mjs` so `website/` synced catalog artifacts
+     reflect `0.2.18`
    - `packages/browser/test/bundle.test.ts` (`devDependencies` check `'0.2.18'`)
+   - `scripts/library-docs.test.mjs:107,132,226-228` (parameterize with
+     `RENDERER_CANDIDATE.version`) and `website/tests/home.spec.mjs:310,485`
    - **Invariant check:** Verify saved-source editions `'0.2.8'`, `'0.2.9'`,
      `'0.2.14'`, and `'0.2.17'` (`HEADER_MANIFEST_028`, `uml-state@1.1.0`,
      `stateTargetEdition`, `umlState0217.ts`) remain completely unchanged.
@@ -467,33 +493,50 @@ Obtain **Candidate Kickoff Authorization** from the owner before sealing the
      `identityState: "public dependencies adopted"`,
      `publicationAuthorized: true` with explicit `ownerBlockers` mirroring
      [0.2.17/renderer-candidate.json](../../0.2.17/renderer-candidate.json)).
-   - Update `scripts/renderer-candidate-config.mjs` to load
-     `../dev/releases/0.2.18/renderer-candidate.json` and assert `'0.2.18'`.
-   - Update `dev/release-policy.json` (`ci.candidateRef: "refs/heads/release/0.2.18"`).
-   - Update `.github/workflows/ci.yml` (`Coral 0.2.18 — Release validation` and
-     all `RELEASE_VERSION: 0.2.18` env lines) and `.github/workflows/publish.yml`
-     (6 `*-0.2.18.tgz` paths).
-   - Update `scripts/release-version.test.mjs`, `scripts/consumer-smoke.mjs`,
-     `scripts/candidate-artifacts.mjs`, `scripts/pages-restore.mjs`,
-     `scripts/packed-package.test.mjs`, `scripts/installed-renderer-runtime.mjs`,
-     `scripts/renderer-candidate-config.test.mjs`, `scripts/release-closure.test.mjs`,
-     `scripts/ci-workflow.test.mjs`, and `scripts/workflow-policy.test.mjs`.
+   - Update `dev/release-policy.json` (`ci.candidateRef`:
+     `"refs/heads/release/0.2.18"`), `.github/workflows/ci.yml` (`Coral 0.2.18
+     — Release validation` and all `RELEASE_VERSION: 0.2.18` env lines), and
+     `.github/workflows/publish.yml` (6 `*-0.2.18.tgz` paths).
+   - **Overwrite targets (bump `0.2.17` -> `0.2.18`):**
+     - `scripts/renderer-candidate-config.mjs` (load
+       `../dev/releases/0.2.18/renderer-candidate.json` and assert `'0.2.18'`)
+     - `scripts/renderer-candidate-config.test.mjs`
+     - `scripts/release-version.test.mjs:8,9,64`
+     - `scripts/release-closure.test.mjs:523-525`
+     - `scripts/workflow-policy.test.mjs:207-210`
+     - `scripts/ci-workflow.test.mjs:166,188-190`
+   - **Append-only targets (add `'0.2.18'`, preserve historical entries):**
+     - `scripts/pages-restore.mjs:11`
+     - `scripts/packed-package.test.mjs:49`
+   - **Floor-preserved files (read-only audit; do NOT overwrite `0.2.17`
+     floor):**
+     - `scripts/consumer-smoke.mjs`, `scripts/installed-renderer-runtime.mjs`,
+       and `scripts/candidate-artifacts.mjs` (confirm `versionAtLeast(...,
+       '0.2.17')` / `minArtifactVersion: '0.2.17'` covers `0.2.18` cleanly
+       without breaking `scripts/release-version.test.mjs:176,189,232-236`).
 4. **Update public docs, `website/` colophon, and release prose:**
-   - Package READMEs (`packages/{language,render,browser,viz,mcp-server,tree-sitter-coral}/README.md`)
+   - Root `README.md:108` and package READMEs (`packages/{language,render,
+     browser,viz,mcp-server,tree-sitter-coral}/README.md`)
    - `docs/embed/*` (`index.md`, `how-to/render-a-diagram.md`,
-     `how-to/embed-the-react-editor.md`, `reference/language-api.md`,
-     `reference/mcp-server.md`, `reference/tree-sitter.md`) and
-     `docs/use/reference/capabilities.md`, reconciling against
+     `how-to/render-in-a-browser.md`, `how-to/embed-the-react-editor.md`,
+     `reference/language-api.md`, `reference/mcp-server.md`,
+     `reference/tree-sitter.md`)
+   - `docs/use/reference/capabilities.md`, `docs/use/reference/notations.md`,
+     `docs/use/reference/conversion-support.md`, and
+     `docs/use/reference/browser-support.md`, reconciling against
      `scripts/library-docs.test.mjs` and `scripts/capability-truth.test.mjs`
+   - `docs/contribute/how-to/release-and-recover.md` and
+     `docs/contribute/reference/performance-budgets.md` (including line `61` for
+     the `<= 900 KiB` / `921,600 B` browser IIFE exemption)
    - `.github/ISSUE_TEMPLATE/bug_report.yml` (`placeholder: "e.g. 0.2.18"`)
    - `website/` colophon (`Coral 0.2.18` across `website/index.html` and Slice 20
      sub-routes; leave `website/package.json` on publishable `^0.2.17` until
      `0.2.18` hits npmjs.org, while verifying `generate-diagrams.mjs` in a temp
      sandbox against packed `0.2.18` tarballs)
    - `CHANGELOG.md` (draft & review final `## 0.2.18` release notes required by
-     `scripts/release-notes.mjs` at tag time), `PLAN.md`, `CLAUDE.md` (`0.2.18`
-     published baseline; stale `0.2.17` payload-management carryover already
-     removed in Slice 10), `dev/ROADMAP.md`, and `dev/ARCHITECTURE.md`
+     `scripts/release-notes.mjs` at tag time), `PLAN.md`, `CLAUDE.md` (including
+     lines `15-16` for the `0.2.18` published baseline and `<= 900 KiB` browser
+     IIFE exemption), `dev/ROADMAP.md`, and `dev/ARCHITECTURE.md`
 5. **Code Review Gate (**Pro-tier** subagent):**
    - Review the entire Phase 2 diff (`git diff`) to verify atomic `0.2.18`
      consistency, intact `package-lock.json`, zero corruption of `0.2.17`
@@ -508,9 +551,12 @@ actual verbatim counts/metrics):
 1. **Toolchain, Policy, Lint & Docs Gates:**
    - `npm run check:toolchain` (must confirm Node `26.8.2`, npm `12.0.2`)
    - `npm run check:workflow-policy`
+   - `npm run test:workflow-policy`
+   - `npm run test:release-controls`
    - `npm run check:language-spec`
    - `npm run check:graphir-adoption`
    - `npm run check:browser-canary`
+   - `node scripts/sync-website-catalog.mjs --check`
    - `npm run lint` (0 errors)
    - `npm run lint:md` (0 issues)
    - `npm run test:markdownlint`
@@ -525,8 +571,10 @@ actual verbatim counts/metrics):
    - `npm run check:gitleaks`
 3. **Build, Compatibility, Coverage & Bundle Ceiling (`ENG-01`, `ENG-03`):**
    - `npm run build` (`build:public` + `@coral-viz/diagram-editor`)
-   - `npm run test:run -w @coral-viz/browser` (assert IIFE gzip-9 `<= 835,584` B
-     / `816 KiB` and ESM `<=` IIFE, recording exact measured bytes)
+   - `npm run test:run -w @coral-viz/browser` (assert IIFE gzip-9 `<= 900 KiB` /
+     `921,600 B` owner-approved `2026-12-03` exemption for `elkjs@0.12.1`,
+     measured `818.2 KiB` baseline, ESM `<=` IIFE, and zero growth in
+     `@coral-viz/browser` from Slices 50/52/60; record exact measured bytes)
    - `npm run api-compat` (`test:api-compat` + `test:graphir-adoption` +
      `typecheck`)
    - `npm run test:coverage:gate` (`@coral-viz/viz`, `@coral-viz/mcp-server`,
@@ -557,17 +605,23 @@ actual verbatim counts/metrics):
    - If controlled reference hardware is unavailable in the session, mark
      `NOT MEASURED` explicitly and record as a Phase 5 HITL blocker.
 7. **Standalone `website/` Build, Diagram Parity & Smoke:**
-   - `cd website && npm ci && npm run build && npm run test:smoke`
-   - Verify `website/scripts/generate-diagrams.mjs` in a temporary directory
-     using the packed `0.2.18` `@coral-viz/render` + `@coral-viz/language`
-     tarballs and confirm generated SVGs / ASCII match checked-in `website/`
-     assets.
-8. **Blast-Radius Check & Local Verification Summary:**
+   - `npm run verify:website` (and standalone `cd website && npm ci && npm run
+     build && npm run test:smoke`)
+   - Verify `website/scripts/generate-diagrams.mjs` in an isolated temp sandbox:
+     copy `website/` to `$TMPDIR`, run `npm ci`, install the packed candidate
+     tarballs with `npm install --no-save <render-0.2.18.tgz>
+     <language-0.2.18.tgz>`, run `npm run generate:diagrams`, and diff the
+     generated SVGs and `generated-text-fixtures.js` against checked-in
+     `website/` assets.
+8. **Blast-Radius Check & Local Verification Summary (Exact-SHA Ordering):**
    - Confirm zero uncommitted generated artifacts (`build/`, `candidate-artifacts/`,
      `coverage/`, `website/dist/`) pollute git status.
-   - Write local verification results into
-     `dev/releases/0.2.18/verification-summary.md` (with exact commit SHA once
-     committed) and commit cleanly on `dev/0.2.18`.
+   - Commit the pre-promotion `dev/releases/0.2.18/verification-summary.md` on
+     `dev/0.2.18` *before* the final clean-tree Phase 3 pass (or re-run
+     clean-tree `npm run verify`, `npm run build:online`, `npm run
+     verify:online`, and `npm run verify:website` on the candidate `<SHA>` so
+     no post-verification edit mutates `<SHA>`). Append the final `<SHA>` and
+     hosted run URLs in Phase 6 alongside `closure.md`.
 
 ### Phase 4: `release/0.2.18` Promotion & Exact-SHA Hosted CI Dispatch
 
@@ -605,7 +659,9 @@ package to the owner:
 - Exact product commit SHA (`<SHA>`) on `release/0.2.18`
 - Hosted `Coral CI` (`final_candidate=true`) run ID & URL (`20/20` cells green)
 - `candidate-manifest.json` SHA-256 digest & 6 package tarball `sha512` SRIs
-- Browser `@coral-viz/browser` IIFE gzip-9 bytes vs `835,584` B (`816 KiB`) ceiling
+- Browser `@coral-viz/browser` IIFE gzip-9 bytes vs `<= 900 KiB` (`921,600 B`)
+  owner-approved exemption (`2026-12-03`, `elkjs@0.12.1`, measured `818.2 KiB`
+  gzip-9; confirming zero growth from Slices 50/52/60)
 - `npm run audit:dependencies` result (`highOrCritical: 0`)
 - Controlled-hardware `npm run test:performance` numbers (or explicit
   `NOT MEASURED` waiver if applicable)
@@ -655,8 +711,8 @@ Upon explicit HITL authorization:
      browser IIFE gzip-9 bytes, and any `0.2.20` carryover notes (e.g., updating
      `website/package.json` `@coral-viz/render` pin to `^0.2.18` if deferred
      post-publish).
-   - Append the `## Published closure` section to
-     `dev/releases/0.2.18/verification-summary.md` linking `closure.md`.
+   - Append the `## Published closure` section (final `<SHA>`, hosted run URLs,
+     and link to `closure.md`) to `dev/releases/0.2.18/verification-summary.md`.
    - Write the durable slice report `dev/releases/0.2.18/status/slice-60.md`
      covering all Phase 0–6 executions, subagent reviews, HITL approvals, and
      verified commands.
@@ -671,14 +727,18 @@ Upon explicit HITL authorization:
 
 - [ ] Phase 0 plan & design reconciliation passed **Max-tier** review (`<= 1`
   `FIX-1` cycle) and committed on `dev/0.2.18`.
-- [ ] Cross-surface integration tests (Slices 20–50 + `website/` + `My Icons` +
-  deep-links + capability truth) green and **Pro-tier** reviewed.
+- [ ] Cross-surface integration tests (Slices 20–52, `website/`, `My Icons`,
+  deep-links, and capability truth) green and **Pro-tier** reviewed.
 - [ ] Atomic `0.2.18` version bump, `dev/releases/0.2.18/renderer-candidate.json`,
-  `package-lock.json` (`@types/node@24.13.5` intact), workflows, and docs
-  complete while `0.2.8`–`0.2.17` editions remain immutable.
+  `package-lock.json` (hoisted `@types/node@24.13.4`, 5 nested TS workspace
+  `@types/node@24.13.5` blocks, `@graph-ir/core@0.2.4`, `libavoided-js@0.1.3`
+  intact), workflows, and docs complete while `0.2.8`–`0.2.17` editions remain
+  immutable.
 - [ ] Full local `ENG-01`/`ENG-03`/`ENG-05` gate suite, Node `24.19.0` minimum
-  runtime consumer smoke, `<= 816 KiB` browser IIFE ceiling, and `website/`
-  standalone build + smoke executed by **Standard-tier** subagent and green.
+  runtime consumer smoke, `<= 900 KiB` (`921,600 B`) browser IIFE exemption
+  (`2026-12-03`, `elkjs@0.12.1`, measured `818.2 KiB` gzip-9; zero growth from
+  Slices 50/52/60), and `website/` standalone build + smoke executed by
+  **Standard-tier** subagent and green.
 - [ ] `release/0.2.18` aligned to exact SHA and hosted `Coral CI`
   (`final_candidate=true`) passed all `16` closed jobs / `20` `REQUIRED_CELLS`.
 - [ ] Explicit HITL publication authorization recorded; `main` fast-forwarded;
