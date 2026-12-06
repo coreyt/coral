@@ -130,8 +130,8 @@ alignment (`85146ca3`), architecture terminology cleanup (`5b53671c`),
 standalone Vite website V1 home page `/` (`53ed4260`), and early-market
 strategy + payload optimization design docs (`baf64437`).
 
-The remaining `0.2.18` work is partitioned into **five mod-10 slices
-(`20`–`60`)**:
+The remaining `0.2.18` work is partitioned into **five mod-10 feature/closure
+slices (`20`–`60`) plus the Slice 52 post-feature polish pass**:
 
 | Slice | Name | GTM Rank | Primary Scope & Boundaries | Draft Plan Path |
 | --- | --- | :---: | --- | --- |
@@ -139,6 +139,7 @@ The remaining `0.2.18` work is partitioned into **five mod-10 slices
 | **Slice 30** | Editor Pane, Chrome & Default Zoom Overhaul (Step 1) | — | Implement Step 1 of `editor-stencil-palette-and-layout.md` in `@coral-viz/diagram-editor`: default-collapsed `BottomPanel` (`30px` strip + live error/warning badge), collapsible `EditorPane` (`26%`, `minSize: 220`, `Ctrl/Cmd+B`), `coral.workspace.v1` preference migration in `workspacePreferences.ts`, `.coral-document-summary` preserved inside collapsed bottom strip, `44px` `AppHeader` (`AppHeader.tsx` + `visual-system.css`), post-mount/scene-ready `fitView` (`padding: 0.08`, `maxZoom: 1.0`, `controlSafeFitPadding`), and `100%` zoom for blank documents. | [slice-30/plan.md](slice-30/plan.md) |
 | **Slice 40** | Deep-Linked Preloaded Examples & Lightweight Cue | **`#3`** | Own the canonical URL schema (`?example=<id>&catalog=...`, Mermaid-paste entry param, configurable editor origin for `website/` local/CI tests) in `useEditorController.ts`; load pre-pinned flagship diagrams directly without overwriting unsaved recovery data (`hasRecoveryData`); update `exampleCatalog.mjs`/`catalog.json` (`runtimeVersion`, flagship notations, `capability-truth.test.mjs`, `example-catalog.test.mjs`); add 1-click **"Paste Mermaid -> Convert to Coral"** entry and lightweight dismissible cue (no throwaway no-toolbar modal); keep `e2e/slice40-guidance.spec.ts` canary green. | [slice-40/plan.md](slice-40/plan.md) |
 | **Slice 50** | Curated Starter Icon Packs in `My Icons` | **`#7`** | Package licensed Apache-2.0/CC0 starter packs (CNCF/K8s, generic cloud, platform primitives) built from pinned upstream sources via `convert-cloud-icons.mjs` + `admitSvgArtwork029`, **lazy-loaded exclusively in `@coral-viz/diagram-editor`** (zero bytes added to `@coral-viz/render` core or `@coral-viz/browser`'s `816 KiB` ceiling); preserve license/trademark attribution (`THIRD_PARTY_NOTICES` / `licenses/`); verify 1-click import, `coral.my-icons` v1 & document `@symbol` save/reopen round-trip, and `0.2.20` stencil-dock readiness. | [slice-50/plan.md](slice-50/plan.md) |
+| **Slice 52** | Post-Feature Polish & Cross-Surface Craft | — | Resolve the five Slices 30–50 adversarial review opportunities before Slice 60: single-source `website/` catalog data and SVG previews from `catalog.json` / `scripts/example-catalog.mjs` while keeping `website/` fork-ready; extend `MyIcons029` `previewSvgDataUrl029` dark previews for `tint === 'fill'` and `currentColor` with canonical light previews intact; expose `My Icons` in Command Palette (`Ctrl+K`), add `Escape` dismissal + post-convert focus restoration on `<DeepLinkCue />`, and clear `deepLinkCue` when leaving `'mermaid'` via `handleDslTypeChange`; re-fit `CanvasPane` once on cue dismissal before user pan/zoom; and clean non-frozen legacy comments/capitalization (`diagramUtils.ts:717`, `manifest.json:323`) while leaving frozen `packages/render/src/symbols/architecture.ts:161-214` and `plantuml.c4.unsupported` untouched. | [slice-52/plan.md](slice-52/plan.md) |
 | **Slice 60** | Release Hardening, Integration & `0.2.18` Closure | — | Promote/align `release/0.2.18`, bump all 6 workspace packages + `website/` colophon to `0.2.18`, configure `dev/releases/0.2.18/renderer-candidate.json`, `scripts/renderer-candidate-config.mjs`, `dev/release-policy.json`, and `scripts/release-version.test.mjs`; run end-to-end integration + full release gates (`check:toolchain`, `build`, `verify`, `test:e2e`, `test:coverage:gate`, `api-compat`, `check:gitleaks`/`test:gitleaks`, `test:route-robustness`, `test:performance`, `build:online` + `test:online-delivery:integration`, `smoke:consumer`, `check:minimum-runtime`, `test:release-version`, `test:release-closure`, `website/` build+smoke); write `verification-summary.md` & `closure.md`; obtain explicit HITL authorization before tag/npm/Pages/GitHub release. | [slice-60/plan.md](slice-60/plan.md) |
 
 ### Slice Dependency Order
@@ -151,15 +152,17 @@ flowchart LR
     S30 --> S40["Slice 40 (#3 Deep-Linked Examples & Mermaid Entry)"]
     S30 --> S50["Slice 50 (#7 Curated My Icons Starter Packs)"]
     S20 --> S40
-    S20 --> S60["Slice 60 (Hardening & 0.2.18 Closure)"]
-    S40 --> S60
-    S50 --> S60
+    S20 --> S52["Slice 52 (Post-Feature Polish & Craft)"]
+    S40 --> S52
+    S50 --> S52
+    S52 --> S60["Slice 60 (Hardening & 0.2.18 Closure)"]
 ```
 
 Slices 20 and 30 can run in parallel after Slice 10's green baseline. Slice 40
 depends on Slice 30's editor chrome/startup layout and shares its URL contract
 with Slice 20's CTA links. Slice 50 depends on Slice 30's editor baseline and
-can run in parallel with Slice 40.
+can run in parallel with Slice 40. Slice 52 consolidates cross-surface polish
+across Slices 20, 30, 40, and 50 before Slice 60 candidate kickoff.
 
 ## 6. Planning, Execution & Release Governance
 
