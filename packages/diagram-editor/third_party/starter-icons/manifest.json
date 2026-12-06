@@ -1,0 +1,875 @@
+{
+  "schemaVersion": 1,
+  "packs": [
+    {
+      "id": "k8s-cncf",
+      "name": "Kubernetes & Cloud Native",
+      "description": "Vendor-neutral geometric icons for Kubernetes workloads, networking, storage, and cluster governance.",
+      "license": "Apache-2.0",
+      "licenseFile": "Apache-2.0.txt",
+      "source": "Coral Starter Icon Packs (k8s-cncf)",
+      "notice": "Original Apache-2.0 geometric primitives for Kubernetes and cloud-native concepts; not affiliated with or endorsed by CNCF or the Linux Foundation.",
+      "tags": [
+        "kubernetes",
+        "k8s",
+        "cloud-native"
+      ],
+      "outline": "rounded",
+      "tint": "stroke",
+      "size": 56,
+      "icons": [
+        {
+          "id": "k8s_pod",
+          "name": "Pod",
+          "file": "k8s-cncf/k8s_pod.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "pod",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_deployment",
+          "name": "Deployment",
+          "file": "k8s-cncf/k8s_deployment.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "deployment",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_statefulset",
+          "name": "StatefulSet",
+          "file": "k8s-cncf/k8s_statefulset.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "statefulset",
+            "workload",
+            "storage"
+          ]
+        },
+        {
+          "id": "k8s_daemonset",
+          "name": "DaemonSet",
+          "file": "k8s-cncf/k8s_daemonset.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "daemonset",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_job",
+          "name": "Job",
+          "file": "k8s-cncf/k8s_job.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "job",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_cronjob",
+          "name": "CronJob",
+          "file": "k8s-cncf/k8s_cronjob.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "cronjob",
+            "schedule",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_replicaset",
+          "name": "ReplicaSet",
+          "file": "k8s-cncf/k8s_replicaset.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "replicaset",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_service",
+          "name": "Service",
+          "file": "k8s-cncf/k8s_service.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "service",
+            "networking"
+          ]
+        },
+        {
+          "id": "k8s_ingress",
+          "name": "Ingress",
+          "file": "k8s-cncf/k8s_ingress.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "ingress",
+            "networking"
+          ]
+        },
+        {
+          "id": "k8s_gateway",
+          "name": "Gateway",
+          "file": "k8s-cncf/k8s_gateway.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "gateway",
+            "networking"
+          ]
+        },
+        {
+          "id": "k8s_configmap",
+          "name": "ConfigMap",
+          "file": "k8s-cncf/k8s_configmap.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "configmap",
+            "configuration"
+          ]
+        },
+        {
+          "id": "k8s_secret",
+          "name": "Secret",
+          "file": "k8s-cncf/k8s_secret.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "secret",
+            "security",
+            "configuration"
+          ]
+        },
+        {
+          "id": "k8s_pv",
+          "name": "PersistentVolume",
+          "file": "k8s-cncf/k8s_pv.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "pv",
+            "storage"
+          ]
+        },
+        {
+          "id": "k8s_pvc",
+          "name": "PersistentVolumeClaim",
+          "file": "k8s-cncf/k8s_pvc.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "pvc",
+            "storage"
+          ]
+        },
+        {
+          "id": "k8s_storageclass",
+          "name": "StorageClass",
+          "file": "k8s-cncf/k8s_storageclass.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "storageclass",
+            "storage"
+          ]
+        },
+        {
+          "id": "k8s_namespace",
+          "name": "Namespace",
+          "file": "k8s-cncf/k8s_namespace.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "namespace",
+            "isolation"
+          ]
+        },
+        {
+          "id": "k8s_node",
+          "name": "Node",
+          "file": "k8s-cncf/k8s_node.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "node",
+            "compute"
+          ]
+        },
+        {
+          "id": "k8s_cluster",
+          "name": "Cluster",
+          "file": "k8s-cncf/k8s_cluster.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "cluster",
+            "infrastructure"
+          ]
+        },
+        {
+          "id": "k8s_hpa",
+          "name": "Autoscaler (HPA)",
+          "file": "k8s-cncf/k8s_hpa.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "hpa",
+            "autoscaling"
+          ]
+        },
+        {
+          "id": "k8s_networkpolicy",
+          "name": "NetworkPolicy",
+          "file": "k8s-cncf/k8s_networkpolicy.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "networkpolicy",
+            "security",
+            "networking"
+          ]
+        },
+        {
+          "id": "k8s_serviceaccount",
+          "name": "ServiceAccount",
+          "file": "k8s-cncf/k8s_serviceaccount.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "serviceaccount",
+            "security",
+            "iam"
+          ]
+        },
+        {
+          "id": "k8s_rbac_role",
+          "name": "RBAC Role",
+          "file": "k8s-cncf/k8s_rbac_role.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "rbac",
+            "role",
+            "security"
+          ]
+        },
+        {
+          "id": "k8s_helm_chart",
+          "name": "Helm Chart",
+          "file": "k8s-cncf/k8s_helm_chart.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "helm",
+            "package"
+          ]
+        },
+        {
+          "id": "k8s_sidecar",
+          "name": "Sidecar Proxy",
+          "file": "k8s-cncf/k8s_sidecar.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "sidecar",
+            "proxy",
+            "mesh"
+          ]
+        },
+        {
+          "id": "k8s_container",
+          "name": "Container",
+          "file": "k8s-cncf/k8s_container.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "container",
+            "workload"
+          ]
+        },
+        {
+          "id": "k8s_endpoint",
+          "name": "Endpoint",
+          "file": "k8s-cncf/k8s_endpoint.svg",
+          "tags": [
+            "kubernetes",
+            "k8s",
+            "endpoint",
+            "networking"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cloud-generic",
+      "name": "Generic Cloud Topology",
+      "description": "Vendor-neutral cloud architecture primitives for networking, storage, compute, security, and observability.",
+      "license": "CC0-1.0",
+      "licenseFile": "CC0-1.0.txt",
+      "source": "Coral Starter Icon Packs (cloud-generic)",
+      "notice": "Original CC0-1.0 vendor-neutral cloud topology primitives; coral does not bundle proprietary cloud vendor brand marks.",
+      "tags": [
+        "cloud",
+        "infrastructure",
+        "topology"
+      ],
+      "outline": "rounded",
+      "tint": "stroke",
+      "size": 56,
+      "icons": [
+        {
+          "id": "cloud_load_balancer",
+          "name": "Load Balancer",
+          "file": "cloud-generic/cloud_load_balancer.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "loadbalancer"
+          ]
+        },
+        {
+          "id": "cloud_cdn",
+          "name": "CDN",
+          "file": "cloud-generic/cloud_cdn.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "cdn",
+            "edge"
+          ]
+        },
+        {
+          "id": "cloud_dns",
+          "name": "DNS",
+          "file": "cloud-generic/cloud_dns.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "dns"
+          ]
+        },
+        {
+          "id": "cloud_waf",
+          "name": "WAF Firewall",
+          "file": "cloud-generic/cloud_waf.svg",
+          "tags": [
+            "cloud",
+            "security",
+            "waf",
+            "firewall"
+          ]
+        },
+        {
+          "id": "cloud_vpc",
+          "name": "VPC Network",
+          "file": "cloud-generic/cloud_vpc.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "vpc",
+            "boundary"
+          ]
+        },
+        {
+          "id": "cloud_subnet",
+          "name": "Subnet",
+          "file": "cloud-generic/cloud_subnet.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "subnet"
+          ]
+        },
+        {
+          "id": "cloud_nat_gateway",
+          "name": "NAT Gateway",
+          "file": "cloud-generic/cloud_nat_gateway.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "nat",
+            "gateway"
+          ]
+        },
+        {
+          "id": "cloud_vpn_bastion",
+          "name": "VPN Bastion",
+          "file": "cloud-generic/cloud_vpn_bastion.svg",
+          "tags": [
+            "cloud",
+            "security",
+            "vpn",
+            "bastion",
+            "networking"
+          ]
+        },
+        {
+          "id": "cloud_object_storage",
+          "name": "Object Storage",
+          "file": "cloud-generic/cloud_object_storage.svg",
+          "tags": [
+            "cloud",
+            "storage",
+            "bucket",
+            "object"
+          ]
+        },
+        {
+          "id": "cloud_block_volume",
+          "name": "Block Volume",
+          "file": "cloud-generic/cloud_block_volume.svg",
+          "tags": [
+            "cloud",
+            "storage",
+            "volume",
+            "block"
+          ]
+        },
+        {
+          "id": "cloud_file_share",
+          "name": "File Share",
+          "file": "cloud-generic/cloud_file_share.svg",
+          "tags": [
+            "cloud",
+            "storage",
+            "file",
+            "share"
+          ]
+        },
+        {
+          "id": "cloud_cache",
+          "name": "Distributed Cache",
+          "file": "cloud-generic/cloud_cache.svg",
+          "tags": [
+            "cloud",
+            "cache",
+            "database",
+            "memory"
+          ]
+        },
+        {
+          "id": "cloud_message_queue",
+          "name": "Message Queue",
+          "file": "cloud-generic/cloud_message_queue.svg",
+          "tags": [
+            "cloud",
+            "messaging",
+            "queue"
+          ]
+        },
+        {
+          "id": "cloud_event_bus",
+          "name": "Event Bus",
+          "file": "cloud-generic/cloud_event_bus.svg",
+          "tags": [
+            "cloud",
+            "messaging",
+            "eventbus",
+            "pubsub"
+          ]
+        },
+        {
+          "id": "cloud_function",
+          "name": "Serverless Function",
+          "file": "cloud-generic/cloud_function.svg",
+          "tags": [
+            "cloud",
+            "compute",
+            "serverless",
+            "function"
+          ]
+        },
+        {
+          "id": "cloud_registry",
+          "name": "Container Registry",
+          "file": "cloud-generic/cloud_registry.svg",
+          "tags": [
+            "cloud",
+            "compute",
+            "registry",
+            "container"
+          ]
+        },
+        {
+          "id": "cloud_api_gateway",
+          "name": "API Gateway",
+          "file": "cloud-generic/cloud_api_gateway.svg",
+          "tags": [
+            "cloud",
+            "networking",
+            "gateway",
+            "api"
+          ]
+        },
+        {
+          "id": "cloud_compute_vm",
+          "name": "Compute VM",
+          "file": "cloud-generic/cloud_compute_vm.svg",
+          "tags": [
+            "cloud",
+            "compute",
+            "vm"
+          ]
+        },
+        {
+          "id": "cloud_autoscale_group",
+          "name": "Autoscaling Group",
+          "file": "cloud-generic/cloud_autoscale_group.svg",
+          "tags": [
+            "cloud",
+            "compute",
+            "autoscaling"
+          ]
+        },
+        {
+          "id": "cloud_iam",
+          "name": "IAM Identity",
+          "file": "cloud-generic/cloud_iam.svg",
+          "tags": [
+            "cloud",
+            "security",
+            "iam",
+            "identity"
+          ]
+        },
+        {
+          "id": "cloud_kms_vault",
+          "name": "KMS Vault",
+          "file": "cloud-generic/cloud_kms_vault.svg",
+          "tags": [
+            "cloud",
+            "security",
+            "kms",
+            "vault",
+            "encryption"
+          ]
+        },
+        {
+          "id": "cloud_metrics",
+          "name": "Telemetry Metrics",
+          "file": "cloud-generic/cloud_metrics.svg",
+          "tags": [
+            "cloud",
+            "observability",
+            "metrics",
+            "telemetry"
+          ]
+        },
+        {
+          "id": "cloud_log_collector",
+          "name": "Log Collector",
+          "file": "cloud-generic/cloud_log_collector.svg",
+          "tags": [
+            "cloud",
+            "observability",
+            "logs"
+          ]
+        },
+        {
+          "id": "cloud_monitor_alert",
+          "name": "Monitor Alert",
+          "file": "cloud-generic/cloud_monitor_alert.svg",
+          "tags": [
+            "cloud",
+            "observability",
+            "alert",
+            "monitoring"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform-primitives",
+      "name": "Platform & DevOps Primitives",
+      "description": "Vendor-neutral platform engineering symbols for CI/CD, Git workflows, security governance, and observability.",
+      "license": "Apache-2.0",
+      "licenseFile": "Apache-2.0.txt",
+      "source": "Coral Starter Icon Packs (platform-primitives)",
+      "notice": "Original Apache-2.0 geometric primitives for platform engineering and DevOps workflows.",
+      "tags": [
+        "platform",
+        "devops",
+        "cicd"
+      ],
+      "outline": "rounded",
+      "tint": "stroke",
+      "size": 56,
+      "icons": [
+        {
+          "id": "plat_pipeline",
+          "name": "CI/CD Pipeline",
+          "file": "platform-primitives/plat_pipeline.svg",
+          "tags": [
+            "platform",
+            "cicd",
+            "pipeline",
+            "devops"
+          ]
+        },
+        {
+          "id": "plat_git_branch",
+          "name": "Git Branch",
+          "file": "platform-primitives/plat_git_branch.svg",
+          "tags": [
+            "platform",
+            "git",
+            "branch",
+            "devops"
+          ]
+        },
+        {
+          "id": "plat_merge_pr",
+          "name": "Merge Request",
+          "file": "platform-primitives/plat_merge_pr.svg",
+          "tags": [
+            "platform",
+            "git",
+            "merge",
+            "devops"
+          ]
+        },
+        {
+          "id": "plat_commit_tag",
+          "name": "Commit Tag",
+          "file": "platform-primitives/plat_commit_tag.svg",
+          "tags": [
+            "platform",
+            "git",
+            "tag",
+            "release"
+          ]
+        },
+        {
+          "id": "plat_webhook",
+          "name": "Webhook",
+          "file": "platform-primitives/plat_webhook.svg",
+          "tags": [
+            "platform",
+            "webhook",
+            "api",
+            "integration"
+          ]
+        },
+        {
+          "id": "plat_terminal_cli",
+          "name": "Terminal CLI",
+          "file": "platform-primitives/plat_terminal_cli.svg",
+          "tags": [
+            "platform",
+            "cli",
+            "terminal",
+            "devops"
+          ]
+        },
+        {
+          "id": "plat_api_endpoint",
+          "name": "API Endpoint",
+          "file": "platform-primitives/plat_api_endpoint.svg",
+          "tags": [
+            "platform",
+            "api",
+            "endpoint"
+          ]
+        },
+        {
+          "id": "plat_package",
+          "name": "Package Artifact",
+          "file": "platform-primitives/plat_package.svg",
+          "tags": [
+            "platform",
+            "package",
+            "artifact",
+            "build"
+          ]
+        },
+        {
+          "id": "plat_secret_key",
+          "name": "Secret Key",
+          "file": "platform-primitives/plat_secret_key.svg",
+          "tags": [
+            "platform",
+            "secret",
+            "key",
+            "security"
+          ]
+        },
+        {
+          "id": "plat_tls_cert",
+          "name": "TLS Certificate",
+          "file": "platform-primitives/plat_tls_cert.svg",
+          "tags": [
+            "platform",
+            "tls",
+            "certificate",
+            "security"
+          ]
+        },
+        {
+          "id": "plat_oauth_lock",
+          "name": "OAuth Lock",
+          "file": "platform-primitives/plat_oauth_lock.svg",
+          "tags": [
+            "platform",
+            "oauth",
+            "security",
+            "auth"
+          ]
+        },
+        {
+          "id": "plat_policy_shield",
+          "name": "Policy Shield",
+          "file": "platform-primitives/plat_policy_shield.svg",
+          "tags": [
+            "platform",
+            "policy",
+            "security",
+            "governance"
+          ]
+        },
+        {
+          "id": "plat_schedule_cron",
+          "name": "Schedule Cron",
+          "file": "platform-primitives/plat_schedule_cron.svg",
+          "tags": [
+            "platform",
+            "schedule",
+            "cron",
+            "automation"
+          ]
+        },
+        {
+          "id": "plat_feature_flag",
+          "name": "Feature Flag",
+          "file": "platform-primitives/plat_feature_flag.svg",
+          "tags": [
+            "platform",
+            "feature",
+            "flag",
+            "release"
+          ]
+        },
+        {
+          "id": "plat_schema_registry",
+          "name": "Schema Registry",
+          "file": "platform-primitives/plat_schema_registry.svg",
+          "tags": [
+            "platform",
+            "schema",
+            "registry",
+            "data"
+          ]
+        },
+        {
+          "id": "plat_search_index",
+          "name": "Search Index",
+          "file": "platform-primitives/plat_search_index.svg",
+          "tags": [
+            "platform",
+            "search",
+            "index",
+            "observability"
+          ]
+        },
+        {
+          "id": "plat_queue_worker",
+          "name": "Queue Worker",
+          "file": "platform-primitives/plat_queue_worker.svg",
+          "tags": [
+            "platform",
+            "worker",
+            "queue",
+            "compute"
+          ]
+        },
+        {
+          "id": "plat_rate_limiter",
+          "name": "Rate Limiter",
+          "file": "platform-primitives/plat_rate_limiter.svg",
+          "tags": [
+            "platform",
+            "ratelimiter",
+            "gateway",
+            "resilience"
+          ]
+        },
+        {
+          "id": "plat_health_check",
+          "name": "Health Check",
+          "file": "platform-primitives/plat_health_check.svg",
+          "tags": [
+            "platform",
+            "health",
+            "observability",
+            "resilience"
+          ]
+        },
+        {
+          "id": "plat_distributed_trace",
+          "name": "Distributed Trace",
+          "file": "platform-primitives/plat_distributed_trace.svg",
+          "tags": [
+            "platform",
+            "tracing",
+            "observability"
+          ]
+        },
+        {
+          "id": "plat_dashboard",
+          "name": "Dashboard",
+          "file": "platform-primitives/plat_dashboard.svg",
+          "tags": [
+            "platform",
+            "dashboard",
+            "observability"
+          ]
+        },
+        {
+          "id": "plat_incident_bell",
+          "name": "Incident Bell",
+          "file": "platform-primitives/plat_incident_bell.svg",
+          "tags": [
+            "platform",
+            "incident",
+            "alert",
+            "observability"
+          ]
+        },
+        {
+          "id": "plat_runbook",
+          "name": "Runbook",
+          "file": "platform-primitives/plat_runbook.svg",
+          "tags": [
+            "platform",
+            "runbook",
+            "documentation",
+            "operations"
+          ]
+        },
+        {
+          "id": "plat_release_gate",
+          "name": "Release Gate",
+          "file": "platform-primitives/plat_release_gate.svg",
+          "tags": [
+            "platform",
+            "release",
+            "gate",
+            "cicd"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -38,6 +38,7 @@ async function fixture(root) {
   for (const name of [
     'fonts-README.md', 'fonts-handwritten-OFL-1.1.txt', 'fonts-mono-OFL-1.1.txt',
     'fonts-sans-OFL-1.1.txt', 'fonts-serif-OFL-1.1.txt',
+    'starter-icons-README.md', 'starter-icons-Apache-2.0.txt', 'starter-icons-CC0-1.0.txt',
   ]) await writeFile(join(root, 'licenses', name), `notice: ${name}`);
   await writeFile(join(root, 'version.json'), `${JSON.stringify(identity)}\n`);
 }
@@ -69,9 +70,13 @@ async function editorFixture(root) {
   for (const name of [
     'index-a.js', 'index-a.css', 'layout.worker-a.js', 'whisper.worker-a.js', 'ort-wasm-a.wasm',
   ]) await writeFile(join(root, 'assets', name), name);
+  for (const packId of ['k8s-cncf', 'cloud-generic', 'platform-primitives']) {
+    const payload = readFileSync(new URL(`../packages/diagram-editor/src/starterPacks/packs/${packId}.json`, import.meta.url), 'utf8');
+    await writeFile(join(root, 'assets', `${packId}-a.js`), `export default ${payload};`);
+  }
 }
 
-test('editor build requires HTML, JavaScript, CSS, both feature workers and WASM', async (t) => {
+test('editor build requires HTML, JavaScript, CSS, both feature workers, WASM, and split starter-pack chunks', async (t) => {
   const complete = await temporaryDirectory(t, 'coral-editor-complete-');
   await editorFixture(complete);
   assert.ok((await verifyEditorBuild(complete, identity)).includes('assets/ort-wasm-a.wasm'));
@@ -80,12 +85,20 @@ test('editor build requires HTML, JavaScript, CSS, both feature workers and WASM
     ['layout.worker-a.js', /layout worker/i],
     ['whisper.worker-a.js', /whisper worker/i],
     ['ort-wasm-a.wasm', /wasm/i],
+    ['k8s-cncf-a.js', /starter.*chunk|k8s-cncf/i],
+    ['cloud-generic-a.js', /starter.*chunk|cloud-generic/i],
+    ['platform-primitives-a.js', /starter.*chunk|platform-primitives/i],
   ]) {
     const root = await temporaryDirectory(t, 'coral-editor-missing-');
     await editorFixture(root);
     await rm(join(root, 'assets', missing));
     await assert.rejects(() => verifyEditorBuild(root, identity), message, missing);
   }
+
+  const leaked = await temporaryDirectory(t, 'coral-editor-leaked-');
+  await editorFixture(leaked);
+  await writeFile(join(leaked, 'assets', 'index-a.js'), 'console.log("k8s_pod");');
+  await assert.rejects(() => verifyEditorBuild(leaked, identity), /leak|entry.*k8s_pod/i);
 });
 
 test('output safety rejects source trees and pre-existing destinations', async (t) => {
@@ -158,6 +171,11 @@ test('integrity requires notices, rejects secrets, and excludes retired outputs'
   await fixture(missing);
   await rm(join(missing, 'licenses', 'fonts-serif-OFL-1.1.txt'));
   await assert.rejects(() => writeSiteIntegrity(missing, identity), /fonts-serif-OFL-1\.1\.txt/);
+
+  const missingStarter = await temporaryDirectory(t, 'coral-online-missing-starter-');
+  await fixture(missingStarter);
+  await rm(join(missingStarter, 'licenses', 'starter-icons-CC0-1.0.txt'));
+  await assert.rejects(() => writeSiteIntegrity(missingStarter, identity), /starter-icons-CC0-1\.0\.txt/);
 
   const secret = await temporaryDirectory(t, 'coral-online-secret-');
   await fixture(secret);

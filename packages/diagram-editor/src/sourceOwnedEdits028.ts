@@ -718,7 +718,8 @@ function prepareLocalSymbol029(source: string, input: SourceOwnedNodeDraft028): 
   if (!input.definition) throw new Error(
     `coral.editor.source-node.symbol: the document does not define ${symbol}`,
   );
-  let draft = pinSourceOwnedEdition029(source);
+  const effectiveVersion = parseInstalledDocument028(source).header?.effectiveCoralVersion ?? '';
+  let draft = editionAdmitsUserSymbols029(effectiveVersion) ? source : pinSourceOwnedEdition029(source);
   const newline = newlineOf029(draft);
   const body = parseInstalledDocument028(draft).header.body;
   const trivia = /^[ \t]*(?:\/\/.*)?$/;
@@ -1154,7 +1155,10 @@ export function editSourceOwnedPortFields029(
     ...(fields.label !== undefined ? { label: fields.label } : {}),
     ...(fields.maxConnections !== undefined ? { maxConnections: fields.maxConnections } : {}) }) +
     source.slice(close + 1);
-  if (fields.label !== undefined || fields.maxConnections !== undefined) edited = pinSourceOwnedEdition029(edited);
+  if (fields.label !== undefined || fields.maxConnections !== undefined) {
+    const effectiveVersion = parseInstalledDocument028(edited).header?.effectiveCoralVersion ?? '';
+    if (!editionAdmitsUserSymbols029(effectiveVersion)) edited = pinSourceOwnedEdition029(edited);
+  }
   const after = projectInstalledSourceToSuccessor028(edited);
   const first = after.diagnostics[0];
   if (first) fail('invalid', `${first.code}: ${first.message}`);

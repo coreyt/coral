@@ -24,6 +24,11 @@ const REQ_VERIFICATION_LEDGER = Object.freeze({
     'packages/language/test/diagnostics.test.ts',
     'packages/diagram-editor/test/autoRecovery.test.ts',
   ],
+  'REQ-A4': [
+    'packages/diagram-editor/test/deepLink.test.ts',
+    'packages/diagram-editor/test/components/DeepLinkCue.test.tsx',
+    'e2e/slice40-deep-links.spec.ts',
+  ],
   'REQ-B1': [
     'dev/requirements/specs/independent-symbol-caption.md',
     'dev/requirements/specs/budgets-and-ceilings.md',
@@ -72,7 +77,9 @@ const REQ_VERIFICATION_LEDGER = Object.freeze({
   ],
   'REQ-D2': [
     'packages/language/test/symbolDefinitions029.test.ts',
+    'packages/diagram-editor/test/starterPacks.test.ts',
     'e2e/my-icons029.spec.ts',
+    'e2e/my-icons-starter-packs029.spec.ts',
   ],
   'REQ-D3': [
     'dev/requirements/specs/migration-conversion.md',

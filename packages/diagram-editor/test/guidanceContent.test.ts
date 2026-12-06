@@ -33,7 +33,11 @@ describe('guidance content', () => {
       { kind: 'link', href: '/coral/docs/use/explain/on-device-editing-model', text: 'Understanding the on-device editing model' },
       { kind: 'link', href: '/coral/docs/use/how-to/edit-with-the-on-device-model', text: 'How to edit with the on-device model' },
     ]));
-    expect(aboutLicences(false)).toEqual([['Transformers.js', 'Apache-2.0'], ['ONNX Runtime Web', 'MIT']]);
+    expect(aboutLicences(false)).toEqual([
+      ['Transformers.js', 'Apache-2.0'],
+      ['ONNX Runtime Web', 'MIT'],
+      ['Coral Starter Icon Packs', 'Apache-2.0 / CC0-1.0'],
+    ]);
     expect(aboutLicences(true)[0]).toEqual(['On-device editing model (separate download)', 'LFM Open License v1.0, not Apache-2.0']);
   });
 

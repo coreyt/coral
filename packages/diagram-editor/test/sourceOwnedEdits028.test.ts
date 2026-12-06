@@ -1054,4 +1054,33 @@ describe('GraphIR 4 export with frozen user symbols', () => {
     })]);
     expect(exported.nodes[0]).toMatchObject({ id: 'g', symbol: 'local.gate' });
   });
+
+  it('keeps 0.2.14 infrastructure edition intact when placing a local symbol', () => {
+    const source = '@diagram infrastructure\n@coralVersion "0.2.14"\napi compute\n';
+    const def = {
+      id: 'k8s_pod',
+      symbolId: 'local.k8s_pod',
+      name: 'Pod',
+      tags: ['kubernetes'],
+      size: { width: 56, height: 56 },
+      label: 'below' as const,
+      outline: 'rounded' as const,
+      tint: 'stroke' as const,
+      anchors: [],
+      ports: [],
+      artwork: {
+        format: 'svg' as const,
+        text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="#1c2530"/></svg>\n',
+      },
+    };
+    const edited = appendSourceOwnedNode028(source, {
+      id: 'icon1',
+      type: 'compute',
+      symbol: 'local.k8s_pod',
+      definition: def,
+      label: 'Pod',
+    });
+    expect(edited).toContain('@coralVersion "0.2.14"');
+    expect(projectInstalledSourceToSuccessor028(edited).diagnostics).toEqual([]);
+  });
 });

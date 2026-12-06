@@ -96,6 +96,7 @@ export function aboutLicences(onDevice: boolean): readonly (readonly [string, st
     ...(onDevice ? [['On-device editing model (separate download)', 'LFM Open License v1.0, not Apache-2.0'] as const] : []),
     ['Transformers.js', 'Apache-2.0'],
     ['ONNX Runtime Web', 'MIT'],
+    ['Coral Starter Icon Packs', 'Apache-2.0 / CC0-1.0'],
   ];
 }
 

@@ -22,7 +22,11 @@ const requiredLicenseFiles = [
   'licenses/fonts-mono-OFL-1.1.txt',
   'licenses/fonts-sans-OFL-1.1.txt',
   'licenses/fonts-serif-OFL-1.1.txt',
+  'licenses/starter-icons-README.md',
+  'licenses/starter-icons-Apache-2.0.txt',
+  'licenses/starter-icons-CC0-1.0.txt',
 ];
+const STARTER_PACK_IDS = ['k8s-cncf', 'cloud-generic', 'platform-primitives'];
 const secretMarkers = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /(?:^|[^A-Za-z0-9_])ghp_[A-Za-z0-9]{20,}(?=$|[^A-Za-z0-9_])/,
@@ -251,6 +255,10 @@ async function copyLicenses(root, site) {
   for (const name of ['README.md', 'handwritten-OFL-1.1.txt', 'mono-OFL-1.1.txt', 'sans-OFL-1.1.txt', 'serif-OFL-1.1.txt']) {
     await cp(join(fonts, name), join(destination, `fonts-${name}`));
   }
+  const starterIcons = join(root, 'packages/diagram-editor/third_party/starter-icons');
+  for (const name of ['README.md', 'Apache-2.0.txt', 'CC0-1.0.txt']) {
+    await cp(join(starterIcons, name), join(destination, `starter-icons-${name}`));
+  }
 }
 
 async function repositoryIdentity(root) {
@@ -263,12 +271,23 @@ function identityMarker(identity) {
   return `globalThis.__CORAL_RELEASE_IDENTITY__=Object.freeze(${JSON.stringify(identity)})`;
 }
 
+async function loadStarterPackIconIds(root) {
+  const packs = new Map();
+  for (const packId of STARTER_PACK_IDS) {
+    const raw = await readFile(join(root, `packages/diagram-editor/src/starterPacks/packs/${packId}.json`), 'utf8');
+    const parsed = JSON.parse(raw);
+    packs.set(packId, parsed.icons.map((item) => item.definition.id));
+  }
+  return packs;
+}
+
 export async function verifyEditorBuild(directory, identity) {
   const files = await collectDeliveryFiles(directory, { includeIntegrity: true });
   for (const required of ['index.html', 'sw.js']) {
     if (!files.includes(required)) throw new Error(`Missing editor output: ${required}`);
   }
-  if (!files.some(path => /^assets\/index-[^/]+\.js$/.test(path))) {
+  const indexPaths = files.filter(path => /^assets\/index-[^/]+\.js$/.test(path));
+  if (!indexPaths.length) {
     throw new Error('Editor output must include application JavaScript');
   }
   if (!files.some(path => path.endsWith('.css'))) throw new Error('Editor output must include CSS');
@@ -278,6 +297,22 @@ export async function verifyEditorBuild(directory, identity) {
     ['WASM', /\.wasm$/],
   ]) {
     if (!files.some(path => pattern.test(path))) throw new Error(`Missing editor output: ${label}`);
+  }
+  const starterPacks = await loadStarterPackIconIds(repositoryRoot);
+  const indexContents = await Promise.all(indexPaths.map(async path => ({
+    path,
+    text: await readFile(join(directory, path), 'utf8'),
+  })));
+  const chunkPaths = files.filter(path => /^assets\/(?!index-)[^/]+\.js$/.test(path));
+  const chunkContents = await Promise.all(chunkPaths.map(path => readFile(join(directory, path), 'utf8')));
+  for (const [packId, iconIds] of starterPacks) {
+    for (const { path, text } of indexContents) {
+      const leaked = iconIds.find(id => text.includes(id));
+      if (leaked) throw new Error(`Starter icon pack ${packId} leaked into entry bundle ${path}: ${leaked}`);
+    }
+    if (!chunkContents.some(text => iconIds.every(id => text.includes(id)))) {
+      throw new Error(`Missing split starter icon pack chunk in assets/: ${packId}`);
+    }
   }
   const html = await readFile(join(directory, 'index.html'), 'utf8');
   if (!html.includes(identityMarker(identity))) throw new Error('Emitted browser identity does not match build identity');

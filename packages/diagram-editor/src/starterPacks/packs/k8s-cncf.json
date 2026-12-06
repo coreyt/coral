@@ -1,0 +1,767 @@
+{
+  "format": "coral.my-icons",
+  "version": 1,
+  "icons": [
+    {
+      "definition": {
+        "id": "k8s_cluster",
+        "symbolId": "local.k8s_cluster",
+        "name": "Cluster",
+        "tags": [
+          "cluster",
+          "infrastructure",
+          "k8s",
+          "kubernetes"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"3 2\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"7.5\" r=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"8\" cy=\"15\" r=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"16\" cy=\"15\" r=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10.9 9.1 l -1.9 4.2 M 13.1 9.1 l 1.9 4.2 M 9.8 15 h 4.4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:6e3fee3bd94284e7926355b5aeb2f0203abf703feac03151bff0b08d4ddea5d9"
+    },
+    {
+      "definition": {
+        "id": "k8s_configmap",
+        "symbolId": "local.k8s_configmap",
+        "name": "ConfigMap",
+        "tags": [
+          "configmap",
+          "configuration",
+          "k8s",
+          "kubernetes"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 6 4 h 8 l 4 4 v 12 H 6 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 14 4 v 4 h 4 M 9 11.5 h 6 M 9 14.5 h 6 M 9 17.5 h 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:c2476859d4e5886fd375086fae62c6dee6e3d599b369ec91b317a738b05e0a4d"
+    },
+    {
+      "definition": {
+        "id": "k8s_container",
+        "symbolId": "local.k8s_container",
+        "name": "Container",
+        "tags": [
+          "container",
+          "k8s",
+          "kubernetes",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"6\" width=\"17\" height=\"12\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 9 v 6 M 12 9 v 6 M 16 9 v 6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d22a2c9015699e1493860ef8209e084d6108d629b7fe7a1d0e7b97eb1eb16dd3"
+    },
+    {
+      "definition": {
+        "id": "k8s_cronjob",
+        "symbolId": "local.k8s_cronjob",
+        "name": "CronJob",
+        "tags": [
+          "cronjob",
+          "k8s",
+          "kubernetes",
+          "schedule",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12.5\" r=\"7.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 8.5 v 4 l 2.8 1.8 M 8.5 3.5 h 7\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:2df37eca64cc48861687dce830fb6707e8cd81cc868c18d9db74e405038c4ec5"
+    },
+    {
+      "definition": {
+        "id": "k8s_daemonset",
+        "symbolId": "local.k8s_daemonset",
+        "name": "DaemonSet",
+        "tags": [
+          "daemonset",
+          "k8s",
+          "kubernetes",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7.5\" cy=\"7.5\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"16.5\" cy=\"7.5\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7.5\" cy=\"16.5\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"16.5\" cy=\"16.5\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:9ff6b84da77dac49b237b5a8934027363ac826625ce5bdf3280fd50216540771"
+    },
+    {
+      "definition": {
+        "id": "k8s_deployment",
+        "symbolId": "local.k8s_deployment",
+        "name": "Deployment",
+        "tags": [
+          "deployment",
+          "k8s",
+          "kubernetes",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 7.5 4.5 h 9 a 2 2 0 0 1 2 2 v 6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4\" y=\"8\" width=\"11\" height=\"11\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 14 14 h 6 m -2.5 -2.5 L 20 14 l -2.5 2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:bf0431744058f52dfdbf5a58accf6c40a64943ac18e01822b6ddb10df908d043"
+    },
+    {
+      "definition": {
+        "id": "k8s_endpoint",
+        "symbolId": "local.k8s_endpoint",
+        "name": "Endpoint",
+        "tags": [
+          "endpoint",
+          "k8s",
+          "kubernetes",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"15\" cy=\"12\" r=\"5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"15\" cy=\"12\" r=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 3.5 12 H 10\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d32d5c907c753d9b496cfb183369b8db42972810c71c139abf9dc62889b617f7"
+    },
+    {
+      "definition": {
+        "id": "k8s_gateway",
+        "symbolId": "local.k8s_gateway",
+        "name": "Gateway",
+        "tags": [
+          "gateway",
+          "k8s",
+          "kubernetes",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"9\" y=\"4\" width=\"6\" height=\"16\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4 12 h 5 M 15 9 l 5 -2.5 M 15 15 l 5 2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:aeb76f563b6a407e01508956be25df433440ba64cbc3e4c3533d645743a8f882"
+    },
+    {
+      "definition": {
+        "id": "k8s_helm_chart",
+        "symbolId": "local.k8s_helm_chart",
+        "name": "Helm Chart",
+        "tags": [
+          "helm",
+          "k8s",
+          "kubernetes",
+          "package"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 3.5 v 6.5 M 12 14 v 6.5 M 4.6 7.8 l 5.6 3.2 M 13.8 13 l 5.6 3.2 M 19.4 7.8 L 13.8 11 M 10.2 13 l -5.6 3.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:8494b3f158ab729e797768de65694e172237a2e4e41f4cd2cbaca364d65e2295"
+    },
+    {
+      "definition": {
+        "id": "k8s_hpa",
+        "symbolId": "local.k8s_hpa",
+        "name": "Autoscaler (HPA)",
+        "tags": [
+          "autoscaling",
+          "hpa",
+          "k8s",
+          "kubernetes"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"8.5\" y=\"8\" width=\"7\" height=\"8\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 3.5 12 h 3.5 M 5.5 9.8 L 3.5 12 l 2 2.2 M 20.5 12 H 17 m 1.5 -2.2 l 2 2.2 l -2 2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:1265de31b1e04d47b86e57df02172bcdfe709b291f20f0c5371c7def801acdf9"
+    },
+    {
+      "definition": {
+        "id": "k8s_ingress",
+        "symbolId": "local.k8s_ingress",
+        "name": "Ingress",
+        "tags": [
+          "ingress",
+          "k8s",
+          "kubernetes",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 13 4 h 5.5 a 1.5 1.5 0 0 1 1.5 1.5 v 13 a 1.5 1.5 0 0 1 -1.5 1.5 H 13\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4 12 h 10.5 m -3 -3 l 3 3 l -3 3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:77a8ba244b95f7aef09a7327dfdf9e593972d2041074ffa676cdd1e88ab4fdfe"
+    },
+    {
+      "definition": {
+        "id": "k8s_job",
+        "symbolId": "local.k8s_job",
+        "name": "Job",
+        "tags": [
+          "job",
+          "k8s",
+          "kubernetes",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2.5\" ry=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8.5 12.5 l 2.5 2.5 l 4.5 -5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:7cdb78778befc6f0bcfc6135d75fe9bb7381c152db6fd329435d17ed6a0ebe0d"
+    },
+    {
+      "definition": {
+        "id": "k8s_namespace",
+        "symbolId": "local.k8s_namespace",
+        "name": "Namespace",
+        "tags": [
+          "isolation",
+          "k8s",
+          "kubernetes",
+          "namespace"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"6\" width=\"16\" height=\"14\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"3 2\" opacity=\"1\"/>\n  <rect x=\"6\" y=\"3.5\" width=\"7\" height=\"3.5\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"13\" r=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:2a4dc891d72dc18db4d379dcd8626c84a2459d9d24cd7a6cae3cbd1b1d2bebd7"
+    },
+    {
+      "definition": {
+        "id": "k8s_networkpolicy",
+        "symbolId": "local.k8s_networkpolicy",
+        "name": "NetworkPolicy",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "networking",
+          "networkpolicy",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7 3 v 5 c 0 4.5 -3 7.8 -7 9 c -4 -1.2 -7 -4.5 -7 -9 v -5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 9.5 12 h 5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"8.5\" cy=\"12\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"15.5\" cy=\"12\" r=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:998c82ce7e47a377f361fb0fda86c8d8f80ecd32acc6d533ea10f258b19765ad"
+    },
+    {
+      "definition": {
+        "id": "k8s_node",
+        "symbolId": "local.k8s_node",
+        "name": "Node",
+        "tags": [
+          "compute",
+          "k8s",
+          "kubernetes",
+          "node"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 3 v 2 M 12 19 v 2 M 3 12 h 2 M 19 12 h 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:324944b2b453df409901002368ffffc7ec1bf923588b8bdfe2c3e5a2b2223343"
+    },
+    {
+      "definition": {
+        "id": "k8s_pod",
+        "symbolId": "local.k8s_pod",
+        "name": "Pod",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "pod",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7.5 4.2 v 8.6 L 12 20.5 l -7.5 -4.2 V 7.7 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 12 v 8.5 M 12 12 l 7.5 -4.3 M 12 12 L 4.5 7.7\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"8\" r=\"1.3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:8a814ccca153ab2454bb87fd5115b4393ee69d58a7f0121abf971e19b5ffb8f4"
+    },
+    {
+      "definition": {
+        "id": "k8s_pv",
+        "symbolId": "local.k8s_pv",
+        "name": "PersistentVolume",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "pv",
+          "storage"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <ellipse cx=\"12\" cy=\"6.5\" rx=\"7\" ry=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 5 6.5 v 11 c 0 1.4 3.1 2.5 7 2.5 s 7 -1.1 7 -2.5 v -11\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 5 12 c 0 1.4 3.1 2.5 7 2.5 s 7 -1.1 7 -2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:23fb51f0934d8176c134c68d6ea262e07aaa42ffd01c5be238dda6b5cc2d64ce"
+    },
+    {
+      "definition": {
+        "id": "k8s_pvc",
+        "symbolId": "local.k8s_pvc",
+        "name": "PersistentVolumeClaim",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "pvc",
+          "storage"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"10\" height=\"7.5\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 14 8 h 2.5 A 2.5 2.5 0 0 1 19 10.5 v 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <ellipse cx=\"15\" cy=\"14\" rx=\"5\" ry=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10 14 v 4 c 0 1 2.2 1.8 5 1.8 s 5 -0.8 5 -1.8 v -4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:0e07cd27bc549cf98bfd4d34d3aba20f9624c8a07601edf8b252f462d4f3e1e8"
+    },
+    {
+      "definition": {
+        "id": "k8s_rbac_role",
+        "symbolId": "local.k8s_rbac_role",
+        "name": "RBAC Role",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "rbac",
+          "role",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7 2.8 v 5.2 c 0 4.2 -2.8 7.5 -7 8.8 c -4.2 -1.3 -7 -4.6 -7 -8.8 V 6.3 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"10.2\" cy=\"11.8\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12.2 11.8 h 3.6 v 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:74dd979d6f55661c85a971f04109464209badb928b762701acdf0f11193d2c73"
+    },
+    {
+      "definition": {
+        "id": "k8s_replicaset",
+        "symbolId": "local.k8s_replicaset",
+        "name": "ReplicaSet",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "replicaset",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 8 V 6 a 2 2 0 0 1 2 -2 h 8 a 2 2 0 0 1 2 2 v 8 a 2 2 0 0 1 -2 2 h -2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d76ee6893c217985e587bb0fe25d94aa54cdfee4a0bf1073722d4331bddf9f91"
+    },
+    {
+      "definition": {
+        "id": "k8s_secret",
+        "symbolId": "local.k8s_secret",
+        "name": "Secret",
+        "tags": [
+          "configuration",
+          "k8s",
+          "kubernetes",
+          "secret",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"5\" y=\"10\" width=\"14\" height=\"10\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 10 V 7.5 a 4 4 0 0 1 8 0 V 10\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"15\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:6622bb03cc7c0fde51e051f56bdfe04b37e360bf21844be5a58473eb49817eed"
+    },
+    {
+      "definition": {
+        "id": "k8s_service",
+        "symbolId": "local.k8s_service",
+        "name": "Service",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "networking",
+          "service"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"6.5\" cy=\"12\" r=\"2.3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18\" cy=\"6\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18\" cy=\"12\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18\" cy=\"18\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8.8 11 l 7.2 -4.2 M 8.8 12 H 16 M 8.8 13 l 7.2 4.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:21b7ff8e4b1e6ec502949d0c844035f109bfff176052196065581e5865e7650d"
+    },
+    {
+      "definition": {
+        "id": "k8s_serviceaccount",
+        "symbolId": "local.k8s_serviceaccount",
+        "name": "ServiceAccount",
+        "tags": [
+          "iam",
+          "k8s",
+          "kubernetes",
+          "security",
+          "serviceaccount"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4.5\" width=\"16\" height=\"15\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"9.5\" r=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 16.5 c 0.8 -2 2.3 -3 4 -3 s 3.2 1 4 3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:1d17ca91293dff4d305d771b8d045fbb1ae1494b5873c4ead317f5f4f005805e"
+    },
+    {
+      "definition": {
+        "id": "k8s_sidecar",
+        "symbolId": "local.k8s_sidecar",
+        "name": "Sidecar Proxy",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "mesh",
+          "proxy",
+          "sidecar"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"5\" width=\"10\" height=\"14\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"15.5\" y=\"8\" width=\"5\" height=\"8\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 13.5 12 h 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:ca1198015227faaac3bc3285eba928b328718bcfe1ab35429c4c11f4b3327be8"
+    },
+    {
+      "definition": {
+        "id": "k8s_statefulset",
+        "symbolId": "local.k8s_statefulset",
+        "name": "StatefulSet",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "statefulset",
+          "storage",
+          "workload"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"10\" height=\"7\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <ellipse cx=\"15\" cy=\"13.5\" rx=\"5\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10 13.5 v 4.5 c 0 1.1 2.2 2 5 2 s 5 -0.9 5 -2 v -4.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:5c813ed140f0e02362e1d4768887b33d5b30717439338ecfb418a278d62ccb8b"
+    },
+    {
+      "definition": {
+        "id": "k8s_storageclass",
+        "symbolId": "local.k8s_storageclass",
+        "name": "StorageClass",
+        "tags": [
+          "k8s",
+          "kubernetes",
+          "storage",
+          "storageclass"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (k8s-cncf)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 4 l 8 3.5 l -8 3.5 l -8 -3.5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4 12 l 8 3.5 l 8 -3.5 M 4 16.5 l 8 3.5 l 8 -3.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:404e41d638aeab4d3266332eeadd5efd146aa4556f3ca6efb5defec36f17d0ff"
+    }
+  ]
+}

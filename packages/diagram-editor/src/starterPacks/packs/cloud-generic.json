@@ -1,0 +1,697 @@
+{
+  "format": "coral.my-icons",
+  "version": 1,
+  "icons": [
+    {
+      "definition": {
+        "id": "cloud_api_gateway",
+        "symbolId": "local.cloud_api_gateway",
+        "name": "API Gateway",
+        "tags": [
+          "api",
+          "cloud",
+          "gateway",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"9.5\" y=\"4\" width=\"5\" height=\"16\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 6.5 7.5 L 4 12 l 2.5 4.5 M 17.5 7.5 L 20 12 l -2.5 4.5 M 12 9 v 6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:54a1ac9903038d3e6c0ff229d6e06a00763a3ab513ab0a1be00779ade951c45f"
+    },
+    {
+      "definition": {
+        "id": "cloud_autoscale_group",
+        "symbolId": "local.cloud_autoscale_group",
+        "name": "Autoscaling Group",
+        "tags": [
+          "autoscaling",
+          "cloud",
+          "compute"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"3 2\" opacity=\"1\"/>\n  <rect x=\"8.5\" y=\"8.5\" width=\"7\" height=\"7\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 5.5 5.5 l 2.5 2.5 m 10.5 -2.5 L 16 8 m -10.5 10.5 L 8 16 m 10.5 2.5 L 16 16\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:03312bca1dee5cab8059862eb8abfff0f8291e0938f144eb6ea1923a30b95a42"
+    },
+    {
+      "definition": {
+        "id": "cloud_block_volume",
+        "symbolId": "local.cloud_block_volume",
+        "name": "Block Volume",
+        "tags": [
+          "block",
+          "cloud",
+          "storage",
+          "volume"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7.5 4 v 9 L 12 20.5 l -7.5 -4 v -9 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 12 l 7.5 -4.5 M 12 12 L 4.5 7.5 M 12 12 v 8.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:af82f321a3799288aa1cd3b17638d5b732f25e9d078592a1307126751769bc82"
+    },
+    {
+      "definition": {
+        "id": "cloud_cache",
+        "symbolId": "local.cloud_cache",
+        "name": "Distributed Cache",
+        "tags": [
+          "cache",
+          "cloud",
+          "database",
+          "memory"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 13 6.5 L 8.5 13 h 3.5 l -1 4.5 l 4.5 -6.5 H 12 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:430e4c0121a5a3c27a40bfd812ef074caef1184d71f74f9ddfb1f5d21ec611d8"
+    },
+    {
+      "definition": {
+        "id": "cloud_cdn",
+        "symbolId": "local.cloud_cdn",
+        "name": "CDN",
+        "tags": [
+          "cdn",
+          "cloud",
+          "edge",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"7.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4.5 12 h 15\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <ellipse cx=\"12\" cy=\"12\" rx=\"3.2\" ry=\"7.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"19\" cy=\"5.5\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"5\" cy=\"18.5\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:5d0825c43dd7161107b84f093e01e302a76790af6b27a7bb2e0ed28143655667"
+    },
+    {
+      "definition": {
+        "id": "cloud_compute_vm",
+        "symbolId": "local.cloud_compute_vm",
+        "name": "Compute VM",
+        "tags": [
+          "cloud",
+          "compute",
+          "vm"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4.5\" width=\"16\" height=\"12\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 9 19.5 h 6 M 12 16.5 v 3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"9.5\" y=\"8\" width=\"5\" height=\"5\" rx=\"0.8\" ry=\"0.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:14049c01602f819ac2b745ea381f70fc405ae14bc67ec75c8c10557fac7cd1a9"
+    },
+    {
+      "definition": {
+        "id": "cloud_dns",
+        "symbolId": "local.cloud_dns",
+        "name": "DNS",
+        "tags": [
+          "cloud",
+          "dns",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"9\" cy=\"12\" r=\"5.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 3.5 12 h 11 M 9 6.5 v 11 M 16.5 8 h 4 M 16.5 12 h 4 M 16.5 16 h 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:ae912be3254cec639cac12d49349b6a998f18566f7825c47ee19b99d8dc19ce8"
+    },
+    {
+      "definition": {
+        "id": "cloud_event_bus",
+        "symbolId": "local.cloud_event_bus",
+        "name": "Event Bus",
+        "tags": [
+          "cloud",
+          "eventbus",
+          "messaging",
+          "pubsub"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4 12 h 16 M 7 12 V 7 M 12 12 v 5 M 17 12 V 7\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7\" cy=\"5.5\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"18.5\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"17\" cy=\"5.5\" r=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:1b4e9bba6db136291c74af081245291876d994fb5e5931f8bdf0b874d229dcd4"
+    },
+    {
+      "definition": {
+        "id": "cloud_file_share",
+        "symbolId": "local.cloud_file_share",
+        "name": "File Share",
+        "tags": [
+          "cloud",
+          "file",
+          "share",
+          "storage"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4 6.5 h 5 l 2 2 h 9 V 17 a 1.5 1.5 0 0 1 -1.5 1.5 h -13 A 1.5 1.5 0 0 1 4 17 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 20.5 h 8 M 12 18.5 v 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d1b0349cccb5caf35192f65754f794109c3811c9628015988f12adb0152c45a0"
+    },
+    {
+      "definition": {
+        "id": "cloud_function",
+        "symbolId": "local.cloud_function",
+        "name": "Serverless Function",
+        "tags": [
+          "cloud",
+          "compute",
+          "function",
+          "serverless"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\" ry=\"3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10.5 17 V 9.5 a 2 2 0 0 1 2 -2 H 14 M 8.5 12 h 4.5 M 14.5 11.5 l 3 4.5 m 0 -4.5 l -3 4.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:c72f7350435dbd15932ba67abb98c1d6b50c8720dd8681894a0a613a7e282f2b"
+    },
+    {
+      "definition": {
+        "id": "cloud_iam",
+        "symbolId": "local.cloud_iam",
+        "name": "IAM Identity",
+        "tags": [
+          "cloud",
+          "iam",
+          "identity",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"11.5\" cy=\"8.5\" r=\"3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 5 19 c 1.2 -3.2 3.8 -4.5 6.5 -4.5 s 5.3 1.3 6.5 4.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18\" cy=\"7.5\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:51ca95b40e18b44c51353d7fc393c9360dfecac02315ebd5b6442e52e5d4354b"
+    },
+    {
+      "definition": {
+        "id": "cloud_kms_vault",
+        "symbolId": "local.cloud_kms_vault",
+        "name": "KMS Vault",
+        "tags": [
+          "cloud",
+          "encryption",
+          "kms",
+          "security",
+          "vault"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 8 v 8 M 8 12 h 8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d090acf2f39915057e131fb657616ce14d9919c498ba07e0f979973dc762fa62"
+    },
+    {
+      "definition": {
+        "id": "cloud_load_balancer",
+        "symbolId": "local.cloud_load_balancer",
+        "name": "Load Balancer",
+        "tags": [
+          "cloud",
+          "loadbalancer",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"5.5\" cy=\"12\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18.5\" cy=\"6\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18.5\" cy=\"12\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18.5\" cy=\"18\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7.5 12 h 9 M 7.3 11 l 9.4 -4.5 M 7.3 13 l 9.4 4.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:bfb24047d73a0ecf706b98a10160daae8b21f711207dbbf2056d5b776cddd092"
+    },
+    {
+      "definition": {
+        "id": "cloud_log_collector",
+        "symbolId": "local.cloud_log_collector",
+        "name": "Log Collector",
+        "tags": [
+          "cloud",
+          "logs",
+          "observability"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4.5 5 h 15 L 14 11.5 v 5.5 l -4 2 v -7.5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 7.5 h 8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:501d56e0578df1a7a11832143379091fd1958eb7402b531e2e8408f67815c528"
+    },
+    {
+      "definition": {
+        "id": "cloud_message_queue",
+        "symbolId": "local.cloud_message_queue",
+        "name": "Message Queue",
+        "tags": [
+          "cloud",
+          "messaging",
+          "queue"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4 6.5 h 16 M 4 17.5 h 16\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"6\" y=\"9.5\" width=\"3\" height=\"5\" rx=\"0.8\" ry=\"0.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"10.5\" y=\"9.5\" width=\"3\" height=\"5\" rx=\"0.8\" ry=\"0.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"15\" y=\"9.5\" width=\"3\" height=\"5\" rx=\"0.8\" ry=\"0.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:ada9cf3075e499ad0597e65f7a868d320f6d073d8300e581c6f218e12291bc7f"
+    },
+    {
+      "definition": {
+        "id": "cloud_metrics",
+        "symbolId": "local.cloud_metrics",
+        "name": "Telemetry Metrics",
+        "tags": [
+          "cloud",
+          "metrics",
+          "observability",
+          "telemetry"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4.5 4.5 v 15 h 15\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 16 v -3.5 M 12 16 V 9.5 M 16 16 V 7\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:3d9cde934ffe04d48c0156f6be3e2876ff73357d3a6f4a19e74f9c9dc829c380"
+    },
+    {
+      "definition": {
+        "id": "cloud_monitor_alert",
+        "symbolId": "local.cloud_monitor_alert",
+        "name": "Monitor Alert",
+        "tags": [
+          "alert",
+          "cloud",
+          "monitoring",
+          "observability"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"5\" width=\"17\" height=\"12\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 6 11.5 h 3 l 1.5 -3 l 3 6 l 1.5 -3 H 18 M 8.5 19.5 h 7\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:47fed964a1a6d4ba91a5b19356524cf727f480227577ec9d36dd276abc70d277"
+    },
+    {
+      "definition": {
+        "id": "cloud_nat_gateway",
+        "symbolId": "local.cloud_nat_gateway",
+        "name": "NAT Gateway",
+        "tags": [
+          "cloud",
+          "gateway",
+          "nat",
+          "networking"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 3.5 12 H 7 m 10 0 h 3.5 m -2 -2 l 2 2 l -2 2 M 10 10.5 l 4 3 m 0 -3 l -4 3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:0c92a1f2df51d06f26211a4d7bc448176e78864d9503964cac723eccbc401d58"
+    },
+    {
+      "definition": {
+        "id": "cloud_object_storage",
+        "symbolId": "local.cloud_object_storage",
+        "name": "Object Storage",
+        "tags": [
+          "bucket",
+          "cloud",
+          "object",
+          "storage"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <ellipse cx=\"12\" cy=\"6.5\" rx=\"6.5\" ry=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 5.5 6.5 l 1.2 11.8 c 0.1 1 2.4 1.7 5.3 1.7 s 5.2 -0.7 5.3 -1.7 l 1.2 -11.8 M 8.5 5.2 c 1 -1.5 6 -1.5 7 0\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:21f92b95473c914afc3e840d6f3fdc15d5f79e1a71f4618ef72bdfd16e707e7e"
+    },
+    {
+      "definition": {
+        "id": "cloud_registry",
+        "symbolId": "local.cloud_registry",
+        "name": "Container Registry",
+        "tags": [
+          "cloud",
+          "compute",
+          "container",
+          "registry"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4.5\" y=\"10\" width=\"15\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4.5\" y=\"15.5\" width=\"15\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7.5 6.5 h 2 M 7.5 12 h 2 M 7.5 17.5 h 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:c2476d6050a3d5585f3f83d0339e96dd8a8b3889ae20fe0363bcbf3e9fca46e1"
+    },
+    {
+      "definition": {
+        "id": "cloud_subnet",
+        "symbolId": "local.cloud_subnet",
+        "name": "Subnet",
+        "tags": [
+          "cloud",
+          "networking",
+          "subnet"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 4.5 v 15\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"5.5\" y=\"8\" width=\"4.5\" height=\"8\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"14\" y=\"8\" width=\"4.5\" height=\"8\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:45461d696b08d9241f2966dbd88d5653761e73d13a443bb0cdb2962dad3694fa"
+    },
+    {
+      "definition": {
+        "id": "cloud_vpc",
+        "symbolId": "local.cloud_vpc",
+        "name": "VPC Network",
+        "tags": [
+          "boundary",
+          "cloud",
+          "networking",
+          "vpc"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"13\" rx=\"2.5\" ry=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"3 2\" opacity=\"1\"/>\n  <path d=\"M 8.5 15 h 7 a 2.3 2.3 0 0 0 0.3 -4.6 a 3.3 3.3 0 0 0 -6.4 -0.8 A 2.3 2.3 0 0 0 8.5 15 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:99e2a78bcea985953d0b79ee59d9e4117cc9590a6cbd6fdb2afe643b70f798a6"
+    },
+    {
+      "definition": {
+        "id": "cloud_vpn_bastion",
+        "symbolId": "local.cloud_vpn_bastion",
+        "name": "VPN Bastion",
+        "tags": [
+          "bastion",
+          "cloud",
+          "networking",
+          "security",
+          "vpn"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7 3 v 5 c 0 4.5 -3 7.8 -7 9 c -4 -1.2 -7 -4.5 -7 -9 v -5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"9\" y=\"11\" width=\"6\" height=\"4.5\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10.5 11 V 9.5 a 1.5 1.5 0 0 1 3 0 V 11\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:671138add5fd2a8e072b8d392758dd7adc2b26ae94e46cdcb9a50cb24bc8a057"
+    },
+    {
+      "definition": {
+        "id": "cloud_waf",
+        "symbolId": "local.cloud_waf",
+        "name": "WAF Firewall",
+        "tags": [
+          "cloud",
+          "firewall",
+          "security",
+          "waf"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (cloud-generic)",
+        "license": "CC0-1.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4 10 h 16 M 4 14 h 16 M 9 6 v 4 M 15 6 v 4 M 12 10 v 4 M 9 14 v 4 M 15 14 v 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:40b07a0f3581ad6e1b4d2b2b99ee51d68915e76830156e98e5140d40326c762b"
+    }
+  ]
+}

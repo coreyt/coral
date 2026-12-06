@@ -111,4 +111,38 @@ describe('Symbol-aware node placement', () => {
     expect(() => appendSourceOwnedNode028(SOURCE, { id: 'd', type: 'service', symbol: 'local.key',
       definition: { ...DOT, id: 'key', symbolId: 'local.key' } })).toThrow('coral.editor.source-node.symbol');
   });
+
+  it('preserves 0.2.14 and 0.2.17 header editions instead of downgrading to 0.2.9', () => {
+    const infra = '@diagram infrastructure\n@coralVersion "0.2.14"\napi compute\n';
+    const infraPlaced = appendSourceOwnedNode028(infra, {
+      id: 'd',
+      type: 'compute',
+      symbol: 'local.dot',
+      definition: DOT,
+      label: 'Dot',
+    });
+    expect(infraPlaced).toContain('@coralVersion "0.2.14"');
+    expect(infraPlaced).not.toContain('@coralVersion "0.2.9"');
+    expect(projectInstalledSourceToSuccessor028(infraPlaced).diagnostics).toEqual([]);
+
+    const arch0214 = '@diagram architecture\n@coralVersion "0.2.14"\na service\n';
+    const archPlaced = appendSourceOwnedNode028(arch0214, {
+      id: 'd',
+      type: 'service',
+      symbol: 'local.dot',
+      definition: DOT,
+    });
+    expect(archPlaced).toContain('@coralVersion "0.2.14"');
+    expect(projectInstalledSourceToSuccessor028(archPlaced).diagnostics).toEqual([]);
+
+    const state0217 = '@diagram uml-state\n@coralVersion "0.2.17"\ns1 state\n';
+    const statePlaced = appendSourceOwnedNode028(state0217, {
+      id: 'd',
+      type: 'state',
+      symbol: 'local.dot',
+      definition: DOT,
+    });
+    expect(statePlaced).toContain('@coralVersion "0.2.17"');
+    expect(projectInstalledSourceToSuccessor028(statePlaced).diagnostics).toEqual([]);
+  });
 });

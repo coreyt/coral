@@ -23,6 +23,19 @@ bundle for one icon. Browser storage can be cleared or evicted. If storage
 is unavailable or full, the current preview can still be placed in the
 document or exported.
 
+## Starter icon packs
+
+**More → My Icons** includes three curated starter icon packs:
+**Kubernetes & Cloud Native** (`Apache-2.0`), **Generic Cloud Topology**
+(`CC0-1.0`), and **Platform & DevOps Primitives** (`Apache-2.0`). Each pack
+contains vendor-neutral geometric primitives and loads only when you click
+**Import pack**. Proprietary cloud vendor brand marks are not bundled.
+
+Re-importing an unmodified pack skips icons whose digests already match. When
+a stored icon was customized locally, choose **Replace modified and import**,
+**Keep my edits (import new only)**, or **Cancel** from the inline bar. Use
+the pack filter buttons or search field to browse imported icons.
+
 ## Import limits
 
 Each SVG allows 3,000 drawing operations, 100 rendered shapes, 128 KiB input

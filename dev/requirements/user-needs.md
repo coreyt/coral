@@ -56,6 +56,15 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     initial diagrams at `<= 100%` zoom and blank documents at `100%`. *Pass
     bar: unobstructed canvas on first paint, 1-action source toggle and
     diagnostics expand, and true-scale startup zoom. Workaround budget: 0.*
+  - **VAC-01.4 (Deep-Linked Example & Mermaid Paste Entry):** Following a
+    shared `?example=<id>&catalog=1.0.0` link in a clean desktop Chrome profile
+    opens the target example directly from the `15`-entry / `13`-notation
+    catalog with a dismissible lightweight cue inside the canvas panel, while
+    following the same link with unsaved local work settles recovery first
+    without silent overwrite; following `?entry=mermaid-paste` opens the
+    non-destructive Mermaid paste/convert flow directly. *Pass bar: clean-profile
+    deep link opens directly with cue, unsaved work is never silently replaced,
+    and Mermaid paste entry opens cleanly. Workaround budget: 0.*
 
 ## UN-02: Frictionless Text-First Authoring and Lossless Round-Tripping
 
@@ -164,11 +173,15 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     [supported-diagram-types.md](specs/supported-diagram-types.md). *Pass bar:
     13/13 domain diagrams match their declared idioms with 0 silent symbol
     substitutions. Workaround budget: 0.*
-  - **VAC-05.2 (Portable Custom Icon Round-Trip):** An author imports a custom
-    SVG icon, assigns it to two nodes, saves the `.coral` file, opens that file
-    in a clean browser profile with empty local storage, and exports SVG. Both
-    nodes render identically with zero re-import steps. *Pass bar: both nodes
-    match in canvas and SVG export in a clean profile. Workaround budget: 0.*
+  - **VAC-05.2 (Portable Custom Icon & Starter Pack Round-Trip):** An author
+    imports a custom SVG icon or installs icons from the curated offline
+    starter icon packs in `My Icons`, assigns them to two nodes (including on
+    an edition `0.2.14` or `0.2.17` document without downgrading its edition),
+    saves the `.coral` file, opens that file in a clean browser profile with
+    empty local storage, and exports SVG. Both nodes render identically with
+    zero re-import steps and zero external network fetches. *Pass bar: both
+    nodes match in canvas and SVG export in a clean profile with preserved
+    edition. Workaround budget: 0.*
 
 ## UN-06: Non-Destructive Diagram Migration With Fidelity and Similarity Reporting
 

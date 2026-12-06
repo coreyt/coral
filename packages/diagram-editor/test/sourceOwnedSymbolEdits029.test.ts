@@ -123,4 +123,18 @@ describe('editSourceOwnedPortFields029', () => {
       .toThrow(/coral\.editor\.source-port\.invalid: .*ingest/);
     expect(parseInstalledDocument028(source).syntax.diagnostics).toEqual([]);
   });
+
+  it('preserves 0.2.14 and 0.2.17 header editions when editing port label or limit', () => {
+    const arch0214 = PORTS('0.2.14', 'ingest port [direction: in]');
+    const edited0214 = editSourceOwnedPortFields029(arch0214, 'vault', 'ingest', { label: 'Writes', maxConnections: 2 });
+    expect(edited0214).toContain('@coralVersion "0.2.14"');
+    expect(edited0214).not.toContain('@coralVersion "0.2.9"');
+    expect(projectInstalledSourceToSuccessor028(edited0214).diagnostics).toEqual([]);
+
+    const state0217 = ['@diagram uml-state', '@coralVersion "0.2.17"', 'a state', 'b state',
+      'vault state {', '  ingest port [direction: in]', '}', 'a -> vault:ingest', ''].join('\n');
+    const edited0217 = editSourceOwnedPortFields029(state0217, 'vault', 'ingest', { label: 'Event' });
+    expect(edited0217).toContain('@coralVersion "0.2.17"');
+    expect(projectInstalledSourceToSuccessor028(edited0217).diagnostics).toEqual([]);
+  });
 });

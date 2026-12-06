@@ -1,0 +1,699 @@
+{
+  "format": "coral.my-icons",
+  "version": 1,
+  "icons": [
+    {
+      "definition": {
+        "id": "plat_api_endpoint",
+        "symbolId": "local.plat_api_endpoint",
+        "name": "API Endpoint",
+        "tags": [
+          "api",
+          "endpoint",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 8.5 5.5 c -2 0 -2 1.5 -2 4 c 0 1.5 -1 2.5 -2 2.5 c 1 0 2 1 2 2.5 c 0 2.5 0 4 2 4 M 15.5 5.5 c 2 0 2 1.5 2 4 c 0 1.5 1 2.5 2 2.5 c -1 0 -2 1 -2 2.5 c 0 2.5 0 4 -2 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:a0fbbc61bfa697d1fcab4d41608facfef5a9e81715f9852fcae771608487770a"
+    },
+    {
+      "definition": {
+        "id": "plat_commit_tag",
+        "symbolId": "local.plat_commit_tag",
+        "name": "Commit Tag",
+        "tags": [
+          "git",
+          "platform",
+          "release",
+          "tag"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4 11 V 5 a 1 1 0 0 1 1 -1 h 6 l 8.5 8.5 a 1.5 1.5 0 0 1 0 2.1 l -4.9 4.9 a 1.5 1.5 0 0 1 -2.1 0 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"8\" cy=\"8\" r=\"1.4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:014b64fba87ac8259d764d3cdb69f65599bab1ed4390eec135488a6063bcf38e"
+    },
+    {
+      "definition": {
+        "id": "plat_dashboard",
+        "symbolId": "local.plat_dashboard",
+        "name": "Dashboard",
+        "tags": [
+          "dashboard",
+          "observability",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"7\" height=\"9\" rx=\"1.2\" ry=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"13\" y=\"4\" width=\"7\" height=\"5\" rx=\"1.2\" ry=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"13\" y=\"11\" width=\"7\" height=\"9\" rx=\"1.2\" ry=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4\" y=\"15\" width=\"7\" height=\"5\" rx=\"1.2\" ry=\"1.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:d4593b47a713f51eacaa240ba2f1dd9cdae71f7ccc25b89bfc099036cc0ce2a6"
+    },
+    {
+      "definition": {
+        "id": "plat_distributed_trace",
+        "symbolId": "local.plat_distributed_trace",
+        "name": "Distributed Trace",
+        "tags": [
+          "observability",
+          "platform",
+          "tracing"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4.5 4.5 v 15 M 7 6.5 h 7 M 9.5 10.5 h 8.5 M 12 14.5 h 6 M 7 18 h 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:8ca875f05d0c0bcf93c33d4eef99a127d6a9af3a5f56bd6db26b58fb90a10494"
+    },
+    {
+      "definition": {
+        "id": "plat_feature_flag",
+        "symbolId": "local.plat_feature_flag",
+        "name": "Feature Flag",
+        "tags": [
+          "feature",
+          "flag",
+          "platform",
+          "release"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 6 4 v 16 M 6 5 h 12 l -2.5 3.5 L 18 12 H 6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:c83f43245d11bb0efd8160b5bb1e880132ec4494f47893e7485fff0ed7b6d5ea"
+    },
+    {
+      "definition": {
+        "id": "plat_git_branch",
+        "symbolId": "local.plat_git_branch",
+        "name": "Git Branch",
+        "tags": [
+          "branch",
+          "devops",
+          "git",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"7\" cy=\"6\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7\" cy=\"18\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"17\" cy=\"9\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7 8 v 8 M 17 11 c 0 3 -3 5 -10 5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:278c22b32cf2416595f06178ab2b04ed9233c29904167bacbc1782a90f3f730e"
+    },
+    {
+      "definition": {
+        "id": "plat_health_check",
+        "symbolId": "local.plat_health_check",
+        "name": "Health Check",
+        "tags": [
+          "health",
+          "observability",
+          "platform",
+          "resilience"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 6.5 12 H 9 l 1.5 -3.5 l 3 7 L 15 12 h 2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:051ef76fa0ffdeb2a2e238b5f6552b70989d005d9ef56cbc24ad1f3108b4ba8a"
+    },
+    {
+      "definition": {
+        "id": "plat_incident_bell",
+        "symbolId": "local.plat_incident_bell",
+        "name": "Incident Bell",
+        "tags": [
+          "alert",
+          "incident",
+          "observability",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 6.5 14.5 c 0 -4 2 -7.5 5.5 -7.5 s 5.5 3.5 5.5 7.5 l 1.5 2 H 5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10.2 16.5 a 1.8 1.8 0 0 0 3.6 0 M 12 4.5 v 2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:aef71a4771baf41538368a63faf44bca913a6cf2bfa56468ba93acee384e21c6"
+    },
+    {
+      "definition": {
+        "id": "plat_merge_pr",
+        "symbolId": "local.plat_merge_pr",
+        "name": "Merge Request",
+        "tags": [
+          "devops",
+          "git",
+          "merge",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"7\" cy=\"6\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7\" cy=\"18\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"17\" cy=\"16\" r=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7 8 v 8 M 7 8 c 0 4 4 6 8 6\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:152a0e3086eed536b1827d2a9f8d955a8618a841e7b872ebb5374c11bd26b4e4"
+    },
+    {
+      "definition": {
+        "id": "plat_oauth_lock",
+        "symbolId": "local.plat_oauth_lock",
+        "name": "OAuth Lock",
+        "tags": [
+          "auth",
+          "oauth",
+          "platform",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"5\" y=\"10.5\" width=\"14\" height=\"9\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 10.5 V 7.5 a 4 4 0 0 1 8 0 v 3 M 10 15 l 1.5 1.5 l 3 -3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:1a8e74acb27cb2cfba6027c95d936de0a4990b5f94e77ed1d25a2d4b9409beb3"
+    },
+    {
+      "definition": {
+        "id": "plat_package",
+        "symbolId": "local.plat_package",
+        "name": "Package Artifact",
+        "tags": [
+          "artifact",
+          "build",
+          "package",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7.5 4 v 9 L 12 20.5 l -7.5 -4 v -9 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 4.5 7.5 L 12 11.5 l 7.5 -4 M 12 11.5 v 9 M 8.2 5.5 l 7.5 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:483880e40f91f73fdf43fadbe7d64bd5761ba9edece7125702a9608d165f37b3"
+    },
+    {
+      "definition": {
+        "id": "plat_pipeline",
+        "symbolId": "local.plat_pipeline",
+        "name": "CI/CD Pipeline",
+        "tags": [
+          "cicd",
+          "devops",
+          "pipeline",
+          "platform"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"5.5\" cy=\"12\" r=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"18.5\" cy=\"12\" r=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7.7 12 h 2.1 M 14.2 12 h 2.1 M 5.5 9.8 c 0 -3.3 13 -3.3 13 0\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:4932b3472f197dd75ea96e9248d0d382f2132230150d9dc782df9f79dbaada95"
+    },
+    {
+      "definition": {
+        "id": "plat_policy_shield",
+        "symbolId": "local.plat_policy_shield",
+        "name": "Policy Shield",
+        "tags": [
+          "governance",
+          "platform",
+          "policy",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 12 3.5 l 7 3 v 5 c 0 4.5 -3 7.8 -7 9 c -4 -1.2 -7 -4.5 -7 -9 v -5 Z\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 9.5 12 l 2 2 l 3.5 -3.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:9f7afff459bde2bd484103c0c2a1557a6158c4ca946be49ac5422b5329caf03a"
+    },
+    {
+      "definition": {
+        "id": "plat_queue_worker",
+        "symbolId": "local.plat_queue_worker",
+        "name": "Queue Worker",
+        "tags": [
+          "compute",
+          "platform",
+          "queue",
+          "worker"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 7 v 2 M 12 15 v 2 M 7 12 h 2 M 15 12 h 2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:88277750515b4f3fdcc27c4fd68c67ca35919b14f11daa0dc78eb4d70ba5f04c"
+    },
+    {
+      "definition": {
+        "id": "plat_rate_limiter",
+        "symbolId": "local.plat_rate_limiter",
+        "name": "Rate Limiter",
+        "tags": [
+          "gateway",
+          "platform",
+          "ratelimiter",
+          "resilience"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 4.5 15.5 a 7.5 7.5 0 1 1 15 0 M 12 15 l 3.5 -4.5 M 6 18 h 12\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:a6422dc55210173250af835f7bbd8d6860332f32e18b73e55cddf0b9bae03dae"
+    },
+    {
+      "definition": {
+        "id": "plat_release_gate",
+        "symbolId": "local.plat_release_gate",
+        "name": "Release Gate",
+        "tags": [
+          "cicd",
+          "gate",
+          "platform",
+          "release"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M 5 19 V 5 M 19 19 V 5 M 5 9 h 14 M 10.7 14 l 0.9 0.9 l 1.9 -1.9\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"12\" cy=\"14\" r=\"3\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:97a1292695380f0409fdf5b9aa22a5e39ceb7361c28406d436f475886e271b52"
+    },
+    {
+      "definition": {
+        "id": "plat_runbook",
+        "symbolId": "local.plat_runbook",
+        "name": "Runbook",
+        "tags": [
+          "documentation",
+          "operations",
+          "platform",
+          "runbook"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"5\" y=\"4\" width=\"14\" height=\"16\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8.5 4 v 16 M 11 8.5 h 5 M 11 12 h 5 M 11 15.5 h 3.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:3230a7485cd06572c6db05a070a3d3064b1cc22105ae80d4d653f6b3f35f584e"
+    },
+    {
+      "definition": {
+        "id": "plat_schedule_cron",
+        "symbolId": "local.plat_schedule_cron",
+        "name": "Schedule Cron",
+        "tags": [
+          "automation",
+          "cron",
+          "platform",
+          "schedule"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14.5\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 8 3.5 v 4 M 16 3.5 v 4 M 4 9.5 h 16 M 12 12 v 3.5 l 2.5 1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:a461fe1587aea1e6e7337109a10be2e5330decdfe5961c738157da8a4abea467"
+    },
+    {
+      "definition": {
+        "id": "plat_schema_registry",
+        "symbolId": "local.plat_schema_registry",
+        "name": "Schema Registry",
+        "tags": [
+          "data",
+          "platform",
+          "registry",
+          "schema"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"8.5\" y=\"4\" width=\"7\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"4\" y=\"15.5\" width=\"6.5\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <rect x=\"13.5\" y=\"15.5\" width=\"6.5\" height=\"4\" rx=\"1\" ry=\"1\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 12 8 v 3.5 M 7.2 15.5 v -4 h 9.6 v 4\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:eddb84e35ea25e5349fc346cc360b53bed2c5ce8efaba02bd31e2ea51251eb3f"
+    },
+    {
+      "definition": {
+        "id": "plat_search_index",
+        "symbolId": "local.plat_search_index",
+        "name": "Search Index",
+        "tags": [
+          "index",
+          "observability",
+          "platform",
+          "search"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"10.5\" cy=\"10.5\" r=\"5.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 14.5 14.5 L 19.5 19.5 M 8 10.5 h 5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:77ba13d7bac5d8229b890671f7c9987bf7a94411995a61f2819c0466ed504272"
+    },
+    {
+      "definition": {
+        "id": "plat_secret_key",
+        "symbolId": "local.plat_secret_key",
+        "name": "Secret Key",
+        "tags": [
+          "key",
+          "platform",
+          "secret",
+          "security"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"8\" cy=\"12\" r=\"3.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 11.5 12 H 20 v 3 M 16.5 12 v 2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:eea93ce61fd972a0e3b1b3430efefd73960e00d02d265e02bc10caf63adce3bb"
+    },
+    {
+      "definition": {
+        "id": "plat_terminal_cli",
+        "symbolId": "local.plat_terminal_cli",
+        "name": "Terminal CLI",
+        "tags": [
+          "cli",
+          "devops",
+          "platform",
+          "terminal"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\" ry=\"2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 7 9.5 l 3 2.5 l -3 2.5 M 12 14.5 h 4.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:425e00cef1afac7e51232b820cf32e8afeb1eb73cf475877565fc2497cd07f8b"
+    },
+    {
+      "definition": {
+        "id": "plat_tls_cert",
+        "symbolId": "local.plat_tls_cert",
+        "name": "TLS Certificate",
+        "tags": [
+          "certificate",
+          "platform",
+          "security",
+          "tls"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"12\" rx=\"1.5\" ry=\"1.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"15\" cy=\"13.5\" r=\"2.2\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 14 15.6 v 4.2 l 1 -1 l 1 1 v -4.2 M 7.5 8.5 h 8 M 7.5 12 h 3.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:344b73a40df138ba2e96f9226eca9b8d1957655217b03b8c35da0078ea2a967d"
+    },
+    {
+      "definition": {
+        "id": "plat_webhook",
+        "symbolId": "local.plat_webhook",
+        "name": "Webhook",
+        "tags": [
+          "api",
+          "integration",
+          "platform",
+          "webhook"
+        ],
+        "size": {
+          "width": 56,
+          "height": 56
+        },
+        "label": "below",
+        "outline": "rounded",
+        "tint": "stroke",
+        "source": "Coral Starter Icon Packs (platform-primitives)",
+        "license": "Apache-2.0",
+        "anchors": [],
+        "ports": [],
+        "artwork": {
+          "format": "svg",
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"7\" r=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"7\" cy=\"16.5\" r=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <circle cx=\"17\" cy=\"16.5\" r=\"2.5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n  <path d=\"M 10.2 8.8 l -2 5.2 M 13.8 8.8 l 2 5.2 M 9.5 16.5 h 5\" fill=\"none\" stroke=\"#1c2530\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/>\n</svg>\n"
+        }
+      },
+      "digest": "sha256:1b24f08e7ccdc98fb35a18175f1c9c58f93714b0d86b47de1817347b6bb5dfe7"
+    }
+  ]
+}

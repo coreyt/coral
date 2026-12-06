@@ -3,6 +3,20 @@ import { admitSvgArtwork029, documentSymbolDefinition029, projectInstalledSource
 import type { IconImportResult029 } from './iconImportClient029';
 export interface MyIcon029 { definition: SuccessorUserSymbol029; digest: string }
 export const ICON_BUNDLE_BYTES_029 = 5_242_880;
+export const MY_ICONS_STORE_BYTES_029 = 16_777_216;
+
+export class MyIconsStorageQuotaError extends Error {
+  constructor(message = 'My Icons browser storage is full (16 MiB limit). Export a bundle or delete unused icons, then retry.') {
+    super(message);
+    this.name = 'MyIconsStorageQuotaError';
+  }
+}
+
+export function defaultMyIconPlacementType029(notation: string, words: readonly string[]): string {
+  if (notation === 'uml-state') return 'state';
+  return words.find((word) => word !== 'group') ?? 'service';
+}
+
 export function iconFromImport029(item: Extract<IconImportResult029, { ok: true }>): MyIcon029 {
   const id = 'icon_' + (item.name.replace(/\.svg$/i, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 80) || 'untitled');
   const scale = 64 / Math.max(item.viewBox.width, item.viewBox.height);
@@ -39,6 +53,19 @@ export function readIconBundle029(text: string): MyIcon029[] {
 }
 export const writeIconBundle029 = (icons: MyIcon029[]) => JSON.stringify({ format: 'coral.my-icons', version: 1, icons });
 export interface MyIconStore029 { list(): Promise<MyIcon029[]>; put(icons: MyIcon029[]): Promise<void>; delete(id: string): Promise<void> }
+
+function isQuotaError(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && 'name' in error && error.name === 'QuotaExceededError');
+}
+
+function normalizeStorageError(abortReason: Error | undefined, error: unknown): Error {
+  if (abortReason) return abortReason;
+  if (isQuotaError(error)) {
+    return new MyIconsStorageQuotaError('My Icons browser storage quota was exceeded (QuotaExceededError). Export a bundle or delete unused icons, then retry.');
+  }
+  return error instanceof Error ? error : new Error('My Icons write failed.');
+}
+
 export function createMyIconStore029(factory: IDBFactory = globalThis.indexedDB): MyIconStore029 {
   const database = new Promise<IDBDatabase>((resolve, reject) => {
     if (!factory) { reject(new Error('My Icons storage is unavailable. Use the icon in this document or export a bundle.')); return; }
@@ -50,27 +77,55 @@ export function createMyIconStore029(factory: IDBFactory = globalThis.indexedDB)
   });
   // Capture rejection immediately, while retaining it for every operation.
   void database.catch(() => {});
-  const run = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, done: (value: T) => void) => void): Promise<T> => {
+  const run = async <T>(
+    mode: IDBTransactionMode,
+    action: (store: IDBObjectStore, done: (value: T) => void, fail: (reason: Error) => void) => void,
+  ): Promise<T> => {
     const db = await database;
     return new Promise<T>((resolve, reject) => {
-      const tx = db.transaction('icons', mode); let result: T;
-      tx.oncomplete = () => resolve(result!); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error ?? new Error('My Icons write failed.'));
-      try { action(tx.objectStore('icons'), (value) => { result = value; }); } catch (error) { tx.abort(); reject(error); }
+      const tx = db.transaction('icons', mode);
+      let result: T;
+      let abortReason: Error | undefined;
+      const fail = (reason: Error) => {
+        abortReason = reason;
+        try { tx.abort(); } catch { /* ignore */ }
+      };
+      tx.oncomplete = () => resolve(result!);
+      tx.onerror = () => reject(normalizeStorageError(abortReason, tx.error));
+      tx.onabort = () => reject(normalizeStorageError(abortReason, tx.error));
+      try {
+        action(tx.objectStore('icons'), (value) => { result = value; }, fail);
+      } catch (error) {
+        abortReason = normalizeStorageError(undefined, error);
+        try { tx.abort(); } catch { /* ignore */ }
+        reject(abortReason);
+      }
     });
   };
   return {
     list: () => run('readonly', (store, done) => { const r = store.getAll(); r.onsuccess = () => done(r.result); }),
     delete: (id) => run('readwrite', (store, done) => { store.delete(id); done(undefined); }),
-    put: (icons) => run('readwrite', (store, done) => {
-      const r = store.getAll(); r.onsuccess = () => {
+    put: (icons) => run('readwrite', (store, done, fail) => {
+      const r = store.getAll();
+      r.onsuccess = () => {
         const merged = new Map<string, MyIcon029>(r.result.map((icon: MyIcon029) => [icon.definition.id, icon]));
         for (const icon of icons) merged.set(icon.definition.id, icon);
-        if ([...merged.values()].reduce((n, icon) => n + new TextEncoder().encode(icon.definition.artwork.text).length, 0) > 16_777_216) {
-          txAbort(); return;
+        if ([...merged.values()].reduce((n, icon) => n + new TextEncoder().encode(icon.definition.artwork.text).length, 0) > MY_ICONS_STORE_BYTES_029) {
+          fail(new MyIconsStorageQuotaError());
+          return;
         }
-        for (const icon of icons) store.put(icon); done(undefined);
+        for (const icon of icons) {
+          const putReq = store.put(icon);
+          if (putReq && typeof putReq === 'object') {
+            putReq.onerror = () => {
+              if (isQuotaError(putReq.error)) {
+                fail(normalizeStorageError(undefined, putReq.error));
+              }
+            };
+          }
+        }
+        done(undefined);
       };
-      function txAbort() { store.transaction.abort(); }
     }),
   };
 }

@@ -85,6 +85,33 @@ Verification Acceptance Criteria (`VerAC`).
     restores unsaved text plus accepted geometry after reload via an explicit
     recovery prompt.
 
+### REQ-A4: Deep-Linked Preloaded Examples, Recovery Arbitration and Paste Entry
+
+- **Traces to:** `UN-01`, `UN-06`, `UN-07` | **Gate:** Primary
+- **Requirement:** Deep-linked example URLs (`?example=<id>&catalog=1.0.0`)
+  and Mermaid paste entry URLs (`?entry=mermaid-paste`) resolve through pure
+  URL parsing, arbitrate non-destructively after `recoverySettled` so pending
+  crash recovery or unsaved local work is never silently overwritten, open
+  directly on a clean profile with a lightweight dismissible cue inside the
+  canvas panel, and fall back safely on unknown IDs or catalog mismatches.
+- **Verification ACs:**
+  - **VerAC-A4.1 (Pure URL Parsing & Clean-Profile Deep Link):** Valid
+    `?example=<id>&catalog=1.0.0` URLs resolve against the `15`-entry /
+    `13`-notation catalog and open directly on a clean profile through the
+    standard file-open transaction with a dismissible `DeepLinkCue` inside the
+    canvas panel; unknown IDs or unsupported catalog versions fall back safely
+    without mutating state (`packages/diagram-editor/test/deepLink.test.ts`,
+    `packages/diagram-editor/test/components/DeepLinkCue.test.tsx`,
+    `e2e/slice40-deep-links.spec.ts`).
+  - **VerAC-A4.2 (Non-Destructive Recovery Arbitration):** Deep-link admission
+    waits for `recoverySettled`; when crash recovery or unsaved local work is
+    present, Coral preserves the existing draft and never silently overwrites
+    it (`e2e/slice40-deep-links.spec.ts`).
+  - **VerAC-A4.3 (Mermaid Paste Entry):** `?entry=mermaid-paste` opens the
+    non-destructive Mermaid paste/convert entry flow cleanly while honoring
+    recovery arbitration (`packages/diagram-editor/test/deepLink.test.ts`,
+    `e2e/slice40-deep-links.spec.ts`).
+
 ## Domain B: Visual Legibility, Layout and Routing Reliability
 
 ### REQ-B1: Independent Symbol and Caption Geometry
@@ -342,8 +369,10 @@ Verification Acceptance Criteria (`VerAC`).
 - **Verification ACs:**
   - **VerAC-D1.1:** Every enabled diagram type in
     [supported-diagram-types.md](specs/supported-diagram-types.md) parses,
-    validates against its declared validator/exceptions, and renders its shared
-    catalog examples consistently across editor, browser, and SVG export.
+    validates against its declared validator/exceptions, and renders all `15`
+    shared catalog examples spanning all `13` active notations (`0.2.8`,
+    `0.2.9`, `0.2.14`, and `0.2.17`) consistently across editor, browser, and
+    SVG export.
   - **VerAC-D1.2:** UML Sequence preserves ordered messages, lifelines, scoped
     activations, notes, and recursive fragments; targets unable to preserve a
     construct emit an explicit capability finding and withhold lossy output.
@@ -354,10 +383,12 @@ Verification Acceptance Criteria (`VerAC`).
 ### REQ-D2: Self-Contained Document-Local User Symbols
 
 - **Traces to:** `UN-05`, `UN-07` | **Gate:** Primary
-- **Requirement:** Authors can import sanitized SVG icons into browser storage
-  and embed self-contained symbol definitions in saved edition `0.2.9` Coral
-  documents so they render identically on any host with zero external fetches,
-  isolated from local library mutations and host page styles.
+- **Requirement:** Authors can import sanitized SVG icons (or install curated
+  offline permissive `Apache-2.0`/`CC0-1.0` starter icon packs) into browser
+  storage and embed self-contained symbol definitions in saved edition `0.2.9`,
+  `0.2.14`, or `0.2.17` Coral documents so they render identically on any host
+  with zero external fetches, isolated from local library mutations, host page
+  styles, and `@coral-viz/browser`/`@coral-viz/render` core bundles.
 - **Verification ACs:**
   - **VerAC-D2.1 (Sanitization & Isolation):** Imported SVGs pass bounded
     artwork-profile validation and sanitization (rejecting scripts, external
@@ -371,9 +402,19 @@ Verification Acceptance Criteria (`VerAC`).
     saved document without an explicit undoable update action.
   - **VerAC-D2.3 (Edition, Port Cap & GraphIR Fidelity):** Edition `0.2.9`
     custom symbol declarations and port `maxConnections` limits are enforced
-    and isolated cleanly from edition `0.2.8` diagnostics; GraphIR 4 (`4.0.0`)
-    round-trips preserve custom symbol definitions while GraphIR 3 (`3.0.0`)
-    exports refuse them explicitly rather than silently dropping them.
+    and isolated cleanly from edition `0.2.8` diagnostics; embedding symbols
+    into `0.2.14` or `0.2.17` documents preserves their newer edition header
+    without downgrading to `0.2.9`; GraphIR 4 (`4.0.0`) round-trips preserve
+    custom symbol definitions while GraphIR 3 (`3.0.0`) exports refuse them
+    explicitly rather than silently dropping them.
+  - **VerAC-D2.4 (Curated Offline Starter Icon Packs & Bundle Isolation):**
+    Curated starter icon packs load lazily inside `@coral-viz/diagram-editor`
+    via split dynamic-`import()` chunks (`0` bytes in `@coral-viz/browser` and
+    `@coral-viz/render` core), verify deterministically offline against
+    permissive `Apache-2.0`/`CC0-1.0` notices, surface explicit `16 MiB`
+    storage quota errors without corrupting existing icons, and offer 3-way
+    conflict resolution (`packages/diagram-editor/test/starterPacks.test.ts`,
+    `e2e/my-icons-starter-packs029.spec.ts`).
 
 ### REQ-D3: Non-Destructive Foreign-Format Migration and Loss Reporting
 

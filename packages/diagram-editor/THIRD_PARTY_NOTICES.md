@@ -88,3 +88,20 @@ using the model for non-commercial or research purposes is exempt from that
 threshold. The editor bundles the full license text as
 `src/onDeviceModel/model-LICENSE.txt` and shows it in the enable dialog
 before any download.
+
+## Coral Starter Icon Packs — Apache-2.0 / CC0-1.0
+
+The editor lazily loads three offline curated starter icon packs from
+`src/starterPacks/packs/` only when the user imports a pack in **My Icons**:
+
+- `k8s-cncf` (26 Kubernetes and cloud-native geometric primitives): Apache
+  License 2.0 (`third_party/starter-icons/Apache-2.0.txt`).
+- `cloud-generic` (24 vendor-neutral cloud topology primitives): Creative
+  Commons Zero 1.0 Universal (`third_party/starter-icons/CC0-1.0.txt`).
+- `platform-primitives` (24 platform engineering and DevOps primitives): Apache
+  License 2.0 (`third_party/starter-icons/Apache-2.0.txt`).
+
+All starter pack SVGs are original geometric primitives authored offline for
+Coral. No proprietary vendor cloud icon sets are bundled, and Kubernetes/cloud
+concept names do not imply affiliation with or endorsement by CNCF, the Linux
+Foundation, or any cloud provider.

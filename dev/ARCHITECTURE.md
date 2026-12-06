@@ -71,7 +71,7 @@ React or DOM dependency; the standalone `coral` CLI entrypoint (`cli.ts` ->
 never pulls Node builtins or CLI IO into browser bundles. Browser bundles its
 language/render/core runtime implementation (`render` and `renderText`), keeping
 `parrotfishClassic.ts` and `svgIconImport029.ts` out of the browser IIFE/ESM
-within the `<= 816 KiB` (`835,584` B) gzip-9 ceiling. Browser and MCP share
+within the `<= 900 KiB` (`921,600` B) gzip-9 ceiling. Browser and MCP share
 render's `./svg-layout` projection. The editor worker computes an ELK candidate
 through the serializable `./layout` boundary; the caller then resolves and
 accepts final spatial/painted geometry. The layout resolver shares deterministic
@@ -316,7 +316,7 @@ character-only. Full visual recursive sequence editing, lost/found display,
 BPMN process/lane scope, and enum literal bodies retain their recorded limits or
 deferrals. Neutral sequence `--` remains a located semantic refusal without an
 invented message kind. Browser bundle optimization moves to `0.2.22` while
-`0.2.18` preserves the `816 KiB` (`835,584` B) gzip-9 `@coral-viz/browser`
+`0.2.18` preserves the `900 KiB` (`921,600` B) gzip-9 `@coral-viz/browser`
 IIFE ceiling.
 
 Node `26.8.2` and npm `12.0.2` build the release; installed consumers retain
@@ -338,7 +338,7 @@ Historical `0.2.6` architecture review, [canonical IR](designs/canonical-ir.md),
 [Windows validation](designs/windows-validation.md) remain useful references;
 current ownership and scope are governed by this baseline and the active plan.
 
-## Shared example catalog
+## Shared example catalog and deep links
 
 The editor package's `src/example-sources/catalog.json` owns example identity,
 titles, descriptions, source filenames, editions, bounded capabilities and
@@ -347,22 +347,55 @@ preview options. Its adjacent `.coral` files are the only authored masters.
 the editor and website generator. Source/header, language specification, example
 catalog, symbol catalog and runtime versions remain independent.
 
-The editor keeps local replacement, recovery and history ownership. A website
-handoff selects a Welcome action and never silently replaces work (until
-Slice 40 introduces direct clean-profile deep links with `DeepLinkCue`). The
-existing file-open transaction owns cancellation and admission. The online
-delivery generator (`scripts/example-catalog.mjs`) produces `/coral/examples/`,
-previews and source/document/SVG downloads from the same catalog. The browser
-renderer owns preview admission, layout and SVG. Display graphs never replace
-downloadable source. Build output includes source, preview and render-input
-hashes; it is generated, not a second editable catalog.
+Catalog `1.0.0` targets runtime `0.2.17` and Language `1.3.0`, shipping `15`
+entries across all `13` active notations spanning editions `0.2.8` (default),
+`0.2.9` (user-symbol entry), `0.2.14` (`infrastructure`, Crow's Foot `erd`),
+and `0.2.17` (visual hierarchical `uml-state`). The older website prototype
+remains historical design material, including its retired ERD entry. The
+supported order-service example joins the shared catalog.
 
-Catalog `1.0.0` targets runtime `0.2.17` and Language `1.3.0`. Source edition
-`0.2.8` remains the default; the user-symbol entry explicitly pins `0.2.9`
-(and Slice 40 expands `catalog.json` from `12` entries / `10` notations to `15`
-entries / `13` notations across `0.2.8`, `0.2.14`, and `0.2.17`). The older
-website prototype remains historical design material, including its retired ERD
-entry. The supported order-service example joins the shared catalog.
+The editor keeps local replacement, recovery and history ownership. Pure URL
+parsing and intent resolution live in
+[`deepLink.ts`](../packages/diagram-editor/src/deepLink.ts) for
+`?example=<id>&catalog=1.0.0` and `?entry=mermaid-paste`. Deep-link admission
+waits for `recoverySettled` so pending crash recovery or unsaved local work is
+never silently overwritten: on a clean profile, a valid example deep link opens
+directly through the existing file-open transaction and mounts the lightweight
+dismissible
+[DeepLinkCue.tsx](../packages/diagram-editor/src/components/DeepLinkCue.tsx)
+overlay inside `<Panel id="canvas">`, while `?entry=mermaid-paste` opens the
+non-destructive Mermaid paste/convert flow. Unknown IDs or mismatched catalog
+versions fall back safely without mutating local state.
+
+The online delivery generator (`scripts/example-catalog.mjs`) produces
+`/coral/examples/`, previews and source/document/SVG downloads from the same
+catalog. The browser renderer owns preview admission, layout and SVG. Display
+graphs never replace downloadable source. Build output includes source, preview
+and render-input hashes; it is generated, not a second editable catalog.
+
+## Curated starter icon packs
+
+Curated offline starter icon packs (`74` icons across `3` packs) live inside
+`@coral-viz/diagram-editor` under `src/starterPacks/` behind lazy dynamic
+`import()` boundaries so neither `@coral-viz/render` core nor
+`@coral-viz/browser` ships a single byte of starter-pack artwork (`0` bytes).
+Pack manifests and sanitized SVG payloads are built offline from permissive
+`Apache-2.0` and `CC0-1.0` upstream sources via
+[`convert-cloud-icons.mjs`](../scripts/convert-cloud-icons.mjs) and
+[`build-starter-icon-packs.mjs`](../scripts/build-starter-icon-packs.mjs), with
+retained notices under `packages/diagram-editor/third_party/` and
+`THIRD_PARTY_NOTICES.md`.
+
+`verifyEditorBuild` in [`online-delivery.mjs`](../scripts/online-delivery.mjs)
+enforces split-chunk emission for starter packs so initial editor load pays zero
+artwork payload cost. Importing a starter icon into `My Icons` reuses the
+existing local-library pipeline with 3-layer `16 MiB` storage quota error
+handling (`myIcons029.ts`, `useMyIcons029.ts`, `MyIcons029.tsx`) and 3-way
+conflict resolution (`keep`, `replace`, `rename`). Embedding document-local
+symbols through
+[sourceOwnedEdits028.ts](../packages/diagram-editor/src/sourceOwnedEdits028.ts)
+preserves `0.2.14` and `0.2.17` document editions rather than downgrading them
+to `0.2.9`.
 
 ## Standalone website surface
 

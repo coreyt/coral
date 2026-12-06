@@ -10,7 +10,7 @@ const CONTRACTS = Object.freeze([
   'graphir-adoption', 'verify-local-successor-bridge', 'offline-retirement', 'online-delivery',
   'example-catalog', 'canvas-creation-contract', 'capability-truth', 'library-docs',
   'contributor-docs', 'markdown-corpus', 'language-spec', 'coral-corpus',
-  'fuzz-model',
+  'fuzz-model', 'starter-icon-packs',
 ]);
 const WINDOWS_FIXTURES = ['check-toolchain', 'npm-command', 'clean', 'candidate-artifacts'];
 export const SCRIPT_SUITES = Object.freeze({

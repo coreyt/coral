@@ -134,7 +134,7 @@ describe('guidance dialogs', () => {
   it('links the on-device Use page from Help and About and lists the licences About owes (R-066 AC-7)', () => {
     const { unmount } = render(<AboutDialog isOpen identity={null} onClose={vi.fn()} theme={theme} onDevice={false} />);
     const licences = () => screen.getByRole('table', { name: 'Third-party licenses' }).textContent;
-    expect(licences()).toBe('Transformers.jsApache-2.0ONNX Runtime WebMIT');
+    expect(licences()).toBe('Transformers.jsApache-2.0ONNX Runtime WebMITCoral Starter Icon PacksApache-2.0 / CC0-1.0');
     expect(screen.queryByRole('link', { name: 'Understanding the on-device editing model' })).toBeNull();
     unmount();
     render(<AboutDialog isOpen identity={null} onClose={vi.fn()} theme={theme} onDevice />);
