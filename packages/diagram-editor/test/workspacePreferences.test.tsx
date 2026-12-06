@@ -109,6 +109,9 @@ describe('workspace preference persistence', () => {
       JSON.stringify({ ...changedPreferences(), version: 2 }),
       JSON.stringify({ ...changedPreferences(), sourceWidthPercent: Number.POSITIVE_INFINITY }),
       JSON.stringify({ ...changedPreferences(), sourceWidthPercent: -1 }),
+      JSON.stringify({ ...changedPreferences(), sourceWidthPercent: 0 }),
+      JSON.stringify({ ...changedPreferences(), sourceWidthPercent: 14 }),
+      JSON.stringify({ ...changedPreferences(), sourceWidthPercent: 81 }),
       JSON.stringify({ ...changedPreferences(), propertiesWidthPx: 279 }),
       JSON.stringify({ ...changedPreferences(), propertiesWidthPx: 441 }),
       JSON.stringify({ ...changedPreferences(), bottomHeightPx: 119 }),
@@ -142,6 +145,11 @@ describe('workspace preference persistence', () => {
     expect(updated).not.toBe(current);
     expect(current).toEqual(changedPreferences());
     expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 101 })).toBeUndefined();
+    expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 0 })).toBeUndefined();
+    expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 14 })).toBeUndefined();
+    expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 81 })).toBeUndefined();
+    expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 15 })?.sourceWidthPercent).toBe(15);
+    expect(applyWorkspacePreferencesUpdate(current, { sourceWidthPercent: 80 })?.sourceWidthPercent).toBe(80);
   });
 
   it('does not advance current in-memory state when a write throws or cannot be verified', () => {

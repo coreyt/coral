@@ -12,9 +12,28 @@ export class MyIconsStorageQuotaError extends Error {
   }
 }
 
+const NOTATION_PLACEMENT_DEFAULTS_029: Readonly<Record<string, string>> = {
+  architecture: 'service',
+  block: 'block',
+  flowchart: 'process',
+  bpmn: 'task',
+  erd: 'entity',
+  'uml-class': 'class',
+  'uml-sequence': 'participant',
+  'uml-state': 'state',
+  infrastructure: 'compute',
+  code: 'function',
+  aiml: 'model',
+  'data-engineering': 'source',
+  sketch: 'step',
+};
+
 export function defaultMyIconPlacementType029(notation: string, words: readonly string[]): string {
   if (notation === 'uml-state') return 'state';
-  return words.find((word) => word !== 'group') ?? 'service';
+  return words.find((word) => word !== 'group')
+    ?? (words.includes('group') ? 'group' : undefined)
+    ?? NOTATION_PLACEMENT_DEFAULTS_029[notation]
+    ?? 'group';
 }
 
 export function iconFromImport029(item: Extract<IconImportResult029, { ok: true }>): MyIcon029 {
@@ -63,7 +82,10 @@ function normalizeStorageError(abortReason: Error | undefined, error: unknown): 
   if (isQuotaError(error)) {
     return new MyIconsStorageQuotaError('My Icons browser storage quota was exceeded (QuotaExceededError). Export a bundle or delete unused icons, then retry.');
   }
-  return error instanceof Error ? error : new Error('My Icons write failed.');
+  if (error instanceof Error || (typeof DOMException !== 'undefined' && error instanceof DOMException)) {
+    return error as Error;
+  }
+  return new Error('My Icons write failed.');
 }
 
 export function createMyIconStore029(factory: IDBFactory = globalThis.indexedDB): MyIconStore029 {
@@ -85,28 +107,62 @@ export function createMyIconStore029(factory: IDBFactory = globalThis.indexedDB)
     return new Promise<T>((resolve, reject) => {
       const tx = db.transaction('icons', mode);
       let result: T;
+      let hasResult = false;
+      let txComplete = false;
+      let settled = false;
       let abortReason: Error | undefined;
+      const settleResolve = (value: T) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      const settleReject = (reason: Error) => {
+        if (settled) return;
+        settled = true;
+        reject(reason);
+      };
       const fail = (reason: Error) => {
         abortReason = reason;
         try { tx.abort(); } catch { /* ignore */ }
+        settleReject(reason);
       };
-      tx.oncomplete = () => resolve(result!);
-      tx.onerror = () => reject(normalizeStorageError(abortReason, tx.error));
-      tx.onabort = () => reject(normalizeStorageError(abortReason, tx.error));
+      tx.oncomplete = () => {
+        txComplete = true;
+        if (hasResult) settleResolve(result!);
+      };
+      tx.onerror = () => settleReject(normalizeStorageError(abortReason, tx.error));
+      tx.onabort = () => settleReject(normalizeStorageError(abortReason, tx.error));
       try {
-        action(tx.objectStore('icons'), (value) => { result = value; }, fail);
+        action(tx.objectStore('icons'), (value) => {
+          result = value;
+          hasResult = true;
+          if (txComplete) settleResolve(result);
+        }, fail);
       } catch (error) {
         abortReason = normalizeStorageError(undefined, error);
         try { tx.abort(); } catch { /* ignore */ }
-        reject(abortReason);
+        settleReject(abortReason);
       }
     });
   };
   return {
-    list: () => run('readonly', (store, done) => { const r = store.getAll(); r.onsuccess = () => done(r.result); }),
-    delete: (id) => run('readwrite', (store, done) => { store.delete(id); done(undefined); }),
+    list: () => run('readonly', (store, done, fail) => {
+      const r = store.getAll();
+      r.onsuccess = () => done(r.result);
+      r.onerror = () => fail(normalizeStorageError(undefined, r.error));
+    }),
+    delete: (id) => run('readwrite', (store, done, fail) => {
+      const deleteReq = store.delete(id);
+      if (deleteReq && typeof deleteReq === 'object' && ('onsuccess' in deleteReq || 'onerror' in deleteReq)) {
+        deleteReq.onsuccess = () => done(undefined);
+        deleteReq.onerror = () => fail(normalizeStorageError(undefined, deleteReq.error));
+      } else {
+        done(undefined);
+      }
+    }),
     put: (icons) => run('readwrite', (store, done, fail) => {
       const r = store.getAll();
+      r.onerror = () => fail(normalizeStorageError(undefined, r.error));
       r.onsuccess = () => {
         const merged = new Map<string, MyIcon029>(r.result.map((icon: MyIcon029) => [icon.definition.id, icon]));
         for (const icon of icons) merged.set(icon.definition.id, icon);
@@ -118,9 +174,7 @@ export function createMyIconStore029(factory: IDBFactory = globalThis.indexedDB)
           const putReq = store.put(icon);
           if (putReq && typeof putReq === 'object') {
             putReq.onerror = () => {
-              if (isQuotaError(putReq.error)) {
-                fail(normalizeStorageError(undefined, putReq.error));
-              }
+              fail(normalizeStorageError(undefined, putReq.error));
             };
           }
         }

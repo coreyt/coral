@@ -368,4 +368,81 @@ describe('MyIcons029 component', () => {
     expect(darkDecoded).toContain('stroke="#edf1f4"');
     expect(darkDecoded).not.toContain('stroke="#1c2530"');
   });
+
+  it('surfaces specific placement failure reasons from onPlace instead of a generic fallback', async () => {
+    const k8s = await loadStarterPack('k8s-cncf');
+    const pod = k8s.find((item) => item.definition.id === 'k8s_pod')!;
+    const library = createMockLibrary([pod]);
+    const reason = 'Port out is used by a:out -> b. Remove those connectors first.';
+    const onPlace = vi.fn(() => ({ ok: false as const, error: reason }));
+
+    render(
+      <MyIcons029
+        open
+        onClose={vi.fn()}
+        themeName="light"
+        library={library}
+        documentDefinitions={[]}
+        onPlace={onPlace}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pod', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place in diagram', exact: true }));
+
+    expect(onPlace).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status').textContent).toBe(reason);
+  });
+
+  it('disables Place in diagram with an explanation when placeDisabledReason is set', async () => {
+    const k8s = await loadStarterPack('k8s-cncf');
+    const pod = k8s.find((item) => item.definition.id === 'k8s_pod')!;
+    const library = createMockLibrary([pod]);
+    const onPlace = vi.fn(() => true);
+    const refusal = 'Sequence diagrams do not support placing custom icons because sequence rendering does not draw local symbols.';
+
+    render(
+      <MyIcons029
+        open
+        onClose={vi.fn()}
+        themeName="light"
+        library={library}
+        documentDefinitions={[]}
+        placeDisabledReason={refusal}
+        onPlace={onPlace}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pod', exact: true }));
+    const placeButton = screen.getByRole('button', { name: 'Place in diagram', exact: true }) as HTMLButtonElement;
+    expect(placeButton.disabled).toBe(true);
+    expect(screen.getByRole('note').textContent).toBe(refusal);
+    fireEvent.click(placeButton);
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it('does not crash when a document symbol definition fails iconRecord029 validation', async () => {
+    const k8s = await loadStarterPack('k8s-cncf');
+    const pod = k8s.find((item) => item.definition.id === 'k8s_pod')!;
+    const library = createMockLibrary([pod]);
+    const invalidDocDef = {
+      ...pod.definition,
+      artwork: { format: 'svg' as const, text: '<svg><script>alert(1)</script></svg>' },
+    };
+
+    render(
+      <MyIcons029
+        open
+        onClose={vi.fn()}
+        themeName="light"
+        library={library}
+        documentDefinitions={[invalidDocDef]}
+        onPlace={vi.fn(() => true)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pod', exact: true }));
+    expect(screen.getByRole('heading', { name: 'Pod' })).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Document icon revision differs' })).toBeNull();
+  });
 });

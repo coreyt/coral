@@ -49,6 +49,7 @@ export function useMyIcons029(storeOverride?: MyIconStore029) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const saveWithResult = useCallback(async (entries: MyIcon029[]): Promise<{ ok: true } | { ok: false; error: string }> => {
+    setStorageError('');
     try {
       await store.put(entries);
       await refresh();
@@ -69,6 +70,7 @@ export function useMyIcons029(storeOverride?: MyIconStore029) {
   }, [saveWithResult]);
 
   const remove = useCallback(async (id: string) => {
+    setStorageError('');
     try {
       await store.delete(id);
       await refresh();
@@ -81,6 +83,7 @@ export function useMyIcons029(storeOverride?: MyIconStore029) {
     packId: StarterPackId,
     options?: { signal?: AbortSignal; loader?: typeof loadStarterPack },
   ): Promise<StarterPackImportOutcome029> => {
+    setStorageError('');
     const meta = STARTER_PACK_CATALOG.find((item) => item.id === packId);
     const packName = meta?.name ?? packId;
     const loader = options?.loader ?? loadStarterPack;
@@ -111,6 +114,7 @@ export function useMyIcons029(storeOverride?: MyIconStore029) {
     conflict: StarterPackConflict029,
     resolution: StarterPackImportResolution029,
   ): Promise<StarterPackImportOutcome029> => {
+    setStorageError('');
     if (resolution === 'cancel') return { status: 'cancelled' };
 
     const { toAdd, unchanged, conflicts } = conflict.plan;

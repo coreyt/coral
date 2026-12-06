@@ -28,6 +28,8 @@ export const ACTIVE_CATALOG_IDS = [
   'uml-sequence',
   'user-symbol',
   'architecture',
+  'infrastructure',
+  'crows-foot-erd',
   'flowchart',
   'data-engineering',
   'bpmn',
@@ -35,6 +37,7 @@ export const ACTIVE_CATALOG_IDS = [
   'block',
   'sketch',
   'uml-class',
+  'uml-state',
 ];
 
 export function editorExampleUrl(exampleId) {

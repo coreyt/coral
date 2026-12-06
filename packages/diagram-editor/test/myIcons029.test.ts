@@ -29,7 +29,14 @@ const icon = (idSuffix = '') => {
   return base;
 };
 
-function createMockIdbFactory(options: { initial?: MyIcon029[]; putError?: unknown } = {}): IDBFactory {
+function createMockIdbFactory(
+  options: {
+    initial?: MyIcon029[];
+    putError?: unknown;
+    getAllError?: unknown;
+    deleteError?: unknown;
+  } = {},
+): IDBFactory {
   const items = new Map<string, MyIcon029>((options.initial ?? []).map((entry) => [entry.definition.id, entry]));
   return {
     open() {
@@ -70,6 +77,12 @@ function createMockIdbFactory(options: { initial?: MyIcon029[]; putError?: unkno
                   const req: Record<string, any> = { result: [...items.values()], error: null, onsuccess: null, onerror: null };
                   queueMicrotask(() => {
                     if (aborted) return;
+                    if (options.getAllError) {
+                      req.error = options.getAllError;
+                      tx.error = options.getAllError;
+                      req.onerror?.();
+                      return;
+                    }
                     req.onsuccess?.();
                     scheduleComplete();
                   });
@@ -80,12 +93,9 @@ function createMockIdbFactory(options: { initial?: MyIcon029[]; putError?: unkno
                   if (options.putError) {
                     queueMicrotask(() => {
                       if (aborted || finished) return;
-                      aborted = true;
-                      finished = true;
                       req.error = options.putError;
                       tx.error = options.putError;
                       req.onerror?.();
-                      tx.onerror?.();
                     });
                   } else {
                     items.set(value.definition.id, value);
@@ -94,9 +104,20 @@ function createMockIdbFactory(options: { initial?: MyIcon029[]; putError?: unkno
                   return req;
                 },
                 delete(id: string) {
-                  items.delete(id);
-                  scheduleComplete();
-                  return {};
+                  const req: Record<string, any> = { result: undefined, error: null, onsuccess: null, onerror: null };
+                  queueMicrotask(() => {
+                    if (aborted || finished) return;
+                    if (options.deleteError) {
+                      req.error = options.deleteError;
+                      tx.error = options.deleteError;
+                      req.onerror?.();
+                      return;
+                    }
+                    items.delete(id);
+                    req.onsuccess?.();
+                    scheduleComplete();
+                  });
+                  return req;
                 },
               };
             },
@@ -163,6 +184,25 @@ describe('My Icons quota preservation and edition placement defaults', () => {
     const quotaDomError = new DOMException('Quota exceeded', 'QuotaExceededError');
     const store = createMyIconStore029(createMockIdbFactory({ putError: quotaDomError }));
     await expect(store.put([icon()])).rejects.toBeInstanceOf(MyIconsStorageQuotaError);
+  });
+
+  it('propagates request-level errors across list(), delete(), and non-quota put() failures', async () => {
+    const listErr = new DOMException('Read blocked', 'InvalidStateError');
+    const listStore = createMyIconStore029(createMockIdbFactory({ getAllError: listErr }));
+    await expect(listStore.list()).rejects.toBe(listErr);
+
+    const delErr = new DOMException('Delete blocked', 'InvalidStateError');
+    const delFailStore = createMyIconStore029(createMockIdbFactory({ deleteError: delErr }));
+    await expect(delFailStore.delete('icon_wide')).rejects.toBe(delErr);
+
+    const initial = icon('_del');
+    const delOkStore = createMyIconStore029(createMockIdbFactory({ initial: [initial] }));
+    await expect(delOkStore.delete(initial.definition.id)).resolves.toBeUndefined();
+    await expect(delOkStore.list()).resolves.toEqual([]);
+
+    const putErr = new DOMException('Constraint violated', 'ConstraintError');
+    const putFailStore = createMyIconStore029(createMockIdbFactory({ putError: putErr }));
+    await expect(putFailStore.put([icon()])).rejects.toBe(putErr);
   });
 
   it('exposes storageError verbatim and orchestrates starter pack import and 3-way conflict resolution', async () => {
@@ -243,14 +283,58 @@ describe('My Icons quota preservation and edition placement defaults', () => {
     });
     expect(saved).toBe(false);
     expect(result.current.storageError).toBe(quotaMessage);
+
+    // Subsequent user actions clear stale storageError immediately
+    failPutWith = undefined;
+    await act(async () => {
+      await result.current.importStarterPack('k8s-cncf');
+    });
+    expect(result.current.storageError).toBe('');
+
+    failPutWith = new MyIconsStorageQuotaError(quotaMessage);
+    await act(async () => {
+      await result.current.save([icon('_new2')]);
+    });
+    expect(result.current.storageError).toBe(quotaMessage);
+    await act(async () => {
+      await result.current.remove(first.definition.id);
+    });
+    expect(result.current.storageError).toBe('');
+
+    failPutWith = new MyIconsStorageQuotaError(quotaMessage);
+    await act(async () => {
+      await result.current.save([icon('_new3')]);
+    });
+    expect(result.current.storageError).toBe(quotaMessage);
+    await act(async () => {
+      await result.current.resolveStarterPackConflict(
+        {
+          packId: 'k8s-cncf',
+          packName: 'Kubernetes & Cloud Native',
+          plan: { toAdd: [], unchanged: [], conflicts: [] },
+        },
+        'cancel',
+      );
+    });
+    expect(result.current.storageError).toBe('');
   });
 
-  it('selects state for uml-state and first non-group word otherwise in defaultMyIconPlacementType029', () => {
+  it('selects notation-valid fallback types instead of architecture service in defaultMyIconPlacementType029', () => {
     expect(defaultMyIconPlacementType029('uml-state', ['group'])).toBe('state');
     expect(defaultMyIconPlacementType029('uml-state', [])).toBe('state');
     expect(defaultMyIconPlacementType029('uml-state', ['service'])).toBe('state');
     expect(defaultMyIconPlacementType029('architecture', ['group', 'service', 'database'])).toBe('service');
     expect(defaultMyIconPlacementType029('infrastructure', ['compute', 'vm'])).toBe('compute');
-    expect(defaultMyIconPlacementType029('block', ['group'])).toBe('service');
+    expect(defaultMyIconPlacementType029('block', ['group'])).toBe('group');
+    expect(defaultMyIconPlacementType029('block', [])).toBe('block');
+    expect(defaultMyIconPlacementType029('code', ['function', 'class', 'group'])).toBe('function');
+    expect(defaultMyIconPlacementType029('code', ['group'])).toBe('group');
+    expect(defaultMyIconPlacementType029('code', [])).toBe('function');
+    expect(defaultMyIconPlacementType029('aiml', ['group'])).toBe('group');
+    expect(defaultMyIconPlacementType029('aiml', [])).toBe('model');
+    expect(defaultMyIconPlacementType029('data-engineering', ['group'])).toBe('group');
+    expect(defaultMyIconPlacementType029('data-engineering', [])).toBe('source');
+    expect(defaultMyIconPlacementType029('sketch', ['group'])).toBe('group');
+    expect(defaultMyIconPlacementType029('sketch', [])).toBe('step');
   });
 });

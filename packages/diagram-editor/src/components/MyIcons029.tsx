@@ -23,13 +23,16 @@ import type {
   useMyIcons029,
 } from '../useMyIcons029';
 
+export type MyIconPlaceResult029 = boolean | { readonly ok: true } | { readonly ok: false; readonly error: string };
+
 export interface MyIcons029Props {
   open: boolean;
   onClose(): void;
   themeName: 'light' | 'dark';
   library: ReturnType<typeof useMyIcons029>;
   documentDefinitions: readonly SuccessorUserSymbol029[];
-  onPlace(icon: MyIcon029, update?: boolean): boolean;
+  placeDisabledReason?: string;
+  onPlace(icon: MyIcon029, update?: boolean): MyIconPlaceResult029;
 }
 
 type PackFilter = 'all' | 'custom' | StarterPackId;
@@ -74,7 +77,15 @@ function formatPackOutcomeMessage(packName: string, outcome: StarterPackImportOu
   }
 }
 
-export function MyIcons029({ open, onClose, themeName, library, documentDefinitions, onPlace }: MyIcons029Props) {
+export function MyIcons029({
+  open,
+  onClose,
+  themeName,
+  library,
+  documentDefinitions,
+  placeDisabledReason,
+  onPlace,
+}: MyIcons029Props) {
   const [pending, setPending] = useState<MyIcon029[]>([]);
   const [selected, setSelected] = useState<MyIcon029>();
   const [query, setQuery] = useState('');
@@ -146,7 +157,15 @@ export function MyIcons029({ open, onClose, themeName, library, documentDefiniti
     ? documentCatalog029('architecture', [selected.definition]).userSymbols.get(selected.definition.symbolId)
     : undefined;
   const documentIcon = selected && documentDefinitions.find((item) => item.id === selected.definition.id);
-  const differs = documentIcon && selected && iconRecord029(documentIcon).digest !== selected.digest;
+  const documentRecord = useMemo(() => {
+    if (!documentIcon) return undefined;
+    try {
+      return iconRecord029(documentIcon);
+    } catch {
+      return undefined;
+    }
+  }, [documentIcon]);
+  const differs = Boolean(documentRecord && selected && documentRecord.digest !== selected.digest);
 
   const applyPackOutcome = (packName: string, outcome: StarterPackImportOutcome029) => {
     if (outcome.status === 'conflict') {
@@ -324,11 +343,19 @@ export function MyIcons029({ open, onClose, themeName, library, documentDefiniti
   };
 
   const place = (icon: MyIcon029, update = false) => {
-    if (onPlace(icon, update)) {
+    if (placeDisabledReason) {
+      setMessage(placeDisabledReason);
+      return;
+    }
+    const result = onPlace(icon, update);
+    if (result === true || (typeof result === 'object' && result.ok)) {
       setMessage('Placed icon in this document.');
       onClose();
     } else {
-      setMessage('Could not place this icon. Finish the current source update or resolve the reported source/port issue, then retry.');
+      const reason = typeof result === 'object' && !result.ok && result.error
+        ? result.error
+        : 'Could not place this icon. Finish the current source update or resolve the reported source/port issue, then retry.';
+      setMessage(reason);
     }
   };
 
@@ -594,18 +621,34 @@ export function MyIcons029({ open, onClose, themeName, library, documentDefiniti
                   <button
                     type="button"
                     className="coral-button coral-button--primary"
-                    disabled={busy || Boolean(differs)}
+                    disabled={busy || Boolean(differs) || Boolean(placeDisabledReason)}
+                    title={placeDisabledReason}
                     onClick={() => place(selected)}
                   >
                     Place in diagram
                   </button>
-                  {differs && (
+                  {placeDisabledReason && (
+                    <p role="note" className="coral-notice" style={{ padding: '6px 10px', marginTop: 6 }}>
+                      {placeDisabledReason}
+                    </p>
+                  )}
+                  {differs && documentRecord && (
                     <div role="group" aria-label="Document icon revision differs">
                       <p>This document contains a different revision. Updating also changes its existing copies; connected ports are checked first.</p>
-                      <button type="button" className="coral-button coral-button--secondary" onClick={() => place(iconRecord029(documentIcon!))}>
+                      <button
+                        type="button"
+                        className="coral-button coral-button--secondary"
+                        disabled={busy || Boolean(placeDisabledReason)}
+                        onClick={() => place(documentRecord)}
+                      >
                         Keep document version and place
                       </button>
-                      <button type="button" className="coral-button coral-button--primary" onClick={() => place(selected, true)}>
+                      <button
+                        type="button"
+                        className="coral-button coral-button--primary"
+                        disabled={busy || Boolean(placeDisabledReason)}
+                        onClick={() => place(selected, true)}
+                      >
                         Update document and place
                       </button>
                     </div>

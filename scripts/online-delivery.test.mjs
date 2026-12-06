@@ -98,7 +98,46 @@ test('editor build requires HTML, JavaScript, CSS, both feature workers, WASM, a
   const leaked = await temporaryDirectory(t, 'coral-editor-leaked-');
   await editorFixture(leaked);
   await writeFile(join(leaked, 'assets', 'index-a.js'), 'console.log("k8s_pod");');
-  await assert.rejects(() => verifyEditorBuild(leaked, identity), /leak|entry.*k8s_pod/i);
+  await assert.rejects(() => verifyEditorBuild(leaked, identity), /leak|k8s_pod/i);
+
+  const leakedLocal = await temporaryDirectory(t, 'coral-editor-leaked-local-');
+  await editorFixture(leakedLocal);
+  await writeFile(join(leakedLocal, 'assets', 'index-a.js'), 'console.log("local.k8s_pod");');
+  await assert.rejects(() => verifyEditorBuild(leakedLocal, identity), /leak.*k8s_pod/i);
+
+  const leakedChunk = await temporaryDirectory(t, 'coral-editor-leaked-chunk-');
+  await editorFixture(leakedChunk);
+  await writeFile(join(leakedChunk, 'assets', 'vendor-a.js'), 'export const x = `local.cloud_load_balancer`;');
+  await assert.rejects(() => verifyEditorBuild(leakedChunk, identity), /leak.*vendor-a\.js.*cloud_load_balancer/i);
+
+  const substringOnly = await temporaryDirectory(t, 'coral-editor-substring-');
+  await editorFixture(substringOnly);
+  await writeFile(join(substringOnly, 'assets', 'vendor-a.js'), 'export const helper = "k8s_pod_helper";');
+  assert.ok((await verifyEditorBuild(substringOnly, identity)).includes('assets/vendor-a.js'));
+
+  const backtickPacks = await temporaryDirectory(t, 'coral-editor-backtick-packs-');
+  await editorFixture(backtickPacks);
+  for (const packId of ['k8s-cncf', 'cloud-generic', 'platform-primitives']) {
+    const payload = JSON.parse(readFileSync(new URL(`../packages/diagram-editor/src/starterPacks/packs/${packId}.json`, import.meta.url), 'utf8'));
+    const entries = payload.icons.map(item => `{id:\`${item.definition.id}\`,symbolId:\`${item.definition.symbolId}\`}`).join(',');
+    await writeFile(join(backtickPacks, 'assets', `${packId}-a.js`), `export default [${entries}];`);
+  }
+  assert.ok((await verifyEditorBuild(backtickPacks, identity)).includes('assets/index-a.js'));
+
+  const customRepo = await temporaryDirectory(t, 'coral-editor-custom-repo-');
+  const packDir = join(customRepo, 'packages/diagram-editor/src/starterPacks/packs');
+  await mkdir(packDir, { recursive: true });
+  for (const [packId, id] of [['k8s-cncf', 'k8s_repo_probe'], ['cloud-generic', 'cloud_repo_probe'], ['platform-primitives', 'plat_repo_probe']]) {
+    await writeFile(join(packDir, `${packId}.json`), JSON.stringify({ format: 'coral.my-icons', version: 1, icons: [{ definition: { id } }] }));
+  }
+  const customBuild = await temporaryDirectory(t, 'coral-editor-custom-build-');
+  await editorFixture(customBuild);
+  for (const [packId, id] of [['k8s-cncf', 'k8s_repo_probe'], ['cloud-generic', 'cloud_repo_probe'], ['platform-primitives', 'plat_repo_probe']]) {
+    await writeFile(join(customBuild, 'assets', `${packId}-a.js`), `export default [{id:"${id}"}];`);
+  }
+  assert.ok((await verifyEditorBuild(customBuild, identity, { repository: customRepo })).includes('assets/index-a.js'));
+  await writeFile(join(customBuild, 'assets', 'index-a.js'), 'console.log("k8s_repo_probe");');
+  await assert.rejects(() => verifyEditorBuild(customBuild, identity, { repository: customRepo }), /leak.*k8s_repo_probe/i);
 });
 
 test('output safety rejects source trees and pre-existing destinations', async (t) => {

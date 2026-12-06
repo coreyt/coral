@@ -17,6 +17,7 @@ import { BottomPanel } from './BottomPanel';
 import { Group, Panel, Separator, useGroupRef, usePanelRef } from 'react-resizable-panels';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ON_DEVICE_MODEL_AVAILABLE } from './releaseFeatures029';
+import { DEFAULT_WORKSPACE_PREFERENCES } from './workspacePreferences';
 
 // The on-device model loads only by dynamic import behind the build constant
 // (R-066 AC-2); when the constant is off, nothing imports it.
@@ -58,6 +59,9 @@ export function AppView({ controller }: AppViewProps) {
   const [effectivePropertiesWidth, setEffectivePropertiesWidth] = useState(0);
   const [collapsedBottomPx, setCollapsedBottomPx] = useState(30);
   const bottomHeight = editor.diagnosticsCollapsed ? collapsedBottomPx : workspace.preferences.bottomHeightPx;
+  const safeEditorWidthPct = Number.isFinite(editorWidthPct) && editorWidthPct > 0
+    ? Math.min(80, Math.max(15, editorWidthPct))
+    : DEFAULT_WORKSPACE_PREFERENCES.sourceWidthPercent;
 
   useEffect(() => {
     if (editor.sourceCollapsed) {
@@ -65,8 +69,8 @@ export function AppView({ controller }: AppViewProps) {
       return;
     }
     if (sourcePanelRef.current?.isCollapsed()) sourcePanelRef.current.expand();
-    sourceGroupRef.current?.setLayout({ source: editorWidthPct, canvas: 100 - editorWidthPct });
-  }, [editor.sourceCollapsed, editorWidthPct, sourceGroupRef, sourcePanelRef]);
+    sourceGroupRef.current?.setLayout({ source: safeEditorWidthPct, canvas: 100 - safeEditorWidthPct });
+  }, [editor.sourceCollapsed, safeEditorWidthPct, sourceGroupRef, sourcePanelRef]);
 
   useEffect(() => {
     if (!editor.sourceCollapsed) return;
@@ -247,7 +251,7 @@ export function AppView({ controller }: AppViewProps) {
             groupRef={sourceGroupRef}
             defaultLayout={editor.sourceCollapsed
               ? { source: 0, canvas: 100 }
-              : { source: editorWidthPct, canvas: 100 - editorWidthPct }}
+              : { source: safeEditorWidthPct, canvas: 100 - safeEditorWidthPct }}
             onLayoutChanged={(layout, meta) => {
               if (!meta.isUserInteraction || !sourcePanelRef.current) return;
               const collapsed = sourcePanelRef.current.isCollapsed();
@@ -266,7 +270,7 @@ export function AppView({ controller }: AppViewProps) {
               collapsedSize={0}
               minSize={220}
               maxSize={520}
-              defaultSize={editor.sourceCollapsed ? '0%' : `${editorWidthPct}%`}
+              defaultSize={editor.sourceCollapsed ? '0%' : `${safeEditorWidthPct}%`}
             >
               <div className="coral-source-host" hidden={editor.sourceCollapsed}>
                 <EditorPane {...editor} />

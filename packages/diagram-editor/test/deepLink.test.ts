@@ -9,6 +9,8 @@ describe('parseStartupDeepLink (OWASP allowlist URL parser)', () => {
   it('returns none when no deep-link parameters are present and ignores unrelated dev flags', () => {
     expect(parseStartupDeepLink('', manifest)).toEqual({ kind: 'none' });
     expect(parseStartupDeepLink('?controlled-provider=1&online=0.2.6', manifest)).toEqual({ kind: 'none' });
+    const withFlags = parseStartupDeepLink('?example=order-service&catalog=1.0.0&controlled-provider=1&online=0.2.6', manifest);
+    expect(withFlags.kind).toBe('example');
   });
 
   it('resolves valid ?example=<id>&catalog=1.0.0 deep links against the catalog', () => {
@@ -72,6 +74,14 @@ describe('parseStartupDeepLink (OWASP allowlist URL parser)', () => {
     'example=order-service&catalog=1.0.0&dsl=override',
     'entry=mermaid-paste&code=override',
     'DSL=evil',
+    'foo=bar',
+    'example=order-service&catalog=1.0.0&foo=bar',
+    'entry=mermaid-paste&extra=1',
+    'EXAMPLE=order-service&catalog=1.0.0',
+    'example=order-service&catalog=1.0.0&EXAMPLE=aiml',
+    'entry=mermaid-paste&ENTRY=mermaid-paste',
+    'online=0.2.6&ONLINE=0.2.7',
+    'online=0.2.6&online=0.2.7',
   ])('fails closed on invalid, retired, conflicting, or raw-payload query %s', (query) => {
     const parsed = parseStartupDeepLink(`?${query}`, manifest);
     expect(parsed.kind).toBe('error');
@@ -80,9 +90,14 @@ describe('parseStartupDeepLink (OWASP allowlist URL parser)', () => {
     }
   });
 
-  it('rejects hash-encoded raw DSL or graph payloads', () => {
+  it('rejects hash-encoded raw DSL or graph payloads including percent-encoded and malformed hashes', () => {
     expect(parseStartupDeepLink('', manifest, '#dsl=flowchart%20LR').kind).toBe('error');
     expect(parseStartupDeepLink('', manifest, '#graph={}').kind).toBe('error');
+    expect(parseStartupDeepLink('', manifest, '#%64sl=flowchart%20LR').kind).toBe('error');
+    expect(parseStartupDeepLink('', manifest, '#foo=1&%67raph={}').kind).toBe('error');
+    expect(parseStartupDeepLink('', manifest, '#%3Fcode=1').kind).toBe('error');
+    expect(parseStartupDeepLink('', manifest, '#%ZZ').kind).toBe('error');
+    expect(parseStartupDeepLink('', manifest, '#%64sl=%ZZ').kind).toBe('error');
     expect(parseStartupDeepLink('', manifest, '#canvas').kind).toBe('none');
   });
 });

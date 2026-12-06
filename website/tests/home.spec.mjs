@@ -36,6 +36,8 @@ const ACTIVE_CATALOG_IDS = [
   'uml-sequence',
   'user-symbol',
   'architecture',
+  'infrastructure',
+  'crows-foot-erd',
   'flowchart',
   'data-engineering',
   'bpmn',
@@ -43,6 +45,7 @@ const ACTIVE_CATALOG_IDS = [
   'block',
   'sketch',
   'uml-class',
+  'uml-state',
 ];
 
 const ROUTES = [
@@ -503,7 +506,7 @@ try {
   // === ROUTE 5: /examples/ ===
   await page.goto(`${url}/examples/`, { waitUntil: 'networkidle' });
   const cardCount = await page.locator('[data-example-card]').count();
-  assert.equal(cardCount, 12, '/examples/ must render all 12 active catalog cards');
+  assert.equal(cardCount, 15, '/examples/ must render all 15 active catalog cards');
   const cardIds = await page.locator('[data-example-card]').evaluateAll((els) => els.map((el) => el.dataset.exampleCard));
   for (const id of ACTIVE_CATALOG_IDS) {
     assert.ok(cardIds.includes(id), `/examples/ missing active catalog ID: ${id}`);
@@ -513,12 +516,24 @@ try {
   const cardImgsOk = await page.locator('[data-example-card] img').evaluateAll((imgs) =>
     imgs.every((img) => img.complete && img.naturalWidth > 0),
   );
-  assert.equal(cardImgsOk, true, 'All 12 catalog card SVGs must load');
+  assert.equal(cardImgsOk, true, 'All 15 catalog card SVGs must load');
+
+  const orderServiceSvgText = await page.locator('[data-example-card="order-service"] img').evaluate(async (img) => {
+    const res = await fetch(img.src);
+    return res.text();
+  });
+  for (const label of ['Web app', 'Orders API', 'Orders', 'Order', 'worker']) {
+    assert.ok(orderServiceSvgText.includes(label), `order-service preview SVG must include "${label}"`);
+  }
+
+  const orderServiceSource = await page.locator('[data-example-card="order-service"] [data-source-drawer] pre').textContent();
+  assert.ok(orderServiceSource.includes('@coralVersion "0.2.14"'), 'order-service copyable source must include @coralVersion "0.2.14"');
+  assert.ok(orderServiceSource.includes('// dlq'), 'order-service copyable source must include commented // dlq lines');
 
   const exampleLinks = await page.locator('[data-example-card] a[data-editor-example]').evaluateAll((els) =>
     els.map((el) => ({ id: el.dataset.editorExample, href: el.href })),
   );
-  assert.equal(exampleLinks.length, 12, 'All 12 cards must have Open in Coral links');
+  assert.equal(exampleLinks.length, 15, 'All 15 cards must have Open in Coral links');
   for (const link of exampleLinks) {
     assert.equal(link.href, `${EXPECTED_EDITOR_ORIGIN}?example=${link.id}&catalog=1.0.0`);
   }

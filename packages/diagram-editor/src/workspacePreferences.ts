@@ -95,7 +95,7 @@ function validatedWorkspacePreferences(value: unknown): WorkspacePreferences | u
     return undefined;
   }
   if (value.version !== 1
-    || !isFiniteInRange(value.sourceWidthPercent, 0, 100)
+    || !isFiniteInRange(value.sourceWidthPercent, 15, 80)
     || !isFiniteInRange(value.propertiesWidthPx, 280, 440)
     || !isFiniteInRange(value.bottomHeightPx, 120, Number.MAX_SAFE_INTEGER)
     || typeof value.inspectorOpen !== 'boolean'

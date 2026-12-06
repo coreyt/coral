@@ -48,10 +48,34 @@ export const STARTER_PACK_CATALOG: readonly StarterPackMetadata[] = Object.freez
   },
 ]);
 
+const STARTER_PACK_ICON_SUFFIXES: Readonly<Record<StarterPackId, ReadonlySet<string>>> = Object.freeze({
+  'k8s-cncf': new Set([
+    'cluster', 'configmap', 'container', 'cronjob', 'daemonset', 'deployment', 'endpoint',
+    'gateway', 'helm_chart', 'hpa', 'ingress', 'job', 'namespace', 'networkpolicy', 'node',
+    'pod', 'pv', 'pvc', 'rbac_role', 'replicaset', 'secret', 'service', 'serviceaccount',
+    'sidecar', 'statefulset', 'storageclass',
+  ]),
+  'cloud-generic': new Set([
+    'api_gateway', 'autoscale_group', 'block_volume', 'cache', 'cdn', 'compute_vm', 'dns',
+    'event_bus', 'file_share', 'function', 'iam', 'kms_vault', 'load_balancer',
+    'log_collector', 'message_queue', 'metrics', 'monitor_alert', 'nat_gateway',
+    'object_storage', 'registry', 'subnet', 'vpc', 'vpn_bastion', 'waf',
+  ]),
+  'platform-primitives': new Set([
+    'api_endpoint', 'commit_tag', 'dashboard', 'distributed_trace', 'feature_flag',
+    'git_branch', 'health_check', 'incident_bell', 'merge_pr', 'oauth_lock', 'package',
+    'pipeline', 'policy_shield', 'queue_worker', 'rate_limiter', 'release_gate', 'runbook',
+    'schedule_cron', 'schema_registry', 'search_index', 'secret_key', 'terminal_cli',
+    'tls_cert', 'webhook',
+  ]),
+});
+
 export function starterPackIdForIcon(icon: Pick<MyIcon029, 'definition'>): StarterPackId | 'custom' {
   const id = icon.definition.id;
   for (const [packId, prefix] of Object.entries(STARTER_PACK_PREFIXES) as [StarterPackId, string][]) {
-    if (id.startsWith(prefix)) return packId;
+    if (id.startsWith(prefix) && STARTER_PACK_ICON_SUFFIXES[packId].has(id.slice(prefix.length))) {
+      return packId;
+    }
   }
   return 'custom';
 }

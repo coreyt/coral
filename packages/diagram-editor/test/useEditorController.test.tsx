@@ -11,6 +11,7 @@ import { createBlankDocument } from '../src/blankDocument';
 import { legacyStartupSource } from './fixtures/legacyStartupSource';
 import { bundledSourceExamples028, exampleCatalog } from '../src/exampleSources028';
 import { serialize, type CoralNode } from '@coral-viz/viz';
+import { iconFromImport029, iconRecord029 } from '../src/myIcons029';
 import { layoutSequence, parseInstalledDocument028, projectInstalledSourceToSuccessor028,
   renderSvg, shapeRegistry, stencilFit028, successorCoreValidationInput029, symbolRegistry } from '@coral-viz/render';
 import { parseCoralDSL } from '../src/parsers';
@@ -2401,6 +2402,7 @@ class Order {
       nodeId: 'missing-node', field: 'label', oldValue: undefined, newValue: 'Missing',
     }));
 
+    if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
     const key = (value: string, updates: KeyboardEventInit = {}) => new KeyboardEvent('keydown', {
       key: value, ctrlKey: true, bubbles: true, cancelable: true, ...updates,
     });
@@ -3878,6 +3880,7 @@ class Order {
       } as any));
       expectRefusal('source', () => result.current.editor.onDslChange('service "Dropped" as dropped'),
         'GraphIR interchange preview is read-only; the GraphIR document remains authoritative.');
+      if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
       expectRefusal('authoring shortcut', () => {
         document.dispatchEvent(new KeyboardEvent('keydown', {
           key: 'n', ctrlKey: true, altKey: true, bubbles: true, cancelable: true,
@@ -4167,6 +4170,7 @@ class Order {
 
     it('DR94-C2-F3: Ctrl+O under the AI mutation lock names the assistant', async () => {
       const { result, rerender } = await ready();
+      if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
       llmChatBridge.mutationPending = true;
       rerender();
       act(() => {
@@ -4468,6 +4472,7 @@ class Order {
           expect(result.current.editor.isDslReadOnlyReason)
             .toBe(owner === 'structural layout' ? 'GraphIR interchange preview' : undefined);
 
+          if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
           clearAnnouncement(result);
           act(() => {
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true }));
@@ -5736,6 +5741,7 @@ class Order {
     const { result } = renderHook(() => useEditorController());
     await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
     await quiesce(result);
+    if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
     const node = result.current.canvas.nodes[0];
     const moved = { x: node.position.x + 123, y: node.position.y + 123 };
     act(() => result.current.canvas.onNodeDragStart());
@@ -5808,6 +5814,7 @@ class Order {
     expect(nativeEvent.defaultPrevented).toBe(false);
     expect(result.current.authoring).toBeNull();
 
+    if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
     const shortcut = new KeyboardEvent('keydown', {
       key: 'n', ctrlKey: true, altKey: true, bubbles: true, cancelable: true,
     });
@@ -8659,6 +8666,7 @@ class Order {
         text: '@diagram architecture\napi service\nstore database\n' }); });
       await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(2));
       await waitFor(() => expect(result.current.canvas.isLoading).toBe(false));
+      if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
       const shortcut = (key: string) => new KeyboardEvent('keydown', {
         key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true,
       });
@@ -9228,6 +9236,7 @@ class Order {
 
     it('opens through Ctrl+O and a single-file drop, and blocks a multi-file drop', async () => {
       const { result } = await ready();
+      if (result.current.welcome.isOpen) act(() => result.current.welcome.onClose());
       const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
       act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true })); });
       const picker = click.mock.contexts[0] as HTMLInputElement | undefined;
@@ -9252,6 +9261,170 @@ class Order {
       // Announced like every other failed open (TR94-C6-F4).
       expect(result.current.guidanceAnnouncement).toBe('Could not open 2 files. Your current work is unchanged.');
       expect(result.current.commandPalette.commands.some((item) => item.id === 'open' && item.shortcut === 'Ctrl+O')).toBe(true);
+    });
+  });
+
+  describe('0.2.18 adversarial review regressions', () => {
+    const sampleIcon = (name = 'Pod', color = '#1c2530') => iconFromImport029({
+      ok: true,
+      name: `${name}.svg`,
+      text: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" fill="${color}"/></svg>`,
+      viewBox: { minX: 0, minY: 0, width: 24, height: 24 },
+      measures: { inputBytes: 100, canonicalBytes: 100, operations: 4, shapes: 1, depth: 0, references: 0 },
+      bounds: { overhang: 0, allowance: 0.24 },
+      notices: [],
+      elapsedMs: 1,
+    });
+
+    it('keeps sourceCollapsedRef and diagnosticsCollapsedRef in sync on preferences.onResetWorkspace (High 1.3)', async () => {
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+      await quiesce(result);
+
+      expect(result.current.editor.sourceCollapsed).toBe(false);
+      expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+
+      act(() => {
+        result.current.header.onToggleSource();
+        result.current.editor.onToggleDiagnostics();
+      });
+      expect(result.current.editor.sourceCollapsed).toBe(true);
+      expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+
+      act(() => result.current.preferences.onResetWorkspace());
+      expect(result.current.editor.sourceCollapsed).toBe(false);
+      expect(result.current.editor.diagnosticsCollapsed).toBe(true);
+
+      // Refs stayed synchronized: toggling again transitions from the reset defaults.
+      act(() => {
+        result.current.header.onToggleSource();
+        result.current.editor.onToggleDiagnostics();
+      });
+      expect(result.current.editor.sourceCollapsed).toBe(true);
+      expect(result.current.editor.diagnosticsCollapsed).toBe(false);
+    });
+
+    it('gates global shortcuts while MyIcons029 is open (High 1.4)', async () => {
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+      const initial = '@diagram architecture\n@coralVersion "0.2.9"\na service\nb database\na -> b\n';
+      act(() => { result.current.header.onOpenFile({ name: 'shortcuts.coral', text: initial }); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(initial));
+      await quiesce(result);
+
+      // Create one undoable edit so Ctrl+Z / Ctrl+Y would mutate if unguarded
+      const edited = `${initial}c service\n`;
+      act(() => { result.current.editor.onDslChange(edited); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(edited));
+      await quiesce(result);
+
+      // Open My Icons
+      act(() => {
+        result.current.header.overflowItems.find((item) => item.label === 'My Icons')!.action();
+      });
+      expect(result.current.myIcons.open).toBe(true);
+      layout.mockClear();
+
+      for (const init of [
+        { key: 'k', ctrlKey: true },
+        { key: ',', ctrlKey: true },
+        { key: 'n', ctrlKey: true, altKey: true },
+        { key: 'e', ctrlKey: true, altKey: true },
+        { key: 'L', ctrlKey: true, shiftKey: true },
+        { key: 'z', ctrlKey: true },
+        { key: 'y', ctrlKey: true },
+      ]) {
+        const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+        act(() => { document.dispatchEvent(event); });
+        expect(event.defaultPrevented, JSON.stringify(init)).toBe(false);
+      }
+
+      expect(result.current.myIcons.open).toBe(true);
+      expect(result.current.commandPalette.isOpen).toBe(false);
+      expect(result.current.preferences.isOpen).toBe(false);
+      expect(result.current.authoring).toBeNull();
+      expect(result.current.editor.dsl).toBe(edited);
+      expect(layout).not.toHaveBeenCalled();
+    });
+
+    it('places My Icons on 0.2.14 order-service, 0.2.14 code, and 0.2.17 uml-state, refuses uml-sequence, and handles live IDs and revisions (High 1.2 + Medium 2.5)', async () => {
+      vi.spyOn(window, 'confirm').mockReset().mockReturnValue(true);
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+      await quiesce(result);
+
+      const pod = sampleIcon('Pod');
+
+      // 1. 0.2.14 order-service
+      const orderService = readFileSync(
+        resolve(import.meta.dirname, '../src/example-sources/order-service.coral'),
+        'utf8',
+      );
+      act(() => { result.current.header.onOpenFile({ name: 'order-service.coral', text: orderService }); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(orderService));
+      await quiesce(result);
+      expect(result.current.myIcons.placeDisabledReason).toBeUndefined();
+
+      let placed: ReturnType<typeof result.current.myIcons.onPlace> | undefined;
+      act(() => { placed = result.current.myIcons.onPlace(pod); });
+      expect(placed).toEqual({ ok: true });
+      await waitFor(() => expect(result.current.editor.dsl).toContain('@symbol icon_pod'));
+      expect(result.current.editor.dsl).toContain('@coralVersion "0.2.14"');
+      expect(result.current.editor.dsl).toContain('icon1 service [symbol: "local.icon_pod"] as "Pod"');
+      await quiesce(result);
+
+      // Revision conflict on same ID with update=false refuses, update=true replaces definition and picks icon2 from live source
+      const updatedPod = iconRecord029({
+        ...pod.definition,
+        name: 'Pod v2',
+        artwork: {
+          format: 'svg',
+          text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#1c2530"/></svg>',
+        },
+      });
+      act(() => { placed = result.current.myIcons.onPlace(updatedPod, false); });
+      expect(placed).toEqual({ ok: false, error: 'Choose whether to keep or update the document icon revision.' });
+
+      act(() => { placed = result.current.myIcons.onPlace(updatedPod, true); });
+      expect(placed).toEqual({ ok: true });
+      await waitFor(() => expect(result.current.editor.dsl).toContain('name "Pod v2"'));
+      expect(result.current.editor.dsl).toContain('icon2 service [symbol: "local.icon_pod"] as "Pod v2"');
+      await quiesce(result);
+
+      // 2. 0.2.14 code notation uses edition-aware word ('function', never architecture's 'service')
+      // and allocates icon2 when live source already declares icon1
+      const codeDoc = '@diagram code\n@coralVersion "0.2.14"\nicon1 function\n';
+      act(() => { result.current.header.onOpenFile({ name: 'code.coral', text: codeDoc }); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(codeDoc));
+      await quiesce(result);
+      act(() => { placed = result.current.myIcons.onPlace(pod); });
+      expect(placed).toEqual({ ok: true });
+      await waitFor(() => expect(result.current.editor.dsl).toContain('icon2 function [symbol: "local.icon_pod"] as "Pod"'));
+      await quiesce(result);
+
+      // 3. 0.2.17 uml-state preserves 0.2.17 edition and places with 'state'
+      const umlState = readFileSync(
+        resolve(import.meta.dirname, '../src/example-sources/uml-state.coral'),
+        'utf8',
+      );
+      act(() => { result.current.header.onOpenFile({ name: 'uml-state.coral', text: umlState }); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(umlState));
+      await quiesce(result);
+      act(() => { placed = result.current.myIcons.onPlace(pod); });
+      expect(placed).toEqual({ ok: true });
+      await waitFor(() => expect(result.current.editor.dsl).toContain('icon1 state [symbol: "local.icon_pod"] as "Pod"'));
+      expect(result.current.editor.dsl).toContain('@coralVersion "0.2.17"');
+      await quiesce(result);
+
+      // 4. uml-sequence refuses placement with a clear explanation and placeDisabledReason
+      const sequenceDoc = '@diagram uml-sequence\n@coralVersion "0.2.9"\nalice participant\nbob participant\nalice -> bob\n';
+      act(() => { result.current.header.onOpenFile({ name: 'seq.coral', text: sequenceDoc }); });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(sequenceDoc));
+      await quiesce(result);
+      expect(result.current.myIcons.placeDisabledReason).toMatch(/sequence/i);
+      act(() => { placed = result.current.myIcons.onPlace(pod); });
+      expect(placed).toMatchObject({ ok: false, error: expect.stringMatching(/sequence/i) });
+      expect(result.current.editor.dsl).toBe(sequenceDoc);
     });
   });
 });

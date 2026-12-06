@@ -281,7 +281,13 @@ async function loadStarterPackIconIds(root) {
   return packs;
 }
 
-export async function verifyEditorBuild(directory, identity) {
+function hasQuotedIconId(text, id) {
+  return ['"', "'", '`'].some(
+    quote => text.includes(`${quote}${id}${quote}`) || text.includes(`${quote}local.${id}${quote}`),
+  );
+}
+
+export async function verifyEditorBuild(directory, identity, { repository = repositoryRoot } = {}) {
   const files = await collectDeliveryFiles(directory, { includeIntegrity: true });
   for (const required of ['index.html', 'sw.js']) {
     if (!files.includes(required)) throw new Error(`Missing editor output: ${required}`);
@@ -298,20 +304,31 @@ export async function verifyEditorBuild(directory, identity) {
   ]) {
     if (!files.some(path => pattern.test(path))) throw new Error(`Missing editor output: ${label}`);
   }
-  const starterPacks = await loadStarterPackIconIds(repositoryRoot);
-  const indexContents = await Promise.all(indexPaths.map(async path => ({
-    path,
-    text: await readFile(join(directory, path), 'utf8'),
-  })));
-  const chunkPaths = files.filter(path => /^assets\/(?!index-)[^/]+\.js$/.test(path));
-  const chunkContents = await Promise.all(chunkPaths.map(path => readFile(join(directory, path), 'utf8')));
+  const starterPacks = await loadStarterPackIconIds(resolve(repository));
+  const jsAssets = await Promise.all(
+    files
+      .filter(path => /^assets\/[^/]+\.js$/.test(path))
+      .map(async path => ({ path, text: await readFile(join(directory, path), 'utf8') })),
+  );
+  const nonIndexAssets = jsAssets.filter(({ path }) => !/^assets\/index-[^/]+\.js$/.test(path));
+  const packChunkPaths = new Map();
   for (const [packId, iconIds] of starterPacks) {
-    for (const { path, text } of indexContents) {
-      const leaked = iconIds.find(id => text.includes(id));
-      if (leaked) throw new Error(`Starter icon pack ${packId} leaked into entry bundle ${path}: ${leaked}`);
-    }
-    if (!chunkContents.some(text => iconIds.every(id => text.includes(id)))) {
+    const matches = nonIndexAssets.filter(({ text }) => iconIds.every(id => hasQuotedIconId(text, id)));
+    if (!matches.length) {
       throw new Error(`Missing split starter icon pack chunk in assets/: ${packId}`);
+    }
+    const dedicated = matches.find(({ path }) => ![...packChunkPaths.values()].includes(path));
+    if (!dedicated) {
+      throw new Error(`Starter icon pack ${packId} was not split into its own chunk: ${matches[0].path}`);
+    }
+    packChunkPaths.set(packId, dedicated.path);
+  }
+  for (const [packId, iconIds] of starterPacks) {
+    const allowedPath = packChunkPaths.get(packId);
+    for (const { path, text } of jsAssets) {
+      if (path === allowedPath) continue;
+      const leaked = iconIds.find(id => hasQuotedIconId(text, id));
+      if (leaked) throw new Error(`Starter icon pack ${packId} leaked into non-pack chunk ${path}: ${leaked}`);
     }
   }
   const html = await readFile(join(directory, 'index.html'), 'utf8');
@@ -327,7 +344,7 @@ export async function buildEditorOnline({ repository = repositoryRoot, output } 
   await execFileAsync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', destination, '--emptyOutDir'], {
     cwd: editor, env: { ...process.env, CORAL_RELEASE_IDENTITY: JSON.stringify(identity) },
   });
-  await verifyEditorBuild(destination, identity);
+  await verifyEditorBuild(destination, identity, { repository: root });
   return { identity, directory: destination };
 }
 

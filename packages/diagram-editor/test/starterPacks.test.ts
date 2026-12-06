@@ -10,6 +10,7 @@ import {
   STARTER_PACK_CATALOG,
   loadStarterPack,
   planStarterPackImport029,
+  starterPackIdForIcon,
   type StarterPackId,
 } from '../src/starterPacks';
 
@@ -73,6 +74,18 @@ describe('curated starter icon packs', () => {
 
   it('rejects unknown starter pack IDs cleanly', async () => {
     await expect(loadStarterPack('unknown-pack' as StarterPackId)).rejects.toThrow(/Unknown starter pack/);
+  });
+
+  it('classifies starter pack membership by exact catalog icon IDs rather than bare prefixes', async () => {
+    for (const meta of STARTER_PACK_CATALOG) {
+      const icons = await loadStarterPack(meta.id);
+      for (const entry of icons) {
+        expect(starterPackIdForIcon(entry)).toBe(meta.id);
+      }
+    }
+    for (const customId of ['k8s_custom', 'k8s_pod_copy', 'cloud_custom', 'plat_custom', 'my_icon']) {
+      expect(starterPackIdForIcon({ definition: { id: customId } as never })).toBe('custom');
+    }
   });
 
   it('plans fresh imports, exact-digest idempotent skips, and modified-ID conflicts', async () => {

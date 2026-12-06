@@ -165,7 +165,7 @@ button, input, select, textarea { font: inherit; }
 .coral-tab-list { display: flex; border-bottom: 1px solid var(--coral-border); background: var(--coral-surface-subtle); }
 .coral-tab { min-height: 34px; padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; color: var(--coral-muted); background: transparent; cursor: pointer; }
 .coral-tab[data-state="active"] { border-bottom-color: var(--coral-accent); color: var(--coral-text); font-weight: 600; }
-.coral-properties { position: absolute; z-index: 30; inset: 0 0 0 auto; min-width: 280px; max-width: min(440px, calc(100% - 250px)); border-left: 1px solid var(--coral-border); border-radius: 8px 0 0 8px; box-shadow: var(--coral-shadow-overlay); }
+.coral-properties { position: absolute; z-index: 30; inset: 0 0 0 auto; min-width: min(280px, max(200px, calc(100% - 250px))); max-width: min(440px, calc(100% - 250px)); border-left: 1px solid var(--coral-border); border-radius: 8px 0 0 8px; box-shadow: var(--coral-shadow-overlay); }
 .coral-properties__tabs { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 .coral-properties__content { min-height: 0; flex: 1; overflow: auto; }
 .coral-properties__content[data-state="inactive"] { display: none; }

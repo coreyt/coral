@@ -74,6 +74,8 @@ import {
   parseDot, parseMermaid, parsePlantUml, validateSequenceInteraction,
   type SourceFormat,
   type MermaidTranspileResult,
+  editionAdmits0214,
+  editionAdmits0217,
   editionAdmitsUserSymbols029,
 } from '@coral-viz/language';
 import type {
@@ -128,6 +130,8 @@ import {
 } from '@coral-viz/viz';
 import {
   approvedNotationTypeWords028,
+  approvedNotationTypeWords0214,
+  approvedNotationTypeWords0217,
   getAvailableNotations028,
   getAvailableNotations0214,
   getAvailableNotations0217,
@@ -142,6 +146,7 @@ import {
   type SpatialSidecar028,
   checkInstalledSuccessorSourceConformance028,
   parseInstalledDocument028,
+  projectInstalledSourceToSuccessor028,
   successorSequenceDisplay028,
   printInstalledSource028,
   documentCatalog029,
@@ -154,6 +159,7 @@ import {
   type NotificationLevel,
   type NodeInterpretation028,
   type SuccessorSourceGraph028,
+  type SuccessorSourceNode028,
   type SvgOptions,
   baseRenderStyle028,
   normalizeRenderStyle0214,
@@ -222,6 +228,33 @@ export interface DeepLinkCueViewModel {
   readonly actionLabel: string;
   readonly onAction: () => void;
   readonly onDismiss: () => void;
+}
+
+const MY_ICONS_SEQUENCE_REFUSAL =
+  'Sequence diagrams do not support placing custom icons because sequence rendering does not draw local symbols.';
+
+function sourceNodeWordsForEdition029(notationId: string, edition: string | undefined): readonly string[] {
+  const editionWords = edition && editionAdmits0217(edition)
+    ? approvedNotationTypeWords0217(notationId)
+    : edition && editionAdmits0214(edition)
+      ? approvedNotationTypeWords0214(notationId)
+      : approvedNotationTypeWords028(notationId);
+  return [
+    ...editionWords,
+    ...(notationId === 'uml-sequence' ? [] : ['group']),
+    ...(notationId === 'bpmn' ? ['event'] : []),
+  ];
+}
+
+function collectSuccessorNodeIds029(
+  nodes: readonly SuccessorSourceNode028[],
+  ids = new Set<string>(),
+): Set<string> {
+  for (const node of nodes) {
+    ids.add(node.id);
+    if (node.children) collectSuccessorNodeIds029(node.children, ids);
+  }
+  return ids;
 }
 
 function availableNotationsForEdition(edition: string | undefined) {
@@ -1615,6 +1648,11 @@ export function useEditorController() {
   const toggleSourceCollapsed = useCallback(() => {
     setSourceCollapsed((previous) => !previous);
   }, [setSourceCollapsed]);
+  const resetWorkspaceLayout = useCallback(() => {
+    workspaceStore.reset();
+    diagnosticsCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.bottomCollapsed;
+    sourceCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.sourceCollapsed;
+  }, [workspaceStore.reset]);
   // Bottom panel state (issue #48)
   const bottomPanelTab = workspacePreferences.bottomTab;
   const setBottomPanelTab = useCallback((tab: BottomPanelTab) => {
@@ -3158,26 +3196,57 @@ export function useEditorController() {
   }, [llmChat.isMutationPending, refuseDuringUpdate]);
 
   /** One source-owned edit as one history entry; a refusal is announced (Slice 60 C5). */
-  const commitSourceEdit029 = useCallback((edit: (source: string) => string): boolean => {
-    if (dslTypeRef.current !== 'coral' || !isAuthored028Source(dslRef.current) ||
-      llmChat.isMutationPending || refuseDuringUpdate('source-gesture') !== null) return false;
+  const commitSourceEditWithResult029 = useCallback((
+    edit: (source: string) => string,
+  ): { ok: true } | { ok: false; error: string } => {
+    if (dslTypeRef.current !== 'coral' || !isAuthored028Source(dslRef.current)) {
+      const error = 'Switch to editable Coral source with a @diagram header before placing or editing custom icons.';
+      setGuidanceAnnouncement(error);
+      return { ok: false, error };
+    }
+    if (llmChat.isMutationPending) {
+      const error = 'AI change is still being applied.';
+      setGuidanceAnnouncement(error);
+      return { ok: false, error };
+    }
+    const updateError = refuseDuringUpdate('source-gesture');
+    if (updateError !== null) return { ok: false, error: updateError };
     if (sourceErrorsLockedRef.current || lastParsedRef.current.sourceText028 !== dslRef.current ||
       unparsedUserTextRef.current !== null) {
-      setGuidanceAnnouncement(SOURCE_ERRORS_LOCK_MESSAGE);
-      return false;
+      const error = sourceErrorsLockedRef.current
+        ? SOURCE_ERRORS_LOCK_MESSAGE
+        : 'Finish the current Coral source update before continuing.';
+      setGuidanceAnnouncement(error);
+      return { ok: false, error };
     }
     try {
       const edited = edit(dslRef.current);
-      if (edited === dslRef.current) return true;
+      if (edited === dslRef.current) return { ok: true };
+      if (graphIRPreviewSourceRef.current === dslRef.current) {
+        const error = 'GraphIR interchange preview is read-only; the GraphIR document remains authoritative.';
+        setGuidanceAnnouncement(error);
+        return { ok: false, error };
+      }
       replacementNeedsConfirmationRef.current = true;
       const accepted = sourceTextEditRef.current(edited);
       sourceEditSessionRef.current = false;
-      return accepted;
+      if (!accepted) {
+        return {
+          ok: false,
+          error: 'Could not apply the Coral source edit because the source is currently locked or cancelled.',
+        };
+      }
+      return { ok: true };
     } catch (error) {
-      setGuidanceAnnouncement(error instanceof Error ? error.message : String(error));
-      return false;
+      const message = error instanceof Error ? error.message : String(error);
+      setGuidanceAnnouncement(message);
+      return { ok: false, error: message };
     }
   }, [llmChat.isMutationPending, refuseDuringUpdate]);
+
+  const commitSourceEdit029 = useCallback((edit: (source: string) => string): boolean => {
+    return commitSourceEditWithResult029(edit).ok;
+  }, [commitSourceEditWithResult029]);
 
   const commitSourceEdgeLabelRemove = useCallback((edgeId: string): boolean => {
     if (dslTypeRef.current !== 'coral' || !isAuthored028Source(dslRef.current) ||
@@ -7150,15 +7219,19 @@ export function useEditorController() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Windows AltGr reports Ctrl+Alt. Do not consume text input or IME.
       if (e.getModifierState('AltGraph') || e.isComposing) return;
+      const nonPaletteModalOpen = showWelcome || showHelp || showAbout || showPreferences
+        || authoringSession !== null || textExport !== null || myIconsOpen029
+        || (!showCommandPalette && e.target instanceof Element && e.target.closest('[role="dialog"]') !== null);
+      const nonPreferencesModalOpen = showWelcome || showHelp || showAbout || showCommandPalette
+        || authoringSession !== null || textExport !== null || myIconsOpen029
+        || (!showPreferences && e.target instanceof Element && e.target.closest('[role="dialog"]') !== null);
+      const modalOrDialogOpen = nonPaletteModalOpen || showCommandPalette;
       const authoringKey = (e.metaKey || e.ctrlKey) && e.altKey
         ? e.key.toLowerCase()
         : '';
       if ((authoringKey === 'n' || authoringKey === 'e')
         && !llmChat.isMutationPending
-        && isAuthoringShortcutEligible(
-          e,
-          showCommandPalette || showPreferences || authoringSession !== null,
-        )) {
+        && isAuthoringShortcutEligible(e, modalOrDialogOpen)) {
         e.preventDefault();
         // An eligible shortcut is consumed and names its refusal rather than
         // silently doing nothing while an update owner is live.
@@ -7167,34 +7240,40 @@ export function useEditorController() {
         openAuthoring(authoringKey === 'n' ? 'node' : 'edge', document.activeElement as HTMLElement | null);
         return;
       }
-      const modalOrDialogOpen = showWelcome || showHelp || showAbout || showCommandPalette
-        || showPreferences || authoringSession !== null || textExport !== null || myIconsOpen029
-        || (e.target instanceof Element && e.target.closest('[role="dialog"]') !== null);
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
         if (!isAuthoringShortcutEligible(e, modalOrDialogOpen)) return;
         e.preventDefault();
         toggleSourceCollapsed();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        if (nonPaletteModalOpen) return;
         e.preventDefault();
         setShowWelcome(false);
         setShowHelp(false);
         setShowAbout(false);
         setShowPreferences(false);
         setAuthoringSession(null);
+        setTextExport(null);
+        setMyIconsOpen029(false);
         setShowCommandPalette((prev) => !prev);
+        return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key === ',') {
+        if (nonPreferencesModalOpen) return;
         e.preventDefault();
         if (showPreferences) setShowPreferences(false);
         else openPreferences(document.activeElement as HTMLElement | null);
+        return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+        if (modalOrDialogOpen) return;
         e.preventDefault();
         handleSaveDownload();
+        return;
       }
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'o') {
+        if (modalOrDialogOpen) return;
         e.preventDefault();
         if (llmChat.isMutationPending) setGuidanceAnnouncement(AI_OPEN_LOCK_MESSAGE);
         else if (refuseDuringUpdate('open') === null) chooseFileToOpen();
@@ -7202,7 +7281,8 @@ export function useEditorController() {
       }
       // Reflow, undo and redo were advertised in the command palette but had
       // no listener mounted, so the shortcuts did nothing (R-013).
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'l') {
+        if (modalOrDialogOpen) return;
         e.preventDefault();
         if (!llmChat.isMutationPending) handleReflow();
         return;
@@ -7210,7 +7290,7 @@ export function useEditorController() {
       const windowsRedo = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'y';
       if (((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z') || windowsRedo) {
         // Typing in the DSL textarea keeps the browser's own text undo.
-        if (isNativeEditingTarget(e.target)) return;
+        if (modalOrDialogOpen || isNativeEditingTarget(e.target)) return;
         e.preventDefault();
         if (llmChat.isMutationPending) return;
         if (e.shiftKey || windowsRedo) handleRedo();
@@ -7460,11 +7540,16 @@ export function useEditorController() {
       ...canvasScene028, key: canvasSceneKey028,
     };
   }, [canvasScene028, canvasSceneKey028, canvasTransient028]);
-  const sourceNodeWords028 = useMemo(() => [...approvedNotationTypeWords028(notation),
-    ...(notation === 'uml-sequence' ? [] : ['group']), ...(notation === 'bpmn' ? ['event'] : [])], [notation]);
+  const sourceNodeWords028 = useMemo(
+    () => sourceNodeWordsForEdition029(notation, activeNotationEdition),
+    [activeNotationEdition, notation],
+  );
   // A flat sequence accepts only participants and actors: no Symbol list there.
   const symbolListOpen029 = authoringSession?.kind === 'node' && authoringSession.sourceText028 !== undefined &&
     notation !== 'uml-sequence';
+  const myIconsPlaceDisabledReason029 = documentSettings.notation === 'uml-sequence'
+    ? MY_ICONS_SEQUENCE_REFUSAL
+    : undefined;
   const userSymbols029 = lastParsedRef.current.sourceMeaning028?.userSymbols029;
   const symbolEntries029 = useMemo(() => {
     if (!symbolListOpen029) return undefined;
@@ -7490,18 +7575,41 @@ export function useEditorController() {
       open: myIconsOpen029, onClose: () => setMyIconsOpen029(false),
       themeName: theme === lightTheme ? 'light' as const : 'dark' as const,
       library: myIconsLibrary029, documentDefinitions: userSymbols029 ?? [],
-      onPlace: (icon: MyIcon029, update = false) => commitSourceEdit029((source) => {
-        let next = source;
-        const old = lastParsedRef.current.sourceMeaning028?.userSymbols029?.find((item) => item.id === icon.definition.id);
-        if (old && iconRecord029(old).digest !== icon.digest) {
-          if (!update) throw new Error('Choose whether to keep or update the document icon revision.');
-          next = editSourceOwnedSymbolDefinition029(next, old.symbolId, icon.definition);
+      ...(myIconsPlaceDisabledReason029 ? { placeDisabledReason: myIconsPlaceDisabledReason029 } : {}),
+      onPlace: (icon: MyIcon029, update = false) => {
+        if (documentSettingsRef.current.notation === 'uml-sequence') {
+          setGuidanceAnnouncement(MY_ICONS_SEQUENCE_REFUSAL);
+          return { ok: false as const, error: MY_ICONS_SEQUENCE_REFUSAL };
         }
-        const ids = new Set(flattenAuthoringNodes(authoringGraph).map((node) => node.id));
-        let n = 1; while (ids.has(`icon${n}`)) n++;
-        return appendSourceOwnedNode028(next, { id: `icon${n}`, type: defaultMyIconPlacementType029(documentSettings.notation, sourceNodeWords028),
-          label: icon.definition.name, symbol: icon.definition.symbolId, definition: icon.definition });
-      }),
+        return commitSourceEditWithResult029((source) => {
+          const projected = projectInstalledSourceToSuccessor028(source);
+          if (!projected.graph || projected.diagnostics.length > 0) {
+            throw new Error(SOURCE_ERRORS_LOCK_MESSAGE);
+          }
+          if (projected.graph.interaction) {
+            throw new Error(MY_ICONS_SEQUENCE_REFUSAL);
+          }
+          let next = source;
+          const old = projected.graph.userSymbols029?.find((item) => item.id === icon.definition.id);
+          if (old && iconRecord029(old).digest !== icon.digest) {
+            if (!update) throw new Error('Choose whether to keep or update the document icon revision.');
+            next = editSourceOwnedSymbolDefinition029(next, old.symbolId, icon.definition);
+          }
+          const ids = collectSuccessorNodeIds029(projected.graph.nodes);
+          let n = 1; while (ids.has(`icon${n}`)) n++;
+          const header = parseInstalledDocument028(source).header;
+          const activeNotation = header.header?.diagramType ?? documentSettingsRef.current.notation;
+          const activeEdition = header.header?.effectiveCoralVersion ?? header.effectiveCoralVersion ?? '0.2.8';
+          const placementWords = sourceNodeWordsForEdition029(activeNotation, activeEdition);
+          return appendSourceOwnedNode028(next, {
+            id: `icon${n}`,
+            type: defaultMyIconPlacementType029(activeNotation, placementWords),
+            label: icon.definition.name,
+            symbol: icon.definition.symbolId,
+            definition: icon.definition,
+          });
+        });
+      },
     },
     edgeStyles,
     fontSettings: editorVisualFonts028(documentSettings.font, renderStyle028),
@@ -7554,6 +7662,7 @@ export function useEditorController() {
       onToggleCommandPalette: () => {
         setShowWelcome(false); setShowHelp(false); setShowAbout(false);
         setShowPreferences(false); setAuthoringSession(null);
+        setTextExport(null); setMyIconsOpen029(false);
         setShowCommandPalette((previous) => !previous);
       },
       onTogglePreferences: () => {
@@ -7589,11 +7698,7 @@ export function useEditorController() {
       onPropertiesWidthChange: (propertiesWidthPx: number) => workspaceStore.update({ propertiesWidthPx }),
       onBottomHeightChange: (bottomHeightPx: number) => workspaceStore.update({ bottomHeightPx }),
       onPropertiesTabChange: (propertiesTab: 'selection' | 'diagram') => workspaceStore.update({ propertiesTab }),
-      onReset: () => {
-        workspaceStore.reset();
-        diagnosticsCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.bottomCollapsed;
-        sourceCollapsedRef.current = DEFAULT_WORKSPACE_PREFERENCES.sourceCollapsed;
-      },
+      onReset: resetWorkspaceLayout,
     },
     editorWidthPct,
     editor: {
@@ -8104,7 +8209,7 @@ export function useEditorController() {
       onLlmApiKeyChange: llmChat.setApiKey,
       onLlmApiKeyPersistenceChange: llmChat.setApiKeyPersistence,
       llmApiKeyPersistenceError: llmChat.apiKeyPersistenceError,
-      onResetWorkspace: workspaceStore.reset,
+      onResetWorkspace: resetWorkspaceLayout,
       theme: viewTheme,
     },
   };

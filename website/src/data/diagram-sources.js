@@ -118,19 +118,24 @@ export const CATALOG_EXAMPLES = [
     id: 'order-service',
     notation: 'architecture',
     name: 'An order, from request to storage',
-    description: 'Illustrative service architecture with explicit coordinates.',
+    description: 'Illustrative service architecture with pinned nodes, unpositioned worker, and commented DLQ scenario.',
     style: 'anemone',
-    edition: '0.2.8',
+    edition: '0.2.14',
     flagship: true,
     code: `@diagram architecture
-client service as "Web app" @ (0, 90)
-api service as "Orders API" @ (240, 90)
-orders database as "Orders" @ (480, 0)
-worker service as "Order worker" @ (480, 180)
+@coralVersion "0.2.14"
+layout [direction: RIGHT]
+client service as "Web app" @ (0, 90) pinned
+api service as "Orders API" @ (240, 90) pinned
+orders database as "Orders" @ (480, 180) pinned
+worker service as "Order worker"
 request = client -> api [sync] as "request"
 save = api -> orders [data] as "write"
 work = api -> worker [async] as "dispatch"
-update = worker -> orders [data] as "update"`,
+update = worker -> orders [data] as "update"
+// dlq queue as "Dead-letter queue"
+// deadletter = worker -> dlq [async] as "retry"
+// constraint keep_below: node dlq below node worker [gap: 40]`,
   },
   {
     id: 'aiml',
@@ -212,6 +217,53 @@ service service [variant: "api"] as "API service"
 database database as "Database"
 serviceDatabase = service -> database [data]
 userService = user -> service [sync]`,
+  },
+  {
+    id: 'infrastructure',
+    notation: 'infrastructure',
+    name: 'Cloud infrastructure',
+    description: 'Provider-tagged cloud edge, compute, and database topology.',
+    style: 'anemone',
+    edition: '0.2.14',
+    flagship: false,
+    code: `@diagram infrastructure
+@coralVersion "0.2.14"
+users users as "Users"
+cdn cdn [provider: "aws", technology: "CloudFront"] as "Edge CDN"
+vpc vpc [provider: "aws", technology: "10.0.0.0/16"] as "Production VPC" {
+  alb loadBalancer [provider: "aws", technology: "ALB"] as "Load Balancer"
+  api container [provider: "aws", technology: "ECS"] as "Orders API"
+  db database [provider: "aws", technology: "Aurora"] as "Orders DB"
+}
+users -> cdn [technology: "HTTPS"] as "browse"
+cdn -> vpc.alb as "origin"
+vpc.alb -> vpc.api [technology: "HTTP"] as "route"
+vpc.api -> vpc.db [data, technology: "SQL"] as "query"`,
+  },
+  {
+    id: 'crows-foot-erd',
+    notation: 'erd',
+    name: 'Order store schema',
+    description: "Customers and orders with typed columns, keys, and Crow's Foot cardinality.",
+    style: 'anemone',
+    edition: '0.2.14',
+    flagship: false,
+    code: `@diagram erd
+@coralVersion "0.2.14"
+customers entity as "Customers" {
+  columns {
+    id uuid [pk]
+    email varchar(255) [uk, not null]
+  }
+}
+orders entity as "Orders" {
+  columns {
+    id uuid [pk]
+    customer_id uuid [fk, not null]
+    total decimal(10, 2) [not null]
+  }
+}
+customers ||--o{ orders [firstLabel: "1", secondLabel: "0..*"] as "places"`,
   },
   {
     id: 'flowchart',
@@ -340,5 +392,26 @@ repository interface as "Repository" {
 state enum as "State"
 orderRepository = order -- repository [realization]
 orderState = order -- state [association]`,
+  },
+  {
+    id: 'uml-state',
+    notation: 'uml-state',
+    name: 'Order lifecycle state',
+    description: 'Order fulfillment lifecycle with initial, labeled states, and final transition.',
+    style: 'anemone',
+    edition: '0.2.17',
+    flagship: false,
+    code: `@diagram uml-state
+@coralVersion "0.2.17"
+layout [direction: RIGHT]
+start initial
+pending state [description: "Awaiting payment"] as "Pending"
+paid state [description: "Payment captured"] as "Paid"
+shipped state as "Shipped"
+done final
+start -> pending
+pending -> paid as "capture"
+paid -> shipped as "dispatch"
+shipped -> done`,
   },
 ];

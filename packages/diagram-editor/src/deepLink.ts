@@ -43,6 +43,7 @@ export const MERMAID_PASTE_SAMPLES: Readonly<Record<MermaidPasteSampleId, string
 
 const SAMPLE_IDS = new Set<string>(Object.keys(MERMAID_PASTE_SAMPLES));
 const DISALLOWED_PAYLOAD_KEYS = new Set(['dsl', 'code', 'source', 'graph']);
+const ALLOWED_QUERY_KEYS = new Set(['example', 'catalog', 'entry', 'sample', 'controlled-provider', 'online']);
 const HASH_PAYLOAD_PATTERN = /(?:^#|[?&#])(?:dsl|code|source|graph)=/i;
 
 export type StartupDeepLink =
@@ -70,14 +71,31 @@ export function parseStartupDeepLink(
   manifest: ExampleCatalog,
   hash = '',
 ): StartupDeepLink {
-  if (hash && HASH_PAYLOAD_PATTERN.test(hash)) {
-    return fail('Inline diagram payloads in URLs are not supported.');
+  if (hash) {
+    let decodedHash: string;
+    try {
+      decodedHash = decodeURIComponent(hash);
+    } catch {
+      return fail('Inline diagram payloads in URLs are not supported.');
+    }
+    if (HASH_PAYLOAD_PATTERN.test(hash) || HASH_PAYLOAD_PATTERN.test(decodedHash)) {
+      return fail('Inline diagram payloads in URLs are not supported.');
+    }
   }
 
   const query = new URLSearchParams(search);
+  const seenLowerKeys = new Set<string>();
   for (const key of query.keys()) {
-    if (DISALLOWED_PAYLOAD_KEYS.has(key.toLowerCase())) {
+    const lower = key.toLowerCase();
+    if (DISALLOWED_PAYLOAD_KEYS.has(lower)) {
       return fail('Inline diagram payloads in URLs are not supported.');
+    }
+    if (seenLowerKeys.has(lower)) {
+      return fail('Duplicate deep-link parameters are not supported.');
+    }
+    seenLowerKeys.add(lower);
+    if (!ALLOWED_QUERY_KEYS.has(key)) {
+      return fail('Unsupported deep-link parameters are not supported.');
     }
   }
 
@@ -90,12 +108,6 @@ export function parseStartupDeepLink(
 
   if (!hasExampleParam && !hasEntryParam) {
     return { kind: 'none' };
-  }
-
-  for (const key of ['example', 'catalog', 'entry', 'sample']) {
-    if (query.getAll(key).length > 1) {
-      return fail('Duplicate deep-link parameters are not supported.');
-    }
   }
 
   if (hasEntryParam) {
