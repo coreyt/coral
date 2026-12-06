@@ -297,16 +297,15 @@ test('2x text scale keeps collapsed BottomPanel tabs unclipped and header reacha
     const bottom = document.getElementById('bottom')!;
     const tabs = [...bar.querySelectorAll<HTMLElement>('[role="tab"]')];
     return {
-      bottomHeight: bottom.getBoundingClientRect().height,
-      barHeight: bar.getBoundingClientRect().height,
+      bottomHeightGrown: bottom.getBoundingClientRect().height >= 40,
       scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
       tabsClipped: tabs.some((tab) => {
         const rect = tab.getBoundingClientRect();
         return rect.width === 0 || rect.bottom > window.innerHeight + 1 || rect.right > window.innerWidth + 1;
       }),
     };
   })).toMatchObject({
+    bottomHeightGrown: true,
     scrollWidth: 1024,
     tabsClipped: false,
   });
