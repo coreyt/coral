@@ -89,9 +89,7 @@ function compactOrthogonal(pts: readonly Point[]): Point[] {
       const sameX = Math.abs(a.x - b.x) <= 0.25 && Math.abs(b.x - p.x) <= 0.25;
       const sameY = Math.abs(a.y - b.y) <= 0.25 && Math.abs(b.y - p.y) <= 0.25;
       if (!sameX && !sameY) break;
-      // Preserve collinear midpoint only if direction reverses (shouldn't happen in clean routes).
-      if (sameX && (b.y - a.y) * (p.y - b.y) < -0.5) break;
-      if (sameY && (b.x - a.x) * (p.x - b.x) < -0.5) break;
+      // Collapse collinear midpoints, including 180-degree collinear reversals (overlapping hairpins).
       out.pop();
     }
     out.push(p);
@@ -182,9 +180,14 @@ function pathReentersEndNodes(
     if (len <= 3) return false;
     const cx = r.x + r.width / 2;
     const cy = r.y + r.height / 2;
-    // Outward rays (including stick-figure actor torso at center) have dot <= 0; inward tunnels or border-hugs have dot > 0.
+    // Outward rays (including stick-figure actor torso at center) have dot <= 0; inward tunnels or border-hugs have dot > 0 or keep pAway inside r.
     const dot = dx * (cx - pContact.x) + dy * (cy - pContact.y);
-    if (dot <= 1) return false;
+    const pAwayInside =
+      pAway.x >= r.x - 0.1 &&
+      pAway.x <= r.x + r.width + 0.1 &&
+      pAway.y >= r.y - 0.1 &&
+      pAway.y <= r.y + r.height + 0.1;
+    if (dot <= 1 && !pAwayInside) return false;
     const clip = { x: pContact.x + (dx / len) * 2.5, y: pContact.y + (dy / len) * 2.5 };
     return segIntersectsBox(clip, pAway, r, 0.5);
   };
@@ -193,14 +196,14 @@ function pathReentersEndNodes(
     if (Math.hypot(b.x - a.x, b.y - a.y) <= 0.5) continue;
     if (srcFrame) {
       if (i > 0) {
-        if (segIntersectsBox(a, b, srcFrame, -1.5)) return true;
+        if (segIntersectsBox(a, b, srcFrame, -0.1)) return true;
       } else if (cutsInward(a, b, srcFrame)) {
         return true;
       }
     }
     if (tgtFrame) {
       if (i < pts.length - 2) {
-        if (segIntersectsBox(a, b, tgtFrame, -1.5)) return true;
+        if (segIntersectsBox(a, b, tgtFrame, -0.1)) return true;
       } else if (cutsInward(b, a, tgtFrame)) {
         return true;
       }

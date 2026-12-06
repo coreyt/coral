@@ -78,7 +78,7 @@ async function verifyApiBrowser(origin) {
     return route.continue();
   });
   try {
-    await page.goto(`${origin}/coral/docs/`);
+    await page.goto(`${origin}/coral/docs/`, { waitUntil: 'networkidle' });
     const apiLink = page.getByRole('link', { name: 'Generated API', exact: true });
     assert.equal(await apiLink.getAttribute('href'), '/coral/docs/api/');
     await apiLink.click();
