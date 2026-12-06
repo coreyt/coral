@@ -110,4 +110,60 @@ describe('DeepLinkCue', () => {
     expect(onDismiss).toHaveBeenCalledOnce();
     await waitFor(() => expect(document.activeElement).toBe(diagram));
   });
+
+  it('dismisses on Escape from any control inside the cue region and restores workspace focus', async () => {
+    const editor = document.createElement('textarea');
+    editor.setAttribute('aria-label', 'DSL editor');
+    const sourceToggle = document.createElement('button');
+    sourceToggle.className = 'coral-source-toggle';
+    document.body.append(editor, sourceToggle);
+
+    const parentKeyDown = vi.fn();
+    const onDismiss = vi.fn();
+    const { rerender } = render(
+      <div onKeyDown={parentKeyDown}>
+        <DeepLinkCue
+          cue={{
+            kind: 'example',
+            message: 'Opened example.',
+            actionLabel: 'Reflow',
+            onAction: vi.fn(),
+            onDismiss,
+          }}
+          sourceCollapsed={false}
+        />
+      </div>,
+    );
+
+    const actionButton = screen.getByRole('button', { name: 'Reflow' });
+    actionButton.focus();
+    const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    actionButton.dispatchEvent(escEvent);
+
+    expect(escEvent.defaultPrevented).toBe(true);
+    expect(parentKeyDown).not.toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(document.activeElement).toBe(editor));
+
+    rerender(
+      <div onKeyDown={parentKeyDown}>
+        <DeepLinkCue
+          cue={{
+            kind: 'example',
+            message: 'Opened example.',
+            actionLabel: 'Reflow',
+            onAction: vi.fn(),
+            onDismiss,
+          }}
+          sourceCollapsed
+        />
+      </div>,
+    );
+
+    const dismissButton = screen.getByRole('button', { name: 'Dismiss notice' });
+    dismissButton.focus();
+    fireEvent.keyDown(dismissButton, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(document.activeElement).toBe(sourceToggle));
+  });
 });

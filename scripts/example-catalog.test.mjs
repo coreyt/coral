@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { loadExampleCatalog, generateExampleGallery } from './example-catalog.mjs';
+import { checkWebsiteCatalogParity, FLAGSHIP_WEBSITE_ORDER } from './sync-website-catalog.mjs';
 
 test('catalog resolves exact source and rejects incompatible runtime', async () => {
   const catalog = await loadExampleCatalog();
@@ -68,4 +69,20 @@ test('website admission refuses missing files, mismatched notation and invalid s
   await writeFile(file, original + '\nthis is not valid coral !@#$\n');
   await assert.rejects(() => generateExampleGallery({ repository: root, output: join(root, 'gallery') }));
   await assert.rejects(() => readFile(join(root, 'gallery/index.html')), /ENOENT/);
+});
+
+test('website catalog parity matches active example catalog and stays fork-isolated', async () => {
+  const result = await checkWebsiteCatalogParity();
+  assert.equal(result.count, 15);
+  assert.equal(result.notationCount, 13);
+  assert.equal(result.catalogVersion, '1.0.0');
+  assert.deepEqual(result.ids, FLAGSHIP_WEBSITE_ORDER);
+
+  const generatedCatalog = await import('../website/src/data/generated-catalog.js');
+  const links = await import('../website/src/data/links.js');
+  const diagramSources = await import('../website/src/data/diagram-sources.js');
+
+  assert.deepEqual(links.ACTIVE_CATALOG_IDS, generatedCatalog.ACTIVE_CATALOG_IDS);
+  assert.equal(links.CATALOG_VERSION, generatedCatalog.CATALOG_VERSION);
+  assert.deepEqual(diagramSources.CATALOG_EXAMPLES, generatedCatalog.CATALOG_EXAMPLES);
 });

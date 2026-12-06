@@ -445,4 +445,109 @@ describe('MyIcons029 component', () => {
     expect(screen.getByRole('heading', { name: 'Pod' })).toBeDefined();
     expect(screen.queryByRole('group', { name: 'Document icon revision differs' })).toBeNull();
   });
+
+  it('rewrites dark previews for fill, stroke, style, and currentColor while preserving none, url(), *-color, and byte-identical light previews', () => {
+    const fillSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">',
+      '<defs><linearGradient id="g"><stop offset="0%" stop-color="#112233"/><stop offset="100%" flood-color="#445566" lighting-color="#778899"/></linearGradient></defs>',
+      '<rect width="24" height="24" fill="none"/>',
+      '<circle cx="6" cy="6" r="4" fill="url(#g)"/>',
+      '<path d="M2 2h8v8H2z" fill="#1c2530"/>',
+      '<path d="M12 12h8v8h-8z" style="fill:#1c2530;opacity:0.8"/>',
+      '</svg>',
+    ].join('');
+    const currentColorSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="#1c2530">',
+      '<path d="M2 12h20" stroke="currentColor" fill="none"/>',
+      '<circle cx="12" cy="12" r="4" fill="currentColor" style="stroke:#112233;stroke-width:2"/>',
+      '</svg>',
+    ].join('');
+    const strokeStyleSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">',
+      '<path d="M2 12h20" stroke="none" fill="none"/>',
+      '<path d="M2 6h20" stroke="url(#grad)"/>',
+      '<path d="M2 18h20" style="stroke:#223344;stroke-width:2"/>',
+      '</svg>',
+    ].join('');
+
+    const makeIcon = (id: string, name: string, text: string, tint: 'none' | 'stroke' | 'fill'): MyIcon029 => ({
+      digest: `digest_${id}`,
+      definition: {
+        id,
+        symbolId: `local.${id}`,
+        name,
+        tags: ['custom'],
+        size: { width: 56, height: 56 },
+        label: 'below',
+        outline: 'rounded',
+        tint: tint as unknown as MyIcon029['definition']['tint'],
+        ports: [],
+        anchors: [],
+        artwork: { format: 'svg', text },
+      },
+    });
+
+    const fillIcon = makeIcon('dark_fill', 'Dark Fill', fillSvg, 'fill');
+    const currentColorIcon = makeIcon('dark_current', 'Dark Current', currentColorSvg, 'none');
+    const strokeStyleIcon = makeIcon('dark_stroke', 'Dark Stroke', strokeStyleSvg, 'stroke');
+    const library = createMockLibrary([fillIcon, currentColorIcon, strokeStyleIcon]);
+
+    render(
+      <MyIcons029
+        open
+        onClose={vi.fn()}
+        themeName="dark"
+        library={library}
+        documentDefinitions={[]}
+        onPlace={vi.fn(() => true)}
+      />,
+    );
+
+    const decode = (src: string | null) => {
+      expect(src).toMatch(/^data:image\/svg\+xml,/);
+      return decodeURIComponent(src!.slice('data:image/svg+xml,'.length));
+    };
+
+    // 1. tint: 'fill' dark thumbnail + dark/light preview strip
+    const fillBtn = screen.getByRole('button', { name: 'Dark Fill', exact: true });
+    const fillThumb = decode(fillBtn.querySelector('img')!.getAttribute('src'));
+    expect(fillThumb).toContain('fill="#edf1f4"');
+    expect(fillThumb).toContain('style="fill:#edf1f4;opacity:0.8"');
+    expect(fillThumb).toContain('fill="none"');
+    expect(fillThumb).toContain('fill="url(#g)"');
+    expect(fillThumb).toContain('stop-color="#112233"');
+    expect(fillThumb).toContain('flood-color="#445566"');
+    expect(fillThumb).toContain('lighting-color="#778899"');
+
+    fireEvent.click(fillBtn);
+    const fillLightImg = screen.getByAltText('Dark Fill, 24 pixels, light');
+    const fillDarkImg = screen.getByAltText('Dark Fill, 24 pixels, dark');
+    expect(fillLightImg.getAttribute('src')).toBe(`data:image/svg+xml,${encodeURIComponent(fillSvg)}`);
+    expect(decode(fillDarkImg.getAttribute('src'))).toContain('fill="#edf1f4"');
+
+    // 2. currentColor (with ancestor color="#...") dark thumbnail + light/dark preview strip
+    const currentBtn = screen.getByRole('button', { name: 'Dark Current', exact: true });
+    const currentThumb = decode(currentBtn.querySelector('img')!.getAttribute('src'));
+    expect(currentThumb).not.toMatch(/currentColor/i);
+    expect(currentThumb).toContain('stroke="#edf1f4"');
+    expect(currentThumb).toContain('fill="#edf1f4"');
+    expect(currentThumb).toContain('color="#edf1f4"');
+
+    fireEvent.click(currentBtn);
+    const currentLightImg = screen.getByAltText('Dark Current, 24 pixels, light');
+    const currentDarkImg = screen.getByAltText('Dark Current, 24 pixels, dark');
+    expect(currentLightImg.getAttribute('src')).toBe(`data:image/svg+xml,${encodeURIComponent(currentColorSvg)}`);
+    expect(decode(currentDarkImg.getAttribute('src'))).not.toMatch(/currentColor/i);
+
+    // 3. tint: 'stroke' with inline style="stroke:#..." preserves stroke="none" and stroke="url(...)"
+    const strokeBtn = screen.getByRole('button', { name: 'Dark Stroke', exact: true });
+    const strokeThumb = decode(strokeBtn.querySelector('img')!.getAttribute('src'));
+    expect(strokeThumb).toContain('style="stroke:#edf1f4;stroke-width:2"');
+    expect(strokeThumb).toContain('stroke="none"');
+    expect(strokeThumb).toContain('stroke="url(#grad)"');
+
+    fireEvent.click(strokeBtn);
+    const strokeLightImg = screen.getByAltText('Dark Stroke, 24 pixels, light');
+    expect(strokeLightImg.getAttribute('src')).toBe(`data:image/svg+xml,${encodeURIComponent(strokeStyleSvg)}`);
+  });
 });

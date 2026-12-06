@@ -867,4 +867,231 @@ describe('CanvasPane viewport framing (Slice 30)', () => {
     expect(reactFlowMock.setViewport).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
     expect(reactFlowMock.fitView).not.toHaveBeenCalled();
   });
+
+  describe('Slice 52 one-shot viewport re-fit on cue dismissal', () => {
+    function installMockResizeObserver() {
+      const instances: Array<{
+        callback: ResizeObserverCallback;
+        observed: Element[];
+        trigger: (height: number) => void;
+      }> = [];
+      const OriginalRO = globalThis.ResizeObserver;
+      class MockResizeObserver {
+        callback: ResizeObserverCallback;
+        observed: Element[] = [];
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+          instances.push({
+            callback,
+            observed: this.observed,
+            trigger: (height: number) => {
+              const target = this.observed[0];
+              if (!target) return;
+              callback(
+                [{ target, contentRect: { height, width: 1000 } } as unknown as ResizeObserverEntry],
+                this as unknown as ResizeObserver,
+              );
+            },
+          });
+        }
+        observe(el: Element) { this.observed.push(el); }
+        unobserve(el: Element) { this.observed = this.observed.filter((item) => item !== el); }
+        disconnect() { this.observed = []; }
+      }
+      globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+      return {
+        instances,
+        restore: () => { globalThis.ResizeObserver = OriginalRO; },
+      };
+    }
+
+    it('re-fits once with 24px overlay-safe padding and maxZoom 1.0 when dismissing topCueVisible grows .react-flow height by > 1px', async () => {
+      const ro = installMockResizeObserver();
+      let currentHeight = 660;
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('react-flow')) {
+          return { left: 200, top: 84, right: 1200, bottom: 84 + currentHeight, width: 1000, height: currentHeight, x: 200, y: 84, toJSON: () => ({}) };
+        }
+        if (this.classList.contains('coral-canvas-toolbar')) {
+          return { left: 750, top: 84 + currentHeight - 60, right: 1184, bottom: 84 + currentHeight - 16, width: 434, height: 44, x: 750, y: 84 + currentHeight - 60, toJSON: () => ({}) };
+        }
+        return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+      });
+      try {
+        const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+        const { rerender } = render(
+          <CanvasPane {...defaultProps({ nodes, documentKey: 20, topCueVisible: true, showMinimap: false })} />,
+        );
+        await flushRaf();
+        expect(reactFlowMock.fitView).toHaveBeenCalledTimes(1);
+        reactFlowMock.fitView.mockClear();
+
+        // Programmatic moveStart (event === null) must not count as user interaction
+        act(() => capturedFlowProps.mock.lastCall![0].onMoveStart?.(null, { x: 0, y: 0, zoom: 1 }));
+
+        // Dismiss top cue and grow .react-flow height by 40px
+        currentHeight = 700;
+        rerender(
+          <CanvasPane {...defaultProps({ nodes, documentKey: 20, topCueVisible: false, showMinimap: false })} />,
+        );
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+
+        expect(reactFlowMock.fitView).toHaveBeenCalledTimes(1);
+        expect(reactFlowMock.fitView).toHaveBeenCalledWith({
+          padding: { top: '24px', right: '24px', bottom: '84px', left: '24px' },
+          minZoom: 0.01,
+          maxZoom: 1.0,
+          duration: 0,
+        });
+
+        // Subsequent resize must NOT re-fit a second time
+        reactFlowMock.fitView.mockClear();
+        currentHeight = 760;
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(760);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+      } finally {
+        rectSpy.mockRestore();
+        ro.restore();
+      }
+    });
+
+    it('blocks cue-dismissal re-fit after manual pan/zoom (onMoveStart with DOM event) or toolbar Zoom/Fit click', async () => {
+      const ro = installMockResizeObserver();
+      let currentHeight = 660;
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('react-flow')) {
+          return { left: 0, top: 0, right: 1000, bottom: currentHeight, width: 1000, height: currentHeight, x: 0, y: 0, toJSON: () => ({}) };
+        }
+        return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+      });
+      try {
+        const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+        const { rerender, unmount } = render(
+          <CanvasPane {...defaultProps({ nodes, documentKey: 21, topCueVisible: true })} />,
+        );
+        await flushRaf();
+        reactFlowMock.fitView.mockClear();
+
+        // User drags canvas (non-null MouseEvent)
+        act(() => capturedFlowProps.mock.lastCall![0].onMoveStart?.(new MouseEvent('mousedown'), { x: 10, y: 10, zoom: 1 }));
+        currentHeight = 700;
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 21, topCueVisible: false })} />);
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+        unmount();
+
+        // User clicks toolbar Zoom In before dismissing cue
+        currentHeight = 660;
+        const second = render(
+          <CanvasPane {...defaultProps({ nodes, documentKey: 22, topCueVisible: true })} />,
+        );
+        await flushRaf();
+        reactFlowMock.fitView.mockClear();
+        fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+
+        currentHeight = 700;
+        second.rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 22, topCueVisible: false })} />);
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+      } finally {
+        rectSpy.mockRestore();
+        ro.restore();
+      }
+    });
+
+    it('ignores subpixel (<= 1px) / non-growing resizes, expires pending state, and resets refs on documentKey change', async () => {
+      const ro = installMockResizeObserver();
+      let currentHeight = 660;
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('react-flow')) {
+          return { left: 0, top: 0, right: 1000, bottom: currentHeight, width: 1000, height: currentHeight, x: 0, y: 0, toJSON: () => ({}) };
+        }
+        return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+      });
+      try {
+        const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+        const { rerender } = render(
+          <CanvasPane {...defaultProps({ nodes, documentKey: 23, topCueVisible: true })} />,
+        );
+        await flushRaf();
+        reactFlowMock.fitView.mockClear();
+
+        // Dismiss cue, then fire <= 1px resize -> must NOT re-fit and must expire cueDismissPendingRef
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 23, topCueVisible: false })} />);
+        currentHeight = 661;
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(661);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+        // Later unrelated growth (e.g. bottom panel collapse) must NOT trigger expired cue re-fit
+        currentHeight = 740;
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(740);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+        // Cross-document transition (documentKey 23 -> 24 with topCueVisible true -> false) only frames once
+        currentHeight = 660;
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 23, topCueVisible: true })} />);
+        reactFlowMock.fitView.mockClear();
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 24, topCueVisible: false })} />);
+        currentHeight = 700;
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+        await flushRaf();
+        expect(reactFlowMock.fitView).toHaveBeenCalledTimes(1);
+      } finally {
+        rectSpy.mockRestore();
+        ro.restore();
+      }
+    });
+
+    it('never calls fitView on cue dismissal for blank documents or fitViewOnLoad: false', async () => {
+      const ro = installMockResizeObserver();
+      let currentHeight = 660;
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('react-flow')) {
+          return { left: 0, top: 0, right: 1000, bottom: currentHeight, width: 1000, height: currentHeight, x: 0, y: 0, toJSON: () => ({}) };
+        }
+        return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+      });
+      try {
+        const { rerender } = render(
+          <CanvasPane {...defaultProps({ nodes: [], documentKey: 25, topCueVisible: true })} />,
+        );
+        await flushRaf();
+        reactFlowMock.fitView.mockClear();
+        currentHeight = 700;
+        rerender(<CanvasPane {...defaultProps({ nodes: [], documentKey: 25, topCueVisible: false })} />);
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+
+        const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+        currentHeight = 660;
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 26, fitViewOnLoad: false, topCueVisible: true })} />);
+        await flushRaf();
+        currentHeight = 700;
+        rerender(<CanvasPane {...defaultProps({ nodes, documentKey: 26, fitViewOnLoad: false, topCueVisible: false })} />);
+        act(() => {
+          for (const inst of ro.instances) inst.trigger(700);
+        });
+        expect(reactFlowMock.fitView).not.toHaveBeenCalled();
+      } finally {
+        rectSpy.mockRestore();
+        ro.restore();
+      }
+    });
+  });
 });

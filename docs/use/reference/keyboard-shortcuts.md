@@ -29,7 +29,7 @@ text fields retain their own undo and redo.
 | Save Document and five Export commands | File |
 | Switch to Mermaid, Switch to Coral DSL | Editor |
 | Five Notation commands | View |
-| Toggle Source Pane, Show or Hide Inspector, Preferences | View |
+| Toggle Source Pane, Show or Hide Inspector, My Icons, Preferences | View |
 | Welcome and Examples, Help, About Coral | Help |
 
 ## Related

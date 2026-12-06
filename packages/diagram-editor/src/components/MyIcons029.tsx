@@ -28,6 +28,7 @@ export type MyIconPlaceResult029 = boolean | { readonly ok: true } | { readonly 
 export interface MyIcons029Props {
   open: boolean;
   onClose(): void;
+  restoreFocusTo?: HTMLElement | null;
   themeName: 'light' | 'dark';
   library: ReturnType<typeof useMyIcons029>;
   documentDefinitions: readonly SuccessorUserSymbol029[];
@@ -45,14 +46,47 @@ const PACK_SHORT_LABELS: Record<StarterPackId, string> = {
 
 const PAGE_SIZE = 100;
 
+const DARK_PREVIEW_COLOR_029 = '#edf1f4';
+
+function rewriteInlineStyleColor029(
+  svgText: string,
+  property: 'stroke' | 'fill',
+): string {
+  const propPattern = new RegExp(
+    `((?:^|;)\\s*${property}\\s*:\\s*)#[0-9a-f]{3,8}(?=\\s*(?:;|$|!important))`,
+    'gi',
+  );
+  return svgText.replace(
+    /(?<![\w-])style=(["'])([^"']*)\1/gi,
+    (_match, quote: string, declarations: string) =>
+      `style=${quote}${declarations.replace(propPattern, `$1${DARK_PREVIEW_COLOR_029}`)}${quote}`,
+  );
+}
+
 function previewSvgDataUrl029(
   artworkText: string,
-  tint: SuccessorUserSymbol029['tint'],
+  tint: SuccessorUserSymbol029['tint'] | 'fill',
   dark: boolean,
 ): string {
-  const text = dark && tint === 'stroke'
-    ? artworkText.replace(/\bstroke=(["'])#[0-9a-f]{3,8}\1/gi, 'stroke="#edf1f4"')
-    : artworkText;
+  if (!dark) {
+    return `data:image/svg+xml,${encodeURIComponent(artworkText)}`;
+  }
+  let text = artworkText
+    .replace(/\bcurrentColor\b/gi, DARK_PREVIEW_COLOR_029)
+    .replace(/(?<![\w-])color=(["'])#[0-9a-f]{3,8}\1/gi, `color="${DARK_PREVIEW_COLOR_029}"`);
+  if (tint === 'stroke') {
+    text = text.replace(
+      /(?<![\w-])stroke=(["'])#[0-9a-f]{3,8}\1/gi,
+      `stroke="${DARK_PREVIEW_COLOR_029}"`,
+    );
+    text = rewriteInlineStyleColor029(text, 'stroke');
+  } else if (tint === 'fill') {
+    text = text.replace(
+      /(?<![\w-])fill=(["'])#[0-9a-f]{3,8}\1/gi,
+      `fill="${DARK_PREVIEW_COLOR_029}"`,
+    );
+    text = rewriteInlineStyleColor029(text, 'fill');
+  }
   return `data:image/svg+xml,${encodeURIComponent(text)}`;
 }
 
@@ -80,6 +114,7 @@ function formatPackOutcomeMessage(packName: string, outcome: StarterPackImportOu
 export function MyIcons029({
   open,
   onClose,
+  restoreFocusTo,
   themeName,
   library,
   documentDefinitions,
@@ -365,6 +400,7 @@ export function MyIcons029({
       title="My Icons"
       closeLabel="Close My Icons"
       onClose={() => { job.current?.abort(); onClose(); }}
+      restoreFocusTo={restoreFocusTo}
       themeName={themeName}
     >
       <div

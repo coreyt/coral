@@ -5,7 +5,7 @@ export interface DeepLinkCueProps {
   readonly sourceCollapsed: boolean;
 }
 
-function restoreWorkspaceFocus(sourceCollapsed: boolean): void {
+export function restoreWorkspaceFocus(sourceCollapsed: boolean): void {
   queueMicrotask(() => {
     if (!sourceCollapsed) {
       const editor = document.querySelector<HTMLElement>('[aria-label="DSL editor"]');
@@ -33,6 +33,13 @@ export function DeepLinkCue({ cue, sourceCollapsed }: DeepLinkCueProps) {
       role="region"
       aria-label="Deep-link guidance"
       className="coral-notice coral-notice--cue"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        cue.onDismiss();
+        restoreWorkspaceFocus(sourceCollapsed);
+      }}
     >
       <span className="coral-notice__title">{cue.message}</span>
       <div className="coral-notice__actions">

@@ -5172,6 +5172,7 @@ export function useEditorController() {
     setEdges([]);
     setMermaidFileSource(false);
     graphIRPreviewSourceRef.current = null;
+    setDeepLinkCue((cur) => (cur?.kind === 'mermaid-paste' ? null : cur));
     setDslType(newType);
     setDsl(newDsl);
     needsFullLayoutRef.current = true;
@@ -7042,6 +7043,7 @@ export function useEditorController() {
     setShowAbout(false);
     setShowCommandPalette(false);
     setShowPreferences(false);
+    setMyIconsOpen029(false);
     setAuthoringSession({ kind, invoker,
       ...(afterMessageId !== undefined ? { afterMessageId } : {}),
       ...(dslTypeRef.current === 'coral' && isAuthored028Source(dslRef.current)
@@ -7054,11 +7056,11 @@ export function useEditorController() {
     setShowWelcome(false);
   }, []);
   const captureModalInvoker = useCallback((invoker?: HTMLElement | null) => {
-    const modalAlreadyOpen = showWelcome || showHelp || showAbout || showPreferences;
+    const modalAlreadyOpen = showWelcome || showHelp || showAbout || showPreferences || myIconsOpen029;
     if (!modalAlreadyOpen || !modalInvokerRef.current?.isConnected) {
       modalInvokerRef.current = invoker ?? document.activeElement as HTMLElement | null;
     }
-  }, [showAbout, showHelp, showPreferences, showWelcome]);
+  }, [myIconsOpen029, showAbout, showHelp, showPreferences, showWelcome]);
   const openGuidance = useCallback((dialog: 'welcome' | 'help' | 'about', invoker?: HTMLElement | null) => {
     captureModalInvoker(invoker);
     setShowWelcome(dialog === 'welcome');
@@ -7066,6 +7068,7 @@ export function useEditorController() {
     setShowAbout(dialog === 'about');
     setShowCommandPalette(false);
     setShowPreferences(false);
+    setMyIconsOpen029(false);
     setAuthoringSession(null);
   }, [captureModalInvoker]);
   const openPreferences = useCallback((invoker?: HTMLElement | null) => {
@@ -7074,8 +7077,19 @@ export function useEditorController() {
     setShowHelp(false);
     setShowAbout(false);
     setShowCommandPalette(false);
+    setMyIconsOpen029(false);
     setAuthoringSession(null);
     setShowPreferences(true);
+  }, [captureModalInvoker]);
+  const openMyIcons = useCallback((invoker?: HTMLElement | null) => {
+    captureModalInvoker(invoker);
+    setShowWelcome(false);
+    setShowHelp(false);
+    setShowAbout(false);
+    setShowCommandPalette(false);
+    setShowPreferences(false);
+    setAuthoringSession(null);
+    setMyIconsOpen029(true);
   }, [captureModalInvoker]);
   const handleWelcomeBlank = useCallback((_invoker: HTMLElement | null) => {
     if (llmChat.isMutationPending) return;
@@ -7445,11 +7459,12 @@ export function useEditorController() {
         setInspectorCollapsed(!inspectorCollapsed);
       },
     },
+    { id: 'my-icons', label: 'My Icons', category: 'View', transfersFocus: true, action: (context) => openMyIcons(context?.invoker) },
     { id: 'preferences', label: 'Preferences', shortcut: 'Ctrl+,', category: 'View', transfersFocus: true, action: (context) => openPreferences(context?.invoker) },
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
     { id: 'help', label: 'Help', category: 'Help', transfersFocus: true, action: (context) => openGuidance('help', context?.invoker) },
     { id: 'about', label: 'About Coral', category: 'Help', transfersFocus: true, action: (context) => openGuidance('about', context?.invoker) },
-  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handleSaveDownload, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openPreferences, graphExportLabel]);
+  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handleSaveDownload, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
 
   // Command Palette theme
   const commandPaletteTheme = useMemo<CommandPaletteTheme>(() => ({
@@ -7573,6 +7588,7 @@ export function useEditorController() {
     textExport: textExport && { profile: textExport, source: dsl, onClose: () => setTextExport(null), onDownload: downloadBlob },
     myIcons: {
       open: myIconsOpen029, onClose: () => setMyIconsOpen029(false),
+      restoreFocusTo: modalInvokerRef.current,
       themeName: theme === lightTheme ? 'light' as const : 'dark' as const,
       library: myIconsLibrary029, documentDefinitions: userSymbols029 ?? [],
       ...(myIconsPlaceDisabledReason029 ? { placeDisabledReason: myIconsPlaceDisabledReason029 } : {}),
@@ -7679,7 +7695,7 @@ export function useEditorController() {
       overflowMenuOpen: showOverflowMenu,
       onToggleOverflowMenu: () => setShowOverflowMenu((previous) => !previous),
       overflowItems: [
-        { label: 'My Icons', action: () => setMyIconsOpen029(true) },
+        { label: 'My Icons', action: () => openMyIcons() },
         { label: graphExportLabel, action: handleExportGraphIR },
         { label: 'Export Plain Text (.txt)', action: () => setTextExport('document') },
         { label: 'Copy as Code Comment', action: () => setTextExport('comment') },

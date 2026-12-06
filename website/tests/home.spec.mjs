@@ -5,6 +5,7 @@ import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
+import { ACTIVE_CATALOG_IDS } from '../src/data/generated-catalog.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = resolve(__dirname, '..');
@@ -29,24 +30,6 @@ const MIME = {
 };
 
 const EXPECTED_EDITOR_ORIGIN = `${(process.env.VITE_CORAL_EDITOR_ORIGIN || 'https://coreyt.github.io/coral/').trim().replace(/\/+$/, '')}/`;
-
-const ACTIVE_CATALOG_IDS = [
-  'order-service',
-  'aiml',
-  'uml-sequence',
-  'user-symbol',
-  'architecture',
-  'infrastructure',
-  'crows-foot-erd',
-  'flowchart',
-  'data-engineering',
-  'bpmn',
-  'code',
-  'block',
-  'sketch',
-  'uml-class',
-  'uml-state',
-];
 
 const ROUTES = [
   { path: '/', label: 'Home' },
@@ -506,7 +489,7 @@ try {
   // === ROUTE 5: /examples/ ===
   await page.goto(`${url}/examples/`, { waitUntil: 'networkidle' });
   const cardCount = await page.locator('[data-example-card]').count();
-  assert.equal(cardCount, 15, '/examples/ must render all 15 active catalog cards');
+  assert.equal(cardCount, ACTIVE_CATALOG_IDS.length, `/examples/ must render all ${ACTIVE_CATALOG_IDS.length} active catalog cards`);
   const cardIds = await page.locator('[data-example-card]').evaluateAll((els) => els.map((el) => el.dataset.exampleCard));
   for (const id of ACTIVE_CATALOG_IDS) {
     assert.ok(cardIds.includes(id), `/examples/ missing active catalog ID: ${id}`);
@@ -516,7 +499,7 @@ try {
   const cardImgsOk = await page.locator('[data-example-card] img').evaluateAll((imgs) =>
     imgs.every((img) => img.complete && img.naturalWidth > 0),
   );
-  assert.equal(cardImgsOk, true, 'All 15 catalog card SVGs must load');
+  assert.equal(cardImgsOk, true, `All ${ACTIVE_CATALOG_IDS.length} catalog card SVGs must load`);
 
   const orderServiceSvgText = await page.locator('[data-example-card="order-service"] img').evaluate(async (img) => {
     const res = await fetch(img.src);
@@ -533,7 +516,7 @@ try {
   const exampleLinks = await page.locator('[data-example-card] a[data-editor-example]').evaluateAll((els) =>
     els.map((el) => ({ id: el.dataset.editorExample, href: el.href })),
   );
-  assert.equal(exampleLinks.length, 15, 'All 15 cards must have Open in Coral links');
+  assert.equal(exampleLinks.length, ACTIVE_CATALOG_IDS.length, `All ${ACTIVE_CATALOG_IDS.length} cards must have Open in Coral links`);
   for (const link of exampleLinks) {
     assert.equal(link.href, `${EXPECTED_EDITOR_ORIGIN}?example=${link.id}&catalog=1.0.0`);
   }

@@ -2793,3 +2793,66 @@ describe('App offline delivery retirement (R-056)', () => {
     expect(register).not.toHaveBeenCalled();
   });
 });
+
+describe('Slice 52 keyboard and focus polish', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('opens My Icons from Command Palette and restores focus to the prior invoker on Escape', async () => {
+    window.localStorage.clear();
+    appElkLayout.mockReset();
+    appElkLayout.mockImplementation(successfulElkLayout);
+    renderApp();
+    await waitFor(() => expect(screen.getByLabelText('DSL editor')).toBeDefined());
+
+    const docNameInput = screen.getByLabelText('Document name') as HTMLInputElement;
+    docNameInput.focus();
+    expect(document.activeElement).toBe(docNameInput);
+
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const search = await screen.findByLabelText('Search commands');
+    fireEvent.change(search, { target: { value: 'My Icons' } });
+    fireEvent.click(screen.getByRole('option', { name: /My Icons/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'My Icons' });
+    expect(dialog).toBeDefined();
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'My Icons' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(docNameInput));
+  });
+
+  it('restores workspace focus when lossless Convert to Editable Coral unmounts DeepLinkCue, and suppresses focus steal on refusal', async () => {
+    window.localStorage.clear();
+    appElkLayout.mockReset();
+    appElkLayout.mockImplementation(successfulElkLayout);
+    window.history.replaceState(null, '', '/?entry=mermaid-paste&sample=sequence');
+
+    const { unmount } = renderApp();
+    const cue = await screen.findByRole('region', { name: 'Deep-link guidance' });
+    const convertBtn = within(cue).getByRole('button', { name: 'Convert to Editable Coral' });
+    convertBtn.focus();
+    fireEvent.click(convertBtn);
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Deep-link guidance' })).toBeNull());
+    const dslEditor = screen.getByLabelText('DSL editor');
+    await waitFor(() => expect(document.activeElement).toBe(dslEditor));
+    unmount();
+
+    // Refusal keeps mermaidConversion banner visible without stealing focus back to DSL editor
+    window.localStorage.clear();
+    window.history.replaceState(null, '', '/?entry=mermaid-paste');
+    renderApp();
+    const emptyCue = await screen.findByRole('region', { name: 'Deep-link guidance' });
+    const editor = screen.getByLabelText('DSL editor');
+    fireEvent.change(editor, { target: { value: 'pie title Pets\n  "Dogs" : 386\n' } });
+    await waitFor(() => expect(screen.queryByTestId('visible-update-status')).toBeNull(), { timeout: 3000 });
+    const refuseBtn = within(emptyCue).getByRole('button', { name: 'Convert to Editable Coral' });
+    refuseBtn.focus();
+    fireEvent.click(refuseBtn);
+
+    await waitFor(() => expect(screen.getByTestId('mermaid-conversion-banner')).toBeDefined());
+    expect(document.activeElement).not.toBe(editor);
+  });
+});

@@ -1,3 +1,7 @@
+import { ACTIVE_CATALOG_IDS, CATALOG_VERSION } from './generated-catalog.js';
+
+export { ACTIVE_CATALOG_IDS, CATALOG_VERSION };
+
 const DEFAULT_EDITOR_ORIGIN = 'https://coreyt.github.io/coral/';
 const DEFAULT_DOCS_ORIGIN = 'https://coreyt.github.io/coral/docs/';
 
@@ -8,12 +12,11 @@ export function normalizeOrigin(raw, fallback = DEFAULT_EDITOR_ORIGIN) {
 }
 
 export const EDITOR_BASE_URL = normalizeOrigin(
-  import.meta.env.VITE_CORAL_EDITOR_ORIGIN,
+  import.meta.env?.VITE_CORAL_EDITOR_ORIGIN,
   DEFAULT_EDITOR_ORIGIN,
 );
 
 export const DOCS_BASE_URL = DEFAULT_DOCS_ORIGIN;
-export const CATALOG_VERSION = '1.0.0';
 
 export const LANGUAGE_SPEC_URL = `${DOCS_BASE_URL}embed/reference/language-specification-1.3.0.html`;
 export const CAPABILITIES_URL = `${DOCS_BASE_URL}use/reference/capabilities.html`;
@@ -21,24 +24,6 @@ export const NOTATIONS_URL = `${DOCS_BASE_URL}use/reference/notations.html`;
 export const MCP_DOCS_URL = `${DOCS_BASE_URL}embed/reference/mcp-server.html`;
 export const CONVERSION_DOCS_URL = `${DOCS_BASE_URL}use/reference/conversion-support.html`;
 export const GITHUB_REPO_URL = 'https://github.com/coreyt/coral';
-
-export const ACTIVE_CATALOG_IDS = [
-  'order-service',
-  'aiml',
-  'uml-sequence',
-  'user-symbol',
-  'architecture',
-  'infrastructure',
-  'crows-foot-erd',
-  'flowchart',
-  'data-engineering',
-  'bpmn',
-  'code',
-  'block',
-  'sketch',
-  'uml-class',
-  'uml-state',
-];
 
 export function editorExampleUrl(exampleId) {
   const params = new URLSearchParams({

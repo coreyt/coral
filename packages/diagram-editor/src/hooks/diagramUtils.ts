@@ -714,7 +714,7 @@ export async function layoutNodes(
     ...(documentCatalog029 ? { documentCatalog029 } : {}),
   };
   // The same rule as the SVG path reserves each user symbol's label side in
-  // ELK's input (c4-design.md "Reservation in layout").
+  // ELK's input (0.2.9 Slice 60 user-symbol layout reservation design).
   const reservedNodes = userSymbolOutsideLabels029({ nodes: elkNodes, edges: elkEdges, sourceNodes: graphNodes,
     notationId: notation, catalog: documentCatalog029, direction: effective.direction,
     layered: normalizeLayoutOptions(options, defaults).effectiveOptions['elk.algorithm'] === 'layered',

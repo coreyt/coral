@@ -75,15 +75,16 @@ const svgTargets = [
     file: `example-${entry.id}.svg`,
     source: entry.code,
     style: entry.style,
+    direction: entry.direction ?? 'RIGHT',
   })),
 ];
 
 for (const target of svgTargets) {
-  const svg = runCli(
-    cliPath,
-    ['render', '--format', 'svg', '--style', target.style, '--theme', 'light'],
-    target.source,
-  );
+  const args = ['render', '--format', 'svg', '--style', target.style, '--theme', 'light'];
+  if (target.direction) {
+    args.push('--direction', target.direction);
+  }
+  const svg = runCli(cliPath, args, target.source);
   const dest = join(outDir, target.file);
   writeFileSync(dest, svg, 'utf8');
   const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1] ?? 'unknown';

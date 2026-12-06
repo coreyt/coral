@@ -54,7 +54,10 @@ async function settle() {
 }
 async function open(text = SOURCE) {
   render(<Harness />);
-  act(() => controller.header.onOpenFile({ name: 'flow.coral', text }));
+  act(() => {
+    controller.welcome.onClose();
+    controller.header.onOpenFile({ name: 'flow.coral', text });
+  });
   await waitFor(() => expect(controller.editor.dsl).toBe(text));
   await waitFor(() => expect(controller.canvas.nodes.length).toBeGreaterThan(0));
   await settle();
@@ -62,8 +65,11 @@ async function open(text = SOURCE) {
 /** Open Coral source under document layout settings, as a saved document. */
 async function openWithLayout(text: string, layout: Record<string, unknown>) {
   render(<Harness />);
-  act(() => controller.header.onOpenFile({ name: 'flow.coral.json', text: JSON.stringify({ ...createBlankDocument(),
-    content: { format: 'dsl', dslType: 'coral', text }, settings: { notation: 'flowchart', layout } }) }));
+  act(() => {
+    controller.welcome.onClose();
+    controller.header.onOpenFile({ name: 'flow.coral.json', text: JSON.stringify({ ...createBlankDocument(),
+      content: { format: 'dsl', dslType: 'coral', text }, settings: { notation: 'flowchart', layout } }) });
+  });
   await waitFor(() => expect(controller.editor.dsl).toBe(text));
   await waitFor(() => expect(controller.canvas.nodes.length).toBeGreaterThan(0));
   await settle();

@@ -7,7 +7,7 @@ import { RecoveryBanner } from './RecoveryBanner';
 import { AppHeader } from './components/AppHeader';
 import { SequencePane } from './components/SequencePane';
 import { CanvasPane } from './components/CanvasPane';
-import { DeepLinkCue } from './components/DeepLinkCue';
+import { DeepLinkCue, restoreWorkspaceFocus } from './components/DeepLinkCue';
 import { EditorPane } from './components/EditorPane';
 import { InspectorPane } from './components/InspectorPane';
 import { PreferencesDialog } from './components/PreferencesDialog';
@@ -56,12 +56,26 @@ export function AppView({ controller }: AppViewProps) {
   const bottomHostRef = useRef<HTMLDivElement>(null);
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const propertiesInvokerRef = useRef<HTMLElement | null>(null);
+  const prevDeepLinkCueRef = useRef(controller.deepLinkCue);
   const [effectivePropertiesWidth, setEffectivePropertiesWidth] = useState(0);
   const [collapsedBottomPx, setCollapsedBottomPx] = useState(30);
   const bottomHeight = editor.diagnosticsCollapsed ? collapsedBottomPx : workspace.preferences.bottomHeightPx;
   const safeEditorWidthPct = Number.isFinite(editorWidthPct) && editorWidthPct > 0
     ? Math.min(80, Math.max(15, editorWidthPct))
     : DEFAULT_WORKSPACE_PREFERENCES.sourceWidthPercent;
+
+  useEffect(() => {
+    const hadCue = prevDeepLinkCueRef.current !== null;
+    prevDeepLinkCueRef.current = controller.deepLinkCue;
+    if (!hadCue || controller.deepLinkCue !== null) return;
+    if (
+      (document.activeElement === null || document.activeElement === document.body) &&
+      !document.querySelector('[role="dialog"][aria-modal="true"]') &&
+      !editor.mermaidConversion
+    ) {
+      restoreWorkspaceFocus(editor.sourceCollapsed);
+    }
+  }, [controller.deepLinkCue, editor.mermaidConversion, editor.sourceCollapsed]);
 
   useEffect(() => {
     if (editor.sourceCollapsed) {
@@ -309,7 +323,7 @@ export function AppView({ controller }: AppViewProps) {
                       renderStyle028={sequence.renderStyle028}
                       onRenderStyle028Change={sequence.onRenderStyle028Change}
                       updateStatus={canvas.updateStatus} />
-                    : <CanvasPane {...canvas} />}
+                    : <CanvasPane {...canvas} topCueVisible={Boolean(controller.deepLinkCue)} />}
                   {inspector && <InspectorPane
                     {...inspector}
                     sequence={sequence ?? undefined}

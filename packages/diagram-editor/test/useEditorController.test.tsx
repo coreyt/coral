@@ -9426,5 +9426,108 @@ class Order {
       expect(placed).toMatchObject({ ok: false, error: expect.stringMatching(/sequence/i) });
       expect(result.current.editor.dsl).toBe(sequenceDoc);
     });
+
+    it('exposes My Icons in Command Palette and overflow with modal mutual exclusion and invoker capture (Slice 52)', async () => {
+      const invoker = document.createElement('button');
+      document.body.append(invoker);
+      invoker.focus();
+      try {
+        const { result } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+        await quiesce(result);
+
+        // 1. Command Palette entry exists with View category and transfersFocus: true
+        const myIconsCmd = result.current.commandPalette.commands.find((cmd) => cmd.id === 'my-icons');
+        expect(myIconsCmd).toMatchObject({
+          id: 'my-icons',
+          label: 'My Icons',
+          category: 'View',
+          transfersFocus: true,
+        });
+
+        // Open Preferences first, then open My Icons via Command Palette: mutual exclusion closes Preferences
+        act(() => result.current.header.onTogglePreferences());
+        expect(result.current.preferences.isOpen).toBe(true);
+        act(() => myIconsCmd!.action({ invoker }));
+        expect(result.current.myIcons.open).toBe(true);
+        expect(result.current.preferences.isOpen).toBe(false);
+        expect(result.current.welcome.isOpen).toBe(false);
+        expect(result.current.help.isOpen).toBe(false);
+        expect(result.current.about.isOpen).toBe(false);
+        expect(result.current.myIcons.restoreFocusTo).toBe(invoker);
+
+        // Opening another modal while My Icons is open preserves captured invoker and closes My Icons
+        const secondInvoker = document.createElement('button');
+        document.body.append(secondInvoker);
+        try {
+          act(() => result.current.header.onHelp());
+          expect(result.current.help.isOpen).toBe(true);
+          expect(result.current.myIcons.open).toBe(false);
+          expect(result.current.help.restoreFocusTo).toBe(invoker);
+
+          // Overflow menu 'My Icons' also uses openMyIcons and closes Help
+          const overflowItem = result.current.header.overflowItems.find((item) => item.label === 'My Icons');
+          expect(overflowItem).toBeDefined();
+          act(() => overflowItem!.action());
+          expect(result.current.myIcons.open).toBe(true);
+          expect(result.current.help.isOpen).toBe(false);
+
+          // Opening Preferences closes My Icons
+          act(() => result.current.header.onTogglePreferences());
+          expect(result.current.preferences.isOpen).toBe(true);
+          expect(result.current.myIcons.open).toBe(false);
+        } finally {
+          secondInvoker.remove();
+        }
+      } finally {
+        invoker.remove();
+      }
+    });
+
+    it('clears mermaid-paste deepLinkCue on accepted handleDslTypeChange while preserving example cue and refused switches (Slice 52)', async () => {
+      window.localStorage.clear();
+      window.history.replaceState(null, '', '/?entry=mermaid-paste');
+      try {
+        const { result, rerender, unmount } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+        expect(result.current.deepLinkCue?.kind).toBe('mermaid-paste');
+        await quiesce(result);
+
+        // Refused switch under AI mutation lock preserves mermaid-paste cue
+        llmChatBridge.mutationPending = true;
+        rerender();
+        act(() => result.current.editor.onDslTypeChange('coral'));
+        expect(result.current.editor.dslType).toBe('mermaid');
+        expect(result.current.deepLinkCue?.kind).toBe('mermaid-paste');
+        llmChatBridge.mutationPending = false;
+        rerender();
+
+        // Accepted switch from mermaid-paste to coral clears deepLinkCue
+        act(() => result.current.editor.onDslTypeChange('coral'));
+        await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+        expect(result.current.deepLinkCue).toBeNull();
+        unmount();
+      } finally {
+        llmChatBridge.mutationPending = false;
+        window.history.replaceState(null, '', '/');
+      }
+
+      // Example cue is preserved when handleDslTypeChange is refused on source-owned Coral
+      window.localStorage.clear();
+      window.history.replaceState(null, '', '/?example=flowchart&catalog=1.0.0');
+      try {
+        const { result, unmount } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.deepLinkCue?.kind).toBe('example'));
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+        await quiesce(result);
+
+        act(() => result.current.editor.onDslTypeChange('mermaid'));
+        expect(result.current.editor.dslType).toBe('coral');
+        expect(result.current.deepLinkCue?.kind).toBe('example');
+        unmount();
+      } finally {
+        window.history.replaceState(null, '', '/');
+      }
+    });
   });
 });

@@ -163,6 +163,7 @@ test.describe('Slice 40 deep links and lightweight cue', () => {
 
     await expect(editor).toHaveValue(/@diagram uml-sequence/);
     await expect(cue).toHaveCount(0);
+    await expect(editor).toBeFocused();
     expect(externalRequests).toEqual([]);
 
     // Sequence diagrams use SequencePane (Command Palette / Ctrl+Z outside textarea for Undo).
@@ -230,5 +231,53 @@ test.describe('Slice 40 deep links and lightweight cue', () => {
       await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('anemone');
       await expect(page.locator('.react-flow__node').first()).toBeVisible();
     }
+  });
+
+  test('supports Escape dismissal with viewport re-fit and Ctrl+K My Icons focus restoration (Slice 52)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/coral/?example=infrastructure&catalog=1.0.0');
+    await waitForEditorSettled(page);
+
+    const cue = page.getByRole('region', { name: 'Deep-link guidance' });
+    await expect(cue).toBeVisible();
+    await expect(page.locator('.react-flow__node').first()).toBeVisible();
+
+    const beforeMetrics = await page.evaluate(() => {
+      const flow = document.querySelector<HTMLElement>('.react-flow')!;
+      const viewport = document.querySelector<HTMLElement>('.react-flow__viewport')!;
+      return {
+        flowHeight: flow.getBoundingClientRect().height,
+        transform: viewport.style.transform,
+      };
+    });
+
+    // Pressing Escape inside the cue dismisses it, restores focus to DSL editor, and re-fits viewport
+    await cue.getByRole('button', { name: 'Open Welcome and Examples' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(cue).toHaveCount(0);
+    await expect(page.getByLabel('DSL editor', { exact: true })).toBeFocused();
+
+    await expect.poll(async () => page.evaluate(() => {
+      const flow = document.querySelector<HTMLElement>('.react-flow')!;
+      return flow.getBoundingClientRect().height;
+    })).toBeGreaterThan(beforeMetrics.flowHeight + 1);
+
+    await expect.poll(async () => page.evaluate(() => {
+      const viewport = document.querySelector<HTMLElement>('.react-flow__viewport')!;
+      return viewport.style.transform;
+    })).not.toBe(beforeMetrics.transform);
+    expect(await readZoomPercent(page)).toBeLessThanOrEqual(100);
+
+    // Ctrl+K -> My Icons opens dialog and restores focus to prior invoker on Escape
+    const docName = page.getByLabel('Document name');
+    await docName.focus();
+    await page.keyboard.press('Control+k');
+    await page.getByLabel('Search commands').fill('My Icons');
+    await page.getByRole('option', { name: /^My Icons/ }).click();
+    const myIconsDialog = page.getByRole('dialog', { name: 'My Icons' });
+    await expect(myIconsDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(myIconsDialog).toHaveCount(0);
+    await expect(docName).toBeFocused();
   });
 });

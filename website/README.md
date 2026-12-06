@@ -21,9 +21,9 @@ Open Font License 1.1 (`public/licenses/`).
   SVG vs. `renderText` ASCII switcher.
 - `/compare/` (`compare/index.html`) — Side-by-side trade-off evaluations
   against Mermaid, D2, Excalidraw, Eraser, and LikeC4.
-- `/examples/` (`examples/index.html`) — 15 active catalog cards across 13 notations with SVG
-  previews, copyable `.coral` source drawers, `@symbol` spotlight, and
-  `?entry=mermaid-paste` quick-launch.
+- `/examples/` (`examples/index.html`) — 15 active catalog cards across 13
+  notations with SVG previews, copyable `.coral` source drawers, `@symbol`
+  spotlight, and `?entry=mermaid-paste` quick-launch.
 
 ## Commands
 

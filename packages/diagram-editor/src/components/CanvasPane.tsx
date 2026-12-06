@@ -32,7 +32,7 @@ import { SymbolNode, EditProvider, CompatibilityEdge, useAxisConstrain,
   SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
 import { caveatFontCss028, embeddedFontCssFor, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isNativeEditingTarget } from '../authoringShortcuts';
 import { controlSafeFitPadding, MIN_CANVAS_ZOOM } from '../fitInsets';
 
@@ -131,6 +131,8 @@ export interface CanvasUpdateStatus {
 export interface CanvasPaneProps {
   documentKey?: number;
   fitViewOnLoad?: boolean;
+  /** Whether a dismissible top cue banner is currently visible above the canvas. */
+  topCueVisible?: boolean;
   /** The same resolved scene used for SVG export at this document revision. */
   scene028?: PreparedSpatialScene028;
   /** Explicit capability failure for the current revision. */
@@ -223,6 +225,7 @@ interface FloatingToolbarProps {
   onReflow: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onUserViewportInteraction?: () => void;
   canUndo: boolean;
   canRedo: boolean;
   undoCount: number;
@@ -253,6 +256,7 @@ function FloatingToolbar({
   onReflow,
   onUndo,
   onRedo,
+  onUserViewportInteraction,
   canUndo,
   canRedo,
   undoCount,
@@ -276,6 +280,7 @@ function FloatingToolbar({
   // Fit into the canvas area the toolbar, minimap, Properties panel, and Style
   // control leave visible, measured now rather than reserved at a maximum (R-044 AC-7).
   const fitToVisibleCanvas = () => {
+    onUserViewportInteraction?.();
     const toolbar = toolbarRef.current;
     const flow = toolbar?.closest('.react-flow');
     if (!toolbar || !flow) {
@@ -330,7 +335,10 @@ function FloatingToolbar({
       {/* Zoom controls */}
       <button
         className="coral-button coral-button--quiet"
-        onClick={() => zoomOut()}
+        onClick={() => {
+          onUserViewportInteraction?.();
+          void zoomOut();
+        }}
         aria-label="Zoom out"
         title="Zoom Out"
         style={buttonStyle}
@@ -342,7 +350,10 @@ function FloatingToolbar({
       <ZoomReadout />
       <button
         className="coral-button coral-button--quiet"
-        onClick={() => zoomIn()}
+        onClick={() => {
+          onUserViewportInteraction?.();
+          void zoomIn();
+        }}
         aria-label="Zoom in"
         title="Zoom In"
         style={buttonStyle}
@@ -435,6 +446,8 @@ interface CanvasViewportControllerProps {
   nodesLength: number;
   isLoading: boolean;
   updateStatus: CanvasUpdateStatus | null;
+  topCueVisible: boolean;
+  userViewportInteractedRef: RefObject<boolean>;
 }
 
 function CanvasViewportController({
@@ -444,21 +457,84 @@ function CanvasViewportController({
   nodesLength,
   isLoading,
   updateStatus,
+  topCueVisible,
+  userViewportInteractedRef,
 }: CanvasViewportControllerProps) {
   const { fitView, setViewport, viewportInitialized } = useReactFlow();
   const framedDocumentKeyRef = useRef<number | null>(null);
+  const lastDocumentKeyRef = useRef<number>(documentKey);
+  const prevTopCueVisibleRef = useRef<boolean>(topCueVisible);
+  const cueBaselineHeightRef = useRef<number | null>(null);
+  const cueDismissPendingRef = useRef<boolean>(false);
+  const recenteredAfterCueRef = useRef<boolean>(false);
+  const latestStateRef = useRef({
+    documentKey,
+    fitViewOnLoad,
+    nodesLength,
+    isLoading,
+    updateStatus,
+    topCueVisible,
+    fitView,
+  });
+  latestStateRef.current = {
+    documentKey,
+    fitViewOnLoad,
+    nodesLength,
+    isLoading,
+    updateStatus,
+    topCueVisible,
+    fitView,
+  };
+
+  useLayoutEffect(() => {
+    // Reset all cue and interaction tracking on documentKey change BEFORE
+    // checking topCueVisible true -> false so cross-document transitions never
+    // trigger a spurious cue-dismissal re-fit. Use layout timing so refs arm
+    // synchronously before Chromium delivers ResizeObserver callbacks.
+    if (lastDocumentKeyRef.current !== documentKey) {
+      lastDocumentKeyRef.current = documentKey;
+      userViewportInteractedRef.current = false;
+      recenteredAfterCueRef.current = false;
+      cueDismissPendingRef.current = false;
+      cueBaselineHeightRef.current = null;
+      prevTopCueVisibleRef.current = topCueVisible;
+      return;
+    }
+
+    const wasVisible = prevTopCueVisibleRef.current;
+    prevTopCueVisibleRef.current = topCueVisible;
+
+    if (wasVisible && !topCueVisible) {
+      if (cueBaselineHeightRef.current === null) {
+        const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+        const height = flow?.getBoundingClientRect().height ?? 0;
+        if (height > 0) cueBaselineHeightRef.current = height;
+      }
+      if (!userViewportInteractedRef.current && !recenteredAfterCueRef.current) {
+        cueDismissPendingRef.current = true;
+      }
+    } else if (topCueVisible) {
+      cueDismissPendingRef.current = false;
+      const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+      const height = flow?.getBoundingClientRect().height ?? 0;
+      if (height > 0) cueBaselineHeightRef.current = height;
+    }
+  }, [canvasRootRef, documentKey, topCueVisible, userViewportInteractedRef]);
 
   useEffect(() => {
     if (viewportInitialized === false || isLoading || updateStatus !== null) return;
     if (framedDocumentKeyRef.current === documentKey) return;
     const raf = window.requestAnimationFrame(() => {
       framedDocumentKeyRef.current = documentKey;
+      const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+      const flowRect = flow?.getBoundingClientRect();
+      if (latestStateRef.current.topCueVisible && flowRect && flowRect.height > 0) {
+        cueBaselineHeightRef.current = flowRect.height;
+      }
       if (nodesLength === 0 || !fitViewOnLoad) {
         void setViewport?.({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
         return;
       }
-      const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
-      const flowRect = flow?.getBoundingClientRect();
       const padding = flow && flowRect && flowRect.width > 0 && flowRect.height > 0
         ? controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24)
         : FIT_VIEW_OPTIONS.padding;
@@ -482,12 +558,63 @@ function CanvasViewportController({
     viewportInitialized,
   ]);
 
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+    if (!flow) return;
+    const observer = new ResizeObserver((entries) => {
+      const latest = latestStateRef.current;
+      const entryHeight = entries[0]?.contentRect?.height;
+      const flowRect = flow.getBoundingClientRect();
+      const height = typeof entryHeight === 'number' && entryHeight > 0 ? entryHeight : flowRect.height;
+
+      if (latest.topCueVisible) {
+        if (framedDocumentKeyRef.current === latest.documentKey && height > 0) {
+          cueBaselineHeightRef.current = height;
+        }
+        return;
+      }
+
+      if (!cueDismissPendingRef.current) return;
+
+      const baselineHeight = cueBaselineHeightRef.current;
+      if (baselineHeight === null || height <= baselineHeight + 1) {
+        cueDismissPendingRef.current = false;
+        return;
+      }
+
+      cueDismissPendingRef.current = false;
+      if (
+        !userViewportInteractedRef.current &&
+        !recenteredAfterCueRef.current &&
+        latest.fitViewOnLoad &&
+        latest.nodesLength > 0 &&
+        !latest.isLoading &&
+        latest.updateStatus === null
+      ) {
+        recenteredAfterCueRef.current = true;
+        const padding = flowRect.width > 0 && flowRect.height > 0
+          ? controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24)
+          : FIT_VIEW_OPTIONS.padding;
+        void latest.fitView({
+          padding,
+          minZoom: MIN_CANVAS_ZOOM,
+          maxZoom: FIT_VIEW_OPTIONS.maxZoom,
+          duration: 0,
+        });
+      }
+    });
+    observer.observe(flow);
+    return () => observer.disconnect();
+  }, [canvasRootRef, userViewportInteractedRef]);
+
   return null;
 }
 
 export function CanvasPane({
   documentKey = 0,
   fitViewOnLoad = true,
+  topCueVisible = false,
   scene028,
   sceneError028,
   sceneTransient028 = false,
@@ -544,6 +671,15 @@ export function CanvasPane({
   edgeStyles,
 }: CanvasPaneProps) {
   const markerNamespace028 = useId();
+  const userViewportInteractedRef = useRef(false);
+  const handleUserViewportInteraction = useCallback(() => {
+    userViewportInteractedRef.current = true;
+  }, []);
+  const handleMoveStart = useCallback((event: MouseEvent | TouchEvent | null) => {
+    if (event !== null) {
+      userViewportInteractedRef.current = true;
+    }
+  }, []);
   const scenePartsByOwner = useMemo(() => {
     const index = new Map<string, readonly ScenePartRecord028[]>();
     for (const part of scene028?.parts ?? []) {
@@ -957,6 +1093,7 @@ export function CanvasPane({
               onReconnectStart={onReconnectStart}
               onReconnect={onReconnect}
               onReconnectEnd={onReconnectEnd}
+              onMoveStart={handleMoveStart}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               defaultViewport={DEFAULT_VIEWPORT}
@@ -984,6 +1121,7 @@ export function CanvasPane({
                   onReflow={onReflow}
                   onUndo={onUndo}
                   onRedo={onRedo}
+                  onUserViewportInteraction={handleUserViewportInteraction}
                   canUndo={canUndo}
                   canRedo={canRedo}
                   undoCount={undoCount}
@@ -1012,6 +1150,8 @@ export function CanvasPane({
             nodesLength={nodes.length}
             isLoading={isLoading}
             updateStatus={updateStatus}
+            topCueVisible={topCueVisible}
+            userViewportInteractedRef={userViewportInteractedRef}
           />
           {editingEdge && <div style={{ position: 'absolute',
             left: `clamp(8px, ${editingEdge.x}px, calc(100% - var(--coral-properties-safe-width, 0px) - 228px))`,
