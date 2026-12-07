@@ -1,9 +1,9 @@
 # Coral 0.2.18 — Slice 60 Status: Release Hardening & Candidate Readiness
 
-Status: **Awaiting HITL Publication Authorization (Phase 5 STOP Gate)** —
-executed on `dev/0.2.18` and promoted to `release/0.2.18` against finalized
-[Slice 60 Plan](../slice-60/plan.md) (Max-tier reviewed, `FIX-1` applied at
-`a46a4f7e`).
+Status: **Complete — Coral 0.2.18 Published & Closed** — executed on
+`dev/0.2.18`, promoted to `release/0.2.18` and `main` at
+`f14edd1f40a8267353264662cc739710c76dfb75`, published after explicit HITL
+authorization, and independently read back.
 
 ## 1. Delivered Scope (Phases 1–4)
 
@@ -37,9 +37,26 @@ executed on `dev/0.2.18` and promoted to `release/0.2.18` against finalized
      `0.2.18` tarballs (`19/19` SVGs + `generated-text-fixtures.js`
      byte-identical).
 
-## 2. Explicit Phase 5 STOP Gate (Not Yet Executed)
+## 2. Phase 4–6 Hosted CI, Publication & Closure
 
-No release tag (`v0.2.18`), `main` merge, npm publish, GitHub Pages deploy,
-GitHub Release creation, or `closure.md` authoring has been executed. Those
-Phase 5–6 actions await explicit owner authorization after hosted exact-SHA CI
-verification on `refs/heads/release/0.2.18`.
+- **Hosted Exact-SHA CI (`final_candidate=true`):**
+  [Run 47729809861](https://github.com/coreyt/coral/actions/runs/47729809861)
+  (`16/16` closed jobs, `20/20` required cells + `final-candidate`, after
+  fixing collapsed `BottomPanel` resize in `AppView.tsx`, font-independent
+  E2E assertion in `slice30-layout-overhaul.spec.ts`, My Icons E2E timeouts,
+  and zero-`node_modules` loading in `scripts/candidate-artifacts.mjs`).
+- **HITL Publication Authorization:** Explicit owner approval received
+  (`2026-12-06`).
+- **Publication Workflows (all pinned to `f14edd1f40a8267353264662cc739710c76dfb75`):**
+  - `main` fast-forwarded to `f14edd1f40a8267353264662cc739710c76dfb75`.
+  - `publish.yml`:
+    [Run 47740111419](https://github.com/coreyt/coral/actions/runs/47740111419)
+    — all 6 packages published & verified on npmjs.org.
+  - `pages.yml`:
+    [Run 47741136916](https://github.com/coreyt/coral/actions/runs/47741136916)
+    — production Pages deployed and verified (`version: "0.2.18"`).
+  - `release.yml`:
+    [Run 47741486380](https://github.com/coreyt/coral/actions/runs/47741486380)
+    — immutable annotated tag `v0.2.18` and GitHub Release published.
+- **Closure Record:** [closure.md](../closure.md) &
+  [verification-summary.md](../verification-summary.md).

@@ -1,8 +1,8 @@
 # Coral 0.2.18 — Verification Summary
 
-Status: **Pre-Publication Candidate Verified (Pending Hosted CI & HITL Gate)** —
-recorded on `dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18` prior to
-`release/0.2.18` promotion and hosted `final_candidate=true` CI.
+Status: **Published & Closed (Coral 0.2.18)** — verified locally and across all
+`16` hosted CI jobs / `20` required cells, published to npm, promoted to GitHub
+Pages, and sealed at immutable tag `v0.2.18`.
 
 ## 1. Local Release Gate Results
 
@@ -22,9 +22,21 @@ recorded on `dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18` prior to
 | Consumer smoke & minimum runtime | **PASS** | `smoke:consumer` (`linux-x64` blank-consumer runtime/type/artifact pass); `check:minimum-runtime` (Node `24.19.0`, npm `12.0.2`) |
 | Frozen immutable preservation | **PASS** | `packages/render/src/symbols/architecture.ts` `0` B diff; `0.2.8`–`0.2.17` editions & `plantuml.c4.unsupported` intact; `website/package.json` held on `@coral-viz/render@^0.2.17` pre-publish |
 
-## 2. Hosted Final-Candidate Evidence
+## 2. Hosted Final-Candidate Evidence & Published Closure
 
-*Pending exact-SHA `final_candidate=true` CI run on `refs/heads/release/0.2.18`
-(`16` `CLOSED_JOBS`, `20` `REQUIRED_CELLS`). Final candidate SHA, workflow run
-URLs, and published closure evidence will be recorded after HITL publication
-authorization in Phase 6 alongside `closure.md`.*
+- **Product Commit SHA:** `f14edd1f40a8267353264662cc739710c76dfb75`
+- **Immutable Tag:** `v0.2.18`
+- **Final-Candidate CI (`16` jobs / `20` cells + `final-candidate`):**
+  [Run 47729809861](https://github.com/coreyt/coral/actions/runs/47729809861)
+- **npm Publication (`6` packages + SLSA provenance + registry verify):**
+  [Run 47740111419](https://github.com/coreyt/coral/actions/runs/47740111419)
+- **GitHub Pages Promotion (`https://coreyt.github.io/coral/`):**
+  [Run 47741136916](https://github.com/coreyt/coral/actions/runs/47741136916)
+- **GitHub Release (`immutable: true`):**
+  [Run 47741486380](https://github.com/coreyt/coral/actions/runs/47741486380) /
+  [v0.2.18](https://github.com/coreyt/coral/releases/tag/v0.2.18)
+- **Candidate Manifest SHA-256:**
+  `e1f0e45549514643f46c758e93fcf875b49371ea98c3b9bbf54f552b25a1013c`
+- **Release Preflight SHA-256:**
+  `6a62e62024ee6e28255f0d201f7ee8bcc1da846aaa89e412206f9938b640ec8e`
+- **Closure Record:** [closure.md](./closure.md)
