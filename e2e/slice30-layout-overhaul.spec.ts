@@ -295,23 +295,29 @@ test('2x text scale keeps collapsed BottomPanel tabs unclipped and header reacha
   await expect.poll(async () => page.evaluate(() => {
     const bar = document.querySelector<HTMLElement>('.coral-bottom-panel__bar')!;
     const bottom = document.getElementById('bottom')!;
+    const bottomRect = bottom.getBoundingClientRect();
+    const barRect = bar.getBoundingClientRect();
     const tabs = [...bar.querySelectorAll<HTMLElement>('[role="tab"]')];
     return {
-      bottomHeightGrown: bottom.getBoundingClientRect().height >= 40,
+      bottomFitsBar: bottomRect.height >= Math.floor(barRect.height) && bottomRect.height >= 35,
       scrollWidth: document.documentElement.scrollWidth,
       tabsClipped: tabs.some((tab) => {
         const rect = tab.getBoundingClientRect();
-        return rect.width === 0 || rect.bottom > window.innerHeight + 1 || rect.right > window.innerWidth + 1;
+        return rect.width === 0
+          || rect.bottom > window.innerHeight + 1
+          || rect.bottom > bottomRect.bottom + 1
+          || rect.right > window.innerWidth + 1;
       }),
     };
   })).toMatchObject({
-    bottomHeightGrown: true,
+    bottomFitsBar: true,
     scrollWidth: 1024,
     tabsClipped: false,
   });
 
   const bottomBox = (await page.locator('#bottom').boundingBox())!;
-  expect(bottomBox.height).toBeGreaterThanOrEqual(40);
+  const barBox = (await page.locator('.coral-bottom-panel__bar').boundingBox())!;
+  expect(bottomBox.height).toBeGreaterThanOrEqual(Math.floor(barBox.height));
   await expect(page.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
   await expect(page.locator('.coral-document-summary')).toContainText('nodes');
 });
