@@ -4,13 +4,25 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validatePackedPackage028 } from './packed-package.mjs';
-import { versionAtLeast } from './api-compat-lib.mjs';
 
 const HISTORICAL_PACKED_028_VERSIONS = new Set(['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15']);
 
+// Keep candidate-artifacts.mjs free of node_modules imports so final-candidate
+// can run in CI without npm ci.
+function versionAtLeast(version, minimum) {
+  const a = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(String(version ?? ''));
+  const b = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(String(minimum ?? ''));
+  if (!a || !b) return false;
+  for (let i = 1; i <= 3; i += 1) {
+    const diff = Number(a[i]) - Number(b[i]);
+    if (diff !== 0) return diff > 0;
+  }
+  return true;
+}
+
 export function requiresPackedPackage028Validation(version) {
   return HISTORICAL_PACKED_028_VERSIONS.has(version)
-    || (/^\d+\.\d+\.\d+(?:-|$)/.test(String(version ?? '')) && versionAtLeast(version, '0.2.17'));
+    || versionAtLeast(version, '0.2.17');
 }
 
 export const CANDIDATE_PACKAGES = Object.freeze([
