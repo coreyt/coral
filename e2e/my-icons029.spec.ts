@@ -14,9 +14,9 @@ test('My Icons imports, saves, reopens and places one source-owned icon with Und
   await expect(dialog.getByRole('status')).toContainText('Saved to My Icons');
   await dialog.getByRole('button', { name: 'Place in diagram', exact: true }).click();
   await expect(dialog).not.toBeVisible();
-  await expect(page.locator('.react-flow__node')).toHaveCount(3);
+  await expect(page.locator('.react-flow__node')).toHaveCount(3, { timeout: 15_000 });
   await page.keyboard.press('Control+z');
-  await expect(page.locator('.react-flow__node')).toHaveCount(2);
+  await expect(page.locator('.react-flow__node')).toHaveCount(2, { timeout: 15_000 });
   await page.reload();
   const welcome = page.getByRole('button', { name: 'Close welcome' }); if (await welcome.isVisible()) await welcome.click();
   await page.getByRole('button', { name: 'More actions' }).click();

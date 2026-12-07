@@ -98,8 +98,10 @@ export function AppView({ controller }: AppViewProps) {
 
   useEffect(() => {
     if (editor.diagnosticsCollapsed) {
+      bottomPanelRef.current?.resize(`${collapsedBottomPx}px`);
       bottomPanelRef.current?.collapse();
       const raf = window.requestAnimationFrame(() => {
+        bottomPanelRef.current?.resize(`${collapsedBottomPx}px`);
         bottomPanelRef.current?.collapse();
       });
       return () => window.cancelAnimationFrame(raf);
