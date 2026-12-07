@@ -63,8 +63,14 @@ approach:
   failures, registry failures, and other CI/CD issues that delayed prior
   releases after product builds were green; propose pragmatic fixes. Write
   durably; take no action.
-- **Slice 8 (Placeholder):** Reserved slot for emergent prework (write a
-  placeholder record confirming non-allocation unless activated by HITL).
+- **Slice 8 (Core Diagram Craft & Language Spec Audit):** Audit Coral's core
+  value proposition across all 13 notations and `dev/ROADMAP.md`'s Pending Core
+  Craft Opportunities backlog: (1) diagram layout, routing, and flow; (2)
+  visual rendering craft across `anemone`/`parrotfish`/`hifi`/`lowfi` and
+  plain-text output; and (3) `.coral` processing, importers, repair, and
+  backward-compatible language-spec improvements. Propose concrete,
+  backward-compatible candidates (noting any new `@coralVersion` edition gate
+  or HITL syntax review required). Write durably; take no action.
 - **Slice 9 (Prework Synthesis, HITL & Slice 10 Plan):** Collect Slices 0–8
   and prepare for review. Enumerate proposal items and score each on
   `understood`, `risk`, `effort`, and `include in release` vs `postpone`. Write
@@ -80,6 +86,10 @@ approach:
 
 - Organize the release's feature and closure work into mod-10 slices **starting
   at Slice 20** (`20`, `30`, `40`, ...).
+- Reserve at least one dedicated feature slice (or explicit cross-notation
+  allocation) in every release for **Core Diagram Craft & Language Evolution**
+  (layout, flow, rendering, `.coral` processing, and backward-compatible
+  language-spec improvements), preserving frozen editions and catalog digests.
 - Have a **Max-tier** subagent critically review the release plan, providing
   findings and opportunities for improvement.
 - Implement the review changes (**one `FIX-1` cycle** is allowed, so

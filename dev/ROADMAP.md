@@ -435,9 +435,9 @@ reserved for hotfixes and interaction fixes.
 | --- | --- | --- | --- |
 | 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss (`60/60` corpus pass). |
 | 2 | Standalone CLI and verified MCP install | 0.2.17 released | Validate, render and convert work through installed executables with reconciled docs. |
-| — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 candidate | 5-route Vite 8 MPA with self-hosted fonts and 16th `website` CI job; bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
-| 3 | Loaded example links and lightweight cue | 0.2.18 candidate | `15`-entry catalog (`13` notations) with `?example=` / `?entry=mermaid-paste` deep links, `recoverySettled` arbitration, and dismissible `<DeepLinkCue />`. |
-| 7 | Curated starter packs in My Icons | 0.2.18 candidate | `74` Apache-2.0/CC0 icons across `3` lazy-loaded Vite chunks (`0` B browser impact), 3-way conflict resolution, and `16 MiB` quota recovery ready for `0.2.20`'s stencil dock. |
+| — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 released | 5-route Vite 8 MPA with self-hosted fonts and 16th `website` CI job; bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
+| 3 | Loaded example links and lightweight cue | 0.2.18 released | `15`-entry catalog (`13` notations) with `?example=` / `?entry=mermaid-paste` deep links, `recoverySettled` arbitration, and dismissible `<DeepLinkCue />`. |
+| 7 | Curated starter packs in My Icons | 0.2.18 released | `74` Apache-2.0/CC0 icons across `3` lazy-loaded Vite chunks (`0` B browser impact), 3-way conflict resolution, and `16 MiB` quota recovery ready for `0.2.20`'s stencil dock. |
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) + Website fork & `Show HN` launch | 0.2.20 | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; website forked/live for Wave 2 `Show HN` launch. |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source ahead of `Show HN`. |
 | 5 | Render Action, documentation plugins & browser payload budgeting | 0.2.22 | Source renders reproducibly in PRs with conformance findings, visual diffs, and VitePress/Astro embeds, paired with browser payload attribution and code-splitting against the `816 KiB` baseline. |
@@ -470,10 +470,11 @@ The [closure record](releases/0.2.17/closure.md) links all publication evidence.
   engineering, code, and sketch.
   See [text-renderer-spec.md](designs/text-renderer-spec.md).
 
-## Candidate for 0.2.18
+## Released in 0.2.18
 
-The [release plan](releases/0.2.18/plan.md) delivers Slices 10–52 on
-`dev/0.2.18` ahead of Slice 60 `release/0.2.18` final-candidate verification:
+The [closure record](releases/0.2.18/closure.md) binds immutable tag `v0.2.18`
+(`f14edd1f40a8267353264662cc739710c76dfb75`), all six npm packages, production
+Pages, and the `16`-job / `20`-cell hosted CI proof:
 
 - **Toolchain & dependency hygiene (Slice 10):** Upgraded `elkjs@0.12.1`
   (owner-approved `900 KiB` browser IIFE gzip-9 ceiling exemption), rolled up
@@ -502,6 +503,126 @@ The [release plan](releases/0.2.18/plan.md) delivers Slices 10–52 on
   `@coral-viz/render`/`@coral-viz/browser`) with `Ctrl/Cmd+K` `My Icons`
   access, dark-mode SVG preview parity, 3-way conflict resolution, and `16 MiB`
   IndexedDB quota recovery.
+
+## Standing Per-Release Pillar: Core Diagram Craft & Language Evolution
+
+Every Coral release (`0.2.20` and onward) MUST allocate dedicated scope to
+Coral's core value proposition: **diagram layout, routing/flow, visual
+rendering across all 13 notations, `.coral` processing, and backward-compatible
+language-spec improvements**. All work in this pillar MUST preserve backward
+compatibility with frozen saved-source editions (`0.2.8`, `0.2.9`, `0.2.14`,
+`0.2.17`) and their SHA-256 catalog digests, gating additive syntax, symbol, or
+layout-default changes behind a new `@coralVersion` edition or opt-in option
+(with mandatory HITL before/after review for any `.coral` syntax, canonical
+printing, or diagnostic change).
+
+## Pending Core Craft Opportunities (Backlog for Every Release)
+
+Audited against released `0.2.18` (`main`). Pull high-leverage items into
+dedicated feature slice(s) during each release's Slice 8 prework audit and
+mod-10 slice allocation.
+
+### A. Layout, Routing & Flow (Pending)
+
+- **Unify `POLYLINE`/`SPLINES` routing dispatch & post-layout coordination
+  (`medium`):** `architecture`, `erd`, and `block` declare `POLYLINE` and
+  `sketch` declares `SPLINES`, yet `spatial.ts` overrides `0.2.14+`
+  `block`/`architecture`/`erd` to `orthogonal`, drops `POLYLINE`/`SPLINES` from
+  `coordinateBatchRoutes0211`, and omits `'splines'` in `validateFinalRoutes028`
+  so `orthogonalizeGeneratedRoute029` alters spline curves. Gate default
+  changes behind a new edition while giving polyline/spline routes slot
+  spreading and contour clearance.
+- **Expand `LAYOUT_CORPUS_0211` & `routeCorpus0210` to all 13 notations and
+  generalize cyclic/vertical flow alignment (`medium`):** Add `infrastructure`,
+  `erd`, `uml-state`, and `uml-sequence` to `LAYOUT_CORPUS_0211` (currently 9
+  notations) and expand `routeCorpus0210` beyond 4 notations; fix cyclic/skip
+  aborts in `visualFlowAlign0210.ts` and extend `flowchartSpineAlign0211.ts`
+  feedback banding to `DOWN`/`UP` layouts.
+- **Eliminate hard scale cliffs (`>120` routes / `>80` nodes / `uml-class`
+  exclusion) in `batchRouter0211` & `spatial.ts` (`medium`):** Replace `O(N^2)`
+  pairwise segment checks with spatial-grid neighbor lookups so larger graphs
+  and `uml-class` diagrams receive Stage 3/4 coordination (`E3`/`E4`) without
+  regressing `test:performance` budgets.
+- **Dedicated self-loop (`source === target`) routing & `labelPlacement`-aware
+  corridor coordination (`medium`):** Handle self-loops and edges carrying
+  authored `labelPlacement` inside `coordinateBatchRoutes0211` and
+  `terminalElbowCandidates` without disturbing standard two-node routes or
+  authored `routeIntent` checkpoints.
+- **Close `textRenderer` fidelity, `compactLayout` gating & GraphIR sequence
+  nesting gaps (`medium`):** Separate flow `direction` hints from pixel
+  `position`/`route` when emitting `text.geometry.ignored` (which currently
+  disables `compactLayout`), enrich `block`/`aiml`/`data-engineering`/`code`
+  beyond generic `[type]` tags, and preserve nested fragments/activations when
+  `renderTextGraph(graph)` runs without `InstalledDocument028`.
+
+### B. Visual Rendering & Cross-Notation Craft (Pending)
+
+- **Complete Anemone v2 icon kit, container chrome & `k8s`/cloud provider
+  badges (`medium`):** Expand `parrotfishCore.ts` from `12` `ICON_PATHS` toward
+  the planned `48`-icon duotone kit, lift the rectangle-only icon-badge gate,
+  style `infrastructure` (`vpc`/`public`/`private`/`region`/`cluster`),
+  `architecture`, and `bpmn` swimlane containers, and render `aws`/`gcp`/
+  `azure`/`k8s` provider badge pills (purely presentation-layer; `0` digest
+  impact).
+- **Restore Sketch's handwritten aesthetic under `anemone` & broaden `lowfi`
+  organic contours (`small`–`medium`):** Pair `@diagram sketch` under `anemone`
+  with organic `lowfi` strokes/handwritten register + pastel palettes, and add
+  hand-drawn `visualContour028` paths for `cloud`, `note`, and `cylinder`.
+- **Bring `uml-sequence` (`anemone`/`parrotfish`) to visual parity & render
+  `lost`/`found` endpoints (`medium`):** Upgrade `SequenceTheme` and
+  `sequencePrimitives` with rounded activation bars, shadowed participant
+  cards, styled notes, and single-endpoint `lost`/`found` black-dot rendering
+  while keeping `lowfi`/`hifi` monochrome output identical.
+- **Eliminate clipart-over-text collisions in `aiml`, `data-engineering` &
+  `infrastructure` (`medium`–`large`):** Replace intricate background clipart
+  under centered labels (`brain`, `neural-net`, `funnel`, `lake`, `warehouse`,
+  `wave`, `chip`, `dashboard`) with icon-badged cards via Parrotfish decorative
+  transforms or edition-gated symbol updates preserving `0.2.8`/`0.2.14`
+  digests.
+- **Structured `erd`/`uml-class` cell columns (`PK`/`FK`/`UK` pills) & native
+  3-tier `architecture` card sizing (`medium`):** Add structured badge/type
+  sub-runs and zebra striping inside `classifierPrimitives028` and edition-gate
+  pre-layout 3-tier `[technology]`/`description` sizing for `architecture`
+  cards.
+- **Deepen `uml-state` (`0.2.17+`) visual primitives (`medium`):** Add internal
+  behavior compartments (`entry / do / exit`), shallow/deep history `(H)`/
+  `(H*)`, entry/exit points, terminate `×`, and orthogonal submachine/region
+  partitions via `addedInEdition`-tagged symbols preserving `0.2.8`–`0.2.17`
+  catalog digests.
+
+### C. `.coral` Processing & Backward-Compatible Language Spec (Pending)
+
+- **Execute catalog-declared `validation.rules` & unify symbol/variant
+  resolution (`medium`):** Wire `mustConnectTo`, `notDirectlyConnectedTo`,
+  `minOutgoing`, and `mustBeConnected` into `@conformanceLevel strict` (or a
+  new edition gate) and consolidate duplicated legacy symbol/variant resolution
+  across `render`, `viz`, and `diagram-editor`.
+- **Admit bounded UML `enum` literal bodies, nested sequence fragments &
+  `lost`/`found` edges in saved source (`medium`):** Gate admission behind a
+  new `@coralVersion` edition across `candidate028.ts` and `printer/index.ts`
+  so `0.2.8`–`0.2.17` diagnostics remain unchanged while Mermaid class `enum`
+  transpilation and nested sequence fragments stop losing fidelity.
+- **Migrate legacy `formats/mermaid.ts` (`erDiagram`, `stateDiagram`) onto
+  canonical GraphIR 3 markers & `transpile/mermaid/` (`medium`–`large`):** Move
+  `parseER` cardinalities to `sourceEnd`/`targetEnd` Crow's Foot markers and
+  `parseState` to hierarchical `0.2.17` `uml-state` under an opt-in/edition
+  option with coordinated LLM corpus regeneration.
+- **Expand `PlantUML` & `DOT` importers across Coral's canonical notations
+  (`medium`–`large`):** Lower PlantUML sequence, class, activity, state, ER,
+  and external architecture macros plus DOT HTML `<table>` labels, `record`
+  shapes, and compass ports into existing GraphIR 3 structures additively.
+- **Reconcile `grammar-028.ebnf` / `implementation-deltas.json`, add
+  `provider: "k8s"` & add `:port` shorthand to Graph-Interchange (`medium`):**
+  Document shipped `0.2.14`–`0.2.17` grammar productions, additively admit
+  `provider: "k8s"` under a new edition, accept optional `id:port` alongside
+  `data.sourcePort` in `compactEnd.ts`/`parser/index.ts`, and update
+  `tree-sitter-subset`/`llm-reference`/`mcp-explain` deltas.
+- **Expand deterministic `repairCoralDsl` coverage & close `printer/index.ts`
+  loss paths (`small`–`medium`):** Extend `repairDiagnostic` beyond its current
+  `3/16` defect categories (preserving reparse verification and byte-identity
+  on valid files) and add opt-in `0.2.14`/`0.2.17` edition printing for
+  `description`, `properties`, `routeIntent`, `labelPlacement`, and UML
+  compartments.
 
 ## Planned for 0.2.20
 
