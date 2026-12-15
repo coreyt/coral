@@ -528,6 +528,14 @@ layout-default changes behind a new `@coralVersion` edition or opt-in option
 (with mandatory HITL before/after review for any `.coral` syntax, canonical
 printing, or diagnostic change).
 
+> [!NOTE]
+> **0.2.20 Allocation & 0.2.21 Revisit Note (Owner Decision, 2026-12-15):**
+> Coral `0.2.20` delivers a combined targeted set of zero-syntax-change,
+> zero-digest-impact quick wins across **Visual Rendering Craft** and
+> **Layout, Routing & Plain-Text Craft** (Slice 50). Deeper Core Diagram Craft
+> and Language Evolution items MUST be revisited explicitly in **`0.2.21`** / the
+> next planning cycle before `0.2.22` freezes.
+
 ## Pending Core Craft Opportunities (Backlog for Every Release)
 
 Audited against released `0.2.18` (`main`). Pull high-leverage items into
@@ -667,6 +675,19 @@ mod-10 slice allocation.
   palette, and fork/publish the standalone website for targeted technical
   preview (`lobste.rs`, MCP directories, and early evaluator outreach—reserving
   the primary `Show HN` launch for `0.2.26`).
+- **Core Diagram Craft quick wins (Slice 50) & `0.2.21` revisit note:**
+  Ship combined targeted quick wins across presentation-layer Visual Craft
+  (`parrotfishCore` duotone glyphs, `infrastructure`/`architecture`/`bpmn`
+  container chrome, provider badge pills, `sketch` under `anemone`, and
+  `uml-sequence` `anemone`/`parrotfish` visual parity) and Layout/Plain-Text
+  Craft (`textRenderer` pure `layout [direction: ...]` separation, enriched
+  `block`/`aiml`/`data-engineering`/`code` text labels, `batchRouter0211`
+  spatial-grid neighbor lookup & self-loop handling, and 13-notation
+  `LAYOUT_CORPUS_0211` coverage), with zero syntax or frozen catalog-digest
+  changes. **Note for `0.2.21`:** Revisit remaining Core Diagram Craft items
+  (edition-gated `POLYLINE`/`SPLINES` defaults, clipart-over-text refactors,
+  `uml-state` compartments, `validation.rules`, and `enum` literal bodies) in
+  `0.2.21` before `0.2.22`.
 
 ## Planned for 0.2.22
 
