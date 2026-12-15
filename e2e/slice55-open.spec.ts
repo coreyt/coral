@@ -37,12 +37,14 @@ test('Load keeps malformed 0.2.8 Coral text exact and blocks semantic export', a
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert').filter({ hasText: 'Recovered graph: 3 errors' })).toBeVisible();
 
-  // The source-draft save keeps the exact text, and reopening it restores it.
+  // The primary source-draft save keeps the exact raw .coral text, and reopening it restores it.
   const downloadPromise = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const saved = JSON.parse(await readFile((await (await downloadPromise).path())!, 'utf8'));
-  expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: THREE_ERRORS });
-  await headerInput(page).setInputFiles({ name: 'broken.coral.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
+  const savedText = await readFile((await download.path())!, 'utf8');
+  expect(savedText).toBe(THREE_ERRORS);
+  await headerInput(page).setInputFiles({ name: download.suggestedFilename(), mimeType: 'text/plain', buffer: Buffer.from(savedText) });
   await expect(editor(page)).toHaveValue(THREE_ERRORS);
   await expect(page.locator('.react-flow__node')).toHaveCount(0);
 });
@@ -67,10 +69,12 @@ test('legacy text-only recovery keeps retired Coral spelling as an exact saveabl
 
   const downloadPromise = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const saved = JSON.parse(await readFile((await (await downloadPromise).path())!, 'utf8'));
-  expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: legacyText });
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
+  const savedText = await readFile((await download.path())!, 'utf8');
+  expect(savedText).toBe(legacyText);
   await headerInput(page).setInputFiles({
-    name: 'recovered.coral.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
+    name: download.suggestedFilename(), mimeType: 'text/plain', buffer: Buffer.from(savedText),
   });
   await expect(editor(page)).toHaveValue(legacyText);
 });

@@ -135,7 +135,7 @@ button, input, select, textarea { font: inherit; }
   color: var(--coral-text) !important;
   background: var(--coral-surface) !important;
 }
-.coral-file-controls button:first-of-type {
+.coral-file-controls button[data-coral-control="save"] {
   border-color: var(--coral-accent) !important;
   color: var(--coral-accent-foreground) !important;
   background: var(--coral-accent) !important;
@@ -186,7 +186,7 @@ button, input, select, textarea { font: inherit; }
   .coral-app-shell header { gap: 8px !important; padding-inline: 8px !important; }
   .coral-header-secondary, .coral-command-hint { display: none; }
   .coral-document-name { min-width: 100px !important; max-width: 180px; }
-  .coral-file-controls button:nth-of-type(2), .coral-inspector-toggle { display: none !important; }
+  .coral-file-controls button[data-coral-control="load"], .coral-inspector-toggle { display: none !important; }
   .coral-menu-item--responsive { display: block !important; }
   .coral-canvas-toolbar { max-width: min(270px, calc(100% - var(--coral-properties-safe-width, 0px) - 16px)) !important; }
   .coral-bottom-panel__bar { gap: 4px; padding-right: 8px; }

@@ -23,6 +23,8 @@ export interface AppHeaderProps {
   onHelp?: () => void;
   onAbout?: () => void;
   onSave: () => CoralDocument;
+  onSaveClick?: () => void | Promise<void>;
+  saveTitle?: string;
   onLoad: (doc: CoralDocument) => void;
   /** Raw file hand-off to the shared open pipeline (R-064). */
   onOpenFile?: (file: { name: string; text: string }) => void;
@@ -31,6 +33,7 @@ export interface AppHeaderProps {
   openAccept?: string;
   overflowMenuOpen: boolean;
   onToggleOverflowMenu: () => void;
+  onCloseOverflowMenu?: () => void;
   /**
    * Items for the overflow menu. The actions belong to the composition root,
    * which owns export and the document; the header only renders them.
@@ -53,12 +56,15 @@ export function AppHeader({
   onHelp,
   onAbout,
   onSave,
+  onSaveClick,
+  saveTitle,
   onLoad,
   onOpenFile,
   onOpenFileError,
   openAccept,
   overflowMenuOpen,
   onToggleOverflowMenu,
+  onCloseOverflowMenu,
   overflowItems = [],
   theme,
 }: AppHeaderProps) {
@@ -66,7 +72,7 @@ export function AppHeader({
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const responsiveOverflowItems = [
-    { label: 'Load', action: () => fileControlsHostRef.current?.querySelectorAll('button')[1]?.click() },
+    { label: 'Load', action: () => fileControlsHostRef.current?.querySelector<HTMLElement>('[data-coral-control="load"]')?.click() },
     { label: 'Command palette', action: onToggleCommandPalette },
     ...(onHelp ? [{ label: 'Help', action: onHelp }] : []),
     ...(onAbout ? [{ label: 'About Coral', action: onAbout }] : []),
@@ -169,6 +175,8 @@ export function AppHeader({
           className="coral-file-controls"
           document={null}
           onGetDocument={onSave}
+          {...(onSaveClick ? { onSaveClick } : {})}
+          {...(saveTitle ? { saveTitle } : {})}
           onLoad={onLoad}
           {...(onOpenFile ? { onOpenFile } : {})}
           {...(onOpenFileError ? { onOpenFileError } : {})}
@@ -234,7 +242,8 @@ export function AppHeader({
                 onClick={() => {
                   moreButtonRef.current?.focus();
                   item.action();
-                  onToggleOverflowMenu();
+                  if (onCloseOverflowMenu) onCloseOverflowMenu();
+                  else onToggleOverflowMenu();
                 }}
                 style={{
                   display: 'block',

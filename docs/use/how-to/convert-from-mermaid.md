@@ -31,20 +31,25 @@ your Mermaid text, then choose **Convert to Editable Coral**.
 
 Flowchart, Sequence, Class, ER, and State diagrams use the deterministic
 Mermaid-to-Coral transpiler. For a Mermaid draft, choose **Convert to Editable
-Coral**. Review any conversion notes before accepting a lossy conversion.
-An accepted conversion is one Undo step.
+Coral**. Review every categorized conversion note (`semantic`, `layout`, and
+`cosmetic`, including `info`-severity styling or syntax normalizations) before
+accepting a lossy conversion. An accepted conversion is one Undo step.
 
 Lossless sequence files open directly as verified Coral source. Other Mermaid
 files, Mermaid paste sessions, and lossy or refused sequences retain their
-original Mermaid text for review. Save preserves that original text until you
-accept conversion. Saved Coral documents keep their source ownership when using
-the format selector.
+original Mermaid text for review. Before conversion, **Save** preserves that
+original text in a `.coral.json` workspace; after conversion to source-owned
+Coral, **Save** (`Ctrl/Command+S`) writes the new portable `.coral` file (while
+**More actions** > **Save Workspace (.coral.json)** keeps workspace settings).
+Saved Coral documents keep their source ownership when using the format
+selector.
 
 ## Result
 
-Accepted source becomes editable Coral. Diagnostics identify unsupported or
-omitted constructs. Keep the original Mermaid file when its formatting or
-unsupported details matter to your workflow.
+Accepted source becomes editable Coral. Categorized diagnostics identify
+semantic, layout, and cosmetic differences, including `info` normalizations,
+instead of presenting silent drops as lossless. Keep the original Mermaid file
+when its formatting or unsupported details matter to your workflow.
 
 ## Related
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { downloadFromPalette, openBuffer, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 test('D4 source proximity changes update live canvas and retain exact saved source', async ({ page }) => {
   await startCleanEditor(page);
@@ -23,7 +23,7 @@ test('D4 source proximity changes update live canvas and retain exact saved sour
   const canvasIds = await page.locator('.react-flow [data-coral-part-id]').evaluateAll((parts) =>
     parts.map((part) => part.getAttribute('data-coral-part-id')).filter(Boolean).sort());
   expect([...farSvg.matchAll(/data-coral-part-id="([^"]+)"/g)].map((match) => match[1]).sort()).toEqual(canvasIds);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: far });
   await editor.fill(near);
   await waitForEditorSettled(page);

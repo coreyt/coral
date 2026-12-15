@@ -805,5 +805,55 @@ describe('coral_convert', () => {
       }));
       expect(textOf(r)).not.toContain('@diagram');
     });
+
+    it('surfaces categorized semantic/layout/cosmetic counts and diagnostic lossCategory in coral_convert', async () => {
+      const mixed = await handleConvert({
+        content: [
+          'flowchart LR',
+          '  subgraph sg',
+          '    direction TB',
+          '    api[API] --> db[(DB)]',
+          '  end',
+          '  click api "https://example.com"',
+        ].join('\n'),
+        to: 'coral',
+      });
+      expect(mixed.isError).toBe(false);
+      expect(mixed.structuredContent).toMatchObject({
+        lossSummary: {
+          lossy: true,
+          semanticCount: 1,
+          layoutCount: 1,
+          cosmeticCount: 1,
+        },
+      });
+      expect(mixed.structuredContent.diagnostics).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'mermaid.flowchart.click.dropped', lossCategory: 'semantic' }),
+        expect.objectContaining({ code: 'mermaid.flowchart.subgraph-direction.dropped', lossCategory: 'layout' }),
+        expect.objectContaining({ code: 'mermaid.flowchart.shape.degraded', lossCategory: 'cosmetic' }),
+      ]));
+      expect(textOf(mixed)).toContain('1 semantic, 1 layout, 1 cosmetic');
+      expect(textOf(mixed)).toContain('[semantic]');
+      expect(textOf(mixed)).toContain('[layout]');
+      expect(textOf(mixed)).toContain('[cosmetic]');
+
+      const infoOnly = await handleConvert({
+        content: 'flowchart LR\n  accTitle: Billing\n  order-api[Orders API] --> checkout[Checkout]',
+        to: 'coral',
+        strict: true,
+      });
+      expect(infoOnly.isError).toBe(false);
+      expect(infoOnly.structuredContent).toMatchObject({
+        lossSummary: {
+          lossy: false,
+          semanticCount: 0,
+          layoutCount: 0,
+          cosmeticCount: 2,
+        },
+      });
+      expect(textOf(infoOnly)).toContain('0 semantic, 0 layout, 2 cosmetic');
+      expect(textOf(infoOnly)).toContain('[cosmetic]');
+      expect(textOf(infoOnly)).not.toContain('0 loss');
+    });
   });
 });

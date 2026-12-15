@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 for (const kind of ['absolute', 'written-ends', 'node-anchor'] as const) {
   test(`authored ${kind} route executes on canvas, SVG, Reflow and reopen`, async ({ page }) => {
@@ -49,7 +49,7 @@ for (const kind of ['absolute', 'written-ends', 'node-anchor'] as const) {
     await page.getByRole('button', { name: 'Reflow layout' }).click();
     await waitForEditorSettled(page);
     await check();
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
     await editor.fill('@diagram architecture\ntemporary service\n');
     await waitForEditorSettled(page);
@@ -70,7 +70,7 @@ test('an authored route geometry refusal keeps exact source saveable and reopena
   await expect(editor).toHaveValue(source);
   await page.getByRole('button', { name: 'Show all diagnostics' }).click();
   await expect(page.getByRole('region', { name: 'All diagnostics' })).toContainText(/Authored route request crosses node api label/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -109,7 +109,7 @@ test('a semantic-port route keeps its authored anchor through SVG export and reo
   await page.getByRole('button', { name: 'Reflow layout' }).click();
   await waitForEditorSettled(page);
   await check();
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -129,7 +129,7 @@ test('an unknown semantic-port route anchor stays saveable as exact source', asy
   await openBuffer(page, { name: 'route-missing-port-v1.coral', buffer: Buffer.from(source) });
   const editor = page.getByLabel('DSL editor', { exact: true });
   await expect(editor).toHaveValue(source);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -168,7 +168,7 @@ test('a catalog port used only by a route waypoint remains available to layout',
   await page.getByRole('button', { name: 'Reflow layout' }).click();
   await waitForEditorSettled(page);
   await check();
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);

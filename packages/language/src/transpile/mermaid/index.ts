@@ -2,6 +2,10 @@ import { parseDocument028 } from '../../parser/document028.js';
 import type { HeaderRuntime028 } from '../../parser/header028.js';
 import { HEADER_MANIFEST_028 } from '../../parser/header-manifest028.js';
 import { emitCoralSource } from './emit.js';
+import {
+  classifyTranspileLossCategory,
+  recomputeTranspileLossSummary,
+} from './lossCategory.js';
 import { lowerClassDiagram } from './lower/class.js';
 import { lowerErDiagram } from './lower/er.js';
 import { lowerFlowchart } from './lower/flowchart.js';
@@ -37,11 +41,17 @@ export type {
   MermaidTranspileResult,
   StateTargetEdition,
   TranspileDiagnostic,
+  TranspileLossCategory,
   TranspileLossSummary,
   TranspileMode,
   TranspileSourcePosition,
   TranspileSourceRange,
 } from './types.js';
+export {
+  MERMAID_LOSS_CATEGORY_BY_CODE,
+  classifyTranspileLossCategory,
+  recomputeTranspileLossSummary,
+} from './lossCategory.js';
 
 function buildHeaderRuntime(): HeaderRuntime028 {
   const trustedDigests: Record<string, string> = Object.create(null);
@@ -56,33 +66,22 @@ function buildHeaderRuntime(): HeaderRuntime028 {
 }
 
 function sortDiagnostics(diags: readonly TranspileDiagnostic[]): readonly TranspileDiagnostic[] {
-  const sorted = [...diags].sort((a, b) => {
-    const ao = a.range?.start.offset ?? Number.MAX_SAFE_INTEGER;
-    const bo = b.range?.start.offset ?? Number.MAX_SAFE_INTEGER;
-    if (ao !== bo) return ao - bo;
-    return a.code.localeCompare(b.code);
-  });
+  const sorted = diags
+    .map((d) => ({
+      ...d,
+      lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
+    }))
+    .sort((a, b) => {
+      const ao = a.range?.start.offset ?? Number.MAX_SAFE_INTEGER;
+      const bo = b.range?.start.offset ?? Number.MAX_SAFE_INTEGER;
+      if (ao !== bo) return ao - bo;
+      return a.code.localeCompare(b.code);
+    });
   return Object.freeze(sorted);
 }
 
 export function buildLossSummary(diags: readonly TranspileDiagnostic[]): TranspileLossSummary {
-  let errorCount = 0;
-  let warningCount = 0;
-  let infoCount = 0;
-  const byCode: Record<string, number> = Object.create(null);
-  for (const d of diags) {
-    if (d.severity === 'error') errorCount++;
-    else if (d.severity === 'warning') warningCount++;
-    else infoCount++;
-    byCode[d.code] = (byCode[d.code] ?? 0) + 1;
-  }
-  return Object.freeze({
-    lossy: errorCount > 0 || warningCount > 0,
-    errorCount,
-    warningCount,
-    infoCount,
-    byCode: Object.freeze(byCode),
-  });
+  return recomputeTranspileLossSummary(diags);
 }
 
 function finishResult(params: {

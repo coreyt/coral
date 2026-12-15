@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { downloadFromPalette, expectBlockedPaletteCommand, openSavedDocument,
-  saveDocument, startCleanEditor, waitForEditorSettled, openBuffer } from './support/user-journey.js';
+  saveWorkspace, startCleanEditor, waitForEditorSettled, openBuffer } from './support/user-journey.js';
 
 type Profile = 'architecture' | 'flowchart' | 'bpmn' | 'uml-class' | 'uml-sequence';
 type Edit = 'source' | 'canvas-label';
@@ -125,7 +125,7 @@ for (const row of rows) {
         .toContain('Reviewed');
     }
 
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: expectedSource });
     await editor.fill('@diagram flowchart\ntemporary process');
     await waitForEditorSettled(page);

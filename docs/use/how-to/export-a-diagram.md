@@ -12,8 +12,12 @@ Coral source.
 3. Open the saved output and compare its labels and connections with the
    canvas. The exported result contains the current accepted diagram.
 
-Graphic export is not a Coral document. Use **Save** when positions, settings,
-and document metadata must be reopened in Coral.
+Graphic export is not a Coral document. Use **Save** for portable `.coral` source
+text (including authored positions inside source), or choose **More actions** >
+**Save Workspace (.coral.json)** when viewer settings, workspace layout, and
+full document metadata must also be reopened in Coral. Use **Copy CLI Render
+Command** to reproduce the current style, theme, and layout direction from the
+saved `.coral` file with the CLI.
 
 Exported label measurement covers the shipped Latin text subset. Non-Latin
 labels can be mis-sized in graphics, so inspect those exports before sharing.

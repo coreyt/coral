@@ -60,6 +60,9 @@ export { parseMermaid, type MermaidParseOptions } from './formats/mermaid.js';
 export { canonicalSimpleMermaidSequence028 } from './formats/mermaid-sequence-028.js';
 export { writeSupplementalMermaidSequence028 } from './formats/mermaid-sequence-supplemental-028.js';
 export {
+  MERMAID_LOSS_CATEGORY_BY_CODE,
+  classifyTranspileLossCategory,
+  recomputeTranspileLossSummary,
   transpileMermaidToCoral,
   type CoralLayoutDirection,
   type CoralSourceIr,
@@ -72,6 +75,7 @@ export {
   type MermaidTranspileResult,
   type StateTargetEdition,
   type TranspileDiagnostic,
+  type TranspileLossCategory,
   type TranspileLossSummary,
   type TranspileMode,
   type TranspileSourcePosition,

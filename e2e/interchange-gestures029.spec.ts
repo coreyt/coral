@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { showProperties, fieldByLabel, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { showProperties, fieldByLabel, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 // Waypoint gestures and Diagram-tab controls that 0.2.9 admits only
 // for GraphIR interchange documents, plus the Shift axis lock shared with
@@ -125,7 +125,7 @@ test('Apply Layout direction reorients the diagram and saves the layout settings
   await inspector.getByRole('button', { name: 'Apply Layout' }).click();
   await expect.poll(horizontal).toBe(true);
   await expect(editor(page)).toHaveValue(text);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.settings.layout).toMatchObject({ algorithm: 'layered', direction: 'RIGHT' });
 });
 

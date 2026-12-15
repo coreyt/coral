@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 test('keyboard node authoring preserves saved Coral source through history and reopen', async ({ page }) => {
@@ -52,7 +52,7 @@ test('keyboard node authoring preserves saved Coral source through history and r
     'Export GraphIR 4 candidate')).bytes.toString('utf8'));
   expect(meaning.nodes.find((item: { id: string }) => item.id === 'review'))
     .toMatchObject({ id: 'review', type: 'process', label: 'Review' });
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
 
   await openBuffer(page, { name: 'temporary.coral',
@@ -108,6 +108,6 @@ test('keyboard edge authoring refuses a duplicate ID, then creates and deletes a
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
 });

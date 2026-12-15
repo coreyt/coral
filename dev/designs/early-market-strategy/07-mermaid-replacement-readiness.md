@@ -69,11 +69,11 @@ Independent checks against released `0.2.18` (built under Node `26.8.2` and
 npm `12.0.2`, running 115 focused language and 11 renderer Mermaid tests plus
 live CLI probes) confirmed four concrete gaps to close starting in `0.2.20`:
 
-| Probe on 0.2.18 | Observed result | Adopted fix |
+| Probe on 0.2.18 | Observed result | Adopted & implemented (`0.2.20`+) |
 | --- | --- | --- |
-| Save action ([useEditorController.ts](../../../packages/diagram-editor/src/useEditorController.ts)) vs. installed CLI | Editor `Save Document` (`Ctrl+S`) writes `.coral.json`; `coral validate` and `coral render` exit 1 (`header.diagram.required`) on `.coral.json` and exit 0 on raw `.coral`. | Make `Ctrl+S` save raw `.coral` for source-owned documents, keep `Save Workspace` for `.coral.json`, add `Copy CLI Render Command`, and teach the CLI to diagnose `.coral.json` inputs clearly (`0.2.20`). |
-| Four [website samples](../../../website/src/data/samples.js) and [homepage demo](../../../website/index.html) labeled "Verified · 0 loss" | All four displayed `.coral` outputs are hand-written headerless snippets that fail `coral validate` (the ER sample also fails syntax checks). Default flowchart conversion turns `Orders DB` into a `process` and strict mode refuses; `--flowchart-target block` preserves the cylinder. | Generate all website migration examples directly from the release CLI in CI, show the target and diagnostics accurately, and remove unqualified "0 loss" labels (`0.2.20`). |
-| 20 tracked Markdown Mermaid fences (`dev/` and `docs/use/`) plus `subgraph direction TB` inside `flowchart LR` | 20/20 rendered; 18/20 passed strict conversion, but 5 of those 18 dropped CSS properties via `info` diagnostics filtered by [MermaidConversionBanner.tsx](../../../packages/diagram-editor/src/components/MermaidConversionBanner.tsx). `direction TB` in a subgraph emitted `mermaid.flowchart.subgraph-direction.dropped` and failed strict mode. | Separate semantic, layout, and cosmetic/info omissions so every drop is inspectable, and never label an info-stripped conversion "0 loss" (`0.2.20`). |
+| Save action ([useEditorController.ts](../../../packages/diagram-editor/src/useEditorController.ts)) vs. installed CLI | Editor `Save Document` (`Ctrl+S`) wrote `.coral.json`; `coral validate` and `coral render` exited 1 (`header.diagram.required`) on `.coral.json` and exited 0 on raw `.coral`. | **Implemented in Slice 20 (`0.2.20`)**: `Ctrl+S` and **Save** write raw `.coral` for source-owned documents (via File System Access handle reuse where supported, with `.coral` Blob fallback), `Save As (.coral)` and `Save Workspace (.coral.json)` handle explicit formats, `Copy CLI Render Command` copies matching `coral render` flags, and CLI `validate`/`render`/`convert --from auto` refuse `.coral.json` clearly (`coral.cli.workspace-json.unsupported`). |
+| Four [website samples](../../../website/src/data/samples.js) and [homepage demo](../../../website/index.html) labeled "Verified · 0 loss" | All four displayed `.coral` outputs are hand-written headerless snippets that fail `coral validate` (the ER sample also fails syntax checks). Default flowchart conversion turns `Orders DB` into a `process` and strict mode refuses; `--flowchart-target block` preserves the cylinder. | Generate all website migration examples directly from the release CLI in CI, show the target and diagnostics accurately, and remove unqualified "0 loss" labels (`0.2.20` website slice). |
+| 20 tracked Markdown Mermaid fences (`dev/` and `docs/use/`) plus `subgraph direction TB` inside `flowchart LR` | 20/20 rendered; 18/20 passed strict conversion, but 5 of those 18 dropped CSS properties via `info` diagnostics filtered by [MermaidConversionBanner.tsx](../../../packages/diagram-editor/src/components/MermaidConversionBanner.tsx). `direction TB` in a subgraph emitted `mermaid.flowchart.subgraph-direction.dropped` and failed strict mode. | **Implemented in Slice 20 (`0.2.20`)**: `MERMAID_LOSS_CATEGORY_BY_CODE` classifies every transpiler/verifier diagnostic into `semantic`, `layout`, or `cosmetic`, and UI banner/Diagnostics drawer, CLI `stderr`, and MCP `coral_convert` surface categorized counts plus `info` drops without claiming "0 loss". |
 | Block homepage fixture with two authored pins, then an audit node/edge added in text | Relative pinned offsets held and repeated CLI renders were byte-identical, while the outer SVG frame shifted 24 units vertically as bounds expanded. | Measure pin stability in document coordinates and align PR visual diffs on stable node anchors rather than raw top-left pixels (`0.2.22`). |
 
 In addition, the [comparison page](../../../website/compare/index.html) lists
@@ -86,21 +86,20 @@ public amplification (`0.2.20`).
 ### Adopted Save and export interaction model (`0.2.20`)
 
 Simply adding a secondary download button leaves `Ctrl+S` broken for Git
-workflows. For source-owned Coral documents, `0.2.20` adopts:
+workflows. For source-owned Coral documents, Slice 20 (`0.2.20`) delivers:
 
 | Action | Behavior |
 | --- | --- |
-| **Save (`Ctrl/Cmd+S`)** | Save authored `.coral` source (investigating permission-aware write-back where supported, with ordinary download fallback). |
-| **Save As** | Save a separate `.coral` source file. |
-| **Save Workspace** | Save `.coral.json` with editor settings and workspace state. |
-| **Copy CLI Render Command** | Copy the matching `coral render` invocation including active style, theme, and layout options so repository builds reproduce the editor view without a new config format. |
+| **Save (`Ctrl/Cmd+S`)** | Save authored `.coral` source (permission-aware File System Access handle reuse where supported, with ordinary `.coral` download fallback; non-source-owned documents continue saving `.coral.json`). |
+| **Save As (.coral)** | Save a separate raw `.coral` source file via new file handle or download fallback (refusing cleanly when no editable Coral DSL source is active). |
+| **Save Workspace (.coral.json)** | Save `.coral.json` with editor settings and workspace state. |
+| **Copy CLI Render Command** | Copy the matching `coral render` invocation including active style, theme, and layout direction so repository builds reproduce the editor view without a new config format. |
 | **Export** | SVG, PNG, JPEG, HTML, plain text / ASCII, and other publication formats. |
 | **Export GraphIR** | Explicit portable semantic interchange (`GraphIR 3` / `4`). |
 
 Opening an existing `.coral.json` workspace or foreign-format document
-preserves its ownership rules; Coral must never unexpectedly overwrite an
-original imported file. Because `Ctrl+S` currently writes `.coral.json`,
-`0.2.20` scopes explicit updates to
+preserves its ownership rules; Coral never unexpectedly overwrites an
+original imported file. Slice 20 (`0.2.20`) updates
 [save-open-and-recover.md](../../../docs/use/how-to/save-open-and-recover.md)
 and Chromium E2E save/recovery specs, and clearly communicates that viewer
 preferences live in workspace settings rather than raw `.coral`.

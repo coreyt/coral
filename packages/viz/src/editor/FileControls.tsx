@@ -27,6 +27,12 @@ export interface FileControlsProps {
   accept?: string;
   /** Callback to get current state as document (for saving) */
   onGetDocument?: () => CoralDocument;
+  /** Optional custom click handler for the Save button (overrides default .coral.json download). */
+  onSaveClick?: () => void | Promise<void>;
+  /** Optional accessible label for the Save button; defaults to "Save". */
+  saveLabel?: string;
+  /** Optional tooltip/title for the Save button. */
+  saveTitle?: string;
   /** Custom styles for the container */
   style?: CSSProperties;
   /** Custom class name for the container */
@@ -111,6 +117,9 @@ export function FileControls({
   onOpenFileError,
   accept,
   onGetDocument,
+  onSaveClick,
+  saveLabel,
+  saveTitle,
   style,
   className,
   showShortcutHints = true,
@@ -123,13 +132,17 @@ export function FileControls({
    * Handle save button click
    */
   const handleSave = useCallback(() => {
+    if (onSaveClick) {
+      void onSaveClick();
+      return;
+    }
     const doc = onGetDocument ? onGetDocument() : document;
     if (!doc) return;
 
     const json = JSON.stringify(doc, null, 2);
     const filename = generateFilename(doc.metadata.name);
     downloadFile(json, filename, 'application/json');
-  }, [document, onGetDocument]);
+  }, [document, onGetDocument, onSaveClick]);
 
   /**
    * Handle load button click
@@ -191,6 +204,7 @@ export function FileControls({
   }, [document, onGetDocument]);
 
   const getSaveTitle = () => {
+    if (saveTitle) return saveTitle;
     let title = 'Save diagram as .coral.json file';
     if (showShortcutHints) {
       title += ' (Ctrl+S)';
@@ -206,7 +220,7 @@ export function FileControls({
     return title;
   };
 
-  const canSave = Boolean(document || onGetDocument);
+  const canSave = Boolean(document || onGetDocument || onSaveClick);
   const canExport = Boolean(document?.content.graphIR || onGetDocument);
 
   return (
@@ -222,6 +236,7 @@ export function FileControls({
 
       {/* Save button */}
       <button
+        data-coral-control="save"
         onClick={handleSave}
         disabled={disabled || !canSave}
         title={getSaveTitle()}
@@ -232,11 +247,12 @@ export function FileControls({
           <polyline points="17 21 17 13 7 13 7 21" />
           <polyline points="7 3 7 8 15 8" />
         </svg>
-        Save
+        {saveLabel ?? 'Save'}
       </button>
 
       {/* Load button */}
       <button
+        data-coral-control="load"
         onClick={handleLoadClick}
         disabled={disabled}
         title={getLoadTitle()}

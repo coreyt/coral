@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openBuffer, openSavedDocument, saveDocument, startCleanEditor } from './support/user-journey.js';
+import { openBuffer, openSavedDocument, saveWorkspace, startCleanEditor } from './support/user-journey.js';
 
 test('notice threshold persists as a user preference without changing saved Coral meaning', async ({ page }) => {
   const source = '@diagram uml-sequence\nclient participant\nserver participant\n' +
@@ -19,7 +19,7 @@ test('notice threshold persists as a user preference without changing saved Cora
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('coral:user-preferences')!)))
     .toMatchObject({ notificationLevel: 'warning' });
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   expect(JSON.stringify(saved.document)).not.toContain('notificationLevel');
   await page.reload();
@@ -45,7 +45,7 @@ test('strict bounded success is qualified and preserves the saved level and exac
   const report = page.getByRole('region', { name: 'Conformance report' });
   await expect(report).toContainText('Strict · conformant');
   await expect(report).toContainText('Coral bounded profile; full external-standard conformance is not claimed.');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await page.reload();
   await openSavedDocument(page, saved.path);

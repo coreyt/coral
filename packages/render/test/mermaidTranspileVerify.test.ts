@@ -314,4 +314,61 @@ describe('transpileAndVerifyMermaidToCoral Stage 4B end-to-end verification', ()
     expect(er.visualRenderable).toBe(true);
     await renderCoralToSvg(er.coral!);
   });
+
+  it('propagates lossCategory and semantic/layout/cosmetic counts through Stage 4B verifier diagnostics', () => {
+    const portable = transpileAndVerifyMermaidToCoral('flowchart LR\n  A ==> B', { edgeStyleMode: 'portable' });
+    expect(portable.ok).toBe(true);
+    expect(portable.lossSummary).toMatchObject({
+      lossy: false,
+      infoCount: 1,
+      semanticCount: 0,
+      layoutCount: 0,
+      cosmeticCount: 1,
+    });
+    expect(portable.diagnostics[0]?.lossCategory).toBe('cosmetic');
+
+    const legacyState = transpileAndVerifyMermaidToCoral('stateDiagram-v2\n  [*] --> Idle\n  Idle --> [*]', {
+      stateTargetEdition: '0.2.8',
+    });
+    expect(legacyState.lossSummary).toMatchObject({
+      lossy: false,
+      infoCount: 1,
+      semanticCount: 1,
+      layoutCount: 0,
+      cosmeticCount: 0,
+    });
+    expect(legacyState.diagnostics.find((d) => d.code === 'coral.uml-state.visual-unavailable')?.lossCategory).toBe('semantic');
+
+    const legacyLoop = transpileAndVerifyMermaidToCoral('stateDiagram-v2\n  [*] --> Idle\n  Idle --> Idle : tick\n  Idle --> [*]', {
+      stateTargetEdition: '0.2.8',
+    });
+    expect(legacyLoop.lossSummary).toMatchObject({
+      lossy: false,
+      infoCount: 2,
+      semanticCount: 1,
+      layoutCount: 1,
+      cosmeticCount: 0,
+    });
+    expect(legacyLoop.diagnostics.find((d) => d.code === 'coral.uml-state.character-bounds.exceeded')?.lossCategory).toBe('layout');
+
+    const malformed = verifyEmittedCoralStage4B({
+      ok: true,
+      detectedKind: 'flowchart',
+      targetNotation: 'flowchart',
+      targetEdition: '0.2.14',
+      coral: '@diagram flowchart\n@coralVersion "0.2.14"\nINVALID {{{ SYNTAX',
+      idMap: Object.freeze(Object.create(null)),
+      diagnostics: Object.freeze([]),
+      lossSummary: Object.freeze({ lossy: false, errorCount: 0, warningCount: 0, infoCount: 0, byCode: Object.freeze(Object.create(null)) }),
+      visualRenderable: true,
+    });
+    expect(malformed.lossSummary).toMatchObject({
+      lossy: true,
+      errorCount: 1,
+      semanticCount: 1,
+      layoutCount: 0,
+      cosmeticCount: 0,
+    });
+    expect(malformed.diagnostics[0]?.lossCategory).toBe('semantic');
+  });
 });

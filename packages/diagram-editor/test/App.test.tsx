@@ -913,7 +913,8 @@ describe('App (characterization)', () => {
         });
         await waitFor(() => expect(visibleNodes()[0]?.font?.size).toBe(26));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Save Workspace (.coral.json)' }));
         await waitFor(() => expect(captured).not.toBeNull());
         const saved = JSON.parse(await captured!.text());
         expect(Object.prototype.hasOwnProperty.call(saved.settings, 'font')).toBe(false);
@@ -2472,12 +2473,22 @@ it('keeps route source precision through the opened current-source pipeline', as
     }, { timeout: 4000 });
     fireEvent.keyDown(document, { key: 's', ctrlKey: true });
     await waitFor(() => expect(blobs).toHaveLength(1));
-    const savedText = await new Promise<string>((resolve) => {
+    const savedCoralText = await new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.readAsText(blobs[0]!);
     });
-    expect(JSON.parse(savedText).content).toEqual({ format: 'dsl', dslType: 'coral', text: changed });
+    expect(savedCoralText).toBe(changed);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Save Workspace (.coral.json)' }));
+    await waitFor(() => expect(blobs).toHaveLength(2));
+    const savedWorkspaceText = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blobs[1]!);
+    });
+    expect(JSON.parse(savedWorkspaceText).content).toEqual({ format: 'dsl', dslType: 'coral', text: changed });
 
     // A native same-text reentry must not reroute the accepted source or
     // reduce its fractional coordinates.

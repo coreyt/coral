@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 type Node = { id: string; label?: string; children?: Node[] };
@@ -53,7 +53,7 @@ test('twenty-node network keeps qualified identities through source edits and re
     });
     expect(source).toContain('// Commerce network: source identities and group ownership stay exact.');
 
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
     await openBuffer(page, { name: 'temporary.coral',
       buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });

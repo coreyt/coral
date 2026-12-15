@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { startCleanEditor } from './support/user-journey.js';
+import { saveWorkspace, startCleanEditor } from './support/user-journey.js';
 
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
 
@@ -53,6 +53,7 @@ test('loaded Coral source fills its dock', async ({ page }) => {
 });
 
 test('opens, saves, reopens, edits, and saves every Coral-authored Welcome example', async ({ page }) => {
+  test.setTimeout(90_000);
   await startCleanEditor(page);
   const examples = [
     ['Signal path', 'block'], ['Request review', 'flowchart'],
@@ -70,14 +71,18 @@ test('opens, saves, reopens, edits, and saves every Coral-authored Welcome examp
     await expect(page.getByLabel('Document name')).toHaveValue(name);
     await expect(page.getByLabel('DSL editor', { exact: true })).toHaveValue(source);
     await page.getByLabel('Document name').fill(`${name} edited`);
-    const downloadPromise = page.waitForEvent('download');
+    const rawDownloadPromise = page.waitForEvent('download');
     await page.keyboard.press('Control+s');
-    const download = await downloadPromise;
-    const path = await download.path();
-    expect(path).not.toBeNull();
-    const buffer = await readFile(path!);
-    expect(JSON.parse(buffer.toString('utf8')).content)
+    const rawDownload = await rawDownloadPromise;
+    expect(rawDownload.suggestedFilename()).toMatch(/\.coral$/);
+    const rawPath = await rawDownload.path();
+    expect(rawPath).not.toBeNull();
+    expect(await readFile(rawPath!, 'utf8')).toBe(source);
+    const workspaceSaved = await saveWorkspace(page);
+    expect(workspaceSaved.filename).toMatch(/\.coral\.json$/);
+    expect(workspaceSaved.document.content)
       .toMatchObject({ format: 'dsl', dslType: 'coral', text: source });
+    const buffer = await readFile(workspaceSaved.path);
     await page.locator('input[type="file"]').first().setInputFiles({
       name: `${name}.coral.json`, mimeType: 'application/json', buffer,
     });
@@ -88,13 +93,15 @@ test('opens, saves, reopens, edits, and saves every Coral-authored Welcome examp
     await editor.fill(edited);
     await expect(editor).toHaveValue(edited);
     await expect(page.getByTestId('visible-update-status')).toHaveCount(0);
-    const editedDownloadPromise = page.waitForEvent('download');
+    const editedRawPromise = page.waitForEvent('download');
     await page.keyboard.press('Control+s');
-    const editedDownload = await editedDownloadPromise;
-    const editedPath = await editedDownload.path();
-    expect(editedPath).not.toBeNull();
-    const editedBuffer = await readFile(editedPath!);
-    expect(JSON.parse(editedBuffer.toString('utf8')).content)
+    const editedRaw = await editedRawPromise;
+    expect(editedRaw.suggestedFilename()).toMatch(/\.coral$/);
+    const editedRawPath = await editedRaw.path();
+    expect(editedRawPath).not.toBeNull();
+    expect(await readFile(editedRawPath!, 'utf8')).toBe(edited);
+    const editedWorkspace = await saveWorkspace(page);
+    expect(editedWorkspace.document.content)
       .toMatchObject({ format: 'dsl', dslType: 'coral', text: edited });
     await expect(page.getByTestId('visible-update-status')).toHaveCount(0);
   }

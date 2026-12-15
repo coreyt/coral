@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showProperties, openBuffer, saveDocument, startCleanEditor } from './support/user-journey.js';
+import { showProperties, openBuffer, saveWorkspace, startCleanEditor } from './support/user-journey.js';
 
 /**
  * Slice 93 browser evidence for the Slice 92 findings that need a real
@@ -45,6 +45,6 @@ test('S93-WI-04: raw Mermaid open keeps its exact source', async ({ page }) => {
   await expect(page.locator('[role="status"][aria-live="polite"]')
     .filter({ hasText: 'Opened flow.mmd.' }))
     .toHaveCount(1);
-  expect((await saveDocument(page)).document.content)
+  expect((await saveWorkspace(page)).document.content)
     .toEqual({ format: 'dsl', dslType: 'mermaid', text: source });
 });

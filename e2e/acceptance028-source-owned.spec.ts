@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { showProperties,
   downloadFromPalette, openBuffer, openSavedDocument,
-  saveDocument, startCleanEditor as startCleanEditorBase, waitForEditorSettled,
+  saveWorkspace, startCleanEditor as startCleanEditorBase, waitForEditorSettled,
 } from './support/user-journey.js';
 
 async function startCleanEditor(page: Parameters<typeof startCleanEditorBase>[0]) {
@@ -63,7 +63,7 @@ for (const [name, nodes, edges] of [
       expect(canvasIds).toEqual([...svg.matchAll(/data-coral-part-id="([^"]+)"/g)]
         .map((match) => match[1]!).sort());
     }
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
     const notation = name.startsWith('uml-class') ? 'uml-class'
       : name.startsWith('block') ? 'block'
@@ -133,7 +133,7 @@ test('participant-group source keeps scene, meaning, history, and exact saved te
   expect(svg).toContain('data-coral-sequence-group="team"');
   expect(svg).toContain('data-coral-group-member="worker"');
   expect(svg).toContain('data-coral-group-member="api"');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram uml-sequence\ntemporary participant');
   await waitForEditorSettled(page);
@@ -158,7 +158,7 @@ test('six-position dashed creation survives source-owned save, export, and reope
   expect(exported.interaction.messages[0]).toMatchObject({ id: 'spawn', kind: 'create' });
   expect((await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8'))
     .toContain('data-coral-sequence-message="spawn"');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram uml-sequence\nclient participant\n');
   await waitForEditorSettled(page);
@@ -210,7 +210,7 @@ test('UML sequence self-message survives canvas, export, save, and reopen', asyn
     await page.getByLabel('Diagram style').selectOption(style);
     await checkProjection();
   }
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: content });
   await editor.fill('@diagram uml-sequence\ntemporary participant');
   await waitForEditorSettled(page);
@@ -245,7 +245,7 @@ test('bounded Mermaid sequence fragments become editable Coral with exact save a
   expect(svg).toContain('request edited');
   expect(svg).toContain('response');
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram uml-sequence\ntemporary participant');
   await waitForEditorSettled(page);
@@ -269,7 +269,7 @@ test('bounded Mermaid sequence fragments become editable Coral with exact save a
   expect(choiceSvg).toContain('data-coral-sequence-fragment="fragment-1"');
   expect(choiceSvg).toContain('data-coral-sequence-fragment="fragment-2"');
   expect(choiceSvg).toContain('shared');
-  const choiceSaved = await saveDocument(page);
+  const choiceSaved = await saveWorkspace(page);
   expect(choiceSaved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: choice });
   await editor.fill('@diagram uml-sequence\ntemporary participant');
   await waitForEditorSettled(page);
@@ -285,7 +285,7 @@ test('bounded Mermaid sequence fragments become editable Coral with exact save a
   await expect(page.locator('[data-coral-sequence-fragment="fragment-1"]')).toBeVisible();
   const retrySvg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(retrySvg).toContain('cache miss');
-  const retrySaved = await saveDocument(page);
+  const retrySaved = await saveWorkspace(page);
   expect(retrySaved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: retry });
   await editor.fill('@diagram uml-sequence\ntemporary participant');
   await waitForEditorSettled(page);
@@ -297,7 +297,7 @@ test('bounded Mermaid sequence fragments become editable Coral with exact save a
     buffer: Buffer.from('sequenceDiagram\nparticipant A\nparticipant B\nA->>+B: yes\nB-->>-A: no'),
   });
   await expect(editor).toHaveValue(/activation B \{/);
-  const activationSaved = await saveDocument(page);
+  const activationSaved = await saveWorkspace(page);
   expect(activationSaved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: await editor.inputValue() });
 });
 
@@ -389,7 +389,7 @@ test('saved-header source owns a real editor edit, history, save, reopen, and ex
   await expect(page.getByRole('region', { name: 'Conformance report' }))
     .toContainText('Coral bounded profile; full external-standard conformance is not claimed.');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
 
   const graphDownload = await downloadFromPalette(page, 'Export GraphIR 4 candidate');
@@ -450,7 +450,7 @@ test('a canvas edge double click edits only its authored label through history a
   await expect(editor).toHaveValue(edited);
   const svg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(svg).toContain('Reads invoices');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -469,7 +469,7 @@ test('a canvas edge double click edits only its authored label through history a
   await expect(editor).toHaveValue(removed);
   const withoutLabel = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(withoutLabel).not.toContain('Reads invoices');
-  const savedWithoutLabel = await saveDocument(page);
+  const savedWithoutLabel = await saveWorkspace(page);
   expect(savedWithoutLabel.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: removed });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -485,7 +485,7 @@ test('malformed and strict-conflict sequence source stay saveable as exact text'
   await openBuffer(page, { name: 'unfinished.coral', buffer: Buffer.from(malformed) });
   const editor = page.getByLabel('DSL editor', { exact: true });
   await expect(editor).toHaveValue(malformed);
-  const savedMalformed = await saveDocument(page);
+  const savedMalformed = await saveWorkspace(page);
   expect(savedMalformed.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: malformed });
 
   await editor.fill('@diagram flowchart\ntemporary process');
@@ -503,7 +503,7 @@ test('malformed and strict-conflict sequence source stay saveable as exact text'
   const report = page.getByRole('region', { name: 'Conformance report' });
   await expect(report).toContainText('CORAL.UML.SEQUENCE.KIND_OPERATOR.CONFLICT');
   await expect(report).toContainText('Strict · failed');
-  const savedConflict = await saveDocument(page);
+  const savedConflict = await saveWorkspace(page);
   expect(savedConflict.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: conflict });
 });
 
@@ -527,7 +527,7 @@ test('unverified semantic port roles stay saveable while GraphIR export refuses'
   page.off('download', record);
   expect(downloads).toEqual([]);
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
   await openSavedDocument(page, saved.path);
@@ -561,7 +561,7 @@ test('a top-level group deletion keeps exact source through history and reopen',
   const svg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(svg).toContain('store');
   expect(svg).not.toContain('data-coral-node="team"');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -603,7 +603,7 @@ test('a nested group deletion keeps its parent and surviving connector through r
   const svg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(svg).toContain('data-coral-edge="keep"');
   expect(svg).not.toContain('data-coral-edge="read"');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -627,7 +627,7 @@ test('a canvas group deletion preserves comments inside the authored group', asy
   await page.keyboard.press('Delete');
   await expect(editor).toHaveValue(source);
   await expect(group).toBeVisible();
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -648,7 +648,7 @@ test('a keyed visual end cannot hide an invalid saved-source port role', async (
   await page.getByRole('button', { name: 'Check conformance', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Conformance report' }))
     .toContainText('coral.port.reference.direction');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
 });
 
@@ -683,7 +683,7 @@ test('deleting a nested port node preserves its authored group and surviving con
   const svg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
   expect(svg).toContain('data-coral-edge="keep"');
   expect(svg).not.toContain('data-coral-edge="read"');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await editor.fill('@diagram flowchart\ntemporary process');
   await waitForEditorSettled(page);
@@ -722,7 +722,7 @@ for (const [profile, filename, nodeId] of profileCases) {
     await page.getByRole('button', { name: /^Redo \(/ }).click();
     await expect(editor).toHaveValue(edited);
 
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
     const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
       .bytes.toString('utf8'));
@@ -755,7 +755,7 @@ test('UML sequence keeps a visible source edit through save, export, and reopen'
   await editor.fill(edited);
   await waitForEditorSettled(page);
   await expect(page.getByRole('region', { name: 'Sequence diagram canvas' })).toContainText('Reviewed');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -793,7 +793,7 @@ test('a flat UML alternative keeps its branches through scene, check, save, and 
   await expect(report).toContainText('Strict · failed');
   await expect(editor).toHaveValue(source);
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -838,7 +838,7 @@ test('nested UML alternatives keep their frames through edit, history, save, and
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
   await expect(scene.locator('[data-coral-sequence-fragment="retry"]')).toBeVisible();
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -917,7 +917,7 @@ test('nested UML message deletion uses source history and preserves the remainin
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -974,7 +974,7 @@ test('an empty UML alternative after deletion preserves its frame in canvas, SVG
     expect(paint.canvas).toEqual(paint.exported);
     await expect(editor).toHaveValue(edited);
   }
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -1016,7 +1016,7 @@ test('nested UML participant deletion cascades named messages through source', a
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -1055,7 +1055,7 @@ test('nested UML participant name edit preserves source, fragments, history, and
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const exported = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -1096,7 +1096,7 @@ test('Create Edge appends a top-level message after recursive UML alternatives',
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const graph = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));
@@ -1149,7 +1149,7 @@ test('Add message after inserts inside a nested UML operand through authored sou
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   const graph = JSON.parse((await downloadFromPalette(page, 'Export GraphIR 4 candidate'))
     .bytes.toString('utf8'));

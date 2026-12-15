@@ -10,9 +10,12 @@ import { z } from "zod";
 import { validateGraphIRSuccessorWithCatalog } from '@graph-ir/core';
 import { formatDiagnostics, parseAs } from './diagnostics.js';
 import {
+  classifyTranspileLossCategory,
   detectFormat as detectSharedFormat,
+  recomputeTranspileLossSummary,
   type GraphIR,
   type Diagnostic,
+  type TranspileLossCategory,
 } from "@coral-viz/language";
 import {
   graphIrExportRefusal029,
@@ -107,11 +110,22 @@ export function detectFormat(source: string): "mermaid" | "dot" | "plantuml" | "
 }
 
 /** Human-readable notes, so a lossy conversion says what it lost. */
-function formatNotes(result: { diagnostics: Diagnostic[] }): string {
+function formatNotes(result: { diagnostics: Array<Diagnostic & { lossCategory?: TranspileLossCategory }> }): string {
   const notes = result.diagnostics.filter((d) => d.severity !== "error");
   if (notes.length === 0) return "";
 
-  return `\n\n## Conversion notes\n${formatDiagnostics(notes)}`;
+  const hasCategories = notes.some((d) => d.lossCategory !== undefined);
+  if (!hasCategories) {
+    return `\n\n## Conversion notes\n${formatDiagnostics(notes)}`;
+  }
+
+  const lines = notes.map((diagnostic) => {
+    const where = diagnostic.position ? ` (line ${diagnostic.position.line})` : '';
+    const column = diagnostic.position ? ` (column ${diagnostic.position.column + 1})` : '';
+    const cat = diagnostic.lossCategory ? ` [${diagnostic.lossCategory}]` : '';
+    return `${diagnostic.severity}${cat}${where} ${diagnostic.code}: ${diagnostic.message}${column}`;
+  });
+  return `\n\n## Conversion notes\n${lines.join('\n')}`;
 }
 
 /** The source/U1 check and the exact installed successor schema are separate gates. */
@@ -221,12 +235,25 @@ export async function handleConvert(args: unknown) {
       edgeStyleMode,
       stateTargetEdition,
     });
-    const diagnostics: Diagnostic[] = transpiled.diagnostics.map((item) => ({
+    const rawDiagnostics = transpiled.diagnostics ?? [];
+    const diagnostics: Array<Diagnostic & { lossCategory: TranspileLossCategory }> = rawDiagnostics.map((item) => ({
       severity: item.severity,
       code: item.code,
       message: item.message,
+      lossCategory: item.lossCategory ?? classifyTranspileLossCategory(item.code),
       ...(item.range ? { range: item.range, position: item.range.start } : {}),
     }));
+    const rawSummary = transpiled.lossSummary;
+    const lossSummary =
+      rawSummary &&
+      typeof rawSummary.semanticCount === 'number' &&
+      typeof rawSummary.layoutCount === 'number' &&
+      typeof rawSummary.cosmeticCount === 'number'
+        ? rawSummary
+        : recomputeTranspileLossSummary(diagnostics);
+    const semanticCount = lossSummary.semanticCount ?? 0;
+    const layoutCount = lossSummary.layoutCount ?? 0;
+    const cosmeticCount = lossSummary.cosmeticCount ?? 0;
     const sharedStructured = {
       from: sourceFormat,
       to,
@@ -239,7 +266,7 @@ export async function handleConvert(args: unknown) {
       ...(transpiled.characterRenderable !== undefined
         ? { characterRenderable: transpiled.characterRenderable }
         : {}),
-      lossSummary: transpiled.lossSummary,
+      lossSummary,
       idMap: transpiled.idMap,
     };
     if (!transpiled.ok || !transpiled.coral) {
@@ -260,9 +287,12 @@ export async function handleConvert(args: unknown) {
     const nodeCount = projected.graph ? countSuccessorNodes(projected.graph.nodes) : 0;
     const edgeCount = projected.graph?.edges.length ?? 0;
     const noteCount = diagnostics.filter((d) => d.severity !== 'error').length;
+    const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
     const summary =
       `Converted from mermaid to coral: ${nodeCount} nodes, ${edgeCount} edges` +
-      (noteCount > 0 ? `, ${noteCount} notes` : '');
+      (noteCount > 0 || totalCategoryCount > 0
+        ? `, ${noteCount} notes (${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic)`
+        : '');
     return {
       content: [{
         type: 'text' as const,

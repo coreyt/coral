@@ -224,6 +224,35 @@ describe('BottomPanel', () => {
     const diagTab = screen.getByRole('tab', { name: /diagnostics/i });
     expect(diagTab.textContent).toContain(' (1)');
     expect(screen.getByLabelText('1 note')).toBeDefined();
+    const entry = screen.getByTestId('diagnostic-entry-info-1');
+    expect(entry.textContent).toContain('ℹ');
+  });
+
+  it('surfaces ℹ N in tab badge alongside errors and warnings when mixed diagnostics exist', () => {
+    renderBottomPanel({
+      diagnosticEntries: [
+        ...sampleDiagnostics,
+        {
+          edgeId: 'info-1',
+          severity: 'info',
+          sourceLabel: 'Source',
+          targetLabel: 'Coral DSL',
+          code: 'mermaid.id.normalized',
+          message: 'Normalized ID',
+        },
+        {
+          edgeId: 'info-2',
+          severity: 'info',
+          sourceLabel: 'Source',
+          targetLabel: 'Coral DSL',
+          code: 'mermaid.accessibility.dropped',
+          message: 'Dropped accTitle',
+        },
+      ],
+    });
+    const badge = screen.getByLabelText('1 error, 1 warning, 2 notes');
+    expect(badge.textContent).toBe('✗ 1 ⚠ 1 ℹ 2');
+    expect(screen.getByTestId('diagnostic-entry-info-1').textContent).toContain('ℹ');
   });
 
   it('renders deduplicated sourceDiagnostics in the Diagnostics log and badge instead of No issues', () => {

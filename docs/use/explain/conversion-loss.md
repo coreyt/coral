@@ -13,9 +13,28 @@ different diagram families and styling or layout concepts.
 
 Mermaid imports retain their source until an explicit conversion succeeds.
 The deterministic transpiler covers Flowchart, Sequence, Class, ER and State
-and reports omitted constructs in a loss summary. The editor presents lossy
-conversion for review before replacing the source. Verified lossless sequence
-files can open directly as Coral.
+and classifies every diagnostic in a categorized loss summary. The editor
+presents every conversion note—including `info` omissions—for
+review before replacing the source, rather than calling an `info`-normalized
+output zero loss. Verified lossless sequence files open directly as Coral
+without losing information.
+
+## Loss categories and info omissions
+
+Each Mermaid conversion diagnostic carries a `lossCategory` so authors and tools
+can tell meaning changes apart from visual adjustments:
+
+- **Semantic (`semantic`)**: dropped, clamped, or re-typed objects,
+  relationships, fragments, cardinalities, or roles that change diagram meaning.
+- **Layout (`layout`)**: dropped or altered placement hints such as nested
+  subgraph direction overrides (`mermaid.flowchart.subgraph-direction.dropped`).
+- **Cosmetic (`cosmetic`)**: dropped or normalized visual styling, classes,
+  inline CSS properties (`info` diagnostics), comments, or syntax sugar.
+
+`lossSummary.lossy` remains `true` whenever `errorCount > 0 || warningCount > 0`,
+while `semanticCount`, `layoutCount`, and `cosmeticCount` count every emitted
+diagnostic including `info` notes across the editor banner, Diagnostics drawer,
+CLI `stderr`, and MCP tool results.
 
 Keep the original file when you need its formatting, comments, unsupported
 style directives or metadata. Rendering a supported preview and writing Coral

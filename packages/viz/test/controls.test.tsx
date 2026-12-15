@@ -288,4 +288,34 @@ describe('FileControls: remaining paths (R-030)', () => {
 
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
   });
+
+  it('supports additive onSaveClick, saveLabel, saveTitle, and data-coral-control selectors', () => {
+    const onSaveClick = vi.fn();
+    const onGetDocument = vi.fn(() => doc);
+    render(
+      <FileControls
+        document={null}
+        onLoad={vi.fn()}
+        onGetDocument={onGetDocument}
+        onSaveClick={onSaveClick}
+        saveLabel="Save"
+        saveTitle="Save raw .coral source (Ctrl+S)"
+      />,
+    );
+    const saveBtn = document.querySelector<HTMLButtonElement>('[data-coral-control="save"]')!;
+    const loadBtn = document.querySelector<HTMLButtonElement>('[data-coral-control="load"]')!;
+    expect(saveBtn).not.toBeNull();
+    expect(loadBtn).not.toBeNull();
+    expect(saveBtn.disabled).toBe(false);
+    expect(saveBtn.getAttribute('title')).toBe('Save raw .coral source (Ctrl+S)');
+    fireEvent.click(saveBtn);
+    expect(onSaveClick).toHaveBeenCalledOnce();
+    expect(onGetDocument).not.toHaveBeenCalled();
+
+    const { container } = render(
+      <FileControls document={null} onLoad={vi.fn()} onSaveClick={vi.fn()} />,
+    );
+    const onlyClickSave = container.querySelector<HTMLButtonElement>('[data-coral-control="save"]')!;
+    expect(onlyClickSave.disabled).toBe(false);
+  });
 });

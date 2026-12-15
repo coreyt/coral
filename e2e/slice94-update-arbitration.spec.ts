@@ -79,13 +79,14 @@ test('S94: a source update shows its Properties chip without moving the Close co
 const HELD_TEXT = '@diagram architecture\nalpha service as "Alpha"\n' +
   'beta database as "Beta"\ndraft service as "Draft only"\nalpha -> beta\n';
 
-/** Save while the layout is held; the download must be the exact source draft. */
+/** Save while the layout is held; the download must be the exact raw .coral source draft. */
 async function expectExactDraftSave(page: Page) {
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const download = await pending;
-  const saved = JSON.parse(await readFile((await download.path())!, 'utf8'));
-  expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: HELD_TEXT });
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
+  const savedText = await readFile((await download.path())!, 'utf8');
+  expect(savedText).toBe(HELD_TEXT);
 }
 
 test('S94 GraphIR interchange: a drag during first layout keeps the opened document', async ({ page }) => {

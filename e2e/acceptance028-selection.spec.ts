@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument, startCleanEditor,
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor,
   waitForEditorSettled } from './support/user-journey.js';
 
 test('Escape clears source-owned node selection without changing Coral text', async ({ page }) => {
@@ -57,7 +57,7 @@ test('Shift drag saves constrained coordinates and Escape only clears selection'
   await expect(node).not.toHaveClass(/selected/);
   await expect(editor).toHaveValue(moved);
   await expect(page.getByRole('button', { name: /^Undo \(/ })).toHaveAttribute('aria-label', undoBeforeEscape!);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await editor.fill('@diagram architecture\nother service');
   await waitForEditorSettled(page);
@@ -99,7 +99,7 @@ test('canceled source-owned pointer drag rejects its late release without changi
   await expect(editor).toHaveValue(source);
   await expect(page.getByRole('button', { name: /^Undo \(/ })).toHaveAttribute('aria-label', undoBefore!);
   expect(await exportCandidate()).toEqual(beforeMeaning);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -137,7 +137,7 @@ test('keyboard multi-selection keeps source and successor meaning through save a
   await expect(page.getByRole('button', { name: /^Undo \(/ })).toHaveAttribute('aria-label', undoBefore!);
   expect(await exportCandidate()).toEqual(before);
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -189,7 +189,7 @@ test('Shift box selection keeps a saved Coral diagram unchanged', async ({ page 
   await expect(editor).toHaveValue(source);
   await expect(page.getByRole('button', { name: /^Undo \(/ })).toHaveAttribute('aria-label', undoBefore!);
   expect(await exportCandidate()).toEqual(before);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -226,7 +226,7 @@ test('Backspace deletes a selected connected node through one Coral source trans
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(deleted);
   expect(await exportCandidate()).toEqual(after);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: deleted });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);

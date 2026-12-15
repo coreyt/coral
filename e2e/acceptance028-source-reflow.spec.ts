@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { downloadFromPalette, openBuffer, openSavedDocument,
-  saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+  saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 declare global {
   interface Window {
@@ -69,7 +69,7 @@ test('manual Reflow refreshes a spatial Coral display without rewriting source',
     'Export GraphIR 4 candidate')).bytes.toString('utf8'));
   expect(after).toEqual(before);
 
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
@@ -99,7 +99,7 @@ test('a newer Coral edit retires a held manual Reflow result', async ({ page }) 
   await page.evaluate(() => { window.__holdReflowLayout = false; });
   await editor.fill(latest);
   await expect(editor).toHaveValue(latest);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: latest });
 
   await page.evaluate(() => window.__releaseReflowLayouts?.());

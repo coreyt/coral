@@ -1,9 +1,10 @@
 import {
+  classifyTranspileLossCategory,
+  recomputeTranspileLossSummary,
   transpileMermaidToCoral,
   type MermaidTranspileOptions,
   type MermaidTranspileResult,
   type TranspileDiagnostic,
-  type TranspileLossSummary,
 } from '@coral-viz/language';
 import { validateGraphIRSuccessorWithCatalog } from '@graph-ir/core';
 import { stateCharacterUsesChain028 } from './characterState028.js';
@@ -19,32 +20,16 @@ import {
 } from './successorSourceDisplay028.js';
 import { projectInstalledSourceToSuccessor028 } from './successorSourceProjection028.js';
 
-function recomputeLossSummary(diags: readonly TranspileDiagnostic[]): TranspileLossSummary {
-  let errorCount = 0;
-  let warningCount = 0;
-  let infoCount = 0;
-  const byCode: Record<string, number> = Object.create(null);
-  for (const d of diags) {
-    if (d.severity === 'error') errorCount++;
-    else if (d.severity === 'warning') warningCount++;
-    else infoCount++;
-    byCode[d.code] = (byCode[d.code] ?? 0) + 1;
-  }
-  return Object.freeze({
-    lossy: errorCount > 0 || warningCount > 0,
-    errorCount,
-    warningCount,
-    infoCount,
-    byCode: Object.freeze(byCode),
-  });
-}
-
 function failClosedStage4B(base: MermaidTranspileResult, message: string): MermaidTranspileResult {
   const diagnostics = Object.freeze([
-    ...base.diagnostics,
+    ...base.diagnostics.map((d) => ({
+      ...d,
+      lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
+    })),
     {
       severity: 'error' as const,
       code: 'coral.transpile.self-check.failed',
+      lossCategory: classifyTranspileLossCategory('coral.transpile.self-check.failed'),
       message,
     },
   ]);
@@ -55,7 +40,7 @@ function failClosedStage4B(base: MermaidTranspileResult, message: string): Merma
     targetEdition: base.targetEdition,
     idMap: base.idMap,
     diagnostics,
-    lossSummary: recomputeLossSummary(diagnostics),
+    lossSummary: recomputeTranspileLossSummary(diagnostics),
     visualRenderable: false,
   };
 }
@@ -140,6 +125,7 @@ export function verifyEmittedCoralStage4B(base: MermaidTranspileResult): Mermaid
         extraDiagnostics.push({
           severity: 'info',
           code: 'coral.uml-state.visual-unavailable',
+          lossCategory: classifyTranspileLossCategory('coral.uml-state.visual-unavailable'),
           message: 'UML state under Edition 0.2.8 supports source and character output only; use stateTargetEdition: "0.2.17" for SVG/visual rendering.',
         });
       } else {
@@ -150,6 +136,7 @@ export function verifyEmittedCoralStage4B(base: MermaidTranspileResult): Mermaid
       extraDiagnostics.push({
         severity: 'info',
         code: 'coral.edge-style.visual-unavailable',
+        lossCategory: classifyTranspileLossCategory('coral.edge-style.visual-unavailable'),
         message: `Portable edge style (${cause.code}) is preserved in Coral source but not visually renderable by the current display seam.`,
       });
     } else {
@@ -176,6 +163,7 @@ export function verifyEmittedCoralStage4B(base: MermaidTranspileResult): Mermaid
         extraDiagnostics.push({
           severity: 'info',
           code: 'coral.uml-state.character-bounds.exceeded',
+          lossCategory: classifyTranspileLossCategory('coral.uml-state.character-bounds.exceeded'),
           message: 'UML state diagram exceeds Coral 0.2.8 character-preview envelope bounds.',
         });
       }
@@ -184,6 +172,7 @@ export function verifyEmittedCoralStage4B(base: MermaidTranspileResult): Mermaid
       extraDiagnostics.push({
         severity: 'info',
         code: 'coral.uml-state.character-bounds.exceeded',
+        lossCategory: classifyTranspileLossCategory('coral.uml-state.character-bounds.exceeded'),
         message: 'UML state diagram exceeds Coral 0.2.8 character-preview envelope bounds.',
       });
     }
@@ -193,11 +182,17 @@ export function verifyEmittedCoralStage4B(base: MermaidTranspileResult): Mermaid
     return base;
   }
 
-  const diagnostics = Object.freeze([...base.diagnostics, ...extraDiagnostics]);
+  const diagnostics = Object.freeze([
+    ...base.diagnostics.map((d) => ({
+      ...d,
+      lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
+    })),
+    ...extraDiagnostics,
+  ]);
   return {
     ...base,
     diagnostics,
-    lossSummary: recomputeLossSummary(diagnostics),
+    lossSummary: recomputeTranspileLossSummary(diagnostics),
     visualRenderable,
     ...(characterRenderable !== undefined ? { characterRenderable } : {}),
   };

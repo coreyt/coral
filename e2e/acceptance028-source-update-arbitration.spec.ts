@@ -67,9 +67,10 @@ test('a later source revision retires a pending parse and exact save keeps the l
   const pendingDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const download = await pendingDownload;
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
   const savedPath = (await download.path())!;
-  const saved = JSON.parse(await readFile(savedPath, 'utf8'));
-  expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: latest });
+  const savedText = await readFile(savedPath, 'utf8');
+  expect(savedText).toBe(latest);
 
   await page.clock.resume();
   await waitForEditorSettled(page);
@@ -82,7 +83,11 @@ test('a later source revision retires a pending parse and exact save keeps the l
     .toEqual(['latest', 'origin']);
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
-  await openSavedDocument(page, savedPath);
+  await openSavedDocument(page, {
+    name: download.suggestedFilename(),
+    mimeType: 'text/plain',
+    buffer: Buffer.from(savedText, 'utf8'),
+  });
   await waitForEditorSettled(page);
   await expect(editor).toHaveValue(latest);
   const reopened = JSON.parse((await downloadFromPalette(page,
@@ -144,9 +149,10 @@ test('a newer Coral revision survives an older held layout result and exact save
   const pendingDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const download = await pendingDownload;
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
   const savedPath = (await download.path())!;
-  const saved = JSON.parse(await readFile(savedPath, 'utf8'));
-  expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: latest });
+  const savedText = await readFile(savedPath, 'utf8');
+  expect(savedText).toBe(latest);
 
   await page.evaluate(() => window.__releaseSourceLayout?.());
   await waitForEditorSettled(page);
@@ -159,7 +165,11 @@ test('a newer Coral revision survives an older held layout result and exact save
     .toEqual(['latest', 'origin', 'sink']);
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
-  await openSavedDocument(page, savedPath);
+  await openSavedDocument(page, {
+    name: download.suggestedFilename(),
+    mimeType: 'text/plain',
+    buffer: Buffer.from(savedText, 'utf8'),
+  });
   await waitForEditorSettled(page);
   await expect(editor).toHaveValue(latest);
   const reopened = JSON.parse((await downloadFromPalette(page,

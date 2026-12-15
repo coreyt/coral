@@ -3,7 +3,7 @@ import {
   downloadFromPalette,
   openBuffer,
   openSavedDocument,
-  saveDocument,
+  saveWorkspace,
   startCleanEditor,
   waitForEditorSettled,
 } from './support/user-journey.js';
@@ -87,7 +87,7 @@ test('Starter icon packs lazy-load, skip idempotently, persist across reloads, r
   await waitForEditorSettled(page);
 
   const originalSvg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content.text).toContain('@symbol k8s_pod');
 
   // Reload and confirm IndexedDB persistence

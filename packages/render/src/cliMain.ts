@@ -5,11 +5,13 @@
  * pulls Node builtins into browser builds.
  */
 import {
+  classifyTranspileLossCategory,
   detectFormat,
   isSequenceGraph,
   parseDot,
   parseMermaid,
   parsePlantUml,
+  recomputeTranspileLossSummary,
   validateSequenceInteraction,
   type CandidateFragmentSyntax,
   type CandidateNodeSyntax,
@@ -19,6 +21,7 @@ import {
   type FlowchartTargetNotation,
   type GraphIR,
   type StateTargetEdition,
+  type TranspileLossCategory,
 } from '@coral-viz/language';
 import {
   validateGraphIRSuccessor,
@@ -85,15 +88,26 @@ interface CliDiagnostic {
   severity: 'error' | 'warning' | 'info';
   code: string;
   message: string;
+  lossCategory?: TranspileLossCategory;
   line?: number;
   column?: number;
 }
+
+const WORKSPACE_JSON_UNSUPPORTED_DIAGNOSTIC: CliDiagnostic = {
+  severity: 'error',
+  code: 'coral.cli.workspace-json.unsupported',
+  message:
+    'Workspace JSON (.coral.json) files contain editor state, not raw .coral source. Save or copy raw .coral source from the editor (Ctrl/Cmd+S) before running coral validate, coral render, or coral convert.',
+  line: 1,
+  column: 1,
+};
 
 function formatDiagnosticLine(diag: CliDiagnostic): string {
   const loc = diag.line !== undefined
     ? ` (${diag.line}${diag.column !== undefined ? `:${diag.column}` : ''})`
     : '';
-  return `${diag.severity} [${diag.code}]${loc}: ${diag.message}`;
+  const category = diag.lossCategory ? ` [${diag.lossCategory}]` : '';
+  return `${diag.severity} [${diag.code}]${category}${loc}: ${diag.message}`;
 }
 
 function writeDiagnostics(io: CoralCliIo, diagnostics: readonly CliDiagnostic[]): void {
@@ -105,6 +119,7 @@ function toCliDiagnostic(item: {
   severity?: 'error' | 'warning' | 'info';
   code: string;
   message: string;
+  lossCategory?: TranspileLossCategory;
   range?: { start: { line: number; column: number } };
   position?: { line: number; column: number };
 }): CliDiagnostic {
@@ -113,6 +128,7 @@ function toCliDiagnostic(item: {
     severity: item.severity ?? 'error',
     code: item.code,
     message: item.message,
+    ...(item.lossCategory ? { lossCategory: item.lossCategory } : {}),
     ...(start ? { line: start.line, column: start.column } : {}),
   };
 }
@@ -207,6 +223,9 @@ function validateSavedCoralSource(source: string): {
   coreGraph?: unknown;
   diagnostics: CliDiagnostic[];
 } {
+  if (detectFormat(source).format === 'coral-document') {
+    return { valid: false, complete: false, diagnostics: [WORKSPACE_JSON_UNSUPPORTED_DIAGNOSTIC] };
+  }
   const document = parseInstalledDocument028(source);
   const syntaxDiagnostics: CliDiagnostic[] = [
     ...document.header.diagnostics.map((d) => toCliDiagnostic({ ...d, severity: 'error' })),
@@ -382,6 +401,10 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
   const input = await readInput(parsed.parsed.positionals[0], io);
   if (!input.ok) return input.code;
   const source = input.text;
+  if (detectFormat(source).format === 'coral-document') {
+    writeDiagnostics(io, [WORKSPACE_JSON_UNSUPPORTED_DIAGNOSTIC]);
+    return 1;
+  }
   if (format === 'ascii' || format === 'txt') {
     try {
       const result = await renderText(source, textOptions);
@@ -682,13 +705,31 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
       edgeStyleMode,
       stateTargetEdition,
     });
-    const diagnostics = transpiled.diagnostics.map((d) => toCliDiagnostic(d));
+    const lossSummary = transpiled.lossSummary.semanticCount === undefined
+      ? recomputeTranspileLossSummary(transpiled.diagnostics)
+      : transpiled.lossSummary;
+    const semanticCount = lossSummary.semanticCount ?? 0;
+    const layoutCount = lossSummary.layoutCount ?? 0;
+    const cosmeticCount = lossSummary.cosmeticCount ?? 0;
+    const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
+    const diagnostics = transpiled.diagnostics.map((d) => toCliDiagnostic({
+      ...d,
+      lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
+    }));
     if (!transpiled.ok || !transpiled.coral) {
+      if (totalCategoryCount > 0) {
+        io.writeStderr(
+          `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+        );
+      }
       writeDiagnostics(io, diagnostics);
       return 1;
     }
     const notes = diagnostics.filter((d) => d.severity !== 'error');
-    if (notes.length > 0) {
+    if (totalCategoryCount > 0 || notes.length > 0) {
+      io.writeStderr(
+        `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+      );
       writeDiagnostics(io, notes);
     }
     io.writeStdout(transpiled.coral.endsWith('\n') ? transpiled.coral : `${transpiled.coral}\n`);

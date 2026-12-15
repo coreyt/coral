@@ -9,7 +9,7 @@ excluded.
 | `Ctrl/Command+B` | Toggle Source Pane | Application |
 | `Ctrl/Command+Alt+N` | Create Node | Document |
 | `Ctrl/Command+Alt+E` | Create Edge | Document |
-| `Ctrl/Command+S` | Save | Document |
+| `Ctrl/Command+S` | Save (`.coral` for source-owned Coral; `.coral.json` otherwise) | Document |
 | `Ctrl/Command+Z` | Undo | Active editing scope |
 | `Ctrl/Command+Shift+Z` | Redo | Active editing scope |
 | `Ctrl+Y` | Redo (Windows convention) | Active editing scope |
@@ -26,7 +26,7 @@ text fields retain their own undo and redo.
 | --- | --- |
 | Create Node, Create Edge | Edit |
 | Reflow Layout, Undo, Redo | Layout |
-| Save Document and five Export commands | File |
+| Save, Save As (.coral), Save Workspace (.coral.json), Copy CLI Render Command, and five Export commands | File |
 | Switch to Mermaid, Switch to Coral DSL | Editor |
 | Five Notation commands | View |
 | Toggle Source Pane, Show or Hide Inspector, My Icons, Preferences | View |

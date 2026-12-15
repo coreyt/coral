@@ -71,13 +71,20 @@ import { parseCoralDSL, parseMermaidDSL, editorDiagnostic, type GraphNode, type 
   type ParseResult as EditorParseResult } from './parsers';
 import {
   detectFormat, isSequenceGraph, OPEN_FILE_ACCEPT,
-  parseDot, parseMermaid, parsePlantUml, validateSequenceInteraction,
+  parseDot, parseMermaid, parsePlantUml, recomputeTranspileLossSummary, validateSequenceInteraction,
   type SourceFormat,
   type MermaidTranspileResult,
   editionAdmits0214,
   editionAdmits0217,
   editionAdmitsUserSymbols029,
 } from '@coral-viz/language';
+import {
+  buildCliRenderCommand,
+  copyTextToClipboard,
+  deriveCoralFilename,
+  saveCoralSourceFile,
+  type CoralFileHandle,
+} from './fileSave0220';
 import type {
   MermaidConversionState,
   MermaidConvertRequestOptions,
@@ -1225,6 +1232,7 @@ export interface TextOpen {
   blockWith?: string;
   positions?: Record<string, Position>;
   mermaidPasteEntry?: boolean;
+  sourceFileName?: string;
 }
 
 /** How an open changed the file's source format, for the user-facing notice (R-064 AC-3). */
@@ -1424,6 +1432,7 @@ export function planFileOpen(
         text, format, envelope: { ...envelope, version: '3.0.0' } as Omit<GraphIR, 'nodes' | 'edges'>,
         canonicalInput: recoveredLayoutInput(parsed.nodes, parsed.edges),
         diagnostics: [...diagnostics, ...restored],
+        ...(!base && format === 'coral' ? { sourceFileName: file.name } : {}),
         ...(options?.mermaidPasteEntry ? { mermaidPasteEntry: true } : {}),
         ...(errors.length ? { blockWith: recoveredGraphLabel(errors) } : {}),
         ...(base?.nodePositions ? { positions: base.nodePositions } : {}),
@@ -1454,9 +1463,25 @@ export function planFileOpen(
       const formatLabel = FORMAT_LABELS[format];
       const converted: EditorParseError = { severity: 'info', code: 'coral.open.converted',
         message: `Imported ${file.name} from ${formatLabel} and converted it to editable Coral source.` };
+      const transpileNotes: EditorParseError[] = convertedSequence.diagnostics.map((item) =>
+        editorDiagnostic({
+          severity: item.severity,
+          code: item.code,
+          message: item.message,
+          ...(item.range ? { range: item.range, position: item.range.start } : {}),
+        }),
+      );
       return { ...plan,
         prepared: { ...plan.prepared,
-          sourceDiagnostics: [converted, ...plan.prepared.sourceDiagnostics] },
+          sourceDiagnostics: [converted, ...transpileNotes, ...plan.prepared.sourceDiagnostics] },
+        ...(plan.textOpen
+          ? {
+            textOpen: {
+              ...plan.textOpen,
+              diagnostics: [...transpileNotes, ...plan.textOpen.diagnostics],
+            },
+          }
+          : {}),
         outcome: { kind: 'converted', formatLabel } };
     }
     return openText(text, 'mermaid', base);
@@ -1579,6 +1604,17 @@ export function useEditorController() {
   const [isReflowing, setIsReflowing] = useState(false);
   // Document name for file operations
   const [documentName, setDocumentName] = useState('Untitled Diagram');
+  const documentNameRef = useRef(documentName);
+  documentNameRef.current = documentName;
+  const activeFileHandleRef = useRef<CoralFileHandle | null>(null);
+  const activeSourceFilenameRef = useRef<string | null>(null);
+  const saveTargetEpochRef = useRef(0);
+  const saveInFlightRef = useRef(false);
+  const resetActiveSaveTarget = useCallback(() => {
+    activeFileHandleRef.current = null;
+    activeSourceFilenameRef.current = null;
+    saveTargetEpochRef.current += 1;
+  }, []);
   const workspaceStore = useWorkspacePreferences();
   const workspacePreferences = workspaceStore.preferences;
   const inspectorCollapsed = !workspacePreferences.inspectorOpen;
@@ -5172,6 +5208,7 @@ export function useEditorController() {
     setEdges([]);
     setMermaidFileSource(false);
     graphIRPreviewSourceRef.current = null;
+    resetActiveSaveTarget();
     setDeepLinkCue((cur) => (cur?.kind === 'mermaid-paste' ? null : cur));
     setDslType(newType);
     setDsl(newDsl);
@@ -5179,7 +5216,7 @@ export function useEditorController() {
     previousGraphRef.current = { nodes: [], edges: [] };
     setFormatSwitchPending(true);
   }, [captureCurrentGraph, invalidateEditIntent, llmChat.isMutationPending, pushContentHistory, refuseDuringUpdate, revisions,
-    setNodes, setEdges, dsl, dslType, mermaidFileSource, nodes, notation, captureCanonicalProjection]);
+    setNodes, setEdges, dsl, dslType, mermaidFileSource, nodes, notation, captureCanonicalProjection, resetActiveSaveTarget]);
 
   // Explicit, deterministic, zero-LLM Mermaid-to-Coral conversion (TR-10 / SPEC-18).
   const handleCancelMermaidConversion = useCallback(() => {
@@ -5217,9 +5254,15 @@ export function useEditorController() {
     }
 
     if (result.lossSummary.lossy && !options?.force) {
+      const summary =
+        typeof result.lossSummary.semanticCount === 'number' &&
+        typeof result.lossSummary.layoutCount === 'number' &&
+        typeof result.lossSummary.cosmeticCount === 'number'
+          ? result.lossSummary
+          : recomputeTranspileLossSummary(result.diagnostics);
       setMermaidConversion({ kind: 'loss-review', sourceText: currentText, flowchartTarget, result });
       setGuidanceAnnouncement(
-        `Review ${result.lossSummary.warningCount} conversion ${result.lossSummary.warningCount === 1 ? 'note' : 'notes'} before converting Mermaid to Coral.`,
+        `Review ${result.lossSummary.warningCount} conversion ${result.lossSummary.warningCount === 1 ? 'note' : 'notes'} (${summary.semanticCount ?? 0} semantic, ${summary.layoutCount ?? 0} layout, ${summary.cosmeticCount ?? 0} cosmetic) before converting Mermaid to Coral.`,
       );
       return result;
     }
@@ -5246,6 +5289,7 @@ export function useEditorController() {
       settings: structuredClone(documentSettingsRef.current),
     });
     revisions.beginSource();
+    resetActiveSaveTarget();
 
     formatSwitchDiagnosticsRef.current = conversionNotes;
     setFormatSwitchDiagnostics(conversionNotes);
@@ -5261,7 +5305,21 @@ export function useEditorController() {
     setFormatSwitchPending(true);
     setMermaidConversion(null);
     setDeepLinkCue(null);
-    setGuidanceAnnouncement(`Converted Mermaid to editable Coral (${result.targetNotation ?? 'coral'}).`);
+    const commitSummary =
+      typeof result.lossSummary.semanticCount === 'number' &&
+      typeof result.lossSummary.layoutCount === 'number' &&
+      typeof result.lossSummary.cosmeticCount === 'number'
+        ? result.lossSummary
+        : recomputeTranspileLossSummary(result.diagnostics);
+    const semanticCount = commitSummary.semanticCount ?? 0;
+    const layoutCount = commitSummary.layoutCount ?? 0;
+    const cosmeticCount = commitSummary.cosmeticCount ?? 0;
+    const totalNotes = semanticCount + layoutCount + cosmeticCount;
+    setGuidanceAnnouncement(
+      totalNotes > 0
+        ? `Converted Mermaid to editable Coral (${result.targetNotation ?? 'coral'}; ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic notes).`
+        : `Converted Mermaid to editable Coral (${result.targetNotation ?? 'coral'}).`,
+    );
     return result;
   }, [
     acceptTextSource,
@@ -5272,6 +5330,7 @@ export function useEditorController() {
     llmChat.isMutationPending,
     pushContentHistory,
     refuseDuringUpdate,
+    resetActiveSaveTarget,
     revisions,
     setEdges,
     setNodes,
@@ -5889,6 +5948,7 @@ export function useEditorController() {
     sourceGraphRef.current = prepared.graph;
     sourceDocumentMetadataRef.current = prepared.doc.metadata;
     setDocumentName(prepared.doc.metadata.name);
+    documentNameRef.current = prepared.doc.metadata.name;
     setNotation(prepared.notation);
     documentSettingsRef.current = prepared.result.settings;
     renderInputRevisionRef028.current += 1;
@@ -5909,6 +5969,16 @@ export function useEditorController() {
     const source = textOpen?.text ?? prepared.source;
     graphIRPreviewSourceRef.current = !textOpen && prepared.doc.content.format === 'graph-ir'
       ? source : null;
+    activeFileHandleRef.current = null;
+    saveTargetEpochRef.current += 1;
+    activeSourceFilenameRef.current =
+      textOpen?.format === 'coral' &&
+      graphIRPreviewSourceRef.current === null &&
+      textOpen.sourceFileName &&
+      textOpen.sourceFileName !== 'Untitled Diagram.coral' &&
+      /\.coral$/i.test(textOpen.sourceFileName)
+        ? textOpen.sourceFileName
+        : null;
     revisions.beginSource();
     // Export is never current for an opened file with errors, even while its
     // recovered graph is still being laid out.
@@ -6507,6 +6577,9 @@ export function useEditorController() {
     const anchor = window.document.createElement('a');
     anchor.href = url;
     anchor.download = filename;
+    anchor.addEventListener('click', (event) => {
+      event.stopPropagation();
+    }, { once: true });
     window.document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -6515,10 +6588,100 @@ export function useEditorController() {
 
   const handleSaveDownload = useCallback(() => {
     const doc = handleSaveDocument();
-    const name = downloadStem(documentName);
+    const name = downloadStem(documentNameRef.current);
     downloadJson(doc, `${name}.coral.json`);
     clearCurrentTranscript();
-  }, [clearCurrentTranscript, documentName, downloadJson, handleSaveDocument]);
+  }, [clearCurrentTranscript, downloadJson, handleSaveDocument]);
+
+  const saveSourceCoralWithGuard = useCallback(async (forcePicker: boolean) => {
+    const isSourceOwned = dslTypeRef.current === 'coral' && graphIRPreviewSourceRef.current === null;
+    if (!isSourceOwned) {
+      if (forcePicker) {
+        setGuidanceAnnouncement(
+          'Save As (.coral) requires editable Coral DSL source. Use Save Workspace (.coral.json) instead.',
+        );
+        return;
+      }
+      handleSaveDownload();
+      return;
+    }
+    if (saveInFlightRef.current) return;
+    saveInFlightRef.current = true;
+    const savedKey = documentKeyRef.current;
+    const savedEpoch = saveTargetEpochRef.current;
+    const snapshotText = dslRef.current;
+    const { draft } = documentForPersistence('save');
+    const suggestedFilename = deriveCoralFilename(
+      documentNameRef.current,
+      activeSourceFilenameRef.current,
+    );
+    try {
+      const outcome = await saveCoralSourceFile(snapshotText, suggestedFilename, {
+        activeFileHandle: activeFileHandleRef.current,
+        forcePicker,
+      });
+      if (!outcome.saved) return;
+      if (
+        saveTargetEpochRef.current !== savedEpoch ||
+        documentKeyRef.current !== savedKey ||
+        dslTypeRef.current !== 'coral' ||
+        graphIRPreviewSourceRef.current !== null
+      ) {
+        return;
+      }
+      activeFileHandleRef.current = outcome.handle;
+      if (
+        outcome.filename &&
+        outcome.filename !== 'Untitled Diagram.coral' &&
+        /\.coral$/i.test(outcome.filename)
+      ) {
+        activeSourceFilenameRef.current = outcome.filename;
+      }
+      if (dslRef.current === snapshotText) {
+        if (draft === 'structural') {
+          setGuidanceAnnouncement('Saved your source text exactly as written; the diagram is still updating to match it.');
+        } else if (draft === 'source') {
+          setGuidanceAnnouncement('Saved your source text exactly as written; it does not render yet.');
+        } else {
+          setGuidanceAnnouncement(`Saved ${outcome.filename}.`);
+        }
+        markSaved();
+        replacementNeedsConfirmationRef.current = false;
+        clearCurrentTranscript();
+      }
+    } finally {
+      saveInFlightRef.current = false;
+    }
+  }, [clearCurrentTranscript, documentForPersistence, handleSaveDownload, markSaved]);
+
+  const handlePrimarySave = useCallback(
+    () => saveSourceCoralWithGuard(false),
+    [saveSourceCoralWithGuard],
+  );
+
+  const handleSaveAsCoral = useCallback(
+    () => saveSourceCoralWithGuard(true),
+    [saveSourceCoralWithGuard],
+  );
+
+  const handleCopyCliRenderCommand = useCallback(async () => {
+    const filename = deriveCoralFilename(
+      documentNameRef.current,
+      activeSourceFilenameRef.current,
+    );
+    const command = buildCliRenderCommand({
+      filename,
+      style: renderStyle0214,
+      theme: theme === lightTheme ? 'light' : 'dark',
+      direction: documentSettingsRef.current.layout?.direction,
+    });
+    const copied = await copyTextToClipboard(command);
+    setGuidanceAnnouncement(
+      copied
+        ? `Copied CLI render command for ${filename}.`
+        : 'Could not access clipboard to copy CLI render command.',
+    );
+  }, [renderStyle0214, theme]);
 
   const handleHeaderSaveDocument = useCallback(() => {
     const doc = handleSaveDocument();
@@ -7283,7 +7446,7 @@ export function useEditorController() {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
         if (modalOrDialogOpen) return;
         e.preventDefault();
-        handleSaveDownload();
+        void handlePrimarySave();
         return;
       }
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'o') {
@@ -7313,7 +7476,7 @@ export function useEditorController() {
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [authoringSession, handleSaveDownload, handleReflow, handleUndo, handleRedo, chooseFileToOpen,
+  }, [authoringSession, handlePrimarySave, handleReflow, handleUndo, handleRedo, chooseFileToOpen,
     llmChat.isMutationPending, myIconsOpen029, openAuthoring, openPreferences, refuseDuringUpdate,
     showAbout, showCommandPalette, showHelp, showPreferences, showWelcome, textExport, toggleSourceCollapsed]);
 
@@ -7411,7 +7574,10 @@ export function useEditorController() {
     { id: 'open', label: 'Open File', shortcut: 'Ctrl+O', category: 'File', action: chooseFileToOpen, disabled: openRefused },
     { id: 'check-conformance', label: 'Check Conformance', category: 'Editor',
       action: () => handleCheckConformance(), disabled: dslType !== 'coral' || !isAuthored028Source(dsl) },
-    { id: 'save', label: 'Save Document', shortcut: 'Ctrl+S', category: 'File', action: handleSaveDownload },
+    { id: 'save', label: 'Save Document', shortcut: 'Ctrl+S', category: 'File', action: () => { void handlePrimarySave(); } },
+    { id: 'save-as-coral', label: 'Save As (.coral)', category: 'File', action: () => { void handleSaveAsCoral(); } },
+    { id: 'save-workspace', label: 'Save Workspace (.coral.json)', category: 'File', action: handleSaveDownload },
+    { id: 'copy-cli-render-command', label: 'Copy CLI Render Command', category: 'File', action: () => { void handleCopyCliRenderCommand(); } },
     { id: 'export', label: graphExportLabel, category: 'File', action: handleExportGraphIR },
     { id: 'export-text', label: 'Export Plain Text (.txt)', category: 'File', action: () => setTextExport('document') },
     { id: 'copy-comment', label: 'Copy as Code Comment', category: 'File', action: () => setTextExport('comment') },
@@ -7464,7 +7630,7 @@ export function useEditorController() {
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
     { id: 'help', label: 'Help', category: 'Help', transfersFocus: true, action: (context) => openGuidance('help', context?.invoker) },
     { id: 'about', label: 'About Coral', category: 'Help', transfersFocus: true, action: (context) => openGuidance('about', context?.invoker) },
-  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handleSaveDownload, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
+  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handlePrimarySave, handleSaveAsCoral, handleSaveDownload, handleCopyCliRenderCommand, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
 
   // Command Palette theme
   const commandPaletteTheme = useMemo<CommandPaletteTheme>(() => ({
@@ -7664,6 +7830,8 @@ export function useEditorController() {
       onDocumentNameChange: (name: string) => {
         if (llmChat.isMutationPending) return;
         replacementNeedsConfirmationRef.current = true;
+        activeSourceFilenameRef.current = null;
+        documentNameRef.current = name;
         setDocumentName(name);
       },
       isDirty,
@@ -7688,13 +7856,22 @@ export function useEditorController() {
       onHelp: () => openGuidance('help'),
       onAbout: () => openGuidance('about'),
       onSave: handleHeaderSaveDocument,
+      onSaveClick: handlePrimarySave,
+      saveTitle:
+        dslType === 'coral' && graphIRPreviewSourceRef.current === null
+          ? 'Save raw .coral source (Ctrl+S)'
+          : 'Save diagram as .coral.json file (Ctrl+S)',
       onLoad: (document: CoralDocument) => llmChat.isMutationPending ? false : replaceDocument(document),
       onOpenFile: openFile,
       onOpenFileError: reportOpenFileReadFailure,
       openAccept: OPEN_FILE_ACCEPT,
       overflowMenuOpen: showOverflowMenu,
       onToggleOverflowMenu: () => setShowOverflowMenu((previous) => !previous),
+      onCloseOverflowMenu: () => setShowOverflowMenu(false),
       overflowItems: [
+        { label: 'Save As (.coral)', action: () => { void handleSaveAsCoral(); } },
+        { label: 'Save Workspace (.coral.json)', action: handleSaveDownload },
+        { label: 'Copy CLI Render Command', action: () => { void handleCopyCliRenderCommand(); } },
         { label: 'My Icons', action: () => openMyIcons() },
         { label: graphExportLabel, action: handleExportGraphIR },
         { label: 'Export Plain Text (.txt)', action: () => setTextExport('document') },

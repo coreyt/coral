@@ -60,11 +60,15 @@ export interface TranspileSourceRange {
   end: TranspileSourcePosition;
 }
 
+export type TranspileLossCategory = 'semantic' | 'layout' | 'cosmetic';
+
 export interface TranspileDiagnostic {
   severity: 'error' | 'warning' | 'info';
   /** Stable dot-separated code: mermaid.<diagram>.<construct>.<disposition> or coral.* */
   code: string;
   message: string;
+  /** Semantic, layout, or cosmetic classification of the conversion loss or notice. */
+  readonly lossCategory?: TranspileLossCategory;
   /** Location in the input Mermaid source (1-based line, 0-based UTF-16 column/offset). */
   range?: TranspileSourceRange;
   /** Optional raw snippet for human display. */
@@ -77,6 +81,9 @@ export interface TranspileLossSummary {
   errorCount: number;
   warningCount: number;
   infoCount: number;
+  semanticCount?: number;
+  layoutCount?: number;
+  cosmeticCount?: number;
   /** Distinct diagnostic codes grouped with occurrence counts (Object.create(null) built). */
   byCode: Readonly<Record<string, number>>;
 }

@@ -263,3 +263,88 @@ it('matches the text API for all three charsets and custom page dimensions', asy
   expect(await runCoralCli(['render', '--format', 'txt', '--monotrue-capability', 'font.json'], invalid.io)).toBe(1);
   expect(invalid.getStdout()).toBe('');
 });
+
+describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion loss', () => {
+  const WORKSPACE_DOC = JSON.stringify({
+    schemaVersion: '1.0.0',
+    metadata: { name: 'Orders', created: '2026-01-01T00:00:00Z', modified: '2026-01-01T00:00:00Z' },
+    content: { format: 'dsl', dslType: 'coral', text: VALID_ARCH_028 },
+    settings: { notation: 'architecture', layout: { algorithm: 'layered', direction: 'RIGHT' } },
+  }, null, 2);
+
+  const WORKSPACE_GRAPH_IR = JSON.stringify({
+    schemaVersion: '1.0.0',
+    metadata: { name: 'Graph', created: '2026-01-01T00:00:00Z', modified: '2026-01-01T00:00:00Z' },
+    content: { format: 'graph-ir', graphIR: { version: '3.0.0', id: 'g', nodes: [], edges: [] } },
+    settings: { notation: 'flowchart', layout: { algorithm: 'layered', direction: 'DOWN' } },
+  }, null, 2);
+
+  const EXPECTED_MSG =
+    'error [coral.cli.workspace-json.unsupported] (1:1): Workspace JSON (.coral.json) files contain editor state, not raw .coral source. Save or copy raw .coral source from the editor (Ctrl/Cmd+S) before running coral validate, coral render, or coral convert.';
+
+  it('refuses .coral.json workspace files across validate, render (svg/html/ascii/txt), and convert --from auto with exit 1 and empty stdout', async () => {
+    for (const [label, args] of [
+      ['validate file', ['validate', 'orders.coral.json']],
+      ['validate stdin', ['validate']],
+      ['convert --from auto file', ['convert', '--from', 'auto', '--to', 'coral', 'orders.coral.json']],
+      ['convert --from auto stdin', ['convert', '--from', 'auto', '--to', 'json']],
+      ['render svg file', ['render', '--format', 'svg', 'orders.coral.json']],
+      ['render svg stdin', ['render', '--format', 'svg']],
+      ['render html file', ['render', '--format', 'html', 'orders.coral.json']],
+      ['render ascii file', ['render', '--format', 'ascii', 'orders.coral.json']],
+      ['render ascii stdin', ['render', '--format', 'ascii']],
+      ['render txt file', ['render', '--format', 'txt', 'orders.coral.json']],
+    ] as Array<[string, string[]]>) {
+      const mem = createMemoryIo(WORKSPACE_DOC, { 'orders.coral.json': WORKSPACE_DOC });
+      const code = await runCoralCli(args, mem.io);
+      expect(code, label).toBe(1);
+      expect(mem.getStdout(), label).toBe('');
+      expect(mem.getStderr(), label).toContain(EXPECTED_MSG);
+    }
+
+    const graphDoc = createMemoryIo(WORKSPACE_GRAPH_IR, { 'graph.coral.json': WORKSPACE_GRAPH_IR });
+    expect(await runCoralCli(['render', '--format', 'txt', 'graph.coral.json'], graphDoc.io)).toBe(1);
+    expect(graphDoc.getStdout()).toBe('');
+    expect(graphDoc.getStderr()).toContain('coral.cli.workspace-json.unsupported');
+  });
+
+  it('reports categorized [semantic]/[layout]/[cosmetic] summaries on stderr for Mermaid conversions including info-only omissions', async () => {
+    const infoOnly = createMemoryIo([
+      'flowchart LR',
+      '  accTitle: Billing',
+      '  order-api[Orders API] --> pay-svc[Payments]',
+    ].join('\n'));
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'coral'], infoOnly.io)).toBe(0);
+    expect(infoOnly.getStdout()).toContain('@diagram flowchart');
+    expect(infoOnly.getStderr()).toContain('[cosmetic]');
+    expect(infoOnly.getStderr()).toContain('3 cosmetic');
+    expect(infoOnly.getStderr()).not.toContain('0 loss');
+
+    const layoutLoss = createMemoryIo([
+      'flowchart LR',
+      '  subgraph sg',
+      '    direction TB',
+      '    A --> B',
+      '  end',
+    ].join('\n'));
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'coral'], layoutLoss.io)).toBe(0);
+    expect(layoutLoss.getStdout()).toContain('@diagram flowchart');
+    expect(layoutLoss.getStderr()).toContain('[layout]');
+    expect(layoutLoss.getStderr()).toContain('1 layout');
+
+    const mixedLoss = createMemoryIo([
+      'flowchart LR',
+      '  subgraph sg',
+      '    direction TB',
+      '    api[API] --> db[(DB)]',
+      '  end',
+      '  click api "https://example.com"',
+    ].join('\n'));
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'coral'], mixedLoss.io)).toBe(0);
+    expect(mixedLoss.getStdout()).toContain('@diagram flowchart');
+    expect(mixedLoss.getStderr()).toContain('[semantic]');
+    expect(mixedLoss.getStderr()).toContain('[layout]');
+    expect(mixedLoss.getStderr()).toContain('[cosmetic]');
+    expect(mixedLoss.getStderr()).toContain('1 semantic, 1 layout, 1 cosmetic');
+  });
+});

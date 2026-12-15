@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveDocument, startCleanEditor,
+import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor,
   waitForEditorSettled } from './support/user-journey.js';
 
 test('authored node position and pin survive source-owned export and reopen', async ({ page }) => {
@@ -30,7 +30,7 @@ test('authored node position and pin survive source-owned export and reopen', as
   await expect.poll(pinnedPosition).toEqual({ x: 120, y: 80 });
   await expect(editor).toHaveValue(source);
   expect(await exportCandidate()).toEqual(graph);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -52,7 +52,7 @@ test('a pin without coordinates stays saveable text and cannot export stale mean
     .toContainText('coral.node.pin.invalid');
   await expectBlockedPaletteCommand(page, 'Export GraphIR 4 candidate',
     /coral\.editor\.source-export\.(?:stale|invalid)|Export blocked/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
@@ -97,7 +97,7 @@ test('keyboard moves authored positions in one source transaction with history a
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(moved);
   expect(await exportCandidate()).toEqual(graph);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -125,7 +125,7 @@ test('keyboard movement saves a first authored position and supports undo', asyn
   const moved = source.replace('api service', `api service @ (${before.x + 5}, ${before.y})`);
   await expect(editor).toHaveValue(moved);
   await expect(page.getByLabel('Properties panel', { exact: true })).toHaveCount(0);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await page.keyboard.press('Control+z');
   await expect(editor).toHaveValue(source);
@@ -158,7 +158,7 @@ test('pointer drag moves an authored node through source history and reopen', as
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(moved);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -204,7 +204,7 @@ test('pointer drag saves a first authored position through history and reopen', 
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(moved);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -254,7 +254,7 @@ test('pointer drag moves a selected authored pair in one source history step', a
   await expect(editor).toHaveValue(source);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(moved);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: moved });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -310,7 +310,7 @@ test('authored node and edge label placement survives portable export and reopen
   expect(graph.nodes[0]).toMatchObject({ id: 'api', labelPlacement: { side: 'below', offset: 12 } });
   expect(graph.edges[0]).toMatchObject({ id: 'request',
     labelPlacement: { side: 'above', at: 0.25, offset: 8 } });
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -333,7 +333,7 @@ test('an out-of-range label fraction stays saveable and blocks semantic export',
     .toContainText('coral.label-placement.range.invalid');
   await expectBlockedPaletteCommand(page, 'Export GraphIR 4 candidate',
     /coral\.editor\.source-export\.(?:stale|invalid)|Export blocked/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
 });
 
@@ -356,7 +356,7 @@ test('authored route waypoints survive GraphIR 4 export, Reflow, and reopen', as
   await page.getByRole('button', { name: 'Reflow layout' }).click();
   await expect(editor).toHaveValue(source);
   expect(await exportCandidate()).toEqual(graph);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);
@@ -380,7 +380,7 @@ test('unresolved route target stays saveable and blocks stale export', async ({ 
     .toContainText('coral.route.edge.unresolved');
   await expectBlockedPaletteCommand(page, 'Export GraphIR 4 candidate',
     /coral\.editor\.source-export\.(?:stale|invalid)|Export blocked/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram architecture\ntemporary service\n') });

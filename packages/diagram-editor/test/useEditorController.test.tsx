@@ -9530,4 +9530,252 @@ class Order {
       }
     });
   });
+
+  describe('Slice 20: Primary .coral Save, FS Access Write-Back, Race Guards & Overflow Actions', () => {
+    it('saves raw .coral for source-owned Coral via header.onSaveClick, Ctrl+S, and Command Palette while keeping .coral.json for foreign/GraphIR docs', async () => {
+      const downloads: Array<{ name: string; type: string; text: string }> = [];
+      const originalCreate = URL.createObjectURL;
+      const originalRevoke = URL.revokeObjectURL;
+      const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        const idx = downloads.length - 1;
+        if (idx >= 0) downloads[idx]!.name = this.download;
+      });
+      URL.createObjectURL = vi.fn((blob: Blob) => {
+        const entry = { name: '', type: blob.type, text: '' };
+        downloads.push(entry);
+        void blob.text().then((t) => { entry.text = t; });
+        return `blob:save-${downloads.length}`;
+      }) as unknown as typeof URL.createObjectURL;
+      URL.revokeObjectURL = vi.fn();
+
+      try {
+        const { result } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+        // 1. Mocked startup is legacy Mermaid -> Save produces .coral.json
+        expect(result.current.editor.dslType).toBe('mermaid');
+        expect(result.current.header.saveTitle).toContain('.coral.json');
+        act(() => { void result.current.header.onSaveClick?.(); });
+        await waitFor(() => expect(downloads).toHaveLength(1));
+        await waitFor(() => expect(downloads[0]!.text).toContain('"schemaVersion"'));
+        expect(downloads[0]!.name).toMatch(/\.coral\.json$/);
+
+        // 2. Open source-owned .coral file -> primary Save writes raw .coral preserving basename
+        const archCoral = '@diagram architecture\napi service as "API"\n';
+        act(() => {
+          result.current.header.onOpenFile({ name: 'orders-arch.coral', text: archCoral });
+        });
+        await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+        await waitFor(() => expect(result.current.editor.dsl).toBe(archCoral));
+        expect(result.current.header.saveTitle).toContain('.coral');
+        expect(result.current.header.saveTitle).not.toContain('.coral.json');
+
+        act(() => { void result.current.header.onSaveClick?.(); });
+        await waitFor(() => expect(downloads).toHaveLength(2));
+        await waitFor(() => expect(downloads[1]!.text).toBe(archCoral));
+        expect(downloads[1]!.name).toBe('orders-arch.coral');
+
+        // 3. Command Palette id:'save' triggers primary .coral save with latest dslRef
+        const updatedCoral = '@diagram architecture\napi service as "API"\ndb database as "DB"\napi -> db\n';
+        act(() => { result.current.editor.onDslChange(updatedCoral); });
+        const saveCmd = result.current.commandPalette.commands.find((c) => c.id === 'save');
+        expect(saveCmd).toBeDefined();
+        act(() => { saveCmd!.action(); });
+        await waitFor(() => expect(downloads).toHaveLength(3));
+        await waitFor(() => expect(downloads[2]!.text).toBe(updatedCoral));
+        expect(downloads[2]!.name).toBe('orders-arch.coral');
+        expect(result.current.header.isDirty).toBe(false);
+
+        // 4. Save Workspace (.coral.json) writes full workspace JSON even on source-owned Coral
+        const saveWorkspace = result.current.header.overflowItems.find((item) => item.label === 'Save Workspace (.coral.json)');
+        expect(saveWorkspace).toBeDefined();
+        act(() => { saveWorkspace!.action(); });
+        await waitFor(() => expect(downloads).toHaveLength(4));
+        await waitFor(() => expect(downloads[3]!.text).toContain('"schemaVersion"'));
+        expect(downloads[3]!.name).toMatch(/\.coral\.json$/);
+
+        // 5. Foreign / GraphIR preview keeps Save as .coral.json and Save As (.coral) refuses cleanly
+        await quiesce(result);
+        const graphDoc = cloneBundledExample('flowchart');
+        let loaded = false;
+        act(() => { loaded = result.current.header.onLoad(graphDoc); });
+        expect(loaded).toBe(true);
+        await waitFor(() => expect(result.current.header.saveTitle).toContain('.coral.json'));
+        const saveAsCoral = result.current.header.overflowItems.find((item) => item.label === 'Save As (.coral)');
+        expect(saveAsCoral).toBeDefined();
+        act(() => { saveAsCoral!.action(); });
+        expect(result.current.guidanceAnnouncement).toContain('Save As (.coral) requires editable Coral DSL source.');
+        expect(downloads).toHaveLength(4);
+      } finally {
+        URL.createObjectURL = originalCreate;
+        URL.revokeObjectURL = originalRevoke;
+        anchorClick.mockRestore();
+      }
+    });
+
+    it('supports FS Access handle reuse, AbortError cancel, document-switch race guard, handle reset funnels, and non-reset on discardRecovery', async () => {
+      const writes: Array<{ handleName: string; text: string }> = [];
+      const makeHandle = (name: string) => ({
+        name,
+        async createWritable() {
+          let buf = '';
+          return {
+            async write(text: string) { buf = text; },
+            async close() { writes.push({ handleName: name, text: buf }); },
+          };
+        },
+      });
+
+      const originalWebDriver = Object.getOwnPropertyDescriptor(navigator, 'webdriver');
+      Object.defineProperty(navigator, 'webdriver', { configurable: true, get: () => false });
+
+      let resolvePicker!: (h: ReturnType<typeof makeHandle>) => void;
+      let resolveSameDocRacePicker!: (h: ReturnType<typeof makeHandle>) => void;
+      const showSaveFilePicker = vi
+        .fn()
+        .mockResolvedValueOnce(makeHandle('first.coral'))
+        .mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'))
+        .mockImplementationOnce(() => new Promise((r) => { resolvePicker = r; }))
+        .mockResolvedValueOnce(makeHandle('second.coral'))
+        .mockResolvedValueOnce(makeHandle('converted.coral'))
+        .mockImplementationOnce(() => new Promise((r) => { resolveSameDocRacePicker = r; }));
+      (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker = showSaveFilePicker;
+
+      try {
+        const { result } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+        // Open .coral document
+        await quiesce(result);
+        const src1 = '@diagram architecture\napi service as "API"\n';
+        act(() => { result.current.header.onOpenFile({ name: 'first.coral', text: src1 }); });
+        await waitFor(() => expect(result.current.editor.dsl).toBe(src1));
+        await quiesce(result);
+
+        // First save picks handle and writes
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(1);
+        expect(writes).toEqual([{ handleName: 'first.coral', text: src1 }]);
+
+        // Edit and save again -> reuses handle without picker!
+        const src1Edit = '@diagram architecture\napi service as "API v2"\n';
+        act(() => { result.current.editor.onDslChange(src1Edit); });
+        expect(result.current.header.isDirty).toBe(true);
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(1);
+        expect(writes).toHaveLength(2);
+        expect(result.current.header.isDirty).toBe(false);
+
+        // Save As (.coral) with AbortError leaves isDirty / active handle untouched
+        act(() => { result.current.editor.onDslChange('@diagram architecture\napi service as "Unsaved"\n'); });
+        expect(result.current.header.isDirty).toBe(true);
+        const saveAs = result.current.header.overflowItems.find((i) => i.label === 'Save As (.coral)')!;
+        await act(async () => { await saveAs.action(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(2);
+        expect(result.current.header.isDirty).toBe(true);
+
+        // discardRecovery does NOT reset activeFileHandle
+        act(() => { result.current.recovery.onDiscard(); });
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(2);
+        expect(writes).toHaveLength(3);
+        await quiesce(result);
+
+        // Renaming document clears activeSourceFilenameRef (used when picker falls back or Save As suggestedName)
+        act(() => { result.current.header.onDocumentNameChange('Renamed Service'); });
+
+        // commitPreparedDocument (opening new doc) resets handle -> Save prompts new picker
+        const src2 = '@diagram architecture\ndb database as "DB"\n';
+        let openedDoc2 = false;
+        act(() => { openedDoc2 = result.current.header.onOpenFile({ name: 'doc2.coral', text: src2 }); });
+        expect(openedDoc2).toBe(true);
+        await waitFor(() => expect(result.current.editor.dsl).toBe(src2));
+        await quiesce(result);
+
+        // Async race guard: start Save, switch document while picker is pending, then resolve picker
+        let pendingSave!: Promise<unknown>;
+        act(() => { pendingSave = Promise.resolve(result.current.header.onSaveClick?.()); });
+        const src3 = '@diagram architecture\nworker service as "Worker"\n';
+        let openedDoc3 = false;
+        act(() => { openedDoc3 = result.current.header.onOpenFile({ name: 'doc3.coral', text: src3 }); });
+        expect(openedDoc3).toBe(true);
+        await waitFor(() => expect(result.current.editor.dsl).toBe(src3));
+        act(() => { result.current.editor.onDslChange('@diagram architecture\nworker service as "Dirty3"\n'); });
+        expect(result.current.header.isDirty).toBe(true);
+
+        await act(async () => {
+          resolvePicker(makeHandle('stale-from-doc2.coral'));
+          await pendingSave;
+        });
+        // Doc3 must remain dirty and NOT inherit doc2's handle!
+        expect(result.current.header.isDirty).toBe(true);
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(4);
+        await quiesce(result);
+
+        // Converting Mermaid to Coral resets any prior handle / filename
+        act(() => {
+          result.current.header.onOpenFile({ name: 'flow.mmd', text: 'flowchart LR\n  A[One] --> B[Two]' });
+        });
+        await waitFor(() => expect(result.current.editor.dslType).toBe('mermaid'));
+        await quiesce(result);
+        act(() => { result.current.editor.onConvertMermaidToCoral(); });
+        await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(5);
+        await quiesce(result);
+
+        // Same-doc edit while async Save picker is pending attaches handle for same doc but leaves newer edits dirty
+        const baseDoc4 = '@diagram flowchart\na process as "A"\n';
+        act(() => {
+          result.current.header.onOpenFile({ name: 'doc4.coral', text: baseDoc4 });
+        });
+        await waitFor(() => expect(result.current.editor.dsl).toBe(baseDoc4));
+        await quiesce(result);
+        let racePendingSave!: Promise<unknown>;
+        act(() => { racePendingSave = Promise.resolve(result.current.header.onSaveClick?.()); });
+        const newerEdit = '@diagram flowchart\na process as "A"\nb process as "B"\n';
+        act(() => { result.current.editor.onDslChange(newerEdit); });
+        expect(result.current.header.isDirty).toBe(true);
+        await act(async () => {
+          resolveSameDocRacePicker(makeHandle('doc4-saved.coral'));
+          await racePendingSave;
+        });
+        expect(result.current.header.isDirty).toBe(true);
+        expect(writes.some((w) => w.handleName === 'doc4-saved.coral' && w.text === baseDoc4)).toBe(true);
+        // Subsequent save reuses doc4-saved.coral for newerEdit without reopening picker
+        await act(async () => { await result.current.header.onSaveClick?.(); });
+        expect(showSaveFilePicker).toHaveBeenCalledTimes(6);
+        expect(writes.some((w) => w.handleName === 'doc4-saved.coral' && w.text === newerEdit)).toBe(true);
+        expect(result.current.header.isDirty).toBe(false);
+      } finally {
+        delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+        if (originalWebDriver) Object.defineProperty(navigator, 'webdriver', originalWebDriver);
+        else delete (navigator as unknown as { webdriver?: unknown }).webdriver;
+      }
+    });
+
+    it('copies valid CLI render command from overflow and command palette with active style and theme', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+      act(() => {
+        result.current.header.onOpenFile({ name: 'orders.coral', text: '@diagram architecture\napi service\n' });
+      });
+      await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+
+      const copyCmd = result.current.commandPalette.commands.find((c) => c.id === 'copy-cli-render-command');
+      expect(copyCmd).toBeDefined();
+      await act(async () => { await copyCmd!.action(); });
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/^coral render --format svg --style (lowfi|hifi|anemone|parrotfish) --theme (light|dark).* 'orders\.coral' > 'orders\.svg'$/),
+      );
+      expect(result.current.guidanceAnnouncement).toBe('Copied CLI render command for orders.coral.');
+    });
+  });
 });

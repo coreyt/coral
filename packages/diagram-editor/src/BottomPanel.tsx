@@ -152,7 +152,7 @@ function SeverityIcon({ severity, color }: { severity: 'error' | 'warning' | 'in
       }}
       aria-label={severity}
     >
-      {severity === 'error' ? '✗' : '⚠'}
+      {severity === 'error' ? '✗' : severity === 'warning' ? '⚠' : 'ℹ'}
     </span>
   );
 }
@@ -412,6 +412,7 @@ export const BottomPanel = memo(function BottomPanel({
   const badgeParts: string[] = [];
   if (errorCount > 0) badgeParts.push(`✗ ${errorCount}`);
   if (warningCount > 0) badgeParts.push(`⚠ ${warningCount}`);
+  if ((errorCount > 0 || warningCount > 0) && infoCount > 0) badgeParts.push(`ℹ ${infoCount}`);
   const badgeLabelParts: string[] = [];
   if (errorCount > 0) badgeLabelParts.push(`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`);
   if (warningCount > 0) badgeLabelParts.push(`${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'}`);
@@ -675,7 +676,7 @@ export const BottomPanel = memo(function BottomPanel({
                   >
                     <SeverityIcon
                       severity={entry.severity}
-                      color={entry.severity === 'error' ? theme.errorText : theme.warningText}
+                      color={entry.severity === 'error' ? theme.errorText : entry.severity === 'warning' ? theme.warningText : theme.textMuted}
                     />
                     <span style={{ color: theme.text, flexShrink: 0 }}>
                       {entry.sourceLabel} → {entry.targetLabel}

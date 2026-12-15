@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ACTIVE_RENDERER_SOURCE_CASES_028, DISABLED_RENDERER_SOURCE_CASES_028 }
   from '../scripts/renderer-source-cases.mjs';
-import { showProperties, downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+import { showProperties, downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor as startCleanEditorBase, waitForEditorSettled } from './support/user-journey.js';
 
 async function startCleanEditor(page: Parameters<typeof startCleanEditorBase>[0]) {
@@ -202,7 +202,7 @@ for (const name of fixtures) for (const theme of ['light', 'dark'] as const) {
       else baselineMeaning = meaning;
       await expect(editor).toHaveValue(source);
     }
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
     const semantic = await exportCandidate();
     await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
@@ -240,7 +240,7 @@ for (const name of DISABLED_RENDERER_SOURCE_CASES_028) {
       expect(downloads).toEqual([]);
       await expect(editor).toHaveValue(source);
     }
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
     await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
     await openSavedDocument(page, saved.path);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveDocument, startCleanEditor,
+import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor,
   waitForEditorSettled } from './support/user-journey.js';
 
 for (const [format, name, text, firstId, secondId] of [
@@ -20,13 +20,13 @@ for (const [format, name, text, firstId, secondId] of [
     const exported = JSON.parse((await downloadFromPalette(page, 'Export Graph-IR')).bytes.toString('utf8'));
     expect(exported.nodes.map((node: { id: string }) => node.id)).toEqual(expect.arrayContaining([firstId, secondId]));
     expect(exported.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: firstId, target: secondId })]));
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: format, text });
     await openBuffer(page, { name: 'temporary.coral',
       buffer: Buffer.from('@diagram flowchart\ntemporary = process\n') });
     await openSavedDocument(page, saved.path);
     await expect(editor).toHaveValue(text);
-    expect((await saveDocument(page)).document.content).toEqual({ format: 'dsl', dslType: format, text });
+    expect((await saveWorkspace(page)).document.content).toEqual({ format: 'dsl', dslType: format, text });
   });
 }
 
@@ -48,7 +48,7 @@ test('Mermaid class members retain meaning through source edit and reopen', asyn
       expect.objectContaining({ name: 'id', type: 'String' }),
     ]) }),
   ]));
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'mermaid', text: edited });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary = process\n') });
@@ -64,7 +64,7 @@ test('malformed DOT remains saveable as text', async ({ page }) => {
   const editor = page.getByLabel('DSL editor', { exact: true });
   await expect(editor).toHaveValue(text);
   await expectBlockedPaletteCommand(page, 'Export Graph-IR', /Recovered graph:.*errors?/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'dot', text });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary = process\n') });
@@ -81,7 +81,7 @@ test('unparsed PlantUML line stays saveable while semantic export refuses it', a
   const editor = page.getByLabel('DSL editor', { exact: true });
   await expect(editor).toHaveValue(text);
   await expectBlockedPaletteCommand(page, 'Export Graph-IR', /Recovered graph:.*errors?/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'plantuml', text });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary = process\n') });
@@ -98,7 +98,7 @@ test('unparsed Mermaid style stays saveable while semantic export refuses it', a
   const editor = page.getByLabel('DSL editor', { exact: true });
   await expect(editor).toHaveValue(text);
   await expectBlockedPaletteCommand(page, 'Export Graph-IR', /Recovered graph:.*errors?/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'mermaid', text });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary = process\n') });

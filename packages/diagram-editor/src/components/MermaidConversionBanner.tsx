@@ -1,8 +1,11 @@
-import type {
-  FlowchartTargetNotation,
-  MermaidTranspileResult,
-  StateTargetEdition,
-  TranspileDiagnostic,
+import {
+  classifyTranspileLossCategory,
+  recomputeTranspileLossSummary,
+  type FlowchartTargetNotation,
+  type MermaidTranspileResult,
+  type StateTargetEdition,
+  type TranspileDiagnostic,
+  type TranspileLossCategory,
 } from '@coral-viz/language';
 
 export interface MermaidConvertRequestOptions {
@@ -35,6 +38,7 @@ export interface MermaidConversionBannerProps {
 interface GroupedDiagnostic {
   code: string;
   severity: TranspileDiagnostic['severity'];
+  lossCategory: TranspileLossCategory;
   count: number;
   lines: number[];
   message: string;
@@ -53,6 +57,7 @@ function groupDiagnostics(diagnostics: readonly TranspileDiagnostic[], includeIn
       byCode.set(diag.code, {
         code: diag.code,
         severity: diag.severity,
+        lossCategory: diag.lossCategory ?? classifyTranspileLossCategory(diag.code),
         count: 1,
         lines: line !== undefined ? [line] : [],
         message: diag.message,
@@ -62,6 +67,12 @@ function groupDiagnostics(diagnostics: readonly TranspileDiagnostic[], includeIn
   return [...byCode.values()];
 }
 
+const CATEGORY_SECTIONS: ReadonlyArray<{ key: TranspileLossCategory; title: string }> = [
+  { key: 'semantic', title: 'Semantic' },
+  { key: 'layout', title: 'Layout' },
+  { key: 'cosmetic', title: 'Cosmetic' },
+];
+
 export function MermaidConversionBanner({
   conversion,
   onConvert,
@@ -69,8 +80,22 @@ export function MermaidConversionBanner({
   theme,
 }: MermaidConversionBannerProps) {
   const isRefused = conversion.kind === 'refused';
-  const groups = groupDiagnostics(conversion.result.diagnostics, false);
+  const groups = groupDiagnostics(conversion.result.diagnostics, true);
   const isFlowchart = conversion.result.detectedKind === 'flowchart';
+  const rawSummary = conversion.result.lossSummary;
+  const lossSummary =
+    typeof rawSummary.semanticCount === 'number' &&
+    typeof rawSummary.layoutCount === 'number' &&
+    typeof rawSummary.cosmeticCount === 'number'
+      ? rawSummary
+      : recomputeTranspileLossSummary(conversion.result.diagnostics);
+  const semanticCount = lossSummary.semanticCount ?? 0;
+  const layoutCount = lossSummary.layoutCount ?? 0;
+  const cosmeticCount = lossSummary.cosmeticCount ?? 0;
+  const categoryBreakdown = `${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic`;
+  const infoNoteText = lossSummary.infoCount > 0
+    ? ` and ${lossSummary.infoCount} info ${lossSummary.infoCount === 1 ? 'note' : 'notes'}`
+    : '';
 
   return (
     <div
@@ -90,18 +115,29 @@ export function MermaidConversionBanner({
     >
       <div style={{ fontWeight: 600 }}>
         {isRefused
-          ? 'Could not convert Mermaid to Coral (original Mermaid source untouched)'
-          : `Review ${conversion.result.lossSummary.warningCount} conversion ${conversion.result.lossSummary.warningCount === 1 ? 'note' : 'notes'} before converting to Coral${isFlowchart ? ` (${conversion.flowchartTarget})` : ''}`}
+          ? `Could not convert Mermaid to Coral (original Mermaid source untouched) — ${categoryBreakdown}`
+          : `Review ${lossSummary.warningCount} conversion ${lossSummary.warningCount === 1 ? 'note' : 'notes'}${infoNoteText} (${categoryBreakdown}) before converting to Coral${isFlowchart ? ` (${conversion.flowchartTarget})` : ''}`}
       </div>
       {groups.length > 0 && (
-        <ul style={{ margin: 0, paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          {groups.map((group) => (
-            <li key={group.code}>
-              {group.lines.length > 0 ? `Line ${group.lines.join(', ')}: ` : ''}
-              [{group.code}]{group.count > 1 ? ` (\u00d7${group.count})` : ''} {group.message}
-            </li>
-          ))}
-        </ul>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          {CATEGORY_SECTIONS.map(({ key, title }) => {
+            const items = groups.filter((group) => group.lossCategory === key);
+            if (items.length === 0) return null;
+            return (
+              <div key={key}>
+                <div style={{ fontWeight: 600 }}>{title}</div>
+                <ul style={{ margin: 0, paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  {items.map((group) => (
+                    <li key={group.code}>
+                      {group.lines.length > 0 ? `Line ${group.lines.join(', ')}: ` : ''}
+                      [{group.code}]{group.count > 1 ? ` (\u00d7${group.count})` : ''} {group.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
         {isRefused ? (

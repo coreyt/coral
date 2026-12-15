@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 test('authored node label geometry agrees on canvas, SVG and Reflow', async ({ page }) => {
   test.setTimeout(60_000);
@@ -45,7 +45,7 @@ test('authored node label geometry agrees on canvas, SVG and Reflow', async ({ p
     await page.getByRole('button', { name: 'Fit diagram to view' }).click();
     await expect(page.locator('.react-flow__node[data-id="store"]')).toBeInViewport({ ratio: .5 });
   }
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);

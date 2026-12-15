@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { waitForEditorSettled } from './editorReadiness.js';
 
 export { waitForEditorSettled };
@@ -49,10 +51,11 @@ export function fieldByLabel(container: Locator, label: string) {
     .locator('..').locator('input, textarea, select').first();
 }
 
-export async function saveDocument(page: Page) {
+export async function saveWorkspace(page: Page) {
   await waitForEditorSettled(page);
+  await page.getByRole('button', { name: 'More actions' }).click();
   const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save Workspace (.coral.json)', exact: true }).click();
   const download = await pending;
   const path = await download.path();
   expect(path).not.toBeNull();
@@ -63,13 +66,36 @@ export async function saveDocument(page: Page) {
   };
 }
 
-export async function openSavedDocument(page: Page, path: string) {
+export async function saveSourceCoral(page: Page) {
+  await waitForEditorSettled(page);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const download = await pending;
+  const filename = basename(download.suggestedFilename() || 'diagram.coral');
+  expect(filename).toMatch(/\.coral$/);
+  const dir = await mkdtemp(join(tmpdir(), 'coral-e2e-save-'));
+  const path = join(dir, filename);
+  await download.saveAs(path);
+  const text = await readFile(path, 'utf8');
+  return {
+    path,
+    filename,
+    text,
+    buffer: { name: filename, mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8') },
+  };
+}
+
+export async function openSavedDocument(page: Page, file: string | OpenBuffer) {
   const editor = page.getByLabel('DSL editor', { exact: true });
   const before = await editor.inputValue();
   page.once('dialog', dialog => dialog.accept());
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Load', exact: true }).click();
-  await (await chooser).setFiles(path);
+  await (await chooser).setFiles(
+    typeof file === 'string'
+      ? file
+      : { name: file.name, mimeType: file.mimeType ?? 'text/plain', buffer: file.buffer },
+  );
   await expect(editor).not.toHaveValue(before, { timeout: 15_000 });
   await waitForEditorSettled(page);
 }

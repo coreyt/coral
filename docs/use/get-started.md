@@ -45,7 +45,9 @@ The canvas shows two objects joined by a labelled connection.
 ## 4. Reflow and save
 
 Open **Command palette** > **Reflow Layout**, then select **Save**. The objects
-use the current layout and a versioned `.coral.json` document is saved.
+use the current layout and the browser saves a portable `.coral` source file
+(choose **More actions** > **Save Workspace (.coral.json)** when you also want
+saved viewer settings and workspace state).
 
 ## 5. Export the result
 
@@ -54,8 +56,8 @@ the current verified diagram.
 
 ## What you built
 
-A local two-object diagram with source text, layout, document state, and an SVG
-export.
+A local two-object diagram with saved `.coral` source text, layout, an optional
+`.coral.json` workspace copy, and an SVG export.
 
 ## Related
 

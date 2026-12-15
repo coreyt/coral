@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showProperties, downloadFromPalette, openBuffer, openSavedDocument, saveDocument, startCleanEditor,
+import { showProperties, downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor,
   waitForEditorSettled } from './support/user-journey.js';
 
 test('source-owned label placement handle and Properties share exact history, export and reopen', async ({ page }) => {
@@ -50,7 +50,7 @@ test('source-owned label placement handle and Properties share exact history, ex
   await expect(editor).toHaveValue(moved);
   await page.keyboard.press('Control+Shift+z');
   await expect(editor).toHaveValue(edited);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
   await openSavedDocument(page, saved.path);
@@ -86,7 +86,7 @@ test('typed spatial source keeps controls, identity, style, Reflow and located i
   expect(exported.layoutOptions).toEqual({ algorithm: 'layered', direction: 'RIGHT', edgeRouting: 'POLYLINE',
     spacing: { nodeNode: 40, layerSpacing: 60 } });
   expect(JSON.stringify(exported)).not.toMatch(/labelBounds028|spatialConstraints028|routeIntents028|layoutOptions028/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
   await openSavedDocument(page, saved.path);
@@ -99,7 +99,7 @@ test('typed spatial source keeps controls, identity, style, Reflow and located i
   await waitForEditorSettled(page);
   await page.getByRole('button', { name: 'Show all diagnostics', exact: true }).click();
   await expect(page.getByRole('region', { name: 'All diagnostics' })).toContainText('coral.constraint.reference.unresolved');
-  const draft = await saveDocument(page);
+  const draft = await saveWorkspace(page);
   expect(draft.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: invalid });
   await openBuffer(page, { name: 'temporary.coral', buffer: Buffer.from('@diagram architecture\ntemporary service\n') });
   await openSavedDocument(page, draft.path);

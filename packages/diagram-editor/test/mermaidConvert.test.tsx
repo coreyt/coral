@@ -588,4 +588,104 @@ describe('SPEC-18: Diagram Editor deterministic Convert to Editable Coral', () =
     });
     expect(screen.getByRole('button', { name: 'Convert to Editable Coral' })).toBeDefined();
   });
+
+  it('renders categorized Semantic, Layout, and Cosmetic sections including info diagnostics in MermaidConversionBanner without claiming 0 loss', () => {
+    const mixedSource = [
+      'flowchart LR',
+      '  accTitle: Pipeline',
+      '  subgraph sg',
+      '    direction TB',
+      '    api-gw[API] --> db[(Orders DB)]',
+      '  end',
+      '  click api-gw "https://example.com"',
+    ].join('\n');
+    const mixedResult = transpileAndVerifyMermaidToCoral(mixedSource);
+
+    render(
+      <EditorPane
+        dsl={mixedSource}
+        dslType="mermaid"
+        isDslReadOnly={false}
+        parseErrors={[]}
+        editorAnalysis={{ source: mixedSource, language: 'mermaid', diagnostics: [], decorations: [], entityHighlighting: false }}
+        entityHighlightingEnabled={false}
+        debugInfo="Parsed"
+        onDslChange={vi.fn()}
+        onDslTypeChange={vi.fn()}
+        onConvertMermaidToCoral={vi.fn()}
+        onCancelMermaidConversion={vi.fn()}
+        mermaidConversion={{
+          kind: 'loss-review',
+          sourceText: mixedSource,
+          flowchartTarget: 'flowchart',
+          result: mixedResult,
+        }}
+        bottomPanelTab="diagnostics"
+        onBottomPanelTabChange={vi.fn()}
+        diagnosticsCollapsed={true}
+        onToggleDiagnostics={vi.fn()}
+        diagnosticEntries={[]}
+        onDiagnosticHover={vi.fn()}
+        onAskAboutDiagnostic={vi.fn()}
+        chatEntries={[]}
+        turnCount={0}
+        isGenerating={false}
+        hasApiKey={false}
+        onPromptSubmit={vi.fn()}
+        theme={{
+          editorBg: '#fff',
+          editorText: '#111',
+          editorHeaderBg: '#f5f5f5',
+          editorHeaderText: '#333',
+          lineNumbersBg: '#f5f5f5',
+          lineNumbersText: '#666',
+          lineNumbersBorder: '#ddd',
+          controlBg: '#eee',
+          controlBgHover: '#ddd',
+          controlBgActive: '#ccc',
+          controlText: '#111',
+          controlTextMuted: '#555',
+          successBg: '#e6f4ea',
+          successText: '#137333',
+          errorBg: '#fce8e6',
+          errorText: '#c5221f',
+          warningText: '#b06000',
+        }}
+      />,
+    );
+
+    const banner = screen.getByTestId('mermaid-conversion-banner');
+    expect(banner.textContent).toContain('Semantic');
+    expect(banner.textContent).toContain('Layout');
+    expect(banner.textContent).toContain('Cosmetic');
+    expect(banner.textContent).toContain('mermaid.flowchart.click.dropped');
+    expect(banner.textContent).toContain('mermaid.flowchart.subgraph-direction.dropped');
+    expect(banner.textContent).toContain('mermaid.accessibility.dropped');
+    expect(banner.textContent).toContain('mermaid.id.normalized');
+    expect(banner.textContent).not.toContain('0 loss');
+  });
+
+  it('preserves info diagnostics during openImport sequence auto-conversion', async () => {
+    const { result } = renderHook(() => useEditorController());
+    await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+    await quiesce(result);
+
+    const seqWithInfo = [
+      'sequenceDiagram',
+      '  A->>B: Ping',
+      '  Note right of B: Check side',
+    ].join('\n');
+    act(() => {
+      result.current.header.onOpenFile({ name: 'side-note.mmd', text: seqWithInfo });
+    });
+    await waitFor(() => expect(result.current.editor.dslType).toBe('coral'));
+    await quiesce(result);
+
+    expect(result.current.editor.diagnosticEntries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'coral.open.converted', severity: 'info' }),
+        expect.objectContaining({ code: 'mermaid.sequence.note-side.degraded', severity: 'info' }),
+      ]),
+    );
+  });
 });

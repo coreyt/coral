@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+import { downloadFromPalette, openBuffer, openSavedDocument, saveSourceCoral, saveWorkspace,
   waitForEditorSettled } from './support/user-journey.js';
 
 const source = readFileSync(join(__dirname,
@@ -22,10 +22,17 @@ test('fresh editor starts from exact Coral source and reopens that source', asyn
     .toEqual(['start', 'review', 'decision', 'revise', 'end']);
   expect(exported.edges).toHaveLength(5);
 
-  const saved = await saveDocument(page);
+  const rawSaved = await saveSourceCoral(page);
+  expect(rawSaved.text).toBe(source);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
+  await openSavedDocument(page, rawSaved.path);
+  await waitForEditorSettled(page);
+  await expect(editor).toHaveValue(source);
+  await openBuffer(page, { name: 'temporary-ws.coral',
+    buffer: Buffer.from('@diagram flowchart\ntemporary2 process\n') });
   await openSavedDocument(page, saved.path);
   await waitForEditorSettled(page);
   await expect(editor).toHaveValue(source);

@@ -14,7 +14,16 @@ const fileControlsBridge = vi.hoisted(() => ({ props: null as any }));
 vi.mock('@coral-viz/viz', () => ({
   FileControls: (props: any) => {
     fileControlsBridge.props = props;
-    return <div data-testid="file-controls">FileControls</div>;
+    return (
+      <div data-testid="file-controls">
+        <button data-coral-control="save" onClick={props.onSaveClick}>
+          {props.saveLabel ?? 'Save'}
+        </button>
+        <button data-coral-control="load" onClick={() => fileControlsBridge.onLoadClick?.()}>
+          Load
+        </button>
+      </div>
+    );
   },
 }));
 
@@ -181,5 +190,32 @@ describe('AppHeader', () => {
     fireEvent.keyDown(screen.getByRole('menu', { name: 'More actions' }), { key: 'Escape' });
     expect(onToggleOverflowMenu).toHaveBeenCalledOnce();
     await waitFor(() => expect(document.activeElement).toBe(more));
+  });
+
+  it('threads onSaveClick and saveTitle onto FileControls and triggers [data-coral-control="load"] from responsive More', () => {
+    const onSaveClick = vi.fn();
+    const onLoadClick = vi.fn();
+    fileControlsBridge.onLoadClick = onLoadClick;
+
+    render(
+      <AppHeader
+        {...defaultProps({
+          overflowMenuOpen: true,
+          onSaveClick,
+          saveTitle: 'Save raw .coral source (Ctrl+S)',
+        })}
+      />,
+    );
+
+    expect(fileControlsBridge.props.onSaveClick).toBe(onSaveClick);
+    expect(fileControlsBridge.props.saveTitle).toBe('Save raw .coral source (Ctrl+S)');
+
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-coral-control="save"]')!);
+    expect(onSaveClick).toHaveBeenCalledOnce();
+
+    const responsiveLoad = [...document.querySelectorAll<HTMLButtonElement>('.coral-menu-item--responsive')]
+      .find((item) => item.textContent === 'Load')!;
+    fireEvent.click(responsiveLoad);
+    expect(onLoadClick).toHaveBeenCalledOnce();
   });
 });

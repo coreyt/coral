@@ -1138,4 +1138,38 @@ describe('FIX-1 Adversarial Security & Compiler Review Regressions (C1-C3, M1-M7
     expect(er.coral).toContain('CAR entity [style: "stroke: #ff0000"]');
     expect(er.coral).toContain('HOUSE entity [style: "stroke: #00ff00"]');
   });
+
+  it('attaches lossCategory to every diagnostic and populates semantic/layout/cosmetic counts in lossSummary', () => {
+    const infoOnly = transpileMermaidToCoral([
+      'flowchart LR',
+      '  accTitle: Billing',
+      '  order-api[Orders API] --> pay-svc[Payments]',
+    ].join('\n'));
+    expect(infoOnly.ok).toBe(true);
+    expect(infoOnly.lossSummary.lossy).toBe(false);
+    expect(infoOnly.lossSummary.infoCount).toBe(3);
+    expect(infoOnly.lossSummary.cosmeticCount).toBe(3);
+    expect(infoOnly.lossSummary.layoutCount).toBe(0);
+    expect(infoOnly.lossSummary.semanticCount).toBe(0);
+    expect(infoOnly.diagnostics.every((d) => d.lossCategory === 'cosmetic')).toBe(true);
+
+    const mixed = transpileMermaidToCoral([
+      'flowchart LR',
+      '  subgraph sg',
+      '    direction TB',
+      '    api[API] --> db[(DB)]',
+      '  end',
+      '  click api "https://example.com"',
+    ].join('\n'));
+    expect(mixed.ok).toBe(true);
+    expect(mixed.lossSummary.lossy).toBe(true);
+    expect(mixed.lossSummary).toMatchObject({
+      semanticCount: 1,
+      layoutCount: 1,
+      cosmeticCount: 1,
+    });
+    expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.click.dropped')?.lossCategory).toBe('semantic');
+    expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.subgraph-direction.dropped')?.lossCategory).toBe('layout');
+    expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.shape.degraded')?.lossCategory).toBe('cosmetic');
+  });
 });

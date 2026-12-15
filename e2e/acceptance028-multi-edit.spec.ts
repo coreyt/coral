@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 interface CandidateGraph {
@@ -77,7 +77,7 @@ for (const journey of cases) {
       await expect(editor).toHaveValue(source);
       expect(await exportGraph()).toEqual(meaning);
 
-      const saved = await saveDocument(page);
+      const saved = await saveWorkspace(page);
       expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
       await openBuffer(page, { name: 'temporary.coral',
         buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });

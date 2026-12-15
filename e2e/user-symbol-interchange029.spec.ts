@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { showProperties, openBuffer, openSavedDocument, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { showProperties, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 const SOURCE = ['@diagram architecture', '@coralVersion "0.2.9"', '@symbol gate {', '  name "Gate"',
   '  size 40 x 40', '  artwork svg """',
@@ -29,7 +29,7 @@ test('user-symbol edits save and reopen locally before frozen export and raw can
   const edited = await page.getByLabel('DSL editor', { exact: true }).inputValue();
   expect(edited).toContain('name "Gateway"');
   expect(edited).toContain('PRIVATE_ACCEPTANCE029');
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content.text).toBe(edited);
   await openBuffer(page, { name: 'other.coral', buffer: Buffer.from('@diagram architecture\na service\n') });
   await openSavedDocument(page, saved.path);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  downloadFromPalette, openBuffer, openSavedDocument, saveDocument,
+  downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor, waitForEditorSettled,
 } from './support/user-journey.js';
 
@@ -44,7 +44,7 @@ for (const [profile, kind] of profiles) {
     await page.keyboard.press('Enter');
     await expect(editor).toHaveValue(edited);
 
-    const saved = await saveDocument(page);
+    const saved = await saveWorkspace(page);
     expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
     await openBuffer(page, {
       name: 'temporary.coral', buffer: Buffer.from('@diagram flowchart\ntemporary process\n'),

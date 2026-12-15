@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveDocument,
+import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveWorkspace,
   startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 test('canvas connection preserves authored semantic ports through save and reopen', async ({ page }) => {
@@ -44,7 +44,7 @@ test('canvas connection preserves authored semantic ports through save and reope
     first: { node: 'source', port: 'egress' },
     second: { node: 'target', port: 'ingress' },
   });
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
@@ -92,7 +92,7 @@ test('canvas connection between portless nodes keeps both ports unspecified', as
   expect(meaning.edges).toHaveLength(1);
   expect(meaning.edges[0].first).toEqual({ node: 'first' });
   expect(meaning.edges[0].second).toEqual({ node: 'second' });
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: edited });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });
@@ -131,7 +131,7 @@ test('an incompatible authored port stays saveable while semantic export refuses
     .toContainText('coral.port.reference.direction');
   await expectBlockedPaletteCommand(page, 'Export GraphIR 4 candidate',
     /coral\.editor\.source-export\.(?:stale|invalid)|Export blocked/);
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: invalid });
   await openBuffer(page, { name: 'temporary.coral',
     buffer: Buffer.from('@diagram flowchart\ntemporary process\n') });

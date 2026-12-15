@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from '@playwright/test';
-import { downloadFromPalette, openBuffer, openSavedDocument, saveDocument, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
+import { downloadFromPalette, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor, waitForEditorSettled } from './support/user-journey.js';
 
 const diamondSource = '@diagram flowchart\ncheck decision as "Q" @ (80, 120) pinned {\n' +
   '  departure port [direction: out, anchor: NE]\n}\n' +
@@ -140,7 +140,7 @@ test('source-native non-square actor has exact handle/outline/SVG contact parity
     await waitForEditorSettled(page);
     await check();
   }
-  const saved = await saveDocument(page);
+  const saved = await saveWorkspace(page);
   expect(saved.document.content).toEqual({ format: 'dsl', dslType: 'coral', text: source });
   await editor.fill('@diagram architecture\ntemporary service\n');
   await waitForEditorSettled(page);

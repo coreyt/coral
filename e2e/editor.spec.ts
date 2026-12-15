@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { waitForEditorSettled, waitForRecoveryDraft } from './support/editorReadiness.js';
-import { showProperties } from './support/user-journey.js';
+import { saveWorkspace, showProperties } from './support/user-journey.js';
 
 /**
  * The cases jsdom cannot reach - R-029.
@@ -304,10 +304,14 @@ test('selected portable font survives full recovery and matches vector/raster ex
     for (const part of ownerParts) expect(part.exported).toEqual(part.live);
   }
 
-  const savedDownload = page.waitForEvent('download');
+  const rawDownloadPromise = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const savedPath = await (await savedDownload).path();
-  const saved = JSON.parse(await readFile(savedPath!, 'utf8'));
+  const rawDownload = await rawDownloadPromise;
+  expect(rawDownload.suggestedFilename()).toMatch(/\.coral$/);
+  expect(await readFile((await rawDownload.path())!, 'utf8')).toBe(POSITIONED_RICH_028_DSL);
+
+  const savedWorkspace = await saveWorkspace(page);
+  const saved = savedWorkspace.document;
   expect(saved.settings.font.default).toMatchObject({ size: 16 });
   expect(saved.content).toEqual({ format: 'dsl', dslType: 'coral', text: POSITIONED_RICH_028_DSL });
   const exportedGraph = await downloadThroughPalette(page, /export graphir 4 candidate/i);
@@ -333,10 +337,8 @@ test('selected portable font survives full recovery and matches vector/raster ex
   await openDiagramSettings(page);
   await expect(page.getByLabel('Font Family')).toHaveValue('serif');
   await expect.poll(() => expectSceneFont(/Coral Source Serif 4/, 16)).toBe(true);
-  const recoveredDownload = page.waitForEvent('download');
-  await page.keyboard.press('Control+s');
-  const recoveredPath = await (await recoveredDownload).path();
-  const recovered = JSON.parse(await readFile(recoveredPath!, 'utf8'));
+  const recoveredWorkspace = await saveWorkspace(page);
+  const recovered = recoveredWorkspace.document;
   expect(recovered.settings.font.default).toMatchObject({
     family: '"Georgia", "Times New Roman", serif',
     size: 16,
@@ -533,7 +535,7 @@ test('downloads a standalone HTML export with its embedded font', async ({ page 
   await expect(editor).toHaveValue(RICH_028_DSL);
 });
 
-test('saves the exact authored Coral source in a .coral.json document', async ({ page }) => {
+test('saves exact authored Coral source as raw .coral and workspace .coral.json', async ({ page }) => {
   await page.goto('/');
   await typeDiagram(page);
 
@@ -541,10 +543,14 @@ test('saves the exact authored Coral source in a .coral.json document', async ({
   await page.keyboard.press('Control+s');
 
   const saved = await download;
-  expect(saved.suggestedFilename()).toMatch(/\.coral\.json$/);
+  expect(saved.suggestedFilename()).toMatch(/\.coral$/);
   const path = await saved.path();
   expect(path).not.toBeNull();
-  expect(JSON.parse(await readFile(path!, 'utf8')).content)
+  expect(await readFile(path!, 'utf8')).toBe(DSL);
+
+  const workspace = await saveWorkspace(page);
+  expect(workspace.filename).toMatch(/\.coral\.json$/);
+  expect(workspace.document.content)
     .toEqual({ format: 'dsl', dslType: 'coral', text: DSL });
 });
 
@@ -554,9 +560,11 @@ test('saved document keeps exact Coral source while graph export has finite geom
 
   const pending = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const path = await (await pending).path();
-  expect(path).not.toBeNull();
-  const doc = JSON.parse(await readFile(path!, 'utf8'));
+  const rawSaved = await pending;
+  expect(rawSaved.suggestedFilename()).toMatch(/\.coral$/);
+  expect(await readFile((await rawSaved.path())!, 'utf8')).toBe(POSITIONED_RICH_028_DSL);
+
+  const doc = (await saveWorkspace(page)).document;
   expect(doc.content).toEqual({ format: 'dsl', dslType: 'coral', text: POSITIONED_RICH_028_DSL });
   const graphDownload = await downloadThroughPalette(page, /export graphir 4 candidate/i);
   const graph = JSON.parse(await readFile(graphDownload.path, 'utf8'));
