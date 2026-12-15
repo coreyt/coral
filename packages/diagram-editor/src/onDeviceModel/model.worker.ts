@@ -13,7 +13,7 @@
  * the weights are read synchronously from OPFS into one reused buffer. The
  * ONNX Runtime files are served from Coral's origin.
  */
-import { AutoModelForCausalLM, AutoTokenizer, env } from '@huggingface/transformers';
+import { AutoModelForCausalLM, AutoTokenizer, LogitsProcessor, LogitsProcessorList, env } from '@huggingface/transformers';
 import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import ortMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { inputCapMessage } from './eligibility';
@@ -31,6 +31,8 @@ export interface WorkerRequest {
   requireArchitecture?: string;
   /** The GPU chosen in Preferences; another adapter is refused before a model file is read. */
   gpu?: GpuChoice;
+  /** Forbid leading-space tokens directly after an opening quote unless the user prompt quotes `" `. */
+  openingQuoteNoSpace?: boolean;
 }
 export interface AdapterInfo { vendor: string; architecture: string; description: string }
 export type WorkerReply =
@@ -101,6 +103,114 @@ export async function requestModelDevice(adapter: GPUAdapter): Promise<GPUDevice
   return adapter.requestDevice({ requiredLimits, requiredFeatures: [...adapter.features] as GPUFeatureName[] });
 }
 
+export interface OpeningQuoteTokenMasks {
+  spaceIds: Int32Array;
+  openSpaceIds: Int32Array;
+}
+
+/** True when any user message explicitly quotes a leading space (`" `), bypassing the guard. */
+export function userAllowsQuotedSpace(messages: readonly ChatMessage[]): boolean {
+  return messages.filter(m => m.role === 'user').map(m => m.content).join(' ').includes('" ');
+}
+
+interface TokenizerJsonShape {
+  decoder?: { type?: string; decoders?: { type?: string }[] };
+  model?: { vocab?: Record<string, number> };
+  added_tokens?: { id?: number; content?: string }[];
+}
+
+/**
+ * Fast ByteLevel BPE mask extraction directly from the verified OPFS
+ * `tokenizer.json` (< 15 ms per worker init). Returns null for non-ByteLevel
+ * tokenizers so callers fall back to `extractOpeningQuoteMasksByDecode`.
+ */
+export function extractOpeningQuoteMasksFromTokenizerJson(rawJson: string): OpeningQuoteTokenMasks | null {
+  let parsed: TokenizerJsonShape;
+  try { parsed = JSON.parse(rawJson) as TokenizerJsonShape; } catch { return null; }
+  const decoder = parsed.decoder;
+  const isByteLevel = decoder?.type === 'ByteLevel'
+    || (decoder?.type === 'Sequence' && Array.isArray(decoder.decoders)
+      && decoder.decoders.length === 1 && decoder.decoders[0]?.type === 'ByteLevel');
+  if (!isByteLevel || !parsed.model?.vocab) return null;
+  const spaceIds = new Set<number>();
+  const openSpaceIds = new Set<number>();
+  for (const [token, id] of Object.entries(parsed.model.vocab)) {
+    if (token.startsWith('\u0120')) spaceIds.add(id);
+    if (token.includes('"\u0120')) openSpaceIds.add(id);
+  }
+  for (const added of parsed.added_tokens ?? []) {
+    if (typeof added.id !== 'number' || typeof added.content !== 'string') continue;
+    if (added.content.startsWith(' ')) spaceIds.add(added.id);
+    if (added.content.includes('" ')) openSpaceIds.add(added.id);
+  }
+  return { spaceIds: Int32Array.from(spaceIds), openSpaceIds: Int32Array.from(openSpaceIds) };
+}
+
+/** Fallback mask builder for non-ByteLevel tokenizers via per-token decode. */
+export function extractOpeningQuoteMasksByDecode(
+  tokenizer: { decode(ids: number[], opts?: Record<string, unknown>): string },
+  vocabSize: number,
+): OpeningQuoteTokenMasks {
+  const spaceIds: number[] = [];
+  const openSpaceIds: number[] = [];
+  const opts = { skip_special_tokens: false, clean_up_tokenization_spaces: false };
+  for (let id = 0; id < vocabSize; id++) {
+    const s = tokenizer.decode([id], opts);
+    if (s.startsWith(' ')) spaceIds.push(id);
+    if (s.includes('" ')) openSpaceIds.push(id);
+  }
+  return { spaceIds: Int32Array.from(spaceIds), openSpaceIds: Int32Array.from(openSpaceIds) };
+}
+
+/**
+ * Quote-parity `LogitsProcessor` matching `test_logit_guard.py`: forbids
+ * leading-space tokens immediately after an opening quote on the current line
+ * and forbids single tokens containing `" ` outside quotes.
+ */
+export function createOpeningQuoteNoSpaceProcessor(
+  tokenizer: { decode(ids: number[], opts?: Record<string, unknown>): string },
+  promptLen: number,
+  masks: OpeningQuoteTokenMasks,
+): LogitsProcessor {
+  class OpeningQuoteNoSpaceProcessor extends LogitsProcessor {
+    override _call(inputIds: bigint[][], logits: never): never {
+      for (let b = 0; b < inputIds.length; b++) {
+        const row = inputIds[b];
+        const gen: number[] = [];
+        for (let i = promptLen; i < row.length; i++) gen.push(Number(row[i]));
+        const text = gen.length
+          ? tokenizer.decode(gen, { skip_special_tokens: false, clean_up_tokenization_spaces: false })
+          : '';
+        const nl = text.lastIndexOf('\n');
+        const line = nl >= 0 ? text.slice(nl + 1) : text;
+        let quotes = 0;
+        let escaped = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (escaped) escaped = false;
+          else if (ch === '\\') escaped = true;
+          else if (ch === '"') quotes++;
+        }
+        const mask = quotes % 2 === 1 && line.endsWith('"')
+          ? masks.spaceIds
+          : quotes % 2 === 0
+            ? masks.openSpaceIds
+            : null;
+        if (mask && mask.length) {
+          const indexed = (logits as unknown as Record<number, { data?: Float32Array }>)[b];
+          const scores = indexed?.data ?? (logits as unknown as { data: Float32Array }).data;
+          for (let i = 0; i < mask.length; i++) {
+            const id = mask[i];
+            if (id < scores.length) scores[id] = -Infinity;
+          }
+        }
+      }
+      return logits;
+    }
+  }
+  return new OpeningQuoteNoSpaceProcessor();
+}
+
 let chosen: AdapterInfo | undefined;
 
 async function run(request: WorkerRequest): Promise<WorkerResult> {
@@ -158,8 +268,25 @@ async function run(request: WorkerRequest): Promise<WorkerResult> {
 
   const eos = (model.generation_config as { eos_token_id?: number | number[] } | null)?.eos_token_id ?? tokenizer.eos_token_id;
   const eosIds = (Array.isArray(eos) ? eos : [eos]) as number[];
+  let logitsProcessor: LogitsProcessorList | undefined;
+  if (request.openingQuoteNoSpace && !userAllowsQuotedSpace(request.messages)) {
+    let masks: OpeningQuoteTokenMasks | null = null;
+    try {
+      const tokHandle = await directory.getFileHandle(storedName('tokenizer.json'));
+      masks = extractOpeningQuoteMasksFromTokenizerJson(await (await tokHandle.getFile()).text());
+    } catch { masks = null; }
+    if (!masks) {
+      const vocabSize = (model.config as { vocab_size?: number } | null)?.vocab_size ?? 0;
+      if (vocabSize > 0) masks = extractOpeningQuoteMasksByDecode(tokenizer, vocabSize);
+    }
+    if (masks) {
+      logitsProcessor = new LogitsProcessorList();
+      logitsProcessor.push(createOpeningQuoteNoSpaceProcessor(tokenizer, inputIds.length, masks));
+    }
+  }
   const output = await model.generate({ ...inputs, max_new_tokens: request.maxNewTokens, min_new_tokens: 0,
-    do_sample: false, num_beams: 1, repetition_penalty: 1.0, return_dict_in_generate: false } as never) as { data: ArrayLike<bigint | number> };
+    do_sample: false, num_beams: 1, repetition_penalty: 1.0, return_dict_in_generate: false,
+    ...(logitsProcessor ? { logits_processor: logitsProcessor } : {}) } as never) as { data: ArrayLike<bigint | number> };
   const all = Array.from(output.data, Number);
   if (!inputIds.every((token, i) => all[i] === token)) throw new WorkerFailure('runtime-output', 'Generation did not keep the prompt');
   const generated = all.slice(inputIds.length);

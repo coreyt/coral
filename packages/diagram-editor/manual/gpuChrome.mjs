@@ -8,8 +8,14 @@
 // that benchmark. With it, an idle Chrome selected no adapter in four
 // minutes; without it, Chrome logged "Selected adapter: Quadro K620" at three
 // minutes with no Coral page open.
-export const GPU_CHROME_ARGS = ['--ozone-platform=wayland', '--enable-gpu',
-  '--optimization-guide-performance-class=1', '--optimization-guide-disable-installer'];
+const OZONE_PLATFORM = process.env.WAYLAND_DISPLAY ? 'wayland' : 'x11';
+export const GPU_CHROME_ARGS = [
+  `--ozone-platform=${OZONE_PLATFORM}`,
+  '--enable-gpu',
+  ...(OZONE_PLATFORM === 'x11' ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan'] : []),
+  '--optimization-guide-performance-class=1',
+  '--optimization-guide-disable-installer',
+];
 
 export const IGNORED_DEFAULT_ARGS = ['--enable-unsafe-swiftshader', '--unsafely-disable-devtools-self-xss-warnings',
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];

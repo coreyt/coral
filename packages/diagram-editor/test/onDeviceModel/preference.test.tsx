@@ -102,6 +102,13 @@ describe('on-device model preference and enable dialog', () => {
     await waitFor(() => expect(status()).toBe('The model is in use in another tab.'));
     await waitFor(() => expect(document.activeElement).toBe(checkbox()));
   });
+
+  it('prompts returning users with a prior model version to replace or remove it', async () => {
+    setup('other', true);
+    await screen.findByText('A different model version is stored. Downloading replaces it.');
+    expect(screen.getByRole('button', { name: 'Download model' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove model' })).toBeTruthy();
+  });
 });
 
 describe('on-device model download interruptions', () => {

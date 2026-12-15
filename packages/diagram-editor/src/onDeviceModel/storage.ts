@@ -13,6 +13,7 @@ import { sha256Hex } from './translator';
 import bundledManifest from './model-manifest.json';
 
 export interface ModelFile { path: string; bytes: number; sha256: string }
+type ChoicesMode = 'restated' | 'restated-arrows';
 export interface ModelManifest {
   schema: string;
   modelId: string;
@@ -20,11 +21,26 @@ export interface ModelManifest {
   source: { host: string; repository: string | null; revision: string | null };
   files: ModelFile[];
   totalBytes: number;
-  contract: { format: string; plan: string; sha256: string };
+  /**
+   * Wire contract flags: `inlineParents` emits `in nK "Group"` on grouped nodes
+   * (v3.12-inline); `choices` marks a model trained on restated choices and
+   * click-by-handle answers (REQ-G2).
+   */
+  contract: {
+    format: string;
+    plan: string;
+    sha256: string;
+    inlineParents?: boolean;
+    choices?: ChoicesMode;
+  };
+  /** Decode-time options; kept outside `manifestIdentity` so toggling them never forces a re-download. */
+  decoding?: {
+    openingQuoteNoSpace?: boolean;
+  };
   tokenCaps: { input: number; output: number };
 }
 
-export const MODEL_MANIFEST: ModelManifest = bundledManifest;
+export const MODEL_MANIFEST: ModelManifest = bundledManifest as ModelManifest;
 export const MODEL_DIRECTORY = 'coral-on-device-model';
 const MARKER = 'verified.json';
 /** One lock covers the download and model use, so one tab at a time holds either. */

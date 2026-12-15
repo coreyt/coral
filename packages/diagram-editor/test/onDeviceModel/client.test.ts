@@ -57,6 +57,20 @@ describe('on-device model client', () => {
     expect(setup().client).toBeTruthy();
   });
 
+  it('forwards openingQuoteNoSpace only when enabled', async () => {
+    const enabled = setup({ openingQuoteNoSpace: true });
+    const p1 = enabled.client.run(messages);
+    expect(enabled.workers[0].sent[0]).toMatchObject({ openingQuoteNoSpace: true });
+    enabled.workers[0].emit({ type: 'result', result: ok });
+    await p1;
+
+    const disabled = setup();
+    const p2 = disabled.client.run(messages);
+    expect(disabled.workers[0].sent[0].openingQuoteNoSpace).toBeUndefined();
+    disabled.workers[0].emit({ type: 'result', result: ok });
+    await p2;
+  });
+
   it('allows one exchange at a time', async () => {
     const { client, workers } = setup();
     const first = client.run(messages);

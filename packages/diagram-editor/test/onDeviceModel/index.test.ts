@@ -51,6 +51,21 @@ describe('on-device model entry point', () => {
     expect(createWorker).not.toHaveBeenCalled();
   });
 
+  it('reports model-outdated when stored OPFS files belong to a different manifest version', async () => {
+    const { locks } = fakeLocks();
+    vi.stubGlobal('navigator', { locks });
+    const root = new FakeDirectory();
+    const createWorker = vi.fn();
+    const base = { baseUrl: BASE_URL, fetch: (async (url: string) => serveFile(url)) as unknown as typeof fetch,
+      root: async () => root as unknown as FileSystemDirectoryHandle, createWorker };
+    const oldModel = composeOnDeviceModel({ ...base, manifest: { ...testManifest, modelId: 'coralsmol-lfm230-r2f-q4' } });
+    await oldModel.download();
+    const newModel = composeOnDeviceModel({ ...base, manifest: { ...testManifest, modelId: 'coralsmol-lfm230-v312-q4' } });
+    expect(await newModel.stored()).toBe('other');
+    expect(await newModel.run(messages)).toMatchObject({ status: 'error', code: 'model-outdated' });
+    expect(createWorker).not.toHaveBeenCalled();
+  });
+
   it('holds the lock for an exchange: this tab gets busy, another tab in-use, and Stop releases it', async () => {
     const { model, held, workers, other } = await composed();
     expect(await model.stored()).toBe('ready');

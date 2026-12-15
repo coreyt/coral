@@ -29,13 +29,16 @@ review the proposed change before it touches your document.
    Preferences shows "Downloaded and verified" with the stored size, and the
    **AI** tab appears in the bottom panel.
 
-3. In the **AI** tab, type in **Request**, as in `rename Ship to Deliver`,
-   and select **Send**; select **Stop** to cancel. Quotes and capital
-   letters are optional.
+3. In the **AI** tab, type in **Request** and select **Send**; select **Stop**
+   to cancel. Quotes and capital letters are optional, and you can identify
+   duplicate names by group or connection, as in `rename Ship to Deliver`,
+   `rename review in team b to approve`, or
+   `delete the review connected to start`.
 
    The model loads, then Coral shows a question or the proposed change.
 
-4. If the model asks a question, select a choice, or type in
+4. If the model asks a question, select a choice button when shown, or type a
+   short clarification (such as which group or connected object you mean) in
    **Your answer** and select **Answer**.
 
    Coral shows the proposed change, or ends the request if the model asks

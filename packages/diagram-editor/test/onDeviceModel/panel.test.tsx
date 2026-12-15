@@ -4,6 +4,7 @@ import { inputCapMessage } from '../../src/onDeviceModel/eligibility';
 import OnDevicePanel, { MESSAGES, type OnDeviceHost } from '../../src/onDeviceModel/ui/OnDevicePanel';
 import OnDevicePreference from '../../src/onDeviceModel/ui/OnDevicePreference';
 import { UNCLEAR_QUESTION } from '../../src/onDeviceModel/contract';
+import { renderCompactChoices } from '../../src/onDeviceModel/translator';
 import { useEditorControllerWithProperties as useEditorController } from '../fixtures/useEditorControllerWithProperties';
 import { fakeModel, nodeHandle } from './fakeModel';
 import { describeChanges, describeLayoutWarnings } from '../../src/onDeviceModel/ui/changes';
@@ -204,7 +205,11 @@ describe('on-device request, clarification and review', () => {
       'Connector "edge-2" was laid out again with 1.5× spacing', 'Authored exact or pinned geometry forces overlap between "a" and "b"']);
   });
 
-  it('continues after one clarification, unlocks editing while it waits, and ends on a second question', async () => {
+  it('continues after one clarification, unlocks editing while it waits, and ends on a second question (legacy manifest)', async () => {
+    fake.model.manifest = {
+      ...fake.model.manifest,
+      contract: { format: fake.model.manifest.contract.format, plan: fake.model.manifest.contract.plan, sha256: fake.model.manifest.contract.sha256 },
+    };
     await open(NESTED);
     await ask('Rename Review to Approve');
     const snapshot = fake.snapshot();
@@ -220,6 +225,58 @@ describe('on-device request, clarification and review', () => {
     await reply('ask unclear');
     expect(status()).toBe(MESSAGES.secondQuestion);
     expect(controller.editor.dsl).toBe(NESTED);
+  });
+
+  it('emits inline parent labels, restates choices with arrows, and sends clicked choice as its handle', async () => {
+    const connected = `${NESTED}start terminal as "Start"\nstart -> a.r\n`;
+    await open(connected);
+    await ask('rename review to approve');
+    const snapshot = fake.snapshot();
+    const teamA = nodeHandle(snapshot, 'a');
+    const teamB = nodeHandle(snapshot, 'b');
+    const [a, b] = [nodeHandle(snapshot, 'r', teamA), nodeHandle(snapshot, 'r', teamB)];
+    const start = nodeHandle(snapshot, 'start');
+    expect(snapshot).toContain(`${a} process "Review" in ${teamA} "Team A" id r`);
+    expect(snapshot).toContain(`${b} process "Review" in ${teamB} "Team B" id r`);
+    await reply(`ask ambiguous ${a} | ${b}`);
+    fireEvent.click(screen.getByRole('button', { name: '"Review" inside "Team B"' }));
+    await waitFor(() => expect(fake.model.run).toHaveBeenCalledTimes(2));
+    const choices = renderCompactChoices(snapshot, `ask ambiguous ${a} | ${b}`, { arrows: true })!;
+    expect(choices).toContain(`${a} process "Review" in ${teamA} "Team A"; arrows: from ${start} "Start"`);
+    expect(choices).toContain(`${b} process "Review" in ${teamB} "Team B"`);
+    expect(fake.calls[1].slice(3)).toEqual([
+      { role: 'assistant', content: `ask ambiguous ${a} | ${b}` },
+      { role: 'system', content: choices },
+      { role: 'user', content: b },
+    ]);
+    expect(fake.calls[1].slice(0, 3)).toEqual(fake.calls[0]);
+  });
+
+  it('restates choices with arrows before a typed answer', async () => {
+    const connected = `${NESTED}start terminal as "Start"\nstart -> a.r\n`;
+    await open(connected);
+    await ask('rename review to approve');
+    const snapshot = fake.snapshot();
+    const [a, b] = [nodeHandle(snapshot, 'r', nodeHandle(snapshot, 'a')), nodeHandle(snapshot, 'r', nodeHandle(snapshot, 'b'))];
+    await reply(`ask ambiguous ${a} | ${b}`);
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'the one connected to Start' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    await waitFor(() => expect(fake.model.run).toHaveBeenCalledTimes(2));
+    expect(fake.calls[1].slice(3)).toEqual([
+      { role: 'assistant', content: `ask ambiguous ${a} | ${b}` },
+      { role: 'system', content: renderCompactChoices(snapshot, `ask ambiguous ${a} | ${b}`, { arrows: true }) },
+      { role: 'user', content: 'the one connected to Start' },
+    ]);
+  });
+
+  it('offers no button for choices whose rendered labels are identical', async () => {
+    await open('@diagram flowchart\na group as "Team A" {\n  r1 process as "Review"\n  r2 process as "Review"\n}\n');
+    await ask('Rename Review to Approve');
+    const snapshot = fake.snapshot();
+    await reply(`ask ambiguous ${nodeHandle(snapshot, 'r1')} | ${nodeHandle(snapshot, 'r2')}`);
+    expect(status()).toMatch(/^Question: Which do you mean/);
+    expect(screen.queryByRole('button', { name: '"Review" inside "Team A"' })).toBeNull();
+    expect(screen.getByLabelText('Your answer')).toBeTruthy();
   });
 
   it('asks an unclear question and ends a stale exchange when the diagram changed while it waited', async () => {
@@ -243,6 +300,7 @@ describe('on-device request, clarification and review', () => {
       ['delete e1 please', MESSAGES.unusable],
       ['no-change already-satisfied', 'That is already the case.'],
       [{ status: 'error', code: 'input-cap', message: inputCapMessage(2300, 2048) }, inputCapMessage(2300, 2048)],
+      [{ status: 'error', code: 'model-outdated', message: 'outdated' }, MESSAGES.modelOutdated],
       [{ status: 'worker-lost' }, MESSAGES.lost],
       [{ status: 'timeout', phase: 'working' }, MESSAGES.timeout],
       ['delete n1', 'The plan cannot be applied:'],

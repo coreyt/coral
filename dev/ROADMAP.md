@@ -378,7 +378,11 @@ operations.
 
 The `coralsmol` on-device model shipped in `0.2.10` as an opt-in experimental
 feature for power users, never enabled by default, under the LFM Open License
-v1.0 and with no model-quality gate (owner decisions, 2026-11-15).
+v1.0 and with no model-quality gate (owner decisions, 2026-11-15). The design
+and rollout plan for upgrading the browser artifact to the verified
+`v3.12-inline` Q4 candidate (`wise-bal-v2-v4`, 30/30 evaluation gates and 6/6
+pilot checks) lives in
+[on-device-model-v312-inline-q4.md](designs/on-device-model-v312-inline-q4.md).
 
 ### Historical proposals outside 0.2.10
 

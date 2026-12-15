@@ -57,11 +57,29 @@ with positions and labeled edges:
 | Canonical 8-node AI/ML pipeline (`DOWN`) | Full descriptive captions, `hifi` and `lowfi` | Bounding viewport `<= 700 x 1,600 px` | `REQ-B1` |
 | Seeded route-robustness corpus | Flowchart, architecture, AI/ML, data-engineering; grouped/ungrouped; 4 directions | `0` hard render failures without conflicting authored geometry | `REQ-B3` |
 
-## On-Device AI Editing Ceilings (0.2.10 `coralsmol`)
+## On-Device AI Editing Ceilings (`coralsmol`)
 
-Recorded exception details live in
-coralsmol integration plan
-and P5 verification results.
+Recorded exception details live in the coralsmol integration plan and P5
+verification results. The `v3.12-inline` Q4 upgrade
+([on-device-model-v312-inline-q4.md](../../designs/on-device-model-v312-inline-q4.md),
+`218,576,420` bytes total / `213,651,456` bytes quantized weights,
+`coralsmol-lfm230-v312-q4`) was re-measured on 2026-12-14 in headed Chrome
+`159.0.8154.58` WebGPU (RTX 3090, built `dist/` bundle, 200 ms PSS + NVML
+sampling):
+
+- **25 consecutive short requests (quiet workstation):** **841.9 MB**
+  simultaneous incremental peak (**903.0 MB** host+GPU upper bound), zero
+  post-exchange drift (`-59.3 MB`), `2.79 s` median (`3.19 s` p95).
+- **100 consecutive back-to-back requests (contended workstation, load ~13):**
+  GPU VRAM remained flat (`366.0 MB` peak, `32.5 MB` post-run — zero GPU
+  leak), while Chrome's renderer PSS sawtoothed up to **3.44 GB** incremental
+  above pre-download idle (`4.05 GB` total) as back-to-back terminated
+  workers waited on V8/PartitionAlloc GC before dropping to `1.36 GB` after
+  2 s idle.
+
+Because the 100-request run exceeded `1.0 GB` incremental host PSS, `CS-10`
+remains formally active under the same worker-termination and disclosure
+conditions.
 
 | Metric | Target Ceiling | Active 0.2.10 Exception | Conditions | Owning REQ |
 | --- | --- | --- | --- | --- |

@@ -1,22 +1,22 @@
 {
   "schema": "coral-on-device-model-manifest/1",
-  "modelId": "coralsmol-lfm230-r2f-q4",
+  "modelId": "coralsmol-lfm230-v312-q4",
   "licence": "LFM Open License v1.0",
   "source": {
     "host": "huggingface.co",
     "repository": "coreyt/coral-diagrams-lfm2.5-230m",
-    "revision": "bf57f7016a3c438d6fb1ac2a8f98430a19ce4b43"
+    "revision": "6cc35330636080a8e0556f44a57bced3ca435aef"
   },
   "files": [
     {
       "path": "onnx/model_q4.onnx",
       "bytes": 168413,
-      "sha256": "868bbf5bbf301e4f8ffd833b00ce11f0049cde1dafcec803e5c1972c3af36d20"
+      "sha256": "7b2553f6f96a3ee6b7c860375d77e3abdaa5f4eb400c01b91c09c4c3b79c15b7"
     },
     {
       "path": "onnx/model_q4.onnx_data",
       "bytes": 213651456,
-      "sha256": "7188ddeb38e09dc0ba83521259b3ccadc5dfec2258641f07eba63bf2e8f2d7d7"
+      "sha256": "0d9f9946f6967cfd4a212a5c0d21ed69677e7aa6429dca375fd07dfe893cb095"
     },
     {
       "path": "tokenizer.json",
@@ -58,7 +58,12 @@
   "contract": {
     "format": "coralsmol-compact/3",
     "plan": "coral-plan/1",
-    "sha256": "7551b5d8f5ce54a199e6600f8c0ce1d7e5f55a3513ecda1ca8e6ad88ac119181"
+    "sha256": "7551b5d8f5ce54a199e6600f8c0ce1d7e5f55a3513ecda1ca8e6ad88ac119181",
+    "inlineParents": true,
+    "choices": "restated-arrows"
+  },
+  "decoding": {
+    "openingQuoteNoSpace": true
   },
   "tokenCaps": {
     "input": 2048,

@@ -26,6 +26,7 @@ const RELATION_TYPES = Object.keys(CAPABILITY.relationTypes);
 
 export interface HandleTable { toRef: Map<string, string>; toHandle: Map<string, string> }
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
+export interface SnapshotRenderOptions { inlineParents?: boolean }
 
 type Ref = PlanRef | null;
 
@@ -80,10 +81,19 @@ const portId = (p: unknown) => (p && typeof p === 'object' && Object.keys(p).joi
 function checkFields(value: object, known: Set<string>, what: string) {
   for (const key of Object.keys(value)) if (!known.has(key)) fail(`Unrendered ${what} field ${key}`);
 }
-function nodeLine(table: HandleTable, n: SnapshotNode) {
+function parentClause(table: HandleTable, n: SnapshotNode, nodesByRef: Map<string, SnapshotNode>, inlineParents: boolean): string {
+  if (!n.parent) return 'root';
+  const handle = handleOf(table, n.parent);
+  if (inlineParents) {
+    const parent = nodesByRef.get(n.parent);
+    if (parent?.type === 'group' && parent.label !== undefined) return `in ${handle} ${quote(parent.label)}`;
+  }
+  return `in ${handle}`;
+}
+function nodeLine(table: HandleTable, n: SnapshotNode, nodesByRef: Map<string, SnapshotNode>, inlineParents: boolean) {
   checkFields(n, KNOWN_NODE, 'node');
   return [handleOf(table, n.ref), n.type, ...(n.label !== undefined ? [quote(n.label)] : []),
-    n.parent ? `in ${handleOf(table, n.parent)}` : 'root',
+    parentClause(table, n, nodesByRef, inlineParents),
     ...(n.ports?.length ? [`ports ${n.ports.map(portId).join(',')}`] : []), `id ${n.sourceId}`].join(' ');
 }
 function relationLine(table: HandleTable, r: SnapshotRelation) {
@@ -93,9 +103,11 @@ function relationLine(table: HandleTable, r: SnapshotRelation) {
 }
 
 /** Renders the line snapshot; unknown fields are refused, never dropped. */
-export function renderCompactSnapshot(snapshot: CompactSnapshot, table: HandleTable): string {
+export function renderCompactSnapshot(snapshot: CompactSnapshot, table: HandleTable, options: SnapshotRenderOptions = {}): string {
   checkFields(snapshot, KNOWN_SNAPSHOT, 'snapshot');
   const c = snapshot.coverage;
+  const inlineParents = Boolean(options.inlineParents);
+  const nodesByRef = new Map(snapshot.nodes.map(n => [n.ref, n]));
   const byHandle = <T extends { ref: string }>(list: T[]) =>
     [...list].sort((a, b) => Number(handleOf(table, a.ref).slice(1)) - Number(handleOf(table, b.ref).slice(1)));
   return [
@@ -103,15 +115,64 @@ export function renderCompactSnapshot(snapshot: CompactSnapshot, table: HandleTa
     `coverage nodes=${c.nodes} relations=${c.relations} hierarchy=${c.hierarchy} details=${c.details}`,
     `selected ${snapshot.selected?.length ? snapshot.selected.map(ref => handleOf(table, ref)).join(' ') : 'none'}`,
     ...(snapshot.comment !== undefined ? [`comment ${quote(snapshot.comment)}`] : []),
-    'nodes:', ...byHandle(snapshot.nodes).map(n => nodeLine(table, n)),
+    'nodes:', ...byHandle(snapshot.nodes).map(n => nodeLine(table, n, nodesByRef, inlineParents)),
     'relations:', ...byHandle(snapshot.relations).map(r => relationLine(table, r)),
   ].join('\n');
 }
 
 /** Training layout: frozen contract, the byte-exact request, the snapshot. */
-export function compactMessages(request: string, snapshot: CompactSnapshot, table: HandleTable): ChatMessage[] {
+export function compactMessages(
+  request: string,
+  snapshot: CompactSnapshot,
+  table: HandleTable,
+  options: SnapshotRenderOptions = {},
+): ChatMessage[] {
   return [{ role: 'system', content: FROZEN_CONTRACT }, { role: 'user', content: request },
-    { role: 'system', content: renderCompactSnapshot(snapshot, table) }];
+    { role: 'system', content: renderCompactSnapshot(snapshot, table, options) }];
+}
+
+const CHOICE_NODE = /^(n\d+) (\S+)( "(?:[^"\\]|\\.)*")? (?:in (n\d+)|root)(?: |$)/;
+const CHOICE_ARROW = /^e\d+ \S+ (n\d+)(?:\.\S+)? -> (n\d+)(?:\.\S+)?(?: |$)/;
+
+/**
+ * Restated choices (REQ-G2): after an `ask ambiguous` reply, a model trained on
+ * it reads each offered handle again with its group, and with `{ arrows: true }`
+ * also reads each node's adjacent `->` arrows (`; arrows: to nK "Label", ...`).
+ * Built solely from the rendered snapshot text and the ask's first line; stays
+ * byte-identical to `training/v3/generate.py` (`render_choices`) and
+ * `baseline/compact.mjs` (`renderCompactChoices`). Null when no offered handle
+ * is in the snapshot.
+ */
+export function renderCompactChoices(
+  snapshotText: string,
+  askText: string,
+  options: { arrows?: boolean } = {},
+): string | null {
+  const snapshotLines = snapshotText.split('\n');
+  const lines = new Map(snapshotLines.map(line => [line.split(' ')[0], line]));
+  const label = (handle: string) => CHOICE_NODE.exec(lines.get(handle) ?? '')?.[3] ?? '';
+  const edges = options.arrows
+    ? snapshotLines.map(line => CHOICE_ARROW.exec(line)).filter((m): m is RegExpExecArray => m !== null)
+    : [];
+  const arrowsOf = (handle: string) => {
+    if (!edges.length) return '';
+    const found: string[] = [];
+    for (const [, from, to] of edges) {
+      if (from === handle) found.push(`to ${to}${label(to)}`);
+      else if (to === handle) found.push(`from ${from}${label(from)}`);
+    }
+    return found.length ? `; arrows: ${found.join(', ')}` : '';
+  };
+  const out: string[] = [];
+  const offered = askText.split('\n')[0].replace(/^ask ambiguous /, '').split(/[\s|]+/).filter(Boolean);
+  for (const handle of new Set(offered)) {
+    const line = lines.get(handle);
+    if (!line) continue;
+    const m = CHOICE_NODE.exec(line);
+    if (m) out.push(`${m[1]} ${m[2]}${m[3] ?? ''} ${m[4] ? `in ${m[4]}${label(m[4])}` : 'root'}${arrowsOf(m[1])}`);
+    else if (/^e\d+ /.test(line)) out.push(line);
+  }
+  return out.length ? `choices:\n${out.join('\n')}` : null;
 }
 
 // ---- host text ------------------------------------------------------------

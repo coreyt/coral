@@ -18,7 +18,7 @@ import type { PlanStage, PlanStageResult } from '../../llm/plan/stage';
 import type { ExchangeResult } from '../client';
 import { compactSnapshot, coralPlan } from '../eligibility';
 import type { OnDeviceModel } from '../index';
-import { compactMessages, handleTable, readableRefusal, translate, TranslateError, type ChatMessage, type HandleTable } from '../translator';
+import { compactMessages, handleTable, readableRefusal, renderCompactChoices, translate, TranslateError, type ChatMessage, type HandleTable } from '../translator';
 import { changeCount, describeChanges, describeLayoutWarnings } from './changes';
 import { sharedOnDeviceModel } from './sharedModel';
 
@@ -42,7 +42,7 @@ interface Exchange {
 type Phase =
   | { kind: 'idle' }
   | { kind: 'working' }
-  | { kind: 'question'; exchange: Exchange; reply: string; question: string; choices: string[] }
+  | { kind: 'question'; exchange: Exchange; reply: string; question: string; choices: { label: string; answer: string }[] }
   | { kind: 'review'; stage: PlanStage; request: string }
   | { kind: 'applying' };
 
@@ -57,6 +57,7 @@ export const MESSAGES = {
   timeout: 'The model took too long and was stopped. Nothing was changed.',
   lost: 'The model stopped. It may have run out of memory. Nothing was changed.',
   notReady: 'Download the model in Preferences first.',
+  modelOutdated: 'A newer on-device model is required for this Coral release. Open Preferences to replace the stored model.',
   discarded: 'Discarded. Nothing was changed.',
   applied: 'Applied. Undo reverses it.',
   busyAnswer: 'The editor is still updating. Answer again in a moment.',
@@ -74,6 +75,7 @@ function exchangeFailure(result: Exclude<ExchangeResult, { status: 'ok' }> | 'in
     case 'truncated': return MESSAGES.unusable;
     case 'error':
       if (result.code === 'input-cap') return result.message;
+      if (result.code === 'model-outdated') return MESSAGES.modelOutdated;
       if (result.code === 'not-ready') return MESSAGES.notReady;
       if (result.code === 'gpu-lost') return MESSAGES.lost;
       if (result.code === 'gpu-changed') return `${result.message} Choose a GPU in Preferences, then ask again. Nothing was changed.`;
@@ -88,6 +90,8 @@ const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, margin: -1,
 export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHost; model?: OnDeviceModel }) {
   const model = useRef(given ?? null);
   const getModel = () => (model.current ??= sharedOnDeviceModel());
+  const choicesMode = () => getModel().manifest.contract.choices;
+  const inlineParents = () => Boolean(getModel().manifest.contract.inlineParents);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [request, setRequest] = useState('');
   const [answer, setAnswer] = useState('');
@@ -150,8 +154,15 @@ export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHo
     if (response.kind === 'clarify') {
       if (response.reason === 'missing-context') return end(MESSAGES.missingContext);
       if (exchange.asked) return end(MESSAGES.secondQuestion);
+      // A model trained on restated choices gets a clicked choice as its handles,
+      // resolved from validated refs. Choices whose labels are identical get no
+      // button (the user tells them apart by typing in Your answer).
+      const offered = 'choices' in response && response.choices ? response.choices : [];
+      const labels = offered.map(choice => choice.label);
+      const useHandles = Boolean(choicesMode());
       setPhase({ kind: 'question', exchange, reply: result.text, question: response.question,
-        choices: 'choices' in response && response.choices ? response.choices.map(choice => choice.label) : [] });
+        choices: offered.filter(choice => labels.indexOf(choice.label) === labels.lastIndexOf(choice.label)).map(choice =>
+          ({ label: choice.label, answer: useHandles ? choice.refs.map(ref => exchange.table.toHandle.get(ref)).join(' ') : choice.label })) });
       setStatus(`Question: ${response.question}`);
       setFocus({ target: 'answer' });
       return;
@@ -188,7 +199,7 @@ export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHo
       if (!capture.ok) return end(MESSAGES.failed);
       const table = await handleTable(requestId, adapted.snapshot);
       await ask({ request: text, capture: capture.capture, snapshot: adapted.snapshot, table,
-        messages: compactMessages(text, adapted.snapshot, table), asked: false });
+        messages: compactMessages(text, adapted.snapshot, table, { inlineParents: inlineParents() }), asked: false });
     } catch { end(MESSAGES.failed); }
   }, [ask, end, request]);
 
@@ -199,8 +210,13 @@ export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHo
     if (state === 'busy') return setStatus(MESSAGES.busyAnswer);
     setAnswer('');
     if (state === 'changed') return end(MESSAGES.staleQuestion, true);
+    const mode = choicesMode();
+    const choices = mode
+      ? renderCompactChoices(current.exchange.messages[2].content, current.reply, { arrows: mode === 'restated-arrows' })
+      : null;
     void ask({ ...current.exchange, asked: true, messages: [...current.exchange.messages,
-      { role: 'assistant', content: current.reply }, { role: 'user', content: text }] }, true);
+      { role: 'assistant', content: current.reply }, ...(choices ? [{ role: 'system' as const, content: choices }] : []),
+      { role: 'user', content: text }] }, true);
   }, [ask, end]);
 
   const stop = useCallback(() => {
@@ -266,7 +282,7 @@ export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHo
         <section aria-label="Question from the model">
           <p>{phase.question}</p>
           {phase.choices.map(choice => (
-            <button key={choice} type="button" className="coral-button" onClick={() => reply(choice)}>{choice}</button>
+            <button key={choice.label} type="button" className="coral-button" onClick={() => reply(choice.answer)}>{choice.label}</button>
           ))}
           <label style={{ display: 'block', marginTop: 6 }}>
             Your answer
@@ -308,7 +324,7 @@ export default function OnDevicePanel({ host, model: given }: { host: OnDeviceHo
         onChange={event => setRequest(event.target.value)} onKeyDown={onRequestKey}
         readOnly={phase.kind !== 'idle'} style={{ width: '100%' }} />
       <p id={hintId} style={{ margin: 0, color: 'var(--coral-muted)' }}>
-        For example: rename Ship to Deliver. Quotes are optional. Requests of one to four edits work best.
+        For example: rename Ship to Deliver, or rename Review in Team B to Approve. Quotes are optional. Requests of one to four edits work best.
       </p>
       <div style={{ display: 'flex', gap: 6 }}>
         {busy

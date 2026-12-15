@@ -603,8 +603,10 @@ Verification Acceptance Criteria (`VerAC`).
     credentials), verifies whole-file SHA-256 and frozen contract hash before
     writing the OPFS verified marker, deletes partial files on error, enforces
     single-tab Web Lock ownership, detects OPFS eviction or manifest rotation
-    on load and cleanly re-offers download, and makes zero host requests once
-    ready.
+    (for example rotating from `coralsmol-lfm230-r2f-q4` to the `v3.12-inline`
+    Q4 manifest) on load and cleanly re-offers replacement in Preferences while
+    surfacing an actionable update prompt in the AI tab, and makes zero host
+    requests once ready.
   - **VerAC-G1.3:** Network interception across enable -> ask -> review ->
     apply -> remove records zero bytes of prompts, snapshots, replies,
     documents, or telemetry sent anywhere; prompts and replies remain
@@ -627,7 +629,18 @@ Verification Acceptance Criteria (`VerAC`).
 - **Verification ACs:**
   - **VerAC-G2.1:** Prompts exceeding the manifest input cap and open
     flowcharts containing unmapped node types (such as `REQ-D2` `local.*` user
-    symbols) are refused before inference; malformed, truncated, or
+    symbols) are refused before inference; the model receives only the frozen
+    contract text, the byte-exact request, the compact snapshot (including
+    inline parent group labels `in nK "Group"` when `contract.inlineParents` is
+    declared), and for one clarification its own question, an optional
+    host-built restated-choices message (rendered solely from the snapshot and
+    question, including adjacent `; arrows:` when `contract.choices` is
+    `"restated-arrows"`), and the user's answer (clicked choices sent as
+    resolved handles; colliding choice labels withholding buttons in favor of
+    typed disambiguation). Optional manifest-gated decoding constraints (such
+    as `decoding.openingQuoteNoSpace`) remain deterministic, bypass whenever
+    the user prompt explicitly quotes a leading space, and never alter the
+    strict reject-without-repair translator boundary. Malformed, truncated, or
     unexpected-token replies are rejected whole; live source, canvas, and
     history remain unchanged until explicit whole-plan Apply; Discard, Stop,
     timeout, GPU/worker loss, or stale-revision edits cleanly abort with zero

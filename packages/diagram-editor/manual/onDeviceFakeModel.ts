@@ -15,6 +15,13 @@ const handle = (snapshot: string, test: (line: string) => boolean) => snapshot.s
 function scriptedReply(messages: ChatMessage[]): string {
   const request = messages[1].content;
   const snapshot = messages[2].content;
+  if (messages.length === 6 && messages[4].role === 'system') {
+    const answer = messages[5].content.trim();
+    if (/^n\d+$/.test(answer)) return `label ${answer} "Approve"`;
+    const team = /inside "([^"]+)"/.exec(answer)?.[1];
+    const group = handle(snapshot, line => line.includes(` group "${team}" `));
+    return `label ${handle(snapshot, line => line.includes(` in ${group} `) && line.endsWith(' id r'))} "Approve"`;
+  }
   if (messages.length === 5) {
     const team = /inside "([^"]+)"/.exec(messages[4].content)?.[1];
     const group = handle(snapshot, line => line.includes(` group "${team}" `));

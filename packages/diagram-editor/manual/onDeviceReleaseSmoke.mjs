@@ -27,15 +27,16 @@ const manifest = JSON.parse(readFileSync(join(editor, 'src/onDeviceModel/model-m
 const SOURCE = '@diagram flowchart\nstart terminal as "Begin Quillon"\n' +
   'a group as "Team Alder" {\n  r process as "Review Zephyr"\n}\nb group as "Team Birch" {\n  r process as "Review Zephyr"\n}\n' +
   'ledger database as "Ledger Okapi"\nship process as "Ship Marmot"\nstart -> a.r\na.r -> ship\n';
-// The model recognises item names only in quotes, as every training request
-// wrote them. The first request is unquoted on purpose: the model asks
-// "ask unclear", and the answer restates it with quotes.
+// Exercises the v3.12-inline contract: direct unquoted lowercase, spatial
+// placement, structure addition, clickable handle clarification (restated
+// choices with arrows), qualified group reference, and arrow removal.
 const REQUESTS = [
-  { text: 'rename ship marmot to deliver marmot', kind: 'unquoted', answer: 'Rename "Ship Marmot" to "Deliver Marmot"' },
+  { text: 'rename ship marmot to Deliver Marmot', kind: 'unquoted' },
   { text: 'Place "Ledger Okapi" below "Deliver Marmot"', kind: 'spatial' },
   { text: 'Add a new process "Audit Narwhal" connected from "Begin Quillon".', kind: 'structure' },
   { text: 'Rename "Review Zephyr" to "Approve Zephyr"', kind: 'clarification', choose: /Team Birch/, answer: 'the one in "Team Birch"' },
-  { text: 'Remove the arrow from "Begin Quillon" to "Review Zephyr".', kind: 'removal' },
+  { text: 'rename review zephyr in team alder to Verify Zephyr', kind: 'qualified' },
+  { text: 'Remove the arrow from "Begin Quillon" to "Verify Zephyr".', kind: 'removal' },
 ];
 const SECRETS = [...REQUESTS.map(r => r.text), 'Quillon', 'Zephyr', 'Okapi', 'Marmot', 'Narwhal', 'Alder', 'Birch'];
 

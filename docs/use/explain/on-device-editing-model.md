@@ -41,16 +41,28 @@ need a connection route that Coral cannot verify. A refusal changes nothing.
 
 ## How well it works
 
-Its performance is alpha-level. On 209 short natural-English requests of one
-to four edits, run in Chrome, the model got 196 right (94%). Longer requests
-fail more often. The model
-can add, drop or invent edits, even when a request is clear. It sometimes
-asks a question when a request is unclear, and sometimes guesses instead.
+Its performance is alpha-level. It works best on short natural-English requests
+of one to four edits; longer requests fail more often. The model can add, drop
+or invent edits, even when a request is clear.
 
-Names and new text need no quotes and can be typed in any case; the
-model writes new text as you typed it. Quoted names are still recognised
-most reliably. On 201 similar requests typed without quotes and in lower
-case, run in Chrome, the model got 172 right (86%).
+On a desktop Chrome WebGPU evaluation of this model, it passed 200 of 200
+short structured edit prompts, 181 of 209 (86.6%) unquoted lowercase prompts,
+and 53 of 56 (94.6%) qualified duplicate-name prompts, with a median response
+time of about 2.8 seconds per request (including unloading and reloading the
+model worker). Accuracy varies with wording and diagram size, so every result
+still needs your review.
+
+Names and new text need no quotes and can be typed in any case; the model
+writes new text as you typed it. When more than one object shares a label, you
+can name which one you mean in one request — by its group (such as
+`rename Review in Team B to Approve`), its type, or what it connects to (such
+as `delete the Review connected to Start`).
+
+When a request is still ambiguous, the model asks one clarifying question and
+offers clickable choices where each choice has a distinct description. If two
+choices have the same description (for example, two identically named objects
+in the same group), Coral omits buttons for those choices so you can answer in
+**Your answer** by naming a neighbouring object or connection.
 
 The canvas keeps its positions across edits, so it can differ from a fresh
 layout of the same source. Each AI edit keeps the diagram as the canvas
@@ -98,8 +110,9 @@ you to send the request again.
 
 ## Storage and memory
 
-- The download is about 219 MB. Coral checks each file before it reports the
-  model as ready, and stores the files in this browser's private file
+- The download is about 219 MB (about 204 MiB of quantized weights plus
+  tokenizer and configuration files). Coral checks each file before it reports
+  the model as ready, and stores the files in this browser's private file
   storage.
 - **Preferences** shows the stored size and a **Remove model** control.
   Turning the feature off offers to delete the model, and clearing site data
@@ -108,10 +121,12 @@ you to send the request again.
 - Each Coral release names one model version. When a release names a new
   one, Coral asks before replacing the stored model.
 - One tab at a time can use the model. Another tab says the model is in use.
-- The model uses about 1.2 GB of memory while working, measured on one
-  workstation. Coral's memory target for this feature is 1 GB, which the
-  model does not meet yet; this is a known issue. To limit memory, Coral
-  unloads the model after each exchange, so each request loads it again
+- The model typically uses about 0.9 GB to 1.2 GB of memory while working on
+  an idle workstation, and Chrome's renderer memory can spike higher during
+  rapid back-to-back requests while terminated workers wait for garbage
+  collection. Coral's memory target for this feature is 1 GB, which the model
+  does not consistently meet yet; this remains a known issue. To limit memory,
+  Coral unloads the model after each exchange, so each request loads it again
   first.
 - The feature needs WebGPU with a hardware graphics adapter, the browser's
   private file storage and Web Locks. Preferences says which one is missing.

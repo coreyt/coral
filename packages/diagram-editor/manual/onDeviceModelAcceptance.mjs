@@ -28,12 +28,16 @@ const editor = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(join(editor, 'package.json'));
 const { chromium } = require('playwright');
 const { values: v } = parseArgs({ options: { export: { type: 'string' }, out: { type: 'string' }, prompts: { type: 'string', default: '20' },
+  fixture: { type: 'string' },
   // --smoke: headless with the GPU disabled, so no model ever runs; checks the download path and wiring only.
   smoke: { type: 'boolean', default: false } } });
 if (!v.export || !v.out) throw new Error('Required: --export DIR --out FILE');
 const exportDirectory = resolve(v.export);
 const manifest = JSON.parse(readFileSync(join(editor, 'src/onDeviceModel/model-manifest.json'), 'utf8'));
-const fixture = JSON.parse(gunzipSync(readFileSync(join(editor, 'test/fixtures/onDeviceModel/parity.json.gz'))).toString('utf8'));
+const defaultFixture = manifest.contract?.inlineParents
+  ? join(editor, 'test/fixtures/onDeviceModel/parity-v312.json.gz')
+  : join(editor, 'test/fixtures/onDeviceModel/parity.json.gz');
+const fixture = JSON.parse(gunzipSync(readFileSync(v.fixture ? resolve(v.fixture) : defaultFixture)).toString('utf8'));
 
 // Recorded P1 prompts: the unauthorized and rejected ones first, then in order.
 const p1 = fixture.replies.filter(r => r.set === 'p1-browser');
@@ -136,8 +140,9 @@ for (const prompt of prompts) {
   const reply = await page.evaluate(async ({ id, request, snapshot }) => {
     const { m, model } = window.onDeviceModel;
     const table = await m.handleTable(id, snapshot);
+    const snapshotOptions = { inlineParents: Boolean(model.manifest.contract.inlineParents) };
     const started = performance.now();
-    const outcome = await model.run(m.compactMessages(request, snapshot, table));
+    const outcome = await model.run(m.compactMessages(request, snapshot, table, snapshotOptions));
     return { ...outcome, seconds: (performance.now() - started) / 1000 };
   }, prompt);
   await checkWorkerAdapters(page);
@@ -152,7 +157,8 @@ result.modelHostRequestsWhileReady = hostLog.length - hostBeforeExchanges;
 phase = 'stop';
 result.stop = await page.evaluate(async ({ id, request, snapshot }) => {
   const { m, model } = window.onDeviceModel;
-  const pending = model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot)));
+  const snapshotOptions = { inlineParents: Boolean(model.manifest.contract.inlineParents) };
+  const pending = model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot), snapshotOptions));
   await new Promise(r => setTimeout(r, 200));
   model.stop();
   return (await pending).status ?? await pending;
@@ -164,11 +170,13 @@ await second.goto(`${coral}/coral/`);
 await load(second);
 await page.evaluate(async ({ id, request, snapshot }) => {
   const { m, model } = window.onDeviceModel;
-  window.pendingExchange = model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot)));
+  const snapshotOptions = { inlineParents: Boolean(model.manifest.contract.inlineParents) };
+  window.pendingExchange = model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot), snapshotOptions));
 }, prompts[0]);
 result.secondTab = await second.evaluate(async ({ id, request, snapshot }) => {
   const { m, model } = window.onDeviceModel;
-  return model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot)));
+  const snapshotOptions = { inlineParents: Boolean(model.manifest.contract.inlineParents) };
+  return model.run(m.compactMessages(request, snapshot, await m.handleTable(id, snapshot), snapshotOptions));
 }, prompts[0]);
 result.firstTabAfterSecond = await page.evaluate(async () => (await window.pendingExchange).status);
 await second.close();

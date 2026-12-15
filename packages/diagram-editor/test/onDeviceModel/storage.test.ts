@@ -106,16 +106,20 @@ describe('on-device model download and storage', () => {
     await expect(downloadModel(manifest, { ...options, baseUrl: undefined })).rejects.toMatchObject({ code: 'unpublished' });
     expect(publishedBaseUrl({ ...manifest, source: { ...manifest.source, repository: null, revision: null } })).toBeNull();
     expect(publishedBaseUrl(MODEL_MANIFEST))
-      .toBe('https://huggingface.co/coreyt/coral-diagrams-lfm2.5-230m/resolve/bf57f7016a3c438d6fb1ac2a8f98430a19ce4b43/');
+      .toBe('https://huggingface.co/coreyt/coral-diagrams-lfm2.5-230m/resolve/6cc35330636080a8e0556f44a57bced3ca435aef/');
     expect(publishedBaseUrl({ ...manifest, source: { host: 'huggingface.co', repository: 'coral/model', revision: 'a'.repeat(40) } }))
       .toBe(`https://huggingface.co/coral/model/resolve/${'a'.repeat(40)}/`);
   });
 
-  it('reports files from another manifest or with a changed size as not ready', async () => {
+  it('reports files from another manifest or contract as other, while decoding toggles keep ready', async () => {
     const { root, options } = setup();
     await downloadModel(manifest, options);
     const changed = { ...manifest, files: manifest.files.map(f => ({ ...f, sha256: sha(`${f.sha256}x`) })) };
     expect(await storedModelState(changed, options.root)).toBe('other');
+    const rotatedContract = { ...manifest, contract: { ...manifest.contract, inlineParents: !manifest.contract.inlineParents } };
+    expect(await storedModelState(rotatedContract, options.root)).toBe('other');
+    const toggledDecoding = { ...manifest, decoding: { openingQuoteNoSpace: !manifest.decoding?.openingQuoteNoSpace } };
+    expect(await storedModelState(toggledDecoding, options.root)).toBe('ready');
     const directory = root.entries.get(MODEL_DIRECTORY) as FakeDirectory;
     (directory.entries.get('tokenizer.json') as FakeFileHandle).data = new Uint8Array(2);
     expect(await storedModelState(manifest, options.root)).toBe('other');

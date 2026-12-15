@@ -64,7 +64,7 @@ export function createOnDeviceModel(): OnDeviceModel {
 export function composeOnDeviceModel(options: Partial<ClientOptions> & DownloadOverrides & { manifest?: ModelManifest } = {}): OnDeviceModel {
   const { baseUrl, fetch, root, manifest = MODEL_MANIFEST, ...clientOptions } = options;
   const client = new OnDeviceModelClient({ directory: MODEL_DIRECTORY, files: manifest.files, tokenCaps: manifest.tokenCaps,
-    gpu: () => loadGpuChoice(), ...clientOptions });
+    gpu: () => loadGpuChoice(), openingQuoteNoSpace: Boolean(manifest.decoding?.openingQuoteNoSpace), ...clientOptions });
   let busy = false;
   let stops = 0;
   // Same-tab re-entry is `busy`; only another tab holding the Web Lock is `in-use`.
@@ -87,6 +87,7 @@ export function composeOnDeviceModel(options: Partial<ClientOptions> & DownloadO
       const result = await exclusive(async (): Promise<ExchangeResult> => {
         const state = await storedModelState(manifest, root);
         if (stops !== ticket) return { status: 'cancelled' };
+        if (state === 'other') return { status: 'error', code: 'model-outdated', message: 'A newer on-device model is required for this Coral release' };
         if (state !== 'ready') return { status: 'error', code: 'not-ready', message: 'The model is not downloaded and verified' };
         return client.run(messages);
       });

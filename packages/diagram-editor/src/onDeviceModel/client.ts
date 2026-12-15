@@ -45,6 +45,8 @@ export interface ClientOptions {
   gpu?: () => GpuChoice | null;
   /** Called with the adapter each worker chose, before it reads a model file. */
   onAdapter?: (adapter: AdapterInfo) => void;
+  /** Forbid leading-space tokens directly after an opening quote unless the user prompt quotes `" `. */
+  openingQuoteNoSpace?: boolean;
 }
 
 interface Active { worker: WorkerLike; timer: ReturnType<typeof setTimeout>; resolve: (result: ExchangeResult) => void }
@@ -90,7 +92,8 @@ export class OnDeviceModelClient {
         worker.postMessage({ directory: this.options.directory, files: this.options.files, messages,
           maxNewTokens: this.options.tokenCaps.output, maxInputTokens: this.options.tokenCaps.input,
           ...(this.options.requireArchitecture ? { requireArchitecture: this.options.requireArchitecture } : {}),
-          ...(gpu ? { gpu } : {}) });
+          ...(gpu ? { gpu } : {}),
+          ...(this.options.openingQuoteNoSpace ? { openingQuoteNoSpace: true } : {}) });
       } catch (error) {
         this.end(active, { status: 'error', code: 'worker-send', message: (error as Error).message });
       }
