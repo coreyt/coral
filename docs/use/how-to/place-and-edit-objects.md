@@ -1,12 +1,20 @@
 # How to place and edit objects
 
-Create an object, change its label, and choose whether its position is authored
-or left to layout.
+Create an object from **Stencil Palette** or **Create Node**, change its label,
+and choose whether its position is authored or left to layout.
 
-Press `Ctrl/Command+Alt+N` to open the same create-node dialog directly.
+In Coral DSL mode, drag a symbol from **Stencil Palette** onto the canvas to
+insert an Exact position declaration, or hold `Shift` while dropping to also
+mark it `pinned`. You can also focus a symbol and press `Enter` or `Space`
+(`Shift+Enter` for `pinned`), or select **Command palette** > **Create Node**
+(`Ctrl/Command+Alt+N`). Wide viewports (`>= 1280px`) show **Stencil Palette**
+expanded on the left; narrower viewports show **Show Stencil Palette**.
 
-1. Open **Command palette** > **Create Node**, choose **Process**, enter a label,
-   and select **Create node**. The object appears on the canvas and in Coral DSL.
+1. To place with the notation library, drag or activate a symbol in **Stencil
+   Palette** (**Symbols**, **Document Symbols**, or **My Icons**), or open
+   **Command palette** > **Create Node**, choose **Process**, enter a label,
+   and select **Create node**. The object appears on the canvas and in Coral
+   DSL.
 
    Example Coral source (generated IDs may differ):
 
@@ -24,7 +32,10 @@ Press `Ctrl/Command+Alt+N` to open the same create-node dialog directly.
 4. Select **Release position** to return position ownership to layout. The
    object stays visible at its current view position until a later Reflow.
 
-Coral does not ship a notation palette or drag-to-create interaction.
+Drag-and-drop creation from **Stencil Palette** uses one atomic edit (one Undo
+or Redo step) and requires Coral DSL mode with a `@diagram` header and no
+syntax errors. Sequence diagrams support `Actor` and `Participant` without **My
+Icons**.
 
 ## Place an explicit label
 

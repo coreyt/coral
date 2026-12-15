@@ -54,7 +54,8 @@ import {
 } from './materialChange';
 import { sourceComparableFields } from './sourceDisposition';
 import type { InspectorPaneProps } from './components/InspectorPane';
-import { appendSourceOwnedEdge028, appendSourceOwnedNode028, canAppendSourceOwnedEdge028,
+import { appendSourceOwnedEdge028, appendSourceOwnedNode028, appendSourceOwnedNodeAtPosition0220,
+  canAppendSourceOwnedEdge028,
   deleteSourceOwnedEdges028,
   deleteSourceOwnedNodeWithConnections028,
   deleteSourceOwnedSelection028,
@@ -105,6 +106,7 @@ import { dropUnresolvedEdgePorts, portSafetyDiagnostics } from './portSafety';
 import { convertToMermaidDslWithDiagnostics } from './llm/convert';
 import type { CommandItem, CommandPaletteTheme } from './CommandPalette';
 import type { CanvasUpdateStatus } from './components/CanvasPane';
+import { CORAL_STENCIL_MIME } from './components/StencilDock';
 import type { AuthoringDialogTheme, AuthoringEndpointOption } from './AuthoringDialog';
 import {
   createAuthoringEdge,
@@ -240,17 +242,27 @@ export interface DeepLinkCueViewModel {
 const MY_ICONS_SEQUENCE_REFUSAL =
   'Sequence diagrams do not support placing custom icons because sequence rendering does not draw local symbols.';
 
+const STENCIL_WIDE_MEDIA_QUERY = '(min-width: 1280px)';
+
+function isWideStencilViewport(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(STENCIL_WIDE_MEDIA_QUERY).matches;
+  }
+  return window.innerWidth >= 1280;
+}
+
 function sourceNodeWordsForEdition029(notationId: string, edition: string | undefined): readonly string[] {
   const editionWords = edition && editionAdmits0217(edition)
     ? approvedNotationTypeWords0217(notationId)
     : edition && editionAdmits0214(edition)
       ? approvedNotationTypeWords0214(notationId)
       : approvedNotationTypeWords028(notationId);
-  return [
+  return Array.from(new Set([
     ...editionWords,
     ...(notationId === 'uml-sequence' ? [] : ['group']),
     ...(notationId === 'bpmn' ? ['event'] : []),
-  ];
+  ]));
 }
 
 function collectSuccessorNodeIds029(
@@ -1622,6 +1634,32 @@ export function useEditorController() {
     const collapsed = typeof next === 'function' ? next(!workspacePreferences.inspectorOpen) : next;
     workspaceStore.update({ inspectorOpen: !collapsed });
   }, [workspacePreferences.inspectorOpen, workspaceStore.update]);
+  const [stencilWideViewport, setStencilWideViewport] = useState<boolean>(isWideStencilViewport);
+  const [stencilOpen, setStencilOpen] = useState<boolean>(isWideStencilViewport);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(STENCIL_WIDE_MEDIA_QUERY);
+    const sync = (matches: boolean) => {
+      setStencilWideViewport(matches);
+      setStencilOpen(matches);
+    };
+    sync(mql.matches);
+    const listener = (event: MediaQueryListEvent) => sync(event.matches);
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', listener);
+      return () => mql.removeEventListener('change', listener);
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(listener);
+      return () => mql.removeListener(listener);
+    }
+    return undefined;
+  }, []);
+  useEffect(() => {
+    if (!stencilWideViewport && !inspectorCollapsed) {
+      setStencilOpen(false);
+    }
+  }, [stencilWideViewport, inspectorCollapsed]);
   // Selected node for properties panel
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
@@ -5668,6 +5706,7 @@ export function useEditorController() {
       replacementNeedsConfirmationRef.current = true;
       if (sourceUpdateOwnerRef.current !== null) finishSourceUpdate(sourceUpdateOwnerRef.current);
       acceptTextSource();
+      unparsedUserTextRef.current = null;
       const prev = dslUndoStack.current.pop()!;
       setActivityEntries((entries) => entries.map((entry) => entry.transactionSequence === prev.sequence
         ? { ...entry, status: 'reverted' as const } : entry));
@@ -5790,6 +5829,7 @@ export function useEditorController() {
       replacementNeedsConfirmationRef.current = true;
       if (sourceUpdateOwnerRef.current !== null) finishSourceUpdate(sourceUpdateOwnerRef.current);
       acceptTextSource();
+      unparsedUserTextRef.current = null;
       const next = dslRedoStack.current.pop()!;
       setActivityEntries((entries) => entries.map((entry) => entry.transactionSequence === next.sequence
         ? { ...entry, status: 'reapplied' as const } : entry));
@@ -6169,13 +6209,17 @@ export function useEditorController() {
   }, [openFileObject]);
 
   const handleShellDragOver = useCallback((event: ShellDragEvent) => {
+    const types = [...(event.dataTransfer?.types ?? [])];
+    if (types.includes(CORAL_STENCIL_MIME)) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = [...(event.dataTransfer.types ?? [])].includes('Files') ? 'copy' : 'none';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = types.includes('Files') ? 'copy' : 'none';
   }, []);
 
   const handleShellDrop = useCallback((event: ShellDragEvent) => {
     // A dropped file must never navigate away from the current work.
     event.preventDefault();
+    const types = [...(event.dataTransfer?.types ?? [])];
+    if (types.includes(CORAL_STENCIL_MIME)) return;
     const files = [...(event.dataTransfer?.files ?? [])];
     if (files.length === 0) return;
     if (files.length > 1) {
@@ -7625,6 +7669,14 @@ export function useEditorController() {
         setInspectorCollapsed(!inspectorCollapsed);
       },
     },
+    {
+      id: 'toggle-stencil-palette',
+      label: 'Toggle Stencil Palette',
+      category: 'View',
+      action: () => {
+        setStencilOpen((previous) => !previous);
+      },
+    },
     { id: 'my-icons', label: 'My Icons', category: 'View', transfersFocus: true, action: (context) => openMyIcons(context?.invoker) },
     { id: 'preferences', label: 'Preferences', shortcut: 'Ctrl+,', category: 'View', transfersFocus: true, action: (context) => openPreferences(context?.invoker) },
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
@@ -7735,13 +7787,224 @@ export function useEditorController() {
   const symbolEntries029 = useMemo(() => {
     if (!symbolListOpen029) return undefined;
     const definitions = myIconsLibrary029.icons.map((icon) => icon.definition);
-    const libraryCatalog = documentCatalog029(notation, definitions);
+    const libraryCatalog = documentCatalog029(notation, definitions, activeNotationEdition);
     const extra = definitions.flatMap((definition) => {
       const user = libraryCatalog.userSymbols.get(definition.symbolId);
       return user ? [userSymbolPaletteEntry029(user, 'library', definition)] : [];
     });
-    return getSourceSymbolPaletteEntries029(notation, sourceNodeWords028, userSymbols029 ?? [], extra);
-  }, [symbolListOpen029, notation, sourceNodeWords028, userSymbols029, myIconsLibrary029.icons]);
+    return getSourceSymbolPaletteEntries029(notation, sourceNodeWords028, userSymbols029 ?? [], extra, {
+      edition: activeNotationEdition,
+    });
+  }, [symbolListOpen029, notation, activeNotationEdition, sourceNodeWords028, userSymbols029, myIconsLibrary029.icons]);
+
+  const stencilEntries0220 = useMemo(() => {
+    if (notation === 'uml-sequence') {
+      return getSourceSymbolPaletteEntries029('uml-sequence', ['participant', 'actor'], [], [], {
+        edition: activeNotationEdition,
+        deduplicateSymbols: true,
+      });
+    }
+    const definitions = myIconsLibrary029.icons.map((icon) => icon.definition);
+    const libraryCatalog = documentCatalog029(notation, definitions, activeNotationEdition);
+    const extra = definitions.flatMap((definition) => {
+      const user = libraryCatalog.userSymbols.get(definition.symbolId);
+      return user ? [userSymbolPaletteEntry029(user, 'library', definition)] : [];
+    });
+    return getSourceSymbolPaletteEntries029(
+      notation,
+      sourceNodeWords028,
+      userSymbols029 ?? [],
+      extra,
+      { edition: activeNotationEdition, deduplicateSymbols: true },
+    );
+  }, [notation, activeNotationEdition, sourceNodeWords028, userSymbols029, myIconsLibrary029.icons]);
+
+  const isGraphIRPreview = graphIRPreviewSourceRef.current === dsl;
+  const stencilReadOnlyReason: string | null = (() => {
+    if (llmChat.isMutationPending) {
+      return 'Wait for the active AI change to finish before placing symbols.';
+    }
+    if (dslType === 'mermaid') {
+      return 'Convert to Editable Coral to place symbols.';
+    }
+    if (dslType === 'dot' || dslType === 'plantuml') {
+      return 'Edit DOT/PlantUML source or open a Coral diagram to place symbols.';
+    }
+    if (isGraphIRPreview) {
+      return 'GraphIR preview is read-only.';
+    }
+    if (dslType === 'coral' && !isAuthored028Source(dsl)) {
+      return 'Add a @diagram header to place symbols.';
+    }
+    if (sourceErrorsLocked) {
+      return 'Fix source syntax errors to place symbols.';
+    }
+    if (unparsedUserTextRef.current !== null) {
+      return 'Finish the current Coral source update before placing symbols.';
+    }
+    return null;
+  })();
+
+  const stencilEditionHint: string | null = dslType === 'coral' && isAuthored028Source(dsl)
+    ? notation === 'uml-state' && !editionAdmits0217(activeNotationEdition)
+      ? 'Edition 0.2.17 adds full visual symbols for this notation.'
+      : notation === 'erd' && !editionAdmits0214(activeNotationEdition)
+        ? 'Edition 0.2.14 adds full visual symbols for this notation.'
+        : null
+    : null;
+
+  const placeStencilFromPalette = useCallback((
+    entryKey: string,
+    position?: { x: number; y: number },
+    options?: { pinned?: boolean },
+  ): { ok: true; nodeId: string } | { ok: false; error: string } => {
+    if (stencilReadOnlyReason) {
+      setGuidanceAnnouncement(stencilReadOnlyReason);
+      return { ok: false, error: stencilReadOnlyReason };
+    }
+    const entry = stencilEntries0220.find((item) => item.key === entryKey);
+    if (!entry) {
+      const error = 'The selected symbol is not available in the current notation.';
+      setGuidanceAnnouncement(error);
+      return { ok: false, error };
+    }
+    if (notation === 'uml-sequence' && (entry.kind !== 'bundled' ||
+      (entry.typeWord !== 'participant' && entry.typeWord !== 'actor'))) {
+      setGuidanceAnnouncement(MY_ICONS_SEQUENCE_REFUSAL);
+      return { ok: false, error: MY_ICONS_SEQUENCE_REFUSAL };
+    }
+
+    let placedId = '';
+    let placedIsSequence = false;
+    let committedText = '';
+    const outcome = commitSourceEditWithResult029((source) => {
+      const projected = projectInstalledSourceToSuccessor028(source);
+      if (!projected.graph || projected.diagnostics.length > 0) {
+        throw new Error(SOURCE_ERRORS_LOCK_MESSAGE);
+      }
+      const isSequence = Boolean(projected.graph.interaction);
+      if (isSequence && (entry.kind !== 'bundled' ||
+        (entry.typeWord !== 'participant' && entry.typeWord !== 'actor'))) {
+        throw new Error(MY_ICONS_SEQUENCE_REFUSAL);
+      }
+      if (entry.kind === 'library' && entry.definition) {
+        const existingDef = projected.graph.userSymbols029?.find(
+          (item) => item.symbolId === entry.definition!.symbolId || item.id === entry.definition!.id,
+        );
+        if (existingDef && iconRecord029(existingDef).digest !== iconRecord029(entry.definition).digest) {
+          throw new Error(
+            `Conflict: document already defines ${entry.definition.symbolId} with different artwork; update via My Icons dialog.`,
+          );
+        }
+      }
+
+      const existingIds = collectSuccessorNodeIds029(projected.graph.nodes);
+      const rawBase = entry.kind === 'bundled'
+        ? (entry.symbol ? entry.symbol.replace(/^[a-z]+-/, '') : entry.typeWord ?? 'node')
+        : (entry.symbol?.replace(/^local\./, '') ?? 'icon');
+      const sanitized = rawBase.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
+      const baseId = /^[A-Za-z_]/.test(sanitized) ? sanitized : `n_${sanitized || 'node'}`;
+      let suffix = 1;
+      while (existingIds.has(`${baseId}${suffix}`)) suffix += 1;
+      const nodeId = `${baseId}${suffix}`;
+
+      const header = parseInstalledDocument028(source).header;
+      const activeNotation = header.header?.diagramType ?? documentSettingsRef.current.notation;
+      const activeEdition = header.header?.effectiveCoralVersion ?? header.effectiveCoralVersion ?? '0.2.8';
+      const placementWords = sourceNodeWordsForEdition029(activeNotation, activeEdition);
+      const placementType = entry.kind === 'bundled'
+        ? (entry.typeWord ?? defaultMyIconPlacementType029(activeNotation, placementWords))
+        : defaultMyIconPlacementType029(activeNotation, placementWords);
+      const symbolAttr = entry.kind === 'bundled'
+        ? (entry.key.startsWith('symbol:') ? entry.symbol : undefined)
+        : entry.symbol;
+
+      let targetPosition = position;
+      if (!isSequence && targetPosition === undefined) {
+        const byId = new Map<string, { x: number; y: number; width: number; height: number }>();
+        for (const node of nodesRef.current) {
+          if (node.parentId) continue;
+          byId.set(node.id, {
+            x: node.position?.x ?? 0,
+            y: node.position?.y ?? 0,
+            width: node.measured?.width ?? node.width ?? 120,
+            height: node.measured?.height ?? node.height ?? 60,
+          });
+        }
+        for (const node of projected.graph.nodes) {
+          if (!byId.has(node.id) && node.position) {
+            byId.set(node.id, {
+              x: node.position.x,
+              y: node.position.y,
+              width: 120,
+              height: 60,
+            });
+          }
+        }
+        const topBoxes = [...byId.values()];
+        const newW = entry.defaultSize?.width ?? 120;
+        const newH = entry.defaultSize?.height ?? 60;
+        const gap = 24;
+        const overlaps = (x: number, y: number) => topBoxes.some((box) =>
+          x < box.x + box.width + gap &&
+          x + newW + gap > box.x &&
+          y < box.y + box.height + gap &&
+          y + newH + gap > box.y,
+        );
+        let candidate = { x: 80, y: 80 };
+        if (overlaps(candidate.x, candidate.y)) {
+          let found = false;
+          for (let step = 1; step <= 64; step += 1) {
+            const cx = 80 + (step % 4) * 180;
+            const cy = 80 + Math.floor(step / 4) * 120;
+            if (!overlaps(cx, cy)) {
+              candidate = { x: cx, y: cy };
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            const maxRight = Math.max(...topBoxes.map((box) => box.x + box.width));
+            candidate = { x: Math.round(maxRight + 40), y: 80 };
+          }
+        }
+        targetPosition = candidate;
+      }
+
+      placedId = nodeId;
+      placedIsSequence = isSequence;
+      committedText = appendSourceOwnedNodeAtPosition0220(
+        source,
+        {
+          id: nodeId,
+          type: placementType,
+          label: entry.name,
+          ...(symbolAttr !== undefined ? { symbol: symbolAttr } : {}),
+          ...(entry.kind === 'library' && entry.definition ? { definition: entry.definition } : {}),
+        },
+        isSequence ? undefined : targetPosition,
+        isSequence ? undefined : options,
+      );
+      return committedText;
+    });
+
+    if (!outcome.ok) {
+      return outcome;
+    }
+    if (placedIsSequence) {
+      setSequenceSelection({ kind: 'participant', id: placedId });
+    } else if (committedText) {
+      pendingSourceFocusRef.current = {
+        sourceRevision: revisions.currentSourceRevision(),
+        text: committedText,
+        kind: 'node',
+        id: placedId,
+      };
+    }
+    setGuidanceAnnouncement(`Placed ${entry.name} (${placedId}).`);
+    return { ok: true, nodeId: placedId };
+  }, [commitSourceEditWithResult029, notation, revisions, stencilEntries0220, stencilReadOnlyReason]);
+
   return {
     /** Detached AI plan staging and commit (0.2.10 slice 40); P4 owns the request UI. */
     plan: planSurface,
@@ -7819,6 +8082,18 @@ export function useEditorController() {
     onDismissOpenFailure: () => setOpenFailure(null),
     sourceErrorsLocked,
     shell: { onDragOver: handleShellDragOver, onDrop: handleShellDrop },
+    stencil: {
+      open: stencilOpen,
+      wideViewport: stencilWideViewport,
+      onOpen: () => setStencilOpen(true),
+      onClose: () => setStencilOpen(false),
+      notation,
+      entries: stencilEntries0220,
+      readOnlyReason: stencilReadOnlyReason,
+      editionHint: stencilEditionHint,
+      onPlace: placeStencilFromPalette,
+      onOpenMyIcons: () => openMyIcons(),
+    },
     recovery: {
       hasData: hasRecoveryData,
       data: recoveryData,

@@ -6,6 +6,7 @@ task pages.
 | Name | Purpose | How to reach it |
 | --- | --- | --- |
 | Diagram editor | Canvas and visual selection | Main application region |
+| Stencil Palette | Notation-scoped symbols and My Icons | Left dock (`>= 1280px`), **Show Stencil Palette** (`< 1280px`), or **Toggle Stencil Palette** |
 | DSL editor region | Coral or Mermaid source | Upper-left source region |
 | Properties panel | Selected diagram and object fields | **Show Inspector** |
 | Bottom panel tabs | Diagnostics, activity, summary | Lower collapsible strip |

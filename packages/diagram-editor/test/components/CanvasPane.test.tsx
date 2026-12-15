@@ -850,6 +850,49 @@ describe('CanvasPane viewport framing (Slice 30)', () => {
     }
   });
 
+  it('reserves floating StencilDock [data-coral-canvas-overlay="symbols"] rect in initial framing and manual Fit', async () => {
+    const nodes = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }] as any[];
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('react-flow')) {
+        return { left: 200, top: 44, right: 1200, bottom: 744, width: 1000, height: 700, x: 200, y: 44, toJSON: () => ({}) };
+      }
+      if (this.getAttribute('data-coral-canvas-overlay') === 'symbols') {
+        return { left: 200, top: 44, right: 440, bottom: 744, width: 240, height: 700, x: 200, y: 44, toJSON: () => ({}) };
+      }
+      if (this.getAttribute('data-coral-canvas-overlay') === 'style') {
+        return { left: 1050, top: 52, right: 1192, bottom: 86, width: 142, height: 34, x: 1050, y: 52, toJSON: () => ({}) };
+      }
+      if (this.classList.contains('coral-canvas-toolbar')) {
+        return { left: 750, top: 684, right: 1184, bottom: 728, width: 434, height: 44, x: 750, y: 684, toJSON: () => ({}) };
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+    });
+    try {
+      render(
+        <div className="coral-canvas-stage">
+          <aside data-coral-canvas-overlay="symbols" />
+          <CanvasPane {...defaultProps({ nodes, documentKey: 3, isLoading: false, showMinimap: false })} />
+        </div>,
+      );
+      await flushRaf();
+      expect(reactFlowMock.fitView).toHaveBeenCalledWith({
+        padding: { top: '66px', right: '24px', bottom: '84px', left: '264px' },
+        minZoom: 0.01,
+        maxZoom: 1.0,
+        duration: 0,
+      });
+
+      reactFlowMock.fitView.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Fit diagram to view' }));
+      expect(reactFlowMock.fitView).toHaveBeenCalledWith({
+        padding: { top: '58px', right: '16px', bottom: '76px', left: '256px' },
+        minZoom: 0.01,
+      });
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
   it('initializes blank documents and fitViewOnLoad: false at 100% zoom without calling fitView', async () => {
     const { rerender } = render(<CanvasPane {...defaultProps({ nodes: [], documentKey: 10, isLoading: false })} />);
     await flushRaf();

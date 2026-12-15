@@ -29,8 +29,11 @@ text fields retain their own undo and redo.
 | Save, Save As (.coral), Save Workspace (.coral.json), Copy CLI Render Command, and five Export commands | File |
 | Switch to Mermaid, Switch to Coral DSL | Editor |
 | Five Notation commands | View |
-| Toggle Source Pane, Show or Hide Inspector, My Icons, Preferences | View |
+| Toggle Source Pane, Toggle Stencil Palette, Show or Hide Inspector, My Icons, Preferences | View |
 | Welcome and Examples, Help, About Coral | Help |
+
+Focused symbols in **Stencil Palette** insert unpinned `@ (x, y)` on `Enter`
+or `Space`, and mark the object `pinned` when `Shift` is held (`Shift+Enter`).
 
 ## Related
 

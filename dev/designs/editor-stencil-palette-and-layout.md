@@ -118,8 +118,9 @@ Deliver a spacious, visual-first editing experience in
      stencil's `defaultSize` (centered on cursor) and executes
      `appendSourceOwnedNode028` + `setSourceOwnedNodePosition028` in **one
      atomic `commitSourceEdit029` transaction** (one Undo/Redo step).
-   - Confirm exact vs. pinned authoring behavior before implementation (`@ (x,
-     y)` by default, with optional `Shift`-drop to append `pinned`).
+   - **Locked Decision (Owner Decision #3):** `@ (x, y)` by default, with
+     `Shift`-drop (or `Shift+Enter` / `Shift+Space` / `Shift`-click) appending
+     `pinned`.
    - Clicking or pressing `Enter`/`Space` on any stencil tile inserts the node
      without requiring a pointer drag, preserving full keyboard operability.
 4. **Special diagram & read-only states:**

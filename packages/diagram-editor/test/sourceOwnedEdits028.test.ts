@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { projectInstalledSourceToSuccessor028, resolveSuccessorGraphNodes028 } from '@coral-viz/render';
-import { appendSourceOwnedEdge028, appendSourceOwnedNode028, deleteSourceOwnedEdges028,
+import { appendSourceOwnedEdge028, appendSourceOwnedNode028, appendSourceOwnedNodeAtPosition0220, deleteSourceOwnedEdges028,
   deleteSourceOwnedLeafNode028, deleteSourceOwnedNodeWithConnections028, deleteSourceOwnedSelection028,
   editSourceOwnedEdgeLabel028, editSourceOwnedNodeLabel028, removeSourceOwnedEdgeLabel028,
-  editSourceOwnedNodePositions028,
+  editSourceOwnedNodePositions028, setSourceOwnedNodePosition028,
   resolveSourceOwnedEdgePorts028, sourceOwnedGraphForExport028 } from '../src/sourceOwnedEdits028';
 
 describe('source-owned positioned keyboard movement', () => {
@@ -1082,5 +1082,142 @@ describe('GraphIR 4 export with frozen user symbols', () => {
     });
     expect(edited).toContain('@coralVersion "0.2.14"');
     expect(projectInstalledSourceToSuccessor028(edited).diagnostics).toEqual([]);
+  });
+});
+
+describe('Slice 30 pin-aware node position and atomic placement', () => {
+  it('handles pinned: undefined, true, and false across unpositioned, spaced, braced, and commented nodes', () => {
+    const base = '@diagram architecture\na service as "A"\nb service @ (10, 20  ) { }\nc service @ (30, 40) pinned // keep\n';
+
+    // Unpositioned node: undefined and false emit unpinned; true emits pinned.
+    const unpinnedDefault = setSourceOwnedNodePosition028(base, 'a', { x: 100, y: 120 });
+    expect(unpinnedDefault).toContain('a service as "A" @ (100, 120)\n');
+    expect(projectInstalledSourceToSuccessor028(unpinnedDefault).graph?.nodes[0]).toMatchObject({
+      id: 'a', position: { x: 100, y: 120 },
+    });
+    expect(projectInstalledSourceToSuccessor028(unpinnedDefault).graph?.nodes[0]?.pinned).toBeUndefined();
+
+    const pinnedNew = setSourceOwnedNodePosition028(base, 'a', { x: 100, y: 120 }, { pinned: true });
+    expect(pinnedNew).toContain('a service as "A" @ (100, 120) pinned\n');
+    expect(projectInstalledSourceToSuccessor028(pinnedNew).graph?.nodes[0]).toMatchObject({
+      id: 'a', position: { x: 100, y: 120 }, pinned: true,
+    });
+
+    // Positioned node with whitespace before `)` and trailing `{ }`: pinning inserts after `)` and preserves `{ }`.
+    const pinnedBraced = setSourceOwnedNodePosition028(base, 'b', { x: 15, y: 25 }, { pinned: true });
+    expect(pinnedBraced).toContain('b service @ (15, 25  ) pinned { }\n');
+    expect(projectInstalledSourceToSuccessor028(pinnedBraced).graph?.nodes[1]).toMatchObject({
+      id: 'b', position: { x: 15, y: 25 }, pinned: true,
+    });
+
+    // Positioned pinned node with trailing comment: undefined retains pin, false strips pin while preserving comment.
+    const keptPin = setSourceOwnedNodePosition028(base, 'c', { x: 35, y: 45 });
+    expect(keptPin).toContain('c service @ (35, 45) pinned // keep\n');
+    expect(projectInstalledSourceToSuccessor028(keptPin).graph?.nodes[2]).toMatchObject({
+      id: 'c', position: { x: 35, y: 45 }, pinned: true,
+    });
+
+    const clearedPin = setSourceOwnedNodePosition028(base, 'c', { x: 35, y: 45 }, { pinned: false });
+    expect(clearedPin).toContain('c service @ (35, 45) // keep\n');
+    expect(projectInstalledSourceToSuccessor028(clearedPin).graph?.nodes[2]).toMatchObject({
+      id: 'c', position: { x: 35, y: 45 },
+    });
+    expect(projectInstalledSourceToSuccessor028(clearedPin).graph?.nodes[2]?.pinned).toBeUndefined();
+  });
+
+  it('appends a My Icons local symbol, pins 0.2.9, and sets position atomically in one helper call', () => {
+    const source = '@diagram architecture\napi service\n';
+    const def = {
+      id: 'shield',
+      symbolId: 'local.shield',
+      name: 'Shield',
+      tags: ['security'],
+      size: { width: 48, height: 48 },
+      label: 'below' as const,
+      outline: 'rectangle' as const,
+      tint: 'none' as const,
+      anchors: [],
+      ports: [],
+      artwork: {
+        format: 'svg' as const,
+        text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/></svg>\n',
+      },
+    };
+    const placed = appendSourceOwnedNodeAtPosition0220(
+      source,
+      { id: 'shield1', type: 'service', label: 'Shield', symbol: 'local.shield', definition: def },
+      { x: 240, y: 160 },
+      { pinned: false },
+    );
+    expect(placed).toContain('@coralVersion "0.2.9"');
+    expect(placed).toContain('@symbol shield {');
+    expect(placed).toContain('shield1 service [symbol: "local.shield"] as "Shield" @ (240, 160)\n');
+    const graph = projectInstalledSourceToSuccessor028(placed).graph!;
+    expect(graph.nodes[1]).toMatchObject({
+      id: 'shield1', symbol: 'local.shield', position: { x: 240, y: 160 },
+    });
+    expect(graph.nodes[1]?.pinned).toBeUndefined();
+
+    const pinnedPlaced = appendSourceOwnedNodeAtPosition0220(
+      source,
+      { id: 'db1', type: 'database', label: 'Database' },
+      { x: 320, y: 180 },
+      { pinned: true },
+    );
+    expect(pinnedPlaced).toContain('db1 database as "Database" @ (320, 180) pinned\n');
+    expect(projectInstalledSourceToSuccessor028(pinnedPlaced).graph?.nodes[1]?.pinned).toBe(true);
+  });
+
+  it('keeps valid braced group parents and falls back to top-level for non-group containers, brace-less groups, and sequence', () => {
+    const arch = '@diagram architecture\n@coralVersion "0.2.14"\nteam group {\n  a service\n}\nbnd boundary {\n  b service\n}\nsys systemBoundary {\n  s service\n}\nbraceless group\nleaf service\n';
+    // Valid braced group keeps parentId
+    const inGroup = appendSourceOwnedNodeAtPosition0220(
+      arch,
+      { id: 'worker', type: 'service', parentId: 'team' },
+      { x: 40, y: 60 },
+    );
+    expect(inGroup).toContain('  worker service @ (40, 60)\n');
+    expect(projectInstalledSourceToSuccessor028(inGroup).graph?.nodes[0]?.children?.map((n) => n.id)).toContain('team.worker');
+
+    // Non-group containers (`boundary`, `systemBoundary`), brace-less `group`, and leaf node fall back to top-level
+    for (const parentId of ['bnd', 'sys', 'braceless', 'leaf']) {
+      const top = appendSourceOwnedNodeAtPosition0220(
+        arch,
+        { id: 'fallback1', type: 'service', parentId },
+        { x: 10, y: 20 },
+      );
+      const added = projectInstalledSourceToSuccessor028(top).graph?.nodes.find((n) => n.id === 'fallback1');
+      expect(added).toMatchObject({ id: 'fallback1', position: { x: 10, y: 20 } });
+      expect(added?.parent).toBeUndefined();
+    }
+
+    // Non-group containers in infrastructure (`vpc`) and uml-state (`composite`) fall back to top-level
+    const infra = '@diagram infrastructure\n@coralVersion "0.2.14"\nv vpc {\n  c compute\n}\n';
+    const infraAdded = appendSourceOwnedNodeAtPosition0220(
+      infra,
+      { id: 'fn1', type: 'function', parentId: 'v' },
+      { x: 50, y: 70 },
+    );
+    expect(projectInstalledSourceToSuccessor028(infraAdded).graph?.nodes.find((n) => n.id === 'fn1'))
+      .toMatchObject({ id: 'fn1', position: { x: 50, y: 70 } });
+
+    const state = '@diagram uml-state\n@coralVersion "0.2.17"\ncomp composite {\n  s state\n}\n';
+    const stateAdded = appendSourceOwnedNodeAtPosition0220(
+      state,
+      { id: 's2', type: 'state', parentId: 'comp' },
+      { x: 90, y: 110 },
+    );
+    expect(projectInstalledSourceToSuccessor028(stateAdded).graph?.nodes.find((n) => n.id === 's2'))
+      .toMatchObject({ id: 's2', position: { x: 90, y: 110 } });
+
+    // Sequence diagrams ignore position/pinned and append top-level participant
+    const seq = '@diagram uml-sequence\na participant\n';
+    const seqAdded = appendSourceOwnedNodeAtPosition0220(
+      seq,
+      { id: 'b', type: 'actor', label: 'User' },
+      { x: 100, y: 200 },
+      { pinned: true },
+    );
+    expect(seqAdded).toBe(seq + 'b actor as "User"\n');
   });
 });

@@ -7,6 +7,7 @@ import { RecoveryBanner } from './RecoveryBanner';
 import { AppHeader } from './components/AppHeader';
 import { SequencePane } from './components/SequencePane';
 import { CanvasPane } from './components/CanvasPane';
+import { StencilDock } from './components/StencilDock';
 import { DeepLinkCue, restoreWorkspaceFocus } from './components/DeepLinkCue';
 import { EditorPane } from './components/EditorPane';
 import { InspectorPane } from './components/InspectorPane';
@@ -58,6 +59,7 @@ export function AppView({ controller }: AppViewProps) {
   const propertiesInvokerRef = useRef<HTMLElement | null>(null);
   const prevDeepLinkCueRef = useRef(controller.deepLinkCue);
   const [effectivePropertiesWidth, setEffectivePropertiesWidth] = useState(0);
+  const [effectiveStencilOverlayWidth, setEffectiveStencilOverlayWidth] = useState(0);
   const [collapsedBottomPx, setCollapsedBottomPx] = useState(30);
   const bottomHeight = editor.diagnosticsCollapsed ? collapsedBottomPx : workspace.preferences.bottomHeightPx;
   const safeEditorWidthPct = Number.isFinite(editorWidthPct) && editorWidthPct > 0
@@ -138,6 +140,33 @@ export function AppView({ controller }: AppViewProps) {
     update();
     return () => observer.disconnect();
   }, [Boolean(inspector), workspace.preferences.propertiesWidthPx]);
+
+  const floatingStencilOpen = controller.stencil.open && !controller.stencil.wideViewport;
+  useEffect(() => {
+    const stage = canvasStageRef.current;
+    if (!stage || !floatingStencilOpen) {
+      setEffectiveStencilOverlayWidth(0);
+      return;
+    }
+    const update = () => {
+      const overlay = stage.querySelector<HTMLElement>('[data-coral-canvas-overlay="symbols"]');
+      const pane = stage.querySelector<HTMLElement>('main, section.coral-sequence-pane');
+      if (!overlay) {
+        setEffectiveStencilOverlayWidth(0);
+        return;
+      }
+      const overlayRight = overlay.getBoundingClientRect().right;
+      const paneLeft = pane?.getBoundingClientRect().left ?? stage.getBoundingClientRect().left;
+      const overlap = overlayRight > 0 ? Math.max(0, Math.ceil(overlayRight - paneLeft)) : 168;
+      setEffectiveStencilOverlayWidth(overlap);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    const overlay = stage.querySelector<HTMLElement>('[data-coral-canvas-overlay="symbols"]');
+    if (overlay) observer.observe(overlay);
+    update();
+    return () => observer.disconnect();
+  }, [floatingStencilOpen, Boolean(sequence)]);
 
   const closeProperties = (invoker?: HTMLElement) => {
     const restoreTarget = invoker ?? propertiesInvokerRef.current ?? inspector?.restoreFocusTo;
@@ -317,15 +346,34 @@ export function AppView({ controller }: AppViewProps) {
                 <div
                   ref={canvasStageRef}
                   className="coral-canvas-stage"
-                  style={{ '--coral-properties-safe-width': `${effectivePropertiesWidth}px` } as CSSProperties}
+                  style={{
+                    '--coral-properties-safe-width': `${effectivePropertiesWidth}px`,
+                    '--coral-stencil-overlay-width': `${effectiveStencilOverlayWidth}px`,
+                  } as CSSProperties}
                 >
+                  <StencilDock
+                    open={controller.stencil.open}
+                    wideViewport={controller.stencil.wideViewport}
+                    onOpen={controller.stencil.onOpen}
+                    onClose={controller.stencil.onClose}
+                    notation={controller.stencil.notation}
+                    entries={controller.stencil.entries}
+                    readOnlyReason={controller.stencil.readOnlyReason}
+                    editionHint={controller.stencil.editionHint}
+                    onPlaceStencil={controller.stencil.onPlace}
+                    onOpenMyIcons={controller.stencil.onOpenMyIcons}
+                  />
                   {sequence
                     ? <SequencePane graph={sequence.graph} selected={sequence.selected} error={sequence.error}
                       onSelect={sequence.onSelect} theme={canvas.theme} themeMode={themeName === 'dark' ? 'dark' : 'light'} fontSettings={fontSettings}
                       renderStyle028={sequence.renderStyle028}
                       onRenderStyle028Change={sequence.onRenderStyle028Change}
-                      updateStatus={canvas.updateStatus} />
-                    : <CanvasPane {...canvas} topCueVisible={Boolean(controller.deepLinkCue)} />}
+                      updateStatus={canvas.updateStatus}
+                      stencilDropDisabled={Boolean(controller.stencil.readOnlyReason)}
+                      onDropStencil={(key) => controller.stencil.onPlace(key)} />
+                    : <CanvasPane {...canvas} topCueVisible={Boolean(controller.deepLinkCue)}
+                      stencilDropDisabled={Boolean(controller.stencil.readOnlyReason)}
+                      onDropStencil={controller.stencil.onPlace} />}
                   {inspector && <InspectorPane
                     {...inspector}
                     sequence={sequence ?? undefined}

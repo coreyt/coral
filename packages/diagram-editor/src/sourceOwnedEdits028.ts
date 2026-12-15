@@ -201,7 +201,12 @@ export function editSourceOwnedNodePositions028(
  * replaced; otherwise the canonical ` @ (x, y)` is inserted where the
  * successor writer prints it, after the label and label placement.
  */
-export function setSourceOwnedNodePosition028(source: string, nodeId: string, position: { x: number; y: number }): string {
+export function setSourceOwnedNodePosition028(
+  source: string,
+  nodeId: string,
+  position: { x: number; y: number },
+  options?: { pinned?: boolean },
+): string {
   const before = projectInstalledSourceToSuccessor028(source);
   if (!before.graph || before.diagnostics.length ||
     !validPortMeaning028(source, before.graph, resolveSuccessorGraphNodes028(before.graph))) throw new Error(
@@ -217,15 +222,36 @@ export function setSourceOwnedNodePosition028(source: string, nodeId: string, po
     `coral.editor.source-position.missing: node ${nodeId} is not declared`);
   const authored = declaration.position;
   const at = nodePositionInsertionOffset028(declaration);
-  // Existing coordinate tokens are replaced in place, so a pin and spacing stay.
-  const edited = authored
-    ? source.slice(0, authored.x.range.start.offset) + String(position.x) +
+  let edited: string;
+  if (authored) {
+    let closeParen = authored.y.range.end.offset;
+    while (closeParen < source.length && (source[closeParen] === ' ' || source[closeParen] === '\t')) {
+      closeParen += 1;
+    }
+    if (source[closeParen] !== ')') throw new Error(
+      'coral.editor.source-position.invalid: authored position is missing closing parenthesis',
+    );
+    const tail = source.slice(closeParen + 1);
+    const pinMatch = /^[ \t]+pinned\b/.exec(tail);
+    let nextTail = tail;
+    if (options?.pinned === true && !pinMatch) {
+      nextTail = ` pinned${tail}`;
+    } else if (options?.pinned === false && pinMatch) {
+      nextTail = tail.slice(pinMatch[0].length);
+    }
+    edited = source.slice(0, authored.x.range.start.offset) + String(position.x) +
       source.slice(authored.x.range.end.offset, authored.y.range.start.offset) + String(position.y) +
-      source.slice(authored.y.range.end.offset)
-    : `${source.slice(0, at)} @ (${position.x}, ${position.y})${source.slice(at)}`;
+      source.slice(authored.y.range.end.offset, closeParen + 1) + nextTail;
+  } else {
+    const pinSuffix = options?.pinned === true ? ' pinned' : '';
+    edited = `${source.slice(0, at)} @ (${position.x}, ${position.y})${pinSuffix}${source.slice(at)}`;
+  }
   const after = projectInstalledSourceToSuccessor028(edited);
   const expected = structuredClone(before.graph);
-  findNode(expected.nodes, nodeId)!.position = { x: position.x, y: position.y };
+  const expectedNode = findNode(expected.nodes, nodeId)!;
+  expectedNode.position = { x: position.x, y: position.y };
+  if (options?.pinned === true) expectedNode.pinned = true;
+  else if (options?.pinned === false) delete expectedNode.pinned;
   if (!after.graph || after.diagnostics.length || canonicalJson(after.graph) !== canonicalJson(expected)) throw new Error(
     'coral.editor.source-position.loss: the position changed meaning beyond this node',
   );
@@ -823,6 +849,42 @@ export function appendSourceOwnedNode028(original: string, input: SourceOwnedNod
     'coral.editor.source-node.loss: the edit changed existing graph meaning',
   );
   return draft;
+}
+
+/**
+ * Append a node and optionally set its authored `@ (x, y)` position in one
+ * pure source edit so callers commit a single Undo/Redo step.
+ */
+export function appendSourceOwnedNodeAtPosition0220(
+  original: string,
+  input: SourceOwnedNodeDraft028,
+  position?: { x: number; y: number },
+  options?: { pinned?: boolean },
+): string {
+  let effectiveInput: SourceOwnedNodeDraft028 = input;
+  if (input.parentId !== undefined) {
+    const before = projectInstalledSourceToSuccessor028(original);
+    const parent = before.graph ? findNode(before.graph.nodes, input.parentId) : undefined;
+    const syntax = parseInstalledDocument028(original).syntax.statements.find(
+      (item) => item.kind === 'node' && item.qualifiedId === input.parentId,
+    );
+    const nonInline = syntax?.kind === 'node' && (() => {
+      const parentLineStart = original.lastIndexOf('\n', syntax.id.range.start.offset - 1) + 1;
+      const parentIndent = original.slice(parentLineStart, syntax.id.range.start.offset);
+      return /^[ \t]*$/.test(parentIndent);
+    })();
+    if (!(parent?.type === 'group' && syntax?.kind === 'node' && Boolean(syntax.blockClose) && nonInline)) {
+      const { parentId: _omitted, ...topLevel } = input;
+      void _omitted;
+      effectiveInput = topLevel;
+    }
+  }
+  const draft = appendSourceOwnedNode028(original, effectiveInput);
+  if (position === undefined) return draft;
+  const after = projectInstalledSourceToSuccessor028(draft);
+  if (after.graph?.interaction) return draft;
+  const qualifiedId = effectiveInput.parentId ? `${effectiveInput.parentId}.${effectiveInput.id}` : effectiveInput.id;
+  return setSourceOwnedNodePosition028(draft, qualifiedId, position, options);
 }
 
 export interface SourceOwnedConnection028 {

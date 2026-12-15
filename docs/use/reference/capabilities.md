@@ -16,6 +16,7 @@ notation checks, and target support have separate guarantees.
 | `boundary-local-ownership` | Supported | Documents, recovery state, and ordinary exports stay in the browser or files you save. |
 | `boundary-network` | Partial | Application loading uses the network; ordinary editing does not upload diagrams. The opt-in on-device editing model downloads its model once, and its requests stay in the browser. |
 | `boundary-retired-offline` | Unsupported | There is no installable/offline application mode or downloadable application ZIP/checksum. |
+| `stencil-palette` | Supported | **Stencil Palette** provides notation-scoped drag-and-drop and keyboard placement (`@ (x, y)`, `Shift` for `pinned`) in editable Coral DSL diagrams; read-only in Mermaid and on syntax errors, with **My Icons** excluded on `uml-sequence`. |
 
 ## Source and rendering boundaries
 

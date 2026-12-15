@@ -76,6 +76,23 @@
       "summary": "Installing the app, restarting it offline, and downloading an application ZIP/checksum are not supported.",
       "limitations": ["This does not remove local diagram files or SVG/PNG/JPEG/HTML exports."],
       "surfaces": []
+    },
+    {
+      "id": "stencil-palette",
+      "audiences": ["user", "in-product"],
+      "status": "supported",
+      "summary": "Stencil Palette provides notation-scoped drag-and-drop and keyboard placement into source-owned Coral DSL.",
+      "limitations": ["Read-only in Mermaid, DOT, PlantUML, GraphIR preview, or source-error states; My Icons is excluded on uml-sequence."],
+      "surfaces": [
+        {
+          "name": "editor",
+          "evidence": [
+            { "path": "e2e/slice30-stencil-palette.spec.ts", "caseId": "Stencil Palette drags unpinned @ (x, y) and Shift-drops pinned in one Undo/Redo step" },
+            { "path": "e2e/slice30-stencil-palette.spec.ts", "caseId": "Keyboard Enter, Space, and Shift+Enter place symbols without duplicate activation" },
+            { "path": "e2e/slice30-stencil-palette.spec.ts", "caseId": "Stencil Palette shows read-only status cues in Mermaid mode and on source syntax errors" }
+          ]
+        }
+      ]
     }
   ],
   "notations": [

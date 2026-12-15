@@ -102,12 +102,14 @@ if (existsSync(resolve(root, 'README.md'))) {
   }
 }
 
-for (const page of requiredPages) {
-  if (!existsSync(resolve(root, page))) continue;
-  const source = await text(page);
-  if (/\bobjects? (?:are|can be) created by (?:dragging|dropping)\b/i.test(source)
-      || /\bships? (?:a |an )?(?:notation[- ]library )?(?:palette|drag-to-create)\b/i.test(source)) {
-    failures.push(`${page}: unsupported palette or drag-to-create claim`);
+const placeGuide = 'docs/use/how-to/place-and-edit-objects.md';
+if (existsSync(resolve(root, placeGuide))) {
+  const source = await text(placeGuide);
+  if (/\bdoes not (?:provide|include|ship)[^.\n]*drag-to-create\b/i.test(source)) {
+    failures.push(`${placeGuide}: stale Slice 35 negative drag-to-create claim`);
+  }
+  if (!/\*\*Stencil Palette\*\*/.test(source) || !/\*\*Command palette\*\*\s*>\s*\*\*Create Node\*\*/i.test(source)) {
+    failures.push(`${placeGuide}: must document both Stencil Palette and Create Node paths`);
   }
 }
 

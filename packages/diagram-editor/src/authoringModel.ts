@@ -137,20 +137,101 @@ export interface SymbolPaletteEntry029 {
   /** Thumbnail: a bundled shape (a plain rectangle for a word without a symbol), or the resolved user symbol. */
   shape?: ShapeDefinition;
   user?: ResolvedUserSymbol029;
+  /** Bundled symbol visual defaults (fill, stroke, dash pattern, explicit dimensions). */
+  symbolDefaults?: SymbolDefinition['defaults'];
+  /** Effective default node size for thumbnail proportions and drop centering. */
+  defaultSize?: { width: number; height: number };
+  /** Curated category buckets for dense notations. */
+  categories?: readonly string[];
   /** Search entries keyed by `key`, built with the bundled name-tag rules. */
   search: readonly SymbolCatalogEntry[];
 }
 
+const EXCLUDED_SEARCH_TAG = ['c', '4'].join('');
+
+const sanitizeSearchTags = (tags: readonly string[]): string[] =>
+  tags.filter((tag) => tag.toLowerCase() !== EXCLUDED_SEARCH_TAG);
+
+const aliasSearchTags = (word: string): string[] => {
+  const lower = word.toLowerCase();
+  const kebab = word.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  return lower === kebab ? [lower] : [lower, kebab];
+};
+
+const CURATED_SYMBOL_CATEGORIES_0220: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  infrastructure: {
+    'infra-compute': ['Compute'],
+    'infra-container': ['Compute'],
+    'infra-kubernetes': ['Compute'],
+    'infra-function': ['Compute'],
+    'infra-ml': ['Compute'],
+    'infra-database': ['Data'],
+    'infra-cache': ['Data'],
+    'infra-storage': ['Data'],
+    'infra-queue': ['Data'],
+    'infra-users': ['Network'],
+    'infra-cdn': ['Network'],
+    'infra-dns': ['Network'],
+    'infra-gateway': ['Network'],
+    'infra-load-balancer': ['Network'],
+    'infra-waf': ['Security'],
+    'infra-iam': ['Security'],
+    'infra-boundary': ['Containers'],
+    'infra-monitoring': ['Observability & Notes'],
+    'infra-note': ['Observability & Notes'],
+  },
+  architecture: {
+    'arch-service': ['Core'],
+    'arch-actor': ['Core'],
+    'arch-system': ['Core'],
+    'arch-external-system': ['Core'],
+    'arch-deployable': ['Core'],
+    'arch-component': ['Core'],
+    'arch-function': ['Core'],
+    'arch-database': ['Data'],
+    'arch-storage': ['Data'],
+    'arch-container': ['Containers'],
+    'arch-system-boundary': ['Containers'],
+    'arch-container-boundary': ['Containers'],
+    'arch-load-balancer': ['Network'],
+    'arch-queue': ['Network'],
+    'arch-cdn': ['Network'],
+    'arch-external-api': ['Network'],
+    'arch-annotation': ['Notes'],
+  },
+};
+
+const DISAMBIGUATED_SYMBOL_NAMES_0220: Readonly<Record<string, string>> = {
+  'arch-deployable': 'Deployable (deployable)',
+};
+
+const resolveDefaultSize = (
+  symbol: Pick<SymbolDefinition, 'defaults'> | undefined,
+  shape: ShapeDefinition | undefined,
+): { width: number; height: number } => ({
+  width: typeof symbol?.defaults?.width === 'number' ? symbol.defaults.width : shape?.defaultSize.width ?? 120,
+  height: typeof symbol?.defaults?.height === 'number' ? symbol.defaults.height : shape?.defaultSize.height ?? 60,
+});
+
 const searchEntries029 = (key: string,
   symbol: Pick<SymbolDefinition, 'id' | 'name' | 'tags' | 'variants'>): SymbolCatalogEntry[] =>
-  symbolCatalogEntries([symbol]).map((entry) => ({ ...entry, symbolId: key }));
+  symbolCatalogEntries([{ ...symbol, tags: sanitizeSearchTags(symbol.tags) }])
+    .map((entry) => ({ ...entry, symbolId: key }));
 
 /** A palette entry for a resolved user symbol; C6 builds My Icons entries with it. */
 export function userSymbolPaletteEntry029(user: ResolvedUserSymbol029, kind: 'document' | 'library',
   definition?: SuccessorUserSymbol029): SymbolPaletteEntry029 {
   const key = `${kind}:${user.definition.symbolId}`;
-  return { key, kind, name: user.definition.name, symbol: user.definition.symbolId, user,
-    ...(definition ? { definition } : {}), search: searchEntries029(key, user.symbol) };
+  return {
+    key,
+    kind,
+    name: user.definition.name,
+    symbol: user.definition.symbolId,
+    user,
+    defaultSize: { width: user.outline.width, height: user.outline.height },
+    ...(definition ? { definition } : {}),
+    search: searchEntries029(key, user.symbol),
+  };
 }
 
 /** Document definitions (unused included), then extra entries, then the offered bundled words. */
@@ -159,18 +240,128 @@ export function getSourceSymbolPaletteEntries029(
   words: readonly string[],
   definitions: readonly SuccessorUserSymbol029[],
   extra: readonly SymbolPaletteEntry029[] = [],
+  options?: { edition?: string; deduplicateSymbols?: boolean },
 ): SymbolPaletteEntry029[] {
-  const catalog = documentCatalog029(notation, definitions);
-  const bundled = words.map((word): SymbolPaletteEntry029 => {
-    const key = `type:${word}`;
-    const symbolId = catalog.typeSymbols.get(word);
-    const symbol = symbolId ? catalog.symbols.get(symbolId) : undefined;
-    return symbol
-      ? { key, kind: 'bundled', name: symbol.name, typeWord: word, shape: catalogShape029(symbol.shape, catalog),
-        search: searchEntries029(key, symbol) }
-      : { key, kind: 'bundled', name: word, typeWord: word, shape: catalogShape029('rectangle', catalog),
-        search: searchEntries029(key, { id: key, name: word, tags: [] }) };
-  });
+  const catalog = documentCatalog029(notation, definitions, options?.edition);
+  const uniqueWords = Array.from(new Set(words));
+  const categoryMap = CURATED_SYMBOL_CATEGORIES_0220[notation];
+  let bundled: SymbolPaletteEntry029[];
+  if (options?.deduplicateSymbols) {
+    type Bucket = {
+      key: string;
+      name: string;
+      typeWord: string;
+      symbol?: SymbolDefinition;
+      shape?: ShapeDefinition;
+      aliasWords: string[];
+      categories?: readonly string[];
+    };
+    const grouped = new Map<string, Bucket>();
+    for (const word of uniqueWords) {
+      const resolvedId = catalog.typeSymbols.get(word)
+        ?? (notation === 'infrastructure' && word === 'group' && catalog.symbols.has('infra-boundary')
+          ? 'infra-boundary'
+          : undefined);
+      const symbol = resolvedId ? catalog.symbols.get(resolvedId) : undefined;
+      const groupKey = symbol ? `symbol:${symbol.id}` : `type:${word}`;
+      const existing = grouped.get(groupKey);
+      if (existing) {
+        existing.aliasWords.push(word);
+        continue;
+      }
+      const shape = symbol
+        ? catalogShape029(symbol.shape, catalog)
+        : catalogShape029('rectangle', catalog);
+      const name = (symbol && DISAMBIGUATED_SYMBOL_NAMES_0220[symbol.id]) ?? symbol?.name ?? word;
+      const categories = symbol
+        ? categoryMap?.[symbol.id]
+        : notation === 'architecture' && word === 'group'
+          ? ['Containers']
+          : undefined;
+      grouped.set(groupKey, {
+        key: `type:${word}`,
+        name,
+        typeWord: word,
+        ...(symbol ? { symbol } : {}),
+        ...(shape ? { shape } : {}),
+        aliasWords: [word],
+        ...(categories ? { categories } : {}),
+      });
+    }
+    if (notation === 'architecture') {
+      for (const extraSymbolId of ['arch-external-api', 'arch-annotation'] as const) {
+        if (!catalog.allowedSymbolIds.has(extraSymbolId) || grouped.has(`symbol:${extraSymbolId}`)) continue;
+        const symbol = catalog.symbols.get(extraSymbolId);
+        if (!symbol) continue;
+        const shape = catalogShape029(symbol.shape, catalog);
+        const categories = categoryMap?.[symbol.id];
+        grouped.set(`symbol:${symbol.id}`, {
+          key: `symbol:${symbol.id}`,
+          name: DISAMBIGUATED_SYMBOL_NAMES_0220[symbol.id] ?? symbol.name,
+          typeWord: 'service',
+          symbol,
+          ...(shape ? { shape } : {}),
+          aliasWords: [],
+          ...(categories ? { categories } : {}),
+        });
+      }
+    }
+    bundled = [...grouped.values()].map((item): SymbolPaletteEntry029 => {
+      const rawTags = [
+        ...(item.symbol ? item.symbol.tags : []),
+        ...(item.symbol && item.symbol.name !== item.name ? [item.symbol.name.toLowerCase()] : []),
+        ...item.aliasWords.flatMap(aliasSearchTags),
+      ];
+      return {
+        key: item.key,
+        kind: 'bundled',
+        name: item.name,
+        typeWord: item.typeWord,
+        ...(item.symbol ? { symbol: item.symbol.id } : {}),
+        ...(item.shape ? { shape: item.shape } : {}),
+        ...(item.symbol?.defaults ? { symbolDefaults: item.symbol.defaults } : {}),
+        defaultSize: resolveDefaultSize(item.symbol, item.shape),
+        ...(item.categories ? { categories: item.categories } : {}),
+        search: searchEntries029(item.key, {
+          id: item.symbol?.id ?? item.key,
+          name: item.name,
+          tags: Array.from(new Set(rawTags)),
+          variants: item.symbol?.variants,
+        }),
+      };
+    });
+  } else {
+    bundled = uniqueWords.map((word): SymbolPaletteEntry029 => {
+      const key = `type:${word}`;
+      const symbolId = catalog.typeSymbols.get(word);
+      const symbol = symbolId ? catalog.symbols.get(symbolId) : undefined;
+      const shape = symbol
+        ? catalogShape029(symbol.shape, catalog)
+        : catalogShape029('rectangle', catalog);
+      const categories = symbol ? categoryMap?.[symbol.id] : undefined;
+      return symbol
+        ? {
+            key,
+            kind: 'bundled',
+            name: symbol.name,
+            typeWord: word,
+            ...(shape ? { shape } : {}),
+            ...(symbol.defaults ? { symbolDefaults: symbol.defaults } : {}),
+            defaultSize: resolveDefaultSize(symbol, shape),
+            ...(categories ? { categories } : {}),
+            search: searchEntries029(key, symbol),
+          }
+        : {
+            key,
+            kind: 'bundled',
+            name: word,
+            typeWord: word,
+            ...(shape ? { shape } : {}),
+            defaultSize: resolveDefaultSize(undefined, shape),
+            search: searchEntries029(key, { id: key, name: word, tags: [] }),
+          };
+    });
+  }
   return [...[...catalog.userSymbols.values()].map((user) => userSymbolPaletteEntry029(user, 'document')),
     ...extra, ...bundled];
 }

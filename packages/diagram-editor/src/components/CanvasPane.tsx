@@ -32,9 +32,10 @@ import { SymbolNode, EditProvider, CompatibilityEdge, useAxisConstrain,
   SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
 import { caveatFontCss028, embeddedFontCssFor, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { isNativeEditingTarget } from '../authoringShortcuts';
 import { controlSafeFitPadding, MIN_CANVAS_ZOOM } from '../fitInsets';
+import { CORAL_STENCIL_MIME } from './StencilDock';
 
 // Register node types and edge types
 const nodeTypes = { symbol: SymbolNode };
@@ -53,14 +54,33 @@ export const FIT_VIEW_OPTIONS = { padding: 0.08, maxZoom: 1.0 } as const;
 
 function collectCanvasOverlayRects(flow: Element): DOMRect[] {
   const main = flow.closest('main') ?? document;
+  const stage = flow.closest('.coral-canvas-stage') ?? document;
   return [
     flow.querySelector('.coral-canvas-toolbar'),
     flow.querySelector('.react-flow__minimap'),
     document.querySelector('[aria-label="Properties panel"]'),
     main.querySelector('[data-coral-canvas-overlay="style"]'),
+    stage.querySelector('[data-coral-canvas-overlay="symbols"]'),
   ]
     .filter((element): element is Element => element !== null)
     .map((element) => element.getBoundingClientRect());
+}
+
+function CanvasDropProjector({
+  projectRef,
+}: {
+  projectRef: MutableRefObject<((client: { x: number; y: number }) => { x: number; y: number }) | null>;
+}) {
+  const { screenToFlowPosition } = useReactFlow();
+  useEffect(() => {
+    projectRef.current = typeof screenToFlowPosition === 'function'
+      ? (client) => screenToFlowPosition(client, { snapToGrid: false })
+      : null;
+    return () => {
+      projectRef.current = null;
+    };
+  }, [projectRef, screenToFlowPosition]);
+  return null;
 }
 
 /** One-dimensional drag keeps the existing side equation exactly representable. */
@@ -218,6 +238,14 @@ export interface CanvasPaneProps {
   updateStatus?: CanvasUpdateStatus | null;
   /** Extra CSS the canvas needs, such as selected-edge styling. */
   edgeStyles?: string;
+  /** Disable stencil drag-and-drop placement on read-only / invalid documents. */
+  stencilDropDisabled?: boolean;
+  /** Called when a stencil is dropped onto the canvas at projected flow coordinates. */
+  onDropStencil?: (
+    entryKey: string,
+    position: { x: number; y: number },
+    options?: { pinned?: boolean },
+  ) => void;
 }
 
 /** Floating Toolbar sub-component — zoom in/out/fit, reflow, undo/redo */
@@ -669,7 +697,10 @@ export function CanvasPane({
   statusText,
   updateStatus = null,
   edgeStyles,
+  stencilDropDisabled = false,
+  onDropStencil,
 }: CanvasPaneProps) {
+  const dropProjectRef = useRef<((client: { x: number; y: number }) => { x: number; y: number }) | null>(null);
   const markerNamespace028 = useId();
   const userViewportInteractedRef = useRef(false);
   const handleUserViewportInteraction = useCallback(() => {
@@ -1040,20 +1071,66 @@ export function CanvasPane({
           data-testid="visible-update-status"
           data-update-kind={updateStatus.kind}
           // Display only: selection and pan beneath it stay available (§8.3).
-          style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, padding: '4px 8px', pointerEvents: 'none',
+          style={{ position: 'absolute', top: 8, left: 'calc(var(--coral-stencil-overlay-width, 0px) + 8px)',
+            zIndex: 10, padding: '4px 8px', pointerEvents: 'none',
             borderRadius: 4, background: theme.floatingToolbarBg, color: theme.controlText, fontSize: 12 }}
         >
           {updateStatus.message}
         </div>
       )}
       {sceneError028 && <div role="alert" data-coral-scene-error
-        style={{ position: 'absolute', top: 44, left: 8, right: 8, zIndex: 12,
+        style={{ position: 'absolute', top: 44, left: 'calc(var(--coral-stencil-overlay-width, 0px) + 8px)', right: 8, zIndex: 12,
           padding: '8px 10px', background: theme.floatingToolbarBg,
           color: theme.controlText, border: '1px solid #b91c1c' }}>
         This diagram cannot be rendered: {sceneError028}
       </div>}
-      <div style={{ flex: 1, position: 'relative' }}>
+      <div
+        style={{ flex: 1, position: 'relative' }}
+        onDragOver={(event) => {
+          const types = [...(event.dataTransfer?.types ?? [])];
+          if (!types.includes(CORAL_STENCIL_MIME)) return;
+          if (stencilDropDisabled || !onDropStencil) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = event.shiftKey ? 'move' : 'copy';
+          }
+        }}
+        onDrop={(event) => {
+          const types = [...(event.dataTransfer?.types ?? [])];
+          if (!types.includes(CORAL_STENCIL_MIME)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (stencilDropDisabled || !onDropStencil) return;
+          const raw = event.dataTransfer?.getData(CORAL_STENCIL_MIME);
+          if (!raw) return;
+          try {
+            const payload = JSON.parse(raw) as {
+              key?: string;
+              defaultSize?: { width?: number; height?: number };
+            };
+            if (typeof payload.key !== 'string') return;
+            const project = dropProjectRef.current;
+            const flow = project
+              ? project({ x: event.clientX, y: event.clientY })
+              : { x: event.clientX, y: event.clientY };
+            const width = typeof payload.defaultSize?.width === 'number' ? payload.defaultSize.width : 120;
+            const height = typeof payload.defaultSize?.height === 'number' ? payload.defaultSize.height : 60;
+            onDropStencil(
+              payload.key,
+              {
+                x: Math.round(flow.x - width / 2),
+                y: Math.round(flow.y - height / 2),
+              },
+              { pinned: event.shiftKey },
+            );
+          } catch {
+            // Ignore malformed drag payload.
+          }
+        }}
+      >
         <ReactFlowProvider>
+          <CanvasDropProjector projectRef={dropProjectRef} />
           <EditProvider onLabelEdit={onLabelEdit}>
             <ReactFlow
               nodes={dragNodes ?? sceneNodes}

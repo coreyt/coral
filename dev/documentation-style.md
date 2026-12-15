@@ -183,7 +183,7 @@ numbered step.
 | object, node | element, item, box, widget | `object` in canvas prose; `node` in DSL prose and reference pages only |
 | connection, edge | arrow, link, line, relationship | `connection` in canvas prose; `edge` in DSL prose and reference pages only |
 | port | anchor, connector | The canvas affordance for starting a connection has no shipped accessible name, so prose describes the drag without naming the affordance |
-| notation library | stencil, palette, shape library, notation set | |
+| notation library | stencil, palette, shape library, notation set | Use `notation library` and `symbol` in prose; quote shipped UI control names such as **Stencil Palette**, **Show Stencil Palette**, **Hide Stencil Palette**, and **Toggle Stencil Palette** literally per `DS-UI-002` |
 | symbol | shape, icon, glyph | `shape` is reserved for the shape primitive vocabulary |
 | shape primitive | shape type, figure | |
 | layout, reflow | auto-layout, arrange, tidy | `reflow` names the action of the Reflow layout control |

@@ -64,3 +64,11 @@ storage, service worker or static artifact format.
 The focused Slice 35 contract checks only active creation claims and handoffs.
 It does not scan archived records and does not reject legitimate drag language
 for moving an existing object or creating/reconnecting a connection.
+
+## Superseding Note (0.2.20 Slice 30)
+
+Coral 0.2.20 Slice 30 ships **Stencil Palette** beside **Command palette** >
+**Create Node** (`Ctrl/Command+Alt+N`). Both paths produce standard Coral DSL
+node declarations and share the `@ (x, y)` authoring model (`Shift` adds
+`pinned` from **Stencil Palette**). The Slice 35 requirement prohibiting
+positive drag-creation claims is superseded for this dual-mode UX.

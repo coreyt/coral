@@ -9778,4 +9778,443 @@ class Order {
       expect(result.current.guidanceAnnouncement).toBe('Copied CLI render command for orders.coral.');
     });
   });
+
+  describe('Slice 30 Stencil Palette & Drop Integration', () => {
+    it('derives edition-aware stencil entries unconditionally, exposes participant/actor only for uml-sequence, and forwards edition into symbolEntries029', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+      // 0.2.14 infrastructure -> 19 canonical entries
+      act(() => {
+        result.current.header.onOpenFile({
+          name: 'infra.coral',
+          text: '@diagram infrastructure\n@coralVersion "0.2.14"\na compute\n',
+        });
+      });
+      await waitFor(() => expect(result.current.stencil.entries).toHaveLength(19));
+      await waitFor(() => expect(result.current.stencil.readOnlyReason).toBeNull());
+
+      // 0.2.17 uml-state -> 8 canonical entries with accurate defaultSize
+      act(() => {
+        result.current.header.onOpenFile({
+          name: 'state.coral',
+          text: '@diagram uml-state\n@coralVersion "0.2.17"\ns initial\n',
+        });
+      });
+      await waitFor(() => expect(result.current.stencil.entries).toHaveLength(8));
+      expect(result.current.stencil.entries.find((e) => e.typeWord === 'initial')?.defaultSize).toEqual({ width: 24, height: 24 });
+
+      // AuthoringDialog symbolEntries029 also receives 0.2.17 edition entries
+      const createCmd = result.current.commandPalette.commands.find((c) => c.id === 'create-node')!;
+      act(() => { createCmd.action(); });
+      await waitFor(() => expect(result.current.authoring?.symbolEntries029?.find((e) => e.typeWord === 'initial')?.name).toBe('Initial State'));
+      act(() => { result.current.authoring?.onCancel(); });
+
+      // uml-sequence -> only bundled participant & actor (even if library icons exist)
+      act(() => {
+        result.current.header.onOpenFile({
+          name: 'seq.coral',
+          text: '@diagram uml-sequence\na participant\n',
+        });
+      });
+      await waitFor(() => expect(result.current.stencil.notation).toBe('uml-sequence'));
+      expect(result.current.stencil.entries.map((e) => [e.kind, e.typeWord])).toEqual([
+        ['bundled', 'participant'],
+        ['bundled', 'actor'],
+      ]);
+    });
+
+    it('isolates CORAL_STENCIL_MIME in handleShellDragOver/handleShellDrop and places unpinned, pinned, and My Icons in 1 Undo/Redo step', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { result } = renderHook(() => useEditorController());
+      await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+      const initialSource = '@diagram architecture\n@coralVersion "0.2.14"\napi service @ (40, 40)\n';
+      act(() => {
+        result.current.header.onOpenFile({ name: 'arch.coral', text: initialSource });
+      });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(initialSource));
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(1));
+
+      // Shell dragOver/drop ignores application/x-coral-stencil without opening files or setting dropEffect = 'none'
+      const stencilDT = {
+        types: ['application/x-coral-stencil'],
+        files: [] as unknown as FileList,
+        dropEffect: 'copy',
+      };
+      const preventOver = vi.fn();
+      act(() => {
+        result.current.shell.onDragOver({ preventDefault: preventOver, dataTransfer: stencilDT } as never);
+      });
+      expect(preventOver).not.toHaveBeenCalled();
+      expect(stencilDT.dropEffect).toBe('copy');
+
+      const preventDrop = vi.fn();
+      act(() => {
+        result.current.shell.onDrop({ preventDefault: preventDrop, dataTransfer: stencilDT } as never);
+      });
+      expect(preventDrop).toHaveBeenCalledOnce();
+      expect(result.current.openFailure).toBeNull();
+      expect(result.current.editor.dsl).toBe(initialSource);
+
+      // Unpinned drop @ (220, 140)
+      act(() => {
+        result.current.stencil.onPlace('type:database', { x: 220, y: 140 }, { pinned: false });
+      });
+      expect(result.current.editor.dsl).toContain('database1 database as "Database" @ (220, 140)\n');
+      expect(result.current.editor.dsl).not.toContain('pinned');
+
+      // Wait for parse, then Shift-drop pinned
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(2));
+      act(() => {
+        result.current.stencil.onPlace('type:database', { x: 420, y: 240 }, { pinned: true });
+      });
+      expect(result.current.editor.dsl).toContain('database2 database as "Database" @ (420, 240) pinned\n');
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(3));
+
+      // 1-Undo reverts database2 cleanly; 1-Redo restores it
+      act(() => { result.current.canvas.onUndo(); });
+      expect(result.current.editor.dsl).not.toContain('database2');
+      expect(result.current.editor.dsl).toContain('database1');
+      act(() => { result.current.canvas.onRedo(); });
+      expect(result.current.editor.dsl).toContain('database2 database as "Database" @ (420, 240) pinned\n');
+
+      // Fallback cascade when position === undefined ignores child nodes (parentId) and avoids overlap
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(3));
+      act(() => {
+        result.current.stencil.onPlace('type:service');
+      });
+      expect(result.current.editor.dsl).toMatch(/service1 service as "Service" @ \(\d+, \d+\)\n/);
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(4));
+
+      // uml-sequence placement sets sequence.selected without coordinates
+      act(() => {
+        result.current.header.onOpenFile({ name: 'seq2.coral', text: '@diagram uml-sequence\na participant\n' });
+      });
+      await waitFor(() => expect(result.current.stencil.notation).toBe('uml-sequence'));
+      await waitFor(() => expect(result.current.sequence?.graph.nodes).toHaveLength(1));
+      act(() => {
+        result.current.stencil.onPlace('type:actor');
+      });
+      expect(result.current.editor.dsl).toContain('actor1 actor as "Actor"\n');
+      expect(result.current.sequence?.selected).toEqual({ kind: 'participant', id: 'actor1' });
+    });
+
+    it('clears pending source lock on fast Undo/Redo without flashing syntax-error copy', async () => {
+      const { result } = renderHook(() => useEditorController());
+      const initialSource = '@diagram architecture\nfirst service\n';
+      act(() => {
+        result.current.header.onOpenFile({ name: 'fast-undo.coral', text: initialSource });
+      });
+      await waitFor(() => expect(result.current.editor.dsl).toBe(initialSource));
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(1));
+
+      // Place while parse debounce keeps unparsedUserTextRef pending -> honest pending message (not syntax error)
+      act(() => {
+        const res = result.current.stencil.onPlace('type:database', { x: 220, y: 140 }, { pinned: false });
+        expect(res).toEqual({ ok: true, nodeId: 'database1' });
+      });
+      expect(result.current.stencil.readOnlyReason).toBe('Finish the current Coral source update before placing symbols.');
+
+      // Fast Undo before debounced parse finishes -> clears unparsedUserTextRef and allows immediate placement
+      act(() => {
+        result.current.canvas.onUndo();
+      });
+      expect(result.current.editor.dsl).toBe(initialSource);
+      expect(result.current.stencil.readOnlyReason).toBeNull();
+
+      act(() => {
+        const res = result.current.stencil.onPlace('type:actor', { x: 300, y: 160 });
+        expect(res).toEqual({ ok: true, nodeId: 'actor1' });
+      });
+      expect(result.current.editor.dsl).toContain('actor1 actor as "Actor" @ (300, 160)\n');
+
+      // Wait for clean parse, then fast Undo -> fast Redo -> still unlocked for immediate placement
+      await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(2));
+      act(() => {
+        result.current.canvas.onUndo();
+        result.current.canvas.onRedo();
+      });
+      expect(result.current.stencil.readOnlyReason).toBeNull();
+      act(() => {
+        const res = result.current.stencil.onPlace('type:database', { x: 420, y: 200 });
+        expect(res).toEqual({ ok: true, nodeId: 'database1' });
+      });
+      expect(result.current.editor.dsl).toContain('database1 database as "Database" @ (420, 200)\n');
+    });
+
+    it('places My Icons library entries with @coralVersion 0.2.9 in 1 Undo/Redo and auto-collapses floating dock when Inspector opens < 1280px', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const storedIcons = new Map<string, ReturnType<typeof iconFromImport029>>();
+      const originalIdb = globalThis.indexedDB;
+      const originalMatchMedia = window.matchMedia;
+      let narrowMatches = false;
+      const listeners = new Set<(event: MediaQueryListEvent) => void>();
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('1280') ? !narrowMatches : false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: (_type: string, cb: (event: MediaQueryListEvent) => void) => { listeners.add(cb); },
+        removeEventListener: (_type: string, cb: (event: MediaQueryListEvent) => void) => { listeners.delete(cb); },
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia;
+      Object.defineProperty(globalThis, 'indexedDB', {
+        configurable: true,
+        value: {
+          open() {
+            const req: Record<string, any> = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+            const db = {
+              createObjectStore: () => ({}),
+              transaction() {
+                const tx: Record<string, any> = {
+                  error: null,
+                  oncomplete: null,
+                  onerror: null,
+                  onabort: null,
+                  abort() { queueMicrotask(() => tx.onabort?.()); },
+                  objectStore() {
+                    return {
+                      transaction: tx,
+                      getAll() {
+                        const r: Record<string, any> = { result: [...storedIcons.values()], error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => { r.onsuccess?.(); queueMicrotask(() => tx.oncomplete?.()); });
+                        return r;
+                      },
+                      put(value: ReturnType<typeof iconFromImport029>) {
+                        storedIcons.set(value.definition.id, value);
+                        const r: Record<string, any> = { result: value.definition.id, error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => { r.onsuccess?.(); queueMicrotask(() => tx.oncomplete?.()); });
+                        return r;
+                      },
+                      delete(id: string) {
+                        storedIcons.delete(id);
+                        const r: Record<string, any> = { result: undefined, error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => { r.onsuccess?.(); queueMicrotask(() => tx.oncomplete?.()); });
+                        return r;
+                      },
+                    };
+                  },
+                };
+                return tx;
+              },
+            };
+            req.result = db;
+            queueMicrotask(() => { req.onupgradeneeded?.(); req.onsuccess?.(); });
+            return req;
+          },
+        } as unknown as IDBFactory,
+      });
+
+      try {
+        const { result } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+        expect(result.current.stencil.wideViewport).toBe(true);
+        expect(result.current.stencil.open).toBe(true);
+
+        // Live matchMedia transition -> narrow (< 1280px) collapses dock automatically
+        narrowMatches = true;
+        act(() => {
+          for (const listener of listeners) {
+            listener({ matches: false, media: '(min-width: 1280px)' } as MediaQueryListEvent);
+          }
+        });
+        expect(result.current.stencil.wideViewport).toBe(false);
+        expect(result.current.stencil.open).toBe(false);
+
+        // Close inspector first, expand floating drawer, then opening Properties panel auto-collapses floating drawer
+        if (result.current.inspector !== null) {
+          act(() => { result.current.header.onToggleInspector(); });
+        }
+        expect(result.current.inspector).toBeNull();
+        act(() => { result.current.stencil.onOpen(); });
+        expect(result.current.stencil.open).toBe(true);
+        act(() => { result.current.header.onToggleInspector(); });
+        expect(result.current.inspector).not.toBeNull();
+        expect(result.current.stencil.open).toBe(false);
+
+        // Save My Icons entry and place onto 0.2.8 architecture doc -> 1 atomic Undo/Redo
+        const iconA = iconFromImport029({
+          ok: true,
+          name: 'pod.svg',
+          viewBox: { width: 24, height: 24 },
+          text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/></svg>',
+        });
+        await act(async () => { await result.current.myIcons.library.save([iconA]); });
+        await waitFor(() => expect(result.current.myIcons.library.icons.some((i) => i.definition.symbolId === 'local.icon_pod')).toBe(true));
+
+        const baseArch = '@diagram architecture\na service\n';
+        act(() => { result.current.header.onOpenFile({ name: 'base.coral', text: baseArch }); });
+        await waitFor(() => expect(result.current.editor.dsl).toBe(baseArch));
+        await waitFor(() => expect(result.current.stencil.readOnlyReason).toBeNull());
+
+        act(() => {
+          result.current.stencil.onPlace('library:local.icon_pod', { x: 180, y: 120 });
+        });
+        expect(result.current.editor.dsl).toContain('@coralVersion "0.2.9"');
+        expect(result.current.editor.dsl).toContain('@symbol icon_pod {');
+        expect(result.current.editor.dsl).toContain('icon_pod1 service [symbol: "local.icon_pod"] as "pod" @ (180, 120)\n');
+
+        // 1-Undo reverts @coralVersion "0.2.9", @symbol, and node together; 1-Redo restores all
+        act(() => { result.current.canvas.onUndo(); });
+        expect(result.current.editor.dsl).toBe(baseArch);
+        act(() => { result.current.canvas.onRedo(); });
+        expect(result.current.editor.dsl).toContain('@coralVersion "0.2.9"');
+        expect(result.current.editor.dsl).toContain('@symbol icon_pod {');
+        expect(result.current.editor.dsl).toContain('icon_pod1 service [symbol: "local.icon_pod"] as "pod" @ (180, 120)\n');
+      } finally {
+        window.matchMedia = originalMatchMedia;
+        Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: originalIdb });
+      }
+    });
+
+    it('announces My Icons digest conflict cleanly and computes all read-only cues and Toggle Stencil Palette', async () => {
+      const storedIcons = new Map<string, ReturnType<typeof iconFromImport029>>();
+      const originalIdb = globalThis.indexedDB;
+      Object.defineProperty(globalThis, 'indexedDB', {
+        configurable: true,
+        value: {
+          open() {
+            const req: Record<string, any> = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+            const db = {
+              createObjectStore: () => ({}),
+              transaction() {
+                const tx: Record<string, any> = {
+                  error: null,
+                  oncomplete: null,
+                  onerror: null,
+                  onabort: null,
+                  abort() { queueMicrotask(() => tx.onabort?.()); },
+                  objectStore() {
+                    return {
+                      transaction: tx,
+                      getAll() {
+                        const r: Record<string, any> = { result: [...storedIcons.values()], error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => {
+                          r.onsuccess?.();
+                          queueMicrotask(() => tx.oncomplete?.());
+                        });
+                        return r;
+                      },
+                      put(value: ReturnType<typeof iconFromImport029>) {
+                        storedIcons.set(value.definition.id, value);
+                        const r: Record<string, any> = { result: value.definition.id, error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => {
+                          r.onsuccess?.();
+                          queueMicrotask(() => tx.oncomplete?.());
+                        });
+                        return r;
+                      },
+                      delete(id: string) {
+                        storedIcons.delete(id);
+                        const r: Record<string, any> = { result: undefined, error: null, onsuccess: null, onerror: null };
+                        queueMicrotask(() => {
+                          r.onsuccess?.();
+                          queueMicrotask(() => tx.oncomplete?.());
+                        });
+                        return r;
+                      },
+                    };
+                  },
+                };
+                return tx;
+              },
+            };
+            req.result = db;
+            queueMicrotask(() => {
+              req.onupgradeneeded?.();
+              req.onsuccess?.();
+            });
+            return req;
+          },
+        } as unknown as IDBFactory,
+      });
+      try {
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const { result } = renderHook(() => useEditorController());
+        await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+        // Add an icon to My Icons library
+        const iconA = iconFromImport029({
+          ok: true,
+          name: 'shield.svg',
+          viewBox: { width: 24, height: 24 },
+          text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/></svg>',
+        });
+        await act(async () => {
+          await result.current.myIcons.library.save([iconA]);
+        });
+        await waitFor(() => expect(result.current.myIcons.library.icons.some((i) => i.definition.symbolId === iconA.definition.symbolId)).toBe(true));
+
+        // Conflicting local.icon_shield definition in document -> clean conflict announcement
+        const conflictDoc = [
+          '@diagram architecture',
+          '@coralVersion "0.2.9"',
+          '@symbol icon_shield {',
+          '  name "Shield"',
+          '  size 24 x 24',
+          '  artwork svg """',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+          '"""',
+          '}',
+          'a service [symbol: "local.icon_shield"]',
+          '',
+        ].join('\n');
+        act(() => {
+          result.current.header.onOpenFile({ name: 'conflict.coral', text: conflictDoc });
+        });
+        await waitFor(() => expect(result.current.editor.dsl).toBe(conflictDoc));
+        await waitFor(() => expect(result.current.canvas.nodes).toHaveLength(1));
+
+        let placeRes!: { ok: boolean; error?: string };
+        act(() => {
+          placeRes = result.current.stencil.onPlace('library:local.icon_shield', { x: 100, y: 100 });
+        });
+        expect(placeRes).toEqual({
+          ok: false,
+          error: 'Conflict: document already defines local.icon_shield with different artwork; update via My Icons dialog.',
+        });
+        expect(result.current.guidanceAnnouncement).toBe(
+          'Conflict: document already defines local.icon_shield with different artwork; update via My Icons dialog.',
+        );
+
+        // Read-only cues: Mermaid, DOT, headerless Coral, syntax errors, and 0.2.8 uml-state edition hint
+        act(() => {
+          result.current.header.onOpenFile({ name: 'flow.mmd', text: 'flowchart LR\n  A --> B' });
+        });
+        await waitFor(() => expect(result.current.stencil.readOnlyReason).toBe('Convert to Editable Coral to place symbols.'));
+
+        act(() => {
+          result.current.header.onOpenFile({ name: 'g.dot', text: 'digraph G { a -> b }' });
+        });
+        await waitFor(() => expect(result.current.stencil.readOnlyReason).toBe('Edit DOT/PlantUML source or open a Coral diagram to place symbols.'));
+
+        act(() => {
+          result.current.header.onOpenFile({ name: 'blank.coral', text: '' });
+        });
+        await waitFor(() => expect(result.current.stencil.readOnlyReason).toBe('Add a @diagram header to place symbols.'));
+
+        act(() => {
+          result.current.header.onOpenFile({ name: 'bad.coral', text: '@diagram architecture\nfirst =\n' });
+        });
+        await waitFor(() => expect(result.current.stencil.readOnlyReason).toBe('Fix source syntax errors to place symbols.'));
+
+        act(() => {
+          result.current.header.onOpenFile({ name: 'legacy-state.coral', text: '@diagram uml-state\ns initial\n' });
+        });
+        await waitFor(() => expect(result.current.stencil.editionHint).toBe('Edition 0.2.17 adds full visual symbols for this notation.'));
+
+        // Command Palette Toggle Stencil Palette
+        const toggleCmd = result.current.commandPalette.commands.find((c) => c.id === 'toggle-stencil-palette');
+        expect(toggleCmd).toMatchObject({ label: 'Toggle Stencil Palette', category: 'View' });
+        const wasOpen = result.current.stencil.open;
+        act(() => { toggleCmd!.action(); });
+        expect(result.current.stencil.open).toBe(!wasOpen);
+      } finally {
+        Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: originalIdb });
+      }
+    });
+  });
 });

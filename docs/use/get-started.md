@@ -10,12 +10,15 @@ minutes.
 
 ## 1. Start a blank diagram
 
-Select **Blank diagram with Create Node** from **Welcome to Coral**. The
-application opens one empty local document and the create-node dialog.
+Select **Blank diagram** from **Welcome to Coral**. The application opens one
+empty local document and shows **Stencil Palette** (or **Show Stencil Palette**
+on narrow screens).
 
 ## 2. Add the first object
 
-Choose **Process**, enter `Handle request`, and select **Create node**.
+Drag a symbol from **Stencil Palette** onto the canvas, or open **Command
+palette** > **Create Node**, choose **Process**, enter `Handle request`, and
+select **Create node**.
 
 Example Coral source (generated IDs may differ):
 
