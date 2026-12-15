@@ -1,8 +1,8 @@
 # Development Documents
 
-The [active plan](../PLAN.md) names the current baseline and release target;
-active pre-candidate planning and delivery target **0.2.18**
-([release plan](releases/0.2.18/plan.md)).
+The [active plan](../PLAN.md) names the released **0.2.18** baseline
+([closure record](releases/0.2.18/closure.md)) and next planned feature train
+(`0.2.20`–`0.2.26` toward `0.8.0` public beta in [ROADMAP.md](ROADMAP.md)).
 
 ## Current authorities
 

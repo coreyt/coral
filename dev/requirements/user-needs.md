@@ -91,21 +91,34 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 - **Persona:** P1 (Diagram Author) | **Gate Class:** Primary
 - **Need:** An author refining a diagram visually needs drag, connect,
   waypoint, and inspector edits to feel responsive, stay faithful to the
-  underlying Coral text, and undo/redo cleanly without visual surprises.
+  underlying Coral text, undo/redo cleanly without visual surprises, and
+  preserve deliberate visual corrections across subsequent human and AI-agent
+  revisions.
 - **Validation Acceptance Criteria:**
   - **VAC-03.1 (Mixed Text and Canvas Session):** An author alternates between
     text edits and canvas actions (moving/pinning nodes, Shift-constrained
     drag, creating valid connections, testing rejection of invalid ones,
-    editing waypoints, modifying properties in the inspector, running Reflow,
-    and stepping Undo/Redo across mixed edits). Authored geometry survives
+    modifying properties in the inspector, running Reflow, and stepping
+    Undo/Redo across mixed edits; GraphIR interchange documents additionally
+    support canvas waypoint editing, while saved-source canvas waypoint
+    gestures are tracked under `Target 0.2.26`). Authored geometry survives
     save/reopen and Undo restores exact text and canvas state. *Pass bar: 100%
-    of mixed actions match source text, survive reopen, and reverse cleanly.
-    Workaround budget: 0.*
+    of supported mixed actions match source text, survive reopen, and reverse
+    cleanly. Workaround budget: 0.*
   - **VAC-03.2 (Perceived Responsiveness):** On a realistic 50–100 node grouped
     diagram in desktop Chrome, the author performs 5 node drags, 3 waypoint
-    adjustments, and 3 zoom/pan cycles. *Pass bar: all 11 gestures complete
-    smoothly with 0 unintended selection drops, 0 stale layout jumps, and no
-    author-reported stutter. Workaround budget: 0.*
+    adjustments (on supported waypoint surfaces), and 3 zoom/pan cycles. *Pass
+    bar: all 11 gestures complete smoothly with 0 unintended selection drops, 0
+    stale layout jumps, and no author-reported stutter. Workaround budget: 0.*
+  - **VAC-03.3 (Combined Human and Agent Continuity — Target `0.2.24` /
+    `0.2.26`):** On a 20-node architecture diagram, an engineer pins four
+    services and adjusts three connector routes via saved-source canvas bends,
+    saves `.coral`, lets an AI agent apply a semantic change via
+    `coral_apply_plan` (adding a cache and updating two relationships), reopens
+    the file, runs Reflow, and makes a second visual adjustment. *Pass bar: 0
+    drift on unaffected pins, 100% survival of unaffected authored routes and
+    unrelated source/comments, small understandable Git diff, and exact 1-step
+    Undo. Workaround budget: 0.*
 
 ## UN-04: Scannable, Publication-Ready Visual Legibility and Layout Reliability
 
@@ -206,6 +219,13 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
       *Pass bar: Top-5 Mermaid diagrams convert to editable Coral with complete
       loss review and 1-step Undo, and DOT/PlantUML files preview cleanly with
       zero original-file mutation. Workaround budget: 0.*
+    - *Accurate Disclosure (`Target 0.2.20`):* Conversion review clearly
+      distinguishes semantic changes, layout changes (such as dropped subgraph
+      direction), and cosmetic/info omissions (such as dropped CSS directives)
+      so zero undisclosed changes of meaning pass silently and no info-stripped
+      conversion is labeled "0 loss." *Pass bar: 0 undisclosed changes of
+      meaning, all omissions inspectable, and clean recovery via Undo.
+      Workaround budget: 0.*
     - *P5 Target:* An author adopts each opened DOT or PlantUML file into an
       editable saved `.coral` draft in Chrome without altering the original file
       and reviews its similarity score and loss breakdown before saving.
@@ -266,8 +286,8 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 - **Persona:** P3 (Automation & Terminal Consumer) | **Gate Class:** Primary
 - **Need:** A developer or AI-agent builder needs deterministic headless tools
   (standalone `coral` CLI, MCP server, library APIs, GraphIR JSON) to validate,
-  convert, lay out, and render diagrams reliably without a browser or
-  repository-indexing coupling.
+  convert, lay out, render, and perform preservation-first semantic edits on
+  diagrams reliably without a browser or repository-indexing coupling.
 - **Decomposed Spec:**
   [migration-conversion.md](specs/migration-conversion.md)
 - **Validation Acceptance Criteria:**
@@ -280,6 +300,13 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     through GraphIR JSON with structured diagnostics at every step. *Pass bar:
     full validate -> fix -> convert -> layout -> SVG/text -> GraphIR round-trip
     completes headlessly with 0 browser steps. Workaround budget: 0.*
+  - **VAC-09.2 (Preservation-First MCP Semantic Edits — Target `0.2.24`):** An
+    AI agent uses `coral_apply_plan` over stdio to modify an existing pinned
+    architecture diagram (adding a node and updating relationships) and also
+    submits a stale-revision or conflicting plan. *Pass bar: targeted spans
+    update cleanly with 0 unrelated byte, comment, pin, or authored-route
+    changes; stale/conflicting plans refuse atomically with located diagnostics.
+    Workaround budget: 0.*
 
 ## UN-10: Readable Plain-Text, Paginated Document, and Code-Comment Diagramming
 
@@ -361,6 +388,47 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
     `Tab` budget, and operates header and bottom controls at `2x` text scale on
     `1024x768` without clipping or horizontal overflow. *Pass bar: 0 focus
     traps, 0 clipped tabs, and 0 pointer events. Workaround budget: 0.*
+
+## UN-13: Portable Source Ownership and Browser-to-Git Handoff
+
+- **Persona:** P1 (Diagram Author), P3 (Automation & Terminal Consumer) |
+  **Gate Class:** Primary (`Target 0.2.20`, governed by Core Rule 5)
+- **Need:** An author working in the browser editor needs to save plain
+  `.coral` source directly, commit it to Git, reopen it cleanly, and validate
+  or render it with the installed `coral` CLI without manual JSON extraction or
+  guesswork about matching visual settings.
+- **Validation Acceptance Criteria:**
+  - **VAC-13.1 (Direct Browser-to-CLI `.coral` Handoff — Target `0.2.20`):**
+    After authoring or converting a diagram in the editor, an engineer presses
+    **Save** (`Ctrl/Cmd+S`) to save raw `.coral` source (retaining **Save
+    Workspace** for `.coral.json`), optionally copies the matching CLI command
+    via **Copy CLI Render Command**, commits the `.coral` file, reopens it in a
+    clean browser profile, and runs installed `coral validate` and `coral
+    render` directly on the saved file. Supplying a `.coral.json` workspace to
+    the CLI yields an actionable diagnostic naming the `.coral` workflow. *Pass
+    bar: 0 manual JSON extraction or copy/paste workarounds, byte-exact source
+    round-trip, and matching editor/CLI output under equivalent flags.
+    Workaround budget: 0.*
+
+## UN-14: Reviewable Changes and Subsequent Maintenance
+
+- **Persona:** P6 (Reviewer & Subsequent Maintainer) | **Gate Class:** Primary
+  (`Target 0.2.22`, governed by Core Rule 5)
+- **Need:** An engineer reviewing a pull request or inheriting a diagram they
+  did not author needs to read the rendered change directly in the repository
+  without installing Coral, confirm the published output is current, and make
+  the next edit cleanly without the original author's help.
+- **Validation Acceptance Criteria:**
+  - **VAC-14.1 (Cold-Reader PR Review and Second-Contributor Edit — Target
+    `0.2.22`):** Given only a pull request containing a `.coral` source diff,
+    linked generated SVG (with alt text and source link), and PR visual diff, a
+    second engineer identifies the changed dependency and traces success and
+    failure paths at publication size without installing Coral. They then
+    modify one service in `.coral`, run the documented local render/check
+    command, resolve an intentionally stale SVG failure, and explain the
+    resulting diff. *Pass bar: accurate PR review within 60 seconds, stale
+    output caught cleanly, and follow-up edit completed without author
+    assistance. Workaround budget: 0.*
 
 ## Validation Evidence Record Template
 

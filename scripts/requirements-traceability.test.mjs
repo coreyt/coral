@@ -114,6 +114,15 @@ const REQ_VERIFICATION_LEDGER = Object.freeze({
     'packages/mcp-server/test/acceptance028.integration.test.ts',
     'packages/language/test/grammar028TreeSitter.test.ts',
   ],
+  'REQ-F4': [
+    'packages/render/test/cli.test.ts',
+    'packages/diagram-editor/test/useEditorController.test.tsx',
+  ],
+  'REQ-F5': [
+    'dev/requirements/specs/diagram-rendering-quality.md',
+    'packages/render/test/cli.test.ts',
+    'packages/render/test/svg.test.ts',
+  ],
   'REQ-G1': [
     'dev/requirements/specs/budgets-and-ceilings.md',
     'packages/diagram-editor/test/aiDeferral029.test.ts',

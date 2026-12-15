@@ -45,13 +45,15 @@ Verification Acceptance Criteria (`VerAC`).
 
 ### REQ-A2: Deterministic Identity, Source-Preserving Edits and Fixpoint Round-Trip
 
-- **Traces to:** `UN-02`, `UN-03`, `UN-09` | **Gate:** Primary
+- **Traces to:** `UN-02`, `UN-03`, `UN-09`, `UN-13` | **Gate:** Primary
 - **Decomposed Spec-as-AC:**
   [budgets-and-ceilings.md](specs/budgets-and-ceilings.md)
 - **Requirement:** Node/edge IDs, labels (distinguishing empty from absent),
   typed scalar properties, nesting, relation types, line styles, and authored
   geometry survive parse/print round-trips deterministically; source-owned
-  edits change only the targeted text span.
+  edits (both human canvas mutations and typed agent plans) change only the
+  targeted text span and preserve unrelated bytes, comments, pins, and authored
+  routes.
 - **Verification ACs:**
   - **VerAC-A2.1 (Fixpoint & Identity):** Across the round-trip corpus,
     `print(parse(print(g))) === print(g)`, arbitrary valid IDs survive without
@@ -285,7 +287,10 @@ Verification Acceptance Criteria (`VerAC`).
 - **Verification ACs:**
   - **VerAC-C2.1:** Shift-constrained node drag constrains movement along the
     dominant axis and handles mid-drag Shift press/release cleanly; each
-    completed drag or waypoint gesture creates one history entry.
+    completed drag or admitted waypoint gesture (GraphIR interchange in
+    `0.2.18`, plus saved-source `route` bends through the shared
+    `@coral-viz/language` mutation kernel in `Target 0.2.26`) creates one
+    atomic history entry without mutating unrelated source spans.
   - **VerAC-C2.2:** Dragging off a handle reports live handle compatibility,
     creates an edge on valid drop, and refuses disallowed connections.
   - **VerAC-C2.3:** Layout and interactive p95 latencies satisfy the controlled
@@ -433,15 +438,19 @@ Verification Acceptance Criteria (`VerAC`).
   CLI batch migration with deterministic similarity scoring, safe external
   renderer execution, and side-by-side reporting.
 - **Verification ACs:**
-  - **VerAC-D3.1 (Shipped Baseline):** Top-5 Mermaid diagrams (Flowchart,
-    Sequence, Class, ER, and State defaulting to `0.2.17` visual `uml-state`
-    with `0.2.8` opt-in) transpile deterministically without LLM calls across
-    API, `coral convert` CLI, `coral_convert` MCP, and Chrome editor (**Convert
-    to Editable Coral** with pre-commit loss review and 1-step Undo); DOT and
-    PlantUML importers convert their declared subsets and preview cleanly in
-    Chrome with structured conversion-loss diagnostics; unsupported diagram
-    kinds refuse by name; and saved-header Coral text is never silently
-    overwritten.
+  - **VerAC-D3.1 (Shipped Baseline & Honest Loss Accounting):** Top-5 Mermaid
+    diagrams (Flowchart, Sequence, Class, ER, and State defaulting to `0.2.17`
+    visual `uml-state` with `0.2.8` opt-in) transpile deterministically without
+    LLM calls across API, `coral convert` CLI, `coral_convert` MCP, and Chrome
+    editor (**Convert to Editable Coral** with pre-commit loss review and
+    1-step Undo); DOT and PlantUML importers convert their declared subsets and
+    preview cleanly in Chrome with structured conversion-loss diagnostics;
+    unsupported diagram kinds refuse by name; and saved-header Coral text is
+    never silently overwritten. Under the standing stopping-point contract in
+    [migration-conversion.md](specs/migration-conversion.md) (`Target 0.2.20`),
+    semantic changes, layout changes, and cosmetic/info omissions remain
+    distinct and inspectable with zero undisclosed changes of meaning and no
+    unqualified "0 loss" labels when any omission occurred.
   - **VerAC-D3.2 (P5 Target — DOT/PlantUML Adoption, Batch, Similarity &
     Report):** Chrome adopts opened DOT/PlantUML files non-destructively into
     editable saved `.coral` drafts; CLI batch migration converts directories
@@ -523,7 +532,7 @@ Verification Acceptance Criteria (`VerAC`).
     [independent-symbol-caption.md](specs/independent-symbol-caption.md) across
     `graph-ir`, `graph-ir-tools`, and Coral with migration and round-trip tests.
 
-## Domain F: Embedding, Browser, MCP and Syntax Tooling
+## Domain F: Embedding, Browser, MCP, Publishing and Syntax Tooling
 
 ### REQ-F1: Standalone Zero-Framework Browser Renderer
 
@@ -559,15 +568,18 @@ Verification Acceptance Criteria (`VerAC`).
 
 ### REQ-F3: General-Purpose MCP Server and Tree-Sitter Grammar
 
-- **Traces to:** `UN-09`, `UN-08`, `UN-02` | **Gate:** Primary
+- **Traces to:** `UN-09`, `UN-08`, `UN-02`, `UN-03` | **Gate:** Primary
+  (`coral_apply_plan` preservation-first edits scoped as `Target 0.2.24`)
 - **Requirement:** `@coral-viz/mcp-server` provides general diagram validation,
   conformance, deterministic Top-5 Mermaid conversion (`coral_convert`),
   heuristic generation, layout, SVG/HTML/plain-text rendering (`coral_render`),
-  and explanation over stdio using shared language/render engines;
-  `@coral-viz/render` exposes the standalone `coral` CLI (`validate`, `render`,
-  `convert`); and `tree-sitter-coral` provides native syntax parsing aligned
-  with saved-source editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) without
-  acting as a second semantic authority.
+  explanation, and (`Target 0.2.24`) preservation-first typed semantic editing
+  (`coral_apply_plan` sharing the promoted `@coral-viz/language` mutation
+  kernel) over stdio using shared language/render engines; `@coral-viz/render`
+  exposes the standalone `coral` CLI (`validate`, `render`, `convert`); and
+  `tree-sitter-coral` provides native syntax parsing aligned with saved-source
+  editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) without acting as a second
+  semantic authority.
 - **Verification ACs:**
   - **VerAC-F3.1:** Built `coral-mcp` starts over stdio, reports exact release
     version, uses shared validation/transpilation/layout/render engines
@@ -578,6 +590,66 @@ Verification Acceptance Criteria (`VerAC`).
     `convert` checks with clean exit codes and `0` browser/DOM dependencies.
   - **VerAC-F3.2:** `tree-sitter-coral` compiles natively on supported
     platforms and matches runtime saved-source grammar over the parity corpus.
+  - **VerAC-F3.3 (Preservation-First Agent Editing — Target `0.2.24`):**
+    `coral_apply_plan` over stdio applies typed operations through the shared
+    `@coral-viz/language` mutation kernel, preserves unrelated source spans,
+    comments, pins, and authored routes byte-for-byte, rejects stale revisions
+    or conflicting operations atomically with located diagnostics, and passes
+    joint human+agent fixtures shared with `REQ-C2`.
+
+### REQ-F4: Portable Source Ownership, Download and Installed-Tool Compatibility
+
+- **Traces to:** `UN-13`, `UN-07`, `UN-09` | **Gate:** Primary
+  (`Target 0.2.20`)
+- **Requirement:** For source-owned Coral documents, the editor saves plain
+  authored `.coral` source directly as the primary **Save** (`Ctrl/Cmd+S`) and
+  **Save As** path while retaining **Save Workspace** for `.coral.json` editor
+  state and providing **Copy CLI Render Command** for active style, theme, and
+  layout options; saved `.coral` files reopen cleanly and feed installed `coral
+  validate` and `coral render` commands without intermediate JSON extraction,
+  while `.coral.json` workspace files passed to source-only CLI commands fail
+  with an actionable diagnostic naming the `.coral` workflow.
+- **Verification ACs:**
+  - **VerAC-F4.1 (Browser-to-CLI `.coral` Round-Trip — Target `0.2.20`):**
+    Playwright capture of `Ctrl/Cmd+S` on source-owned Coral documents
+    (including converted diagrams, comments, custom IDs, Unicode, pinned
+    geometry, and malformed drafts) yields byte-exact `.coral` source that
+    reopens in a clean profile and passes installed `coral validate` and `coral
+    render` (or fails explicitly on malformed drafts) with zero JSON extraction;
+    **Save Workspace** continues restoring `.coral.json` settings, and
+    foreign-format documents never silently overwrite their original files.
+  - **VerAC-F4.2 (Settings Portability & CLI Diagnostics — Target `0.2.20`):**
+    **Copy CLI Render Command** emits a valid `coral render` invocation matching
+    active editor style, theme, and layout options; supplying a `.coral.json`
+    workspace to `coral validate` or `coral render` exits non-zero with a
+    located diagnostic naming the `.coral` source remedy rather than a bare
+    `header.diagram.required` error.
+
+### REQ-F5: Reproducible Repository Publishing and Review
+
+- **Traces to:** `UN-14`, `UN-13`, `UN-09` | **Gate:** Primary
+  (`Target 0.2.22`)
+- **Decomposed Spec-as-AC:**
+  [diagram-rendering-quality.md](specs/diagram-rendering-quality.md)
+- **Requirement:** A documented repository publishing workflow (official GitHub
+  Action and Markdown/documentation integration) renders committed `.coral`
+  sources deterministically under pinned packages, detects stale, missing, or
+  invalid published outputs in CI, produces anchor-aligned PR visual diffs
+  resilient to outer viewBox shifts, and lets reviewers consume published
+  diagrams with alt text and adjacent source links without installing Coral.
+- **Verification ACs:**
+  - **VerAC-F5.1 (Deterministic Rendering & Stale-Output Gate — Target
+    `0.2.22`):** Clean runs under one pinned environment produce byte-identical
+    SVG/ASCII outputs with zero working-tree drift; intentionally stale SVGs,
+    missing outputs, malformed sources, renamed/deleted sources, spaces in
+    paths, and fork PRs fail or report accurately with file paths and remedies
+    so no stale output can publish as current.
+  - **VerAC-F5.2 (Anchor-Aligned PR Visual Diff & Reader Independence — Target
+    `0.2.22`):** PR visual comparisons align before/after renders on stable
+    node anchors when bounding boxes expand (preventing full-frame shift noise
+    when unaffected pinned nodes hold document coordinates), published Markdown
+    renders cleanly at `800 px` width in light and dark contexts with alt text
+    and source links, and readers require zero Coral installation.
 
 ## Domain G: Opt-In On-Device AI Editing (0.2.10 `coralsmol`)
 
@@ -658,14 +730,17 @@ Verification Acceptance Criteria (`VerAC`).
 
 ### REQ-H1: General-Purpose Boundary and Evidence-Backed Capability Truth
 
-- **Traces to:** `UN-01`, `UN-08`, `UN-09` | **Gate:** Primary
+- **Traces to:** `UN-01`, `UN-06`, `UN-08`, `UN-09`, `UN-14` | **Gate:** Primary
 - **Requirement:** Coral remains a general-purpose diagramming tool with no
   repository indexing, IDE ownership, or server-side document lifecycle; public
-  docs (Use, Embed, Contribute), in-app Help/About, and READMEs accurately
-  distinguish supported, experimental, planned, and unsupported capabilities
+  docs (Use, Embed, Contribute), website showcases/comparisons, in-app
+  Help/About, and READMEs accurately distinguish supported, experimental,
+  planned, and unsupported capabilities, generate/verify displayed examples
+  against the release CLI, never label conversions with omissions as "0 loss,"
   and contain zero retired offline/installable claims.
 - **Verification ACs:**
   - **VerAC-H1.1:** Automated documentation link, portable Markdown
-    conformance, executable-example, and capability-truth checks pass with zero
-    broken links or anchors, zero retired offline or downloadable-archive
-    claims, and accurate platform/feature support tables.
+    conformance, executable-example (including website samples in `Target
+    0.2.20`), and capability-truth checks pass with zero broken links or
+    anchors, zero retired offline or downloadable-archive claims, accurate
+    fidelity/comparison claims, and accurate platform/feature support tables.

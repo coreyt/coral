@@ -1,4 +1,19 @@
-# Coral Downstream Acquisition & Website Messaging Playbook (`0.2.17` Released $\rightarrow$ `0.2.18`–`0.2.26` Train)
+# Coral Downstream Acquisition & Website Messaging Playbook (`0.2.17` Released -> `0.2.18`–`0.2.26` Train)
+
+> [!NOTE]
+> **Status (updated `2026-12-14`):** Coral `0.2.18` has shipped (`v0.2.18`),
+> and launch sequencing has been updated in
+> [07-mermaid-replacement-readiness.md](./07-mermaid-replacement-readiness.md),
+> [08-mermaid-launch-acceptance.md](./08-mermaid-launch-acceptance.md),
+> [04-top-10-missing-features-early-market.md](./04-top-10-missing-features-early-market.md),
+> and [ROADMAP.md](../../ROADMAP.md). In particular, `0.2.20` now focuses on
+> primary `.coral` Save, CLI-generated website samples, grounded comparison
+> copy, the stencil palette, and a **targeted technical preview** (`lobste.rs`,
+> MCP directories, early evaluators), while the primary **`Show HN` launch**
+> moves to **`0.2.26`** once `coral_apply_plan` (`0.2.24`) and saved-source
+> canvas waypoints (`0.2.26`) deliver the end-to-end human+agent workflow. The
+> historical channel research and messaging sections below remain for
+> reference.
 
 **Prepared by:** Downstream GTM & Developer Copywriting Strategist
 (`@gtm-strategist`)

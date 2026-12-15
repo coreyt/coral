@@ -1,31 +1,38 @@
 # Active Plan
 
-Coral **0.2.17 is released and closed**. Its
-[closure record](dev/releases/0.2.17/closure.md) binds the immutable tag,
-packages, production site and verification evidence to the tested product
-commit.
+Coral **0.2.18 is released and closed**. Its
+[closure record](dev/releases/0.2.18/closure.md) binds immutable tag `v0.2.18`
+(`f14edd1f40a8267353264662cc739710c76dfb75`), all six npm packages, production
+Pages, and the `16`-job / `20`-cell hosted CI proof (building on `0.2.17`'s
+immutable [closure record](dev/releases/0.2.17/closure.md)).
 
-The active release candidate is **Coral 0.2.18** (`release/0.2.18`). The
-[release plan](dev/releases/0.2.18/plan.md) delivers the standalone production
-`website/` 5-route Vite 8 MPA in-repo (structured for a clean subsequent fork
-to its own repository), Editor Pane/Chrome/Default Zoom Overhaul (Step 1),
-deep-linked preloaded examples (`#3`, `15` entries across `13` notations,
-including a 1-click Mermaid-paste entry), and offline curated starter icon
-packs in `My Icons` (`#7`, `74` icons across `3` lazy-loaded chunks). Browser
-payload measurement and code-splitting move to `0.2.22` alongside the Render
-Action and documentation plugins (`#5`), while the notation-scoped
-drag-and-drop stencil palette (Step 2), lightweight Firefox/Safari + `<800px`
-mobile inspection gate (`#8a`), and production website launch (`Show HN`) sit
-in `0.2.20`.
+The next planned feature release is **Coral 0.2.20** (not yet branched into a
+release candidate). Following the adopted early-market and `0.8.0` public beta
+direction in
+[07-mermaid-replacement-readiness.md](dev/designs/early-market-strategy/07-mermaid-replacement-readiness.md)
+and
+[08-mermaid-launch-acceptance.md](dev/designs/early-market-strategy/08-mermaid-launch-acceptance.md):
 
-The `0.2.18` candidate builds on the `0.2.17` baseline (all thirteen text
-notation adapters, the verified five-family Mermaid transpiler, aligned
-sequence file opening, Edition `0.2.17` visual UML State, the standalone CLI,
-Anemone v2 and Parrotfish, and browser focus/validation fixes) with
-`elkjs@0.12.1` under the owner-approved `900 KiB` browser IIFE gzip-9 ceiling
-exemption.
+- **`0.2.20` (First-use credibility & portable `.coral` workflow):** Primary
+  `.coral` Save (`Ctrl/Cmd+S`), `Save Workspace` (`.coral.json`), `Copy CLI
+  Render Command`, CLI `.coral.json` diagnostics, CLI-generated website
+  samples, grounded comparison and loss-accounting copy, notation-scoped
+  drag-and-drop stencil palette (Step 2), lightweight `#8a` Firefox/Safari &
+  `<800px` read-only view, and forked website launch for targeted technical
+  preview (`lobste.rs`, MCP directories, early evaluators).
+- **`0.2.22` (Publishing & shared mutation design):** Official GitHub Action
+  (`.coral` -> SVG/ASCII + stale-output check + anchor-aligned PR visual
+  diffs), Markdown/docs plugins (`#5`), internal dogfooding, browser payload
+  budgeting against the `816 KiB` pre-`elkjs@0.12.1` baseline (`0.2.18`
+  retains the `900 KiB` owner exemption), and shared design to promote
+  `coral-plan/1` into `@coral-viz/language`.
+- **`0.2.24` & `0.2.26` (Paired human + agent continuity & primary `Show HN`):**
+  `coral_apply_plan` (`#4`, `0.2.24`) and saved-source canvas waypoints (`#6`,
+  `0.2.26`) sharing the promoted `@coral-viz/language` mutation kernel,
+  verified end-to-end by the 8-step flagship acceptance test ahead of the
+  primary `Show HN` integrated workflow launch (`0.2.26`).
 
-Package version `0.2.18` identifies the active candidate. Language
+Package version `0.2.18` identifies the current released baseline. Language
 Specification `1.3.0` and saved-source editions `0.2.8`, `0.2.9`, `0.2.14` and
 `0.2.17` retain their independent immutable identities.
 

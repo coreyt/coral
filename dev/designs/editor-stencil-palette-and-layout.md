@@ -19,7 +19,8 @@ Deliver a spacious, visual-first editing experience in
    diagram notation (including `0.2.8`, `0.2.14`, and `0.2.17` editions plus
    `0.2.18`'s `My Icons` starter packs and document `@symbol` entries)
    supporting drag-to-canvas placement with atomic `@ (x, y)` authoring and
-   click/keyboard insertion parity ahead of Wave 2 (`Show HN`).
+   click/keyboard insertion parity ahead of the `0.2.20` forked website
+   technical preview (with the primary `Show HN` launch anchored at `0.2.26`).
 
 ## 2. Step 1: Pane Sizes, Chrome & Default Zoom Overhaul
 

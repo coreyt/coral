@@ -1,10 +1,9 @@
 # Coral 0.2.18 Architecture
 
-Status: `0.2.18` release candidate baseline. The
-[0.2.18 release plan](releases/0.2.18/plan.md) governs candidate hardening on
-`dev/0.2.18` in `/mnt/data/worktrees/dev-0.2.18`, promoting `release/0.2.18`
-for exact-SHA final CI. Package version `0.2.18` identifies the active
-candidate, and prior `0.2.8`–`0.2.17` tags remain immutable.
+Status: `0.2.18` released baseline (`v0.2.18`;
+[closure record](releases/0.2.18/closure.md)). Prior `0.2.8`–`0.2.18` tags
+remain immutable. Planned `0.2.20`–`0.2.26` evolution is tracked in
+[ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
 
@@ -113,7 +112,13 @@ Recovered syntax supports editing but does not authorize invalid partial
 export. Portable export uses the validated successor; a display path that
 cannot retain meaning is withheld with an explicit capability result.
 Source-owned edit operations change the intended text range and preserve
-unrelated comments, quotes, explicit defaults and whitespace.
+unrelated comments, quotes, explicit defaults and whitespace. In `0.2.18`,
+the `coral-plan/1` typed mutation executor lives inside
+`@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`); the
+planned `0.2.22`–`0.2.26` architecture promotes that pure source-preserving
+mutation kernel into `@coral-viz/language` so MCP `coral_apply_plan` (`0.2.24`)
+and saved-source canvas waypoint gestures (`0.2.26`) share one deterministic
+mutation contract.
 
 Public `@graph-ir/core@0.2.4` is the selected registry dependency. Declaration,
 registry source/integrity, lock and installed/packed inputs must agree; equal

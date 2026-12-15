@@ -6,6 +6,27 @@ under `UN-06`, `UN-09`, `REQ-D3`, and `REQ-E3`. It explicitly separates
 **Shipped Baseline** behavior from **P5 Target** capabilities so capability
 truth (`REQ-H1`) stays exact at all times.
 
+## Standing Foreign-Format Compatibility Boundary
+
+Coral treats Mermaid and other foreign formats as an honest on-ramp into
+native `.coral` authoring rather than a permanent bidirectional compatibility
+layer:
+
+> Make it easy to bring existing diagrams into Coral, communicate conversion
+> limitations accurately, and continue working natively.
+
+**Operating invariant:** An accurately disclosed unsupported feature is
+acceptable in a beta. An undisclosed change of meaning is a defect.
+
+| Invest in | Defer unless demonstrated demand justifies it |
+| --- | --- |
+| Reliable conversion of the five supported Mermaid families | Complete Mermaid syntax parity |
+| Preservation of essential semantic meaning | Pixel-equivalent reproduction |
+| Distinct, inspectable loss accounting (semantic, layout, and cosmetic/info) | Reproducing every styling directive |
+| Non-destructive adoption with pre-commit review and 1-step Undo | Bidirectional Mermaid synchronization |
+| Tightening semantic assertions on the 60-diagram corpus and growing from field failures | Large speculative compatibility inventories |
+| Helpful alternative target selection (such as `--flowchart-target block`) | Supporting every foreign diagram family |
+
 ## Supported Source Formats and Subsets
 
 | Source Format | Status | Supported Subset | Explicit Refusals & Known Losses |
@@ -26,7 +47,7 @@ truth (`REQ-H1`) stays exact at all times.
 | **Mermaid transpilation, foreign-file preview & library conversion** | Desktop Chrome, `coral` CLI, MCP, & `@coral-viz/language` / `@coral-viz/render` | **Shipped Baseline** | Deterministically transpiles Top-5 Mermaid diagrams (Flowchart, Sequence, Class, ER, State) without LLM calls via `transpileMermaidToCoral` / `transpileAndVerifyMermaidToCoral`, `coral convert`, `coral_convert`, and Chrome **Convert to Editable Coral** (pre-commit loss review + 1-step Undo); opens `.dot`/`.gv` and `.puml` files for non-destructive preview with structured losses; refuses unsupported diagram kinds by name; and never overwrites a saved-header Coral document silently. |
 | **Single-diagram interactive adoption to `.coral` (DOT / PlantUML)** | Desktop Chrome (editor) | **P5 Target (Planned)** | Non-destructively converts an opened DOT or PlantUML file into an editable saved `.coral` draft without modifying the original file, displays the exact fidelity-loss breakdown before/after adoption, and shows the similarity score when available. |
 | **Batch migration CLI** | Command line (Node.js >= 24.19.0) | **P5 Target (Planned)** | Accepts one or more files or directories plus an explicit output directory. **Non-destructive:** input files are read-only and never modified in place. Mirrors relative subdirectories under the output root and prevents stem collisions (e.g., `foo.mmd` and `foo.dot` in the same directory write `foo.mmd.coral` and `foo.dot.coral`). Non-zero exit codes trigger only on hard I/O or fatal errors; per-file refusals are recorded cleanly in the report. |
-| **Fidelity-loss accounting** | Chrome & CLI | **Shipped Baseline** (structured diagnostics) | Every dropped construct, attribute, layout hint, or unsupported diagram kind is recorded with source file, line/span (where available), construct category, and plain-language impact description. Zero silent drops. |
+| **Fidelity-loss accounting** | Chrome, CLI & MCP | **Shipped Baseline** (structured diagnostics; semantic/layout/info separation tightened in `Target 0.2.20`) | Every dropped construct, attribute, layout hint, styling directive, or unsupported diagram kind is recorded with source file, line/span (where available), construct category (`semantic`, `layout`, or `cosmetic/info`), and plain-language impact description. Zero undisclosed changes of meaning; never label an output with info or warning omissions as "0 loss." |
 | **Visual and structural similarity score** | Chrome & CLI | **P5 Target (Planned)** | Reports a deterministic `0–100%` score (rounded to 1 decimal place) with two clearly separated components so layout-engine differences (e.g., Dagre vs. ELK) never mask semantic fidelity: (1) **Structural/topological similarity** (`0–100%`: normalized node, edge, group, and label isomorphism, always computed) and (2) **Rendered visual similarity** (`0–100%`: layout-normalized rendered comparison when a configured external reference renderer is available, or explicit `NOT MEASURED (no reference renderer)` otherwise). Triage bands: `>= 90%` Ready, `70–89.9%` Review, `< 70%` Manual Follow-Up. |
 | **Reference-renderer sandboxing** | CLI (external renderers) | **P5 Target (Planned)** | Any invocation of external reference renderers (PlantUML, Graphviz, Mermaid CLI) MUST pass safe/sandbox flags disabling `!include` directives, local file reads, arbitrary preprocessor execution, and network fetches on untrusted diagram inputs. |
 | **Side-by-side batch report** | CLI output (HTML / Markdown) | **P5 Target (Planned)** | Generates a self-contained side-by-side review report indexing every discovered diagram: original relative path, detected format, status (`Migrated`, `Migrated with losses`, `Refused`), side-by-side original vs. Coral preview (when reference render exists), structural + visual similarity scores and triage band, exact fidelity-loss breakdown, and link to generated `.coral` output. |

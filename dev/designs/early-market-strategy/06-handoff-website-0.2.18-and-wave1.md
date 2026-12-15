@@ -1,5 +1,14 @@
 # Final Session Handoff — Website V1 Bootstrap (`0.2.18`, Fork-Ready) & Wave 1 Launch (`0.2.17`)
 
+> [!NOTE]
+> **Status (updated `2026-12-14`):** Website V1 shipped in `0.2.18`
+> (`v0.2.18`). Follow
+> [07-mermaid-replacement-readiness.md](./07-mermaid-replacement-readiness.md),
+> [08-mermaid-launch-acceptance.md](./08-mermaid-launch-acceptance.md), and
+> [ROADMAP.md](../../ROADMAP.md) for `0.2.20` website updates (CLI-generated
+> Mermaid examples replacing hand-written headerless snippets, accurate
+> comparison copy, and holding the primary `Show HN` launch for `0.2.26`).
+
 ## Part 1: Copy-Paste Prompt for Next Session (Start Website V1 in `dev/0.2.18`)
 
 ```markdown

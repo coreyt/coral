@@ -416,37 +416,45 @@ launch milestone with no remaining custom-symbol implementation.
 
 ## Early-market priorities
 
-The current feature train follows the market research and ranked top-ten
-assessment committed in
-[01-market-research-chasm-report.md](designs/early-market-strategy/01-market-research-chasm-report.md)
+The current feature train follows the market research, ranked priorities, and
+`0.8.0` public beta direction committed in
+[01-market-research-chasm-report.md](designs/early-market-strategy/01-market-research-chasm-report.md),
+[04-top-10-missing-features-early-market.md](designs/early-market-strategy/04-top-10-missing-features-early-market.md),
+[07-mermaid-replacement-readiness.md](designs/early-market-strategy/07-mermaid-replacement-readiness.md),
 and
-[04-top-10-missing-features-early-market.md](designs/early-market-strategy/04-top-10-missing-features-early-market.md).
+[08-mermaid-launch-acceptance.md](designs/early-market-strategy/08-mermaid-launch-acceptance.md).
 
-The first audience is engineers maintaining architecture and RFC diagrams in
-Git, followed by developers integrating rendering and MCP into their tools.
-Their adoption test is concrete: open a useful example, edit the source, drag
-and pin a node, and reflow while preserving authored placement. The roadmap
-prioritizes that first-session proof, reusable document workflows, and precise
-edits. Market sizing, platform shares, and benchmark comparisons in the input
-reports are research claims requiring their own evidence before public use.
+Coral is positioned as a **local-first, programmable diagramming workbench for
+engineers and their AI agents**, serving three equally legitimate starting
+points: native authoring of living architecture/infrastructure/data-model
+diagrams, honest on-ramp migration from existing Mermaid diagrams, and
+agent-assisted diagram maintenance where human layout adjustments survive.
+Architecture and infrastructure diagrams serve as the flagship demonstration.
+Mermaid compatibility follows a deliberate stopping point: make it easy to
+bring existing diagrams into Coral, disclose every semantic, layout, or styling
+limitation accurately, and continue natively (retaining and tightening the
+60-diagram corpus organically from field failures rather than chasing
+speculative compatibility inventories).
 
-The feature ranks below preserve the top-ten assessment. Release targets are
-planning allocations. Each release still needs an approved implementation plan
-and verification against its own exit criteria. Odd patch versions are
-reserved for hotfixes and interaction fixes.
+The feature ranks below preserve the top-ten assessment alongside `0.2.18`
+readiness audit findings. Release targets are planning allocations. Each
+release still needs an approved implementation plan and verification against
+its own exit criteria. Odd patch versions are reserved for hotfixes and
+interaction fixes.
 
 | Rank | Capability | Target | Exit evidence |
 | --- | --- | --- | --- |
-| 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss (`60/60` corpus pass). |
+| 1 | Deterministic Mermaid to editable Coral | 0.2.17 released | Flowchart, Sequence, Class, ER and State convert, parse back, render, and report conversion loss (`60/60` corpus pass); semantic/layout/info disclosure tightened in `0.2.20`. |
 | 2 | Standalone CLI and verified MCP install | 0.2.17 released | Validate, render and convert work through installed executables with reconciled docs. |
 | — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 released | 5-route Vite 8 MPA with self-hosted fonts and 16th `website` CI job; bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
 | 3 | Loaded example links and lightweight cue | 0.2.18 released | `15`-entry catalog (`13` notations) with `?example=` / `?entry=mermaid-paste` deep links, `recoverySettled` arbitration, and dismissible `<DeepLinkCue />`. |
 | 7 | Curated starter packs in My Icons | 0.2.18 released | `74` Apache-2.0/CC0 icons across `3` lazy-loaded Vite chunks (`0` B browser impact), 3-way conflict resolution, and `16 MiB` quota recovery ready for `0.2.20`'s stencil dock. |
-| — | Notation-scoped drag-and-drop stencil palette (Step 2) + Website fork & `Show HN` launch | 0.2.20 | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; website forked/live for Wave 2 `Show HN` launch. |
-| 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source ahead of `Show HN`. |
-| 5 | Render Action, documentation plugins & browser payload budgeting | 0.2.22 | Source renders reproducibly in PRs with conformance findings, visual diffs, and VitePress/Astro embeds, paired with browser payload attribution and code-splitting against the `816 KiB` baseline. |
-| 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) preserve unrelated bytes and pins over stdio with deterministic diagnostics. |
-| 6 | Canvas bends saved into Coral routes | 0.2.26 | Bend gestures persist as route blocks, respect obstacles, and support atomic Undo/Redo. |
+| — | Primary `.coral` Save, CLI `.coral.json` diagnostics & executable website samples | 0.2.20 | `Ctrl/Cmd+S` saves raw `.coral` (`Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from the release CLI in CI, and comparison/loss copy is verified accurate. |
+| — | Notation-scoped drag-and-drop stencil palette (Step 2) & Website fork (technical preview) | 0.2.20 | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; forked website goes live for targeted technical preview (`lobste.rs`, MCP directories, early evaluators). |
+| 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source. |
+| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
+| 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
+| 6 | Canvas bends saved into Coral routes & primary `Show HN` launch | 0.2.26 | Bend gestures compile through the shared mutation kernel into saved route blocks, pass the 8-step human+agent flagship acceptance test, and anchor the primary `Show HN` integrated workflow launch. |
 | 8b | Full Edge & screen-reader accessibility audit | 0.2.28+ / 0.3.0 | Full non-Chrome browser matrix and NVDA/VoiceOver assistive tech evidence verified. |
 | 9 | Source/diagram navigation and sequence editing | 0.2.28+ / 0.3.0 | Explicit navigation works on large diagrams and sequence mutations survive save/reopen. |
 | 10 | Local workbench runner (`coral serve`) | 0.2.28+ / 0.3.0 | A local CLI server supports documented offline authoring without external resource requests. |
@@ -630,6 +638,22 @@ mod-10 slice allocation.
 
 ## Planned for 0.2.20
 
+- **Primary `.coral` Save, CLI diagnostics & settings portability (`REQ-F4`):**
+  Make `Ctrl/Cmd+S` save authored `.coral` source on source-owned documents
+  (investigating permission-aware local write-back with ordinary download
+  fallback), retain **Save Workspace** for `.coral.json` editor state, add
+  **Save As** (`.coral`) and **Copy CLI Render Command** (emitting active
+  style, theme, and layout flags), clearly explain workspace-only settings on
+  save, teach `coral validate`/`coral render` to diagnose `.coral.json` inputs
+  explicitly, and migrate [save-open-and-recover.md](../docs/use/how-to/save-open-and-recover.md)
+  and E2E save/recovery specs.
+- **Executable website samples, grounded comparison copy & honest loss
+  accounting:** Generate all website Mermaid migration samples directly from
+  the release CLI in CI, remove unqualified "Verified · 0 loss" labels whenever
+  semantic, layout, or info/CSS omissions exist, make info-level omissions
+  inspectable, update `/compare/` to state versions/layout scopes accurately
+  (acknowledging Mermaid Chart's visual editor), and label the scripted hero as
+  an illustration linked to the live editor.
 - **Notation-scoped drag-and-drop stencil palette (Step 2):** Resolve
   edition-aware stencil catalogs across `0.2.8`, `0.2.14`, and `0.2.17`
   notations plus `My Icons` and document `@symbol` entries; add a collapsible
@@ -637,18 +661,59 @@ mod-10 slice allocation.
   insertion parity, and updated `place-and-edit-objects.md` / capability truth.
   See
   [editor-stencil-palette-and-layout.md](designs/editor-stencil-palette-and-layout.md).
-- **Lightweight `#8a` launch gate & Website fork (`Show HN` Wave 2):** Verify
-  desktop Firefox/Safari smoke flows and `<800px` read-only landing/example
-  inspection, update website copy/visuals for the live stencil palette, and
-  fork/publish the standalone website for Wave 2 (`Show HN`).
+- **Lightweight `#8a` gate & Website fork (targeted technical preview):**
+  Verify desktop Firefox/Safari smoke flows and `<800px` read-only
+  landing/example inspection, update website copy/visuals for the live stencil
+  palette, and fork/publish the standalone website for targeted technical
+  preview (`lobste.rs`, MCP directories, and early evaluator outreach—reserving
+  the primary `Show HN` launch for `0.2.26`).
 
 ## Planned for 0.2.22
 
-- **Render Action, documentation plugins (`#5`) & browser payload management:**
-  Ship the official GitHub Action (`.coral` → `.svg`/ASCII + conformance gate +
-  PR visual diff), VitePress/Astro/Remark docs plugins, and purposeful browser
-  payload attribution/code-splitting against the `0.2.18` `900 KiB` exemption
-  (`816 KiB` pre-`elkjs@0.12.1` baseline).
+- **Render Action, Markdown/docs integration & anchor-aligned PR review
+  (`#5`, `REQ-F5`):** Ship the official GitHub Action (`.coral` -> `.svg`/ASCII,
+  conformance gate, stale-output check, and anchor-aligned PR visual diff so
+  bounding-box shifts do not trigger noisy full-frame pixel diffs), VitePress /
+  Astro / Remark docs plugins, one documented public example repository, and
+  internal dogfooding on Coral's own `dev/` diagrams.
+- **Browser payload budgeting:** Deliver purposeful browser payload attribution
+  and code-splitting against the `0.2.18` `900 KiB` exemption (`816 KiB`
+  pre-`elkjs@0.12.1` baseline).
+- **Shared mutation-kernel design (`0.2.24` + `0.2.26` prework):** Design the
+  promotion of the pure `coral-plan/1` source-preserving mutation engine out of
+  `@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`) into
+  `@coral-viz/language`, along with joint human+agent acceptance fixtures.
+
+## Planned for 0.2.24
+
+- **Preservation-first MCP semantic edits (`#4`, `coral_apply_plan`):**
+  Promote the byte-preserving `coral-plan/1` mutation kernel into
+  `@coral-viz/language` and expose `coral_apply_plan` in
+  `@coral-viz/mcp-server` over stdio with stale-revision detection, atomic
+  rejection, exact byte/comment/pin/route preservation outside targeted spans,
+  and shared human+agent test fixtures.
+
+## Planned for 0.2.26
+
+- **Saved-source canvas edge waypoints (`#6`) & primary `Show HN` launch:**
+  Compile canvas bend/waypoint gestures through the shared `@coral-viz/language`
+  mutation kernel into saved `route` blocks with obstacle awareness and atomic
+  Undo/Redo; verify the 8-step flagship human+agent acceptance journey
+  ([08-mermaid-launch-acceptance.md](designs/early-market-strategy/08-mermaid-launch-acceptance.md));
+  and anchor the primary `Show HN` integrated workflow launch demonstrating
+  developers and AI agents editing the same architecture diagrams without
+  losing manual layout.
+
+## Toward 0.8.0 (Public Beta)
+
+Following `0.2.28`–`0.3.0` workbench consolidation (`#8b`–`#10`), Coral enters
+`0.8.0` public beta once the five beta release blockers (**Integrity**,
+**Usability**, **Continuity**, **Publication**, **Honesty**), the 8-step
+flagship acceptance test, automated gates `T1`–`T6`, and lightweight uncoached
+usability observations with 3–5 independent engineers pass. See
+[07-mermaid-replacement-readiness.md](designs/early-market-strategy/07-mermaid-replacement-readiness.md)
+and
+[08-mermaid-launch-acceptance.md](designs/early-market-strategy/08-mermaid-launch-acceptance.md).
 
 ## Exploration before 0.3.0
 
