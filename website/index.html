@@ -82,11 +82,17 @@
       </div>
 
       <!-- Crisp Paper Workbench Sheet on the Green Cutting Mat -->
-      <div class="paper-sheet" role="region" aria-label="Pinned reflow interactive demonstration">
+      <div class="paper-sheet" role="region" aria-label="Pinned reflow interactive illustration">
         <div class="sheet-bar">
-          <div class="sheet-id">
-            <span>order-service.coral</span>
-            <span class="sheet-sub" id="demo-state-note">Drag or use arrow keys · delete @ (x, y) to unpin</span>
+          <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
+            <div class="sheet-id" style="flex-wrap: wrap;">
+              <span>order-service.coral</span>
+              <span class="sheet-sub" id="demo-state-note">Drag or use arrow keys · delete @ (x, y) to unpin</span>
+            </div>
+            <div class="sheet-sub">
+              Interactive illustration (scripted preview) ·
+              <a href="https://coreyt.github.io/coral/?example=order-service&amp;catalog=1.0.0" data-editor-example="order-service" style="color: #175437; font-weight: 500; text-decoration: underline; text-underline-offset: 2px;">Open live workbench</a>
+            </div>
           </div>
           <button type="button" class="btn-pin-action" id="demo-toggle-btn" aria-pressed="false">
             + Add dead-letter queue
@@ -235,9 +241,9 @@ platform.api -&gt; platform.worker as "enqueues"</div>
 
         <div class="tracks">
           <div class="track">
-            <h3>Readable Git diffs</h3>
+            <h3>Stencil Palette &amp; readable Git diffs</h3>
             <p>
-              Code review focuses on topology, not JSON churn.
+              Drag shapes from the <strong>Stencil Palette</strong> or write <code>.coral</code> text directly, then Save (<code>Ctrl/Cmd+S</code>) primary <code>.coral</code> source so code review focuses on topology, not JSON churn.
             </p>
             <div class="gh-diff" role="region" aria-label="GitHub pull request diff for order-service.coral">
               <div class="gh-diff-head">
@@ -305,15 +311,19 @@ platform.api -&gt; platform.worker as "enqueues"</div>
   B --&gt;|No| D[401 Unauthorized]</div>
           </div>
           <div class="compare-col">
-            <div class="col-label"><strong>.coral</strong><span>Verified · 0 loss</span></div>
-            <div class="mono-block" id="mmd-out" tabindex="0">a process as "API Gateway"
-b decision as "Valid token?"
-c database as "Orders DB"
-d terminal as "401 Unauthorized"
+            <div class="col-label"><strong>.coral</strong><span id="mmd-status">CLI target: @diagram block · 0 semantic, 0 layout, 0 cosmetic</span></div>
+            <div class="mono-block" id="mmd-out" tabindex="0">@diagram block
+@coralVersion "0.2.14"
+layout [direction: RIGHT]
 
-a -&gt; b
-b -&gt; c as "Yes"
-b -&gt; d as "No"</div>
+A box as "API Gateway"
+B diamond as "Valid token?"
+C cylinder as "Orders DB"
+D box as "401 Unauthorized"
+
+A -&gt; B
+B -&gt; C as "Yes"
+B -&gt; D as "No"</div>
           </div>
         </div>
       </div>

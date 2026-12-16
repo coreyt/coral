@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 import { ACTIVE_CATALOG_IDS } from '../src/data/generated-catalog.js';
+import { GENERATED_MERMAID_SAMPLES } from '../src/data/generated-mermaid-samples.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = resolve(__dirname, '..');
@@ -40,6 +41,7 @@ const ROUTES = [
 ];
 
 const FORBIDDEN_ARCH_TERM_RE = new RegExp(`\\b${'C'}4\\b`, 'i');
+const FORBIDDEN_LOSS_CLAIM_RE = new RegExp(`\\b(?:0|ze${'ro'})[- ]lo${'ss'}\\b`, 'i');
 
 function walkFiles(dir, extensions) {
   const out = [];
@@ -179,6 +181,7 @@ async function runAuditChecks(page, routeUrl, routeLabel) {
     // Verify no forbidden copy on rendered page
     const bodyText = await page.locator('body').innerText();
     assert.equal(FORBIDDEN_ARCH_TERM_RE.test(bodyText), false, `${routeLabel}: forbidden external framework term present`);
+    assert.equal(FORBIDDEN_LOSS_CLAIM_RE.test(bodyText), false, `${routeLabel}: forbidden unqualified no-loss claim present`);
     assert.equal(/don't use coral/i.test(bodyText), false, `${routeLabel}: forbidden phrase "don't use Coral"`);
     assert.equal(/is a great fit/i.test(bodyText), false, `${routeLabel}: forbidden phrase "is a great fit"`);
 
@@ -264,6 +267,7 @@ const websiteSourceFiles = walkFiles(websiteRoot, ['.html', '.js', '.mjs', '.css
 for (const file of websiteSourceFiles) {
   const content = readFileSync(file, 'utf8');
   assert.equal(FORBIDDEN_ARCH_TERM_RE.test(content), false, `Found forbidden architecture framework term in ${file}`);
+  assert.equal(FORBIDDEN_LOSS_CLAIM_RE.test(content), false, `Found forbidden unqualified no-loss claim in ${file}`);
   assert.equal(/\.\.\/\.\.\/(packages|dev)\b/.test(content), false, `Found monorepo relative import in ${file}`);
 }
 
@@ -308,6 +312,14 @@ try {
   }
   const colophonText = await page.locator('.colophon').innerText();
   assert.ok(colophonText.includes('Coral 0.2.18'), 'Colophon must cite Coral 0.2.18');
+
+  // Hero interactive illustration label + Section 02 Stencil Palette / primary .coral Save copy
+  const heroSheetText = await page.locator('.paper-sheet').innerText();
+  assert.ok(heroSheetText.includes('Interactive illustration (scripted preview)'), 'Hero must label .paper-sheet as Interactive illustration (scripted preview)');
+  const workbenchCtaText = await page.locator('.paper-sheet a[data-editor-example="order-service"]').innerText();
+  assert.ok(workbenchCtaText.includes('Open live workbench'), 'Hero .paper-sheet must link to Open live workbench');
+  const toolingText = await page.locator('#tooling').innerText();
+  assert.ok(toolingText.includes('Stencil Palette') && toolingText.includes('Ctrl/Cmd+S'), 'Section 02 must reference Stencil Palette and primary .coral Save (Ctrl/Cmd+S)');
 
   // Syntax fix in Hero and Section 02 PR diff
   const homeHtml = await page.content();
@@ -397,11 +409,42 @@ try {
   assert.ok((await page.locator('#surface-code').boundingBox()).width > surfW0 + 60);
   assert.notEqual(await page.locator('#surface-split-handle').getAttribute('aria-valuenow'), '46');
 
-  // Mermaid comparison tabs show headerless .coral
+  // Mermaid comparison tabs match CLI-generated .coral outputs and diagnostics
+  assert.equal(
+    await page.locator('#mmd-in').textContent(),
+    GENERATED_MERMAID_SAMPLES.flowchart.input,
+    'Initial #mmd-in must match GENERATED_MERMAID_SAMPLES.flowchart.input',
+  );
+  assert.equal(
+    await page.locator('#mmd-out').textContent(),
+    GENERATED_MERMAID_SAMPLES.flowchart.output,
+    'Initial #mmd-out must match GENERATED_MERMAID_SAMPLES.flowchart.output',
+  );
+  const initialStatus = await page.locator('#mmd-status').textContent();
+  assert.ok(
+    initialStatus.includes(GENERATED_MERMAID_SAMPLES.flowchart.targetLabel)
+      && initialStatus.includes(GENERATED_MERMAID_SAMPLES.flowchart.diagnosticSummary),
+    'Initial #mmd-status must report flowchart CLI target and diagnostic summary',
+  );
+
   for (const key of ['flowchart', 'sequence', 'erd', 'state']) {
+    const sample = GENERATED_MERMAID_SAMPLES[key];
     await page.click(`[data-mmd="${key}"]`);
+    assert.equal(
+      await page.locator('#mmd-in').textContent(),
+      sample.input,
+      `Mermaid tab ${key} input must match GENERATED_MERMAID_SAMPLES.${key}.input`,
+    );
     const out = await page.locator('#mmd-out').textContent();
-    assert.equal(/@coralVersion|@diagram/.test(out), false, `Mermaid tab ${key} must omit Coral headers`);
+    assert.equal(out, sample.output, `Mermaid tab ${key} output must match GENERATED_MERMAID_SAMPLES.${key}.output`);
+    assert.ok(out.includes('@diagram'), `Mermaid tab ${key} must include @diagram header`);
+    assert.ok(out.includes(sample.targetLabel), `Mermaid tab ${key} must include ${sample.targetLabel}`);
+    assert.ok(out.trim().split('\n').length >= 4, `Mermaid tab ${key} must render clean multi-line .coral output`);
+    const status = await page.locator('#mmd-status').textContent();
+    assert.ok(
+      status.includes(sample.targetLabel) && status.includes(sample.diagnosticSummary),
+      `Mermaid tab ${key} status must match targetLabel and diagnosticSummary`,
+    );
   }
 
   // === ROUTE 2: /embed/mcp/ ===
@@ -451,7 +494,26 @@ try {
   // === ROUTE 3: /learn/spatial-intent/ ===
   await page.goto(`${url}/learn/spatial-intent/`, { waitUntil: 'networkidle' });
   const learnText = await page.locator('main').innerText();
-  assert.ok(learnText.includes('96.91/100') && learnText.includes('68.80') && learnText.includes('34.43'), 'Benchmark scores must be present');
+  for (const token of [
+    '96.91/100',
+    '68.80',
+    '67.15',
+    '34.43',
+    '0.2.14',
+    'anemone',
+    'hifi',
+    'libavoided-js',
+    'Graphviz DOT',
+    'dot -Tsvg',
+    'PlantUML 1.2026.10',
+    'NormalizedDiagram0211',
+    'bm01',
+    'bm12',
+    'without manual tuning',
+    'excludes sequence, class, and state',
+  ]) {
+    assert.ok(learnText.includes(token), `/learn/spatial-intent/ must include grounded benchmark token "${token}"`);
+  }
   assert.ok(learnText.includes('render.capability.route') && learnText.includes('passes through node') && learnText.includes('layout.route.invalid'), 'Penetration refusal diagnostic must be shown');
 
   const expectedStyles = { architecture: 'anemone', flowchart: 'lowfi', sequence: 'hifi' };
@@ -482,12 +544,32 @@ try {
   for (const competitor of ['Mermaid', 'D2', 'Excalidraw', 'Eraser', 'LikeC4']) {
     assert.ok(compareText.includes(competitor), `/compare/ must include ${competitor}`);
   }
+  for (const token of [
+    'Mermaid Chart',
+    '0.2.14',
+    '96.91/100',
+    '68.80',
+    '67.15',
+    '34.43',
+    'Graphviz DOT',
+    'dot -Tsvg',
+    'PlantUML 1.2026.10',
+    'NormalizedDiagram0211',
+    'bm01',
+    'bm12',
+    'without manual tuning',
+    'excludes sequence, class, and state',
+  ]) {
+    assert.ok(compareText.includes(token), `/compare/ must include grounded benchmark/competitor token "${token}"`);
+  }
   assert.ok(compareText.includes('Flowchart') && compareText.includes('Sequence'), '/compare/ must describe 0.2.18 Top-5 Mermaid transpilation');
   await page.click('[data-compare-diff="excalidraw"]');
   assert.ok((await page.locator('#compare-diff-body').textContent()).includes('versionNonce'));
 
   // === ROUTE 5: /examples/ ===
   await page.goto(`${url}/examples/`, { waitUntil: 'networkidle' });
+  const examplesMainText = await page.locator('main').innerText();
+  assert.ok(examplesMainText.includes('Stencil Palette') && examplesMainText.includes('Ctrl/Cmd+S'), '/examples/ must reference Stencil Palette and primary .coral Save (Ctrl/Cmd+S)');
   const cardCount = await page.locator('[data-example-card]').count();
   assert.equal(cardCount, ACTIVE_CATALOG_IDS.length, `/examples/ must render all ${ACTIVE_CATALOG_IDS.length} active catalog cards`);
   const cardIds = await page.locator('[data-example-card]').evaluateAll((els) => els.map((el) => el.dataset.exampleCard));

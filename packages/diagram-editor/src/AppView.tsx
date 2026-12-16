@@ -11,6 +11,7 @@ import { StencilDock } from './components/StencilDock';
 import { DeepLinkCue, restoreWorkspaceFocus } from './components/DeepLinkCue';
 import { EditorPane } from './components/EditorPane';
 import { InspectorPane } from './components/InspectorPane';
+import { NarrowReadOnlyView0220 } from './components/NarrowReadOnlyView0220';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import type { useEditorController } from './useEditorController';
 import { AboutDialog, HelpDialog, OpenFailureList, WelcomeDialog } from './GuidanceDialogs';
@@ -21,9 +22,20 @@ import { ON_DEVICE_MODEL_AVAILABLE } from './releaseFeatures029';
 import { DEFAULT_WORKSPACE_PREFERENCES } from './workspacePreferences';
 
 // The on-device model loads only by dynamic import behind the build constant
-// (R-066 AC-2); when the constant is off, nothing imports it.
+// (R-066); when the constant is off, nothing imports it.
 const OnDevicePanel = ON_DEVICE_MODEL_AVAILABLE ? lazy(() => import('./onDeviceModel/ui/OnDevicePanel')) : null;
 const OnDevicePreference = ON_DEVICE_MODEL_AVAILABLE ? lazy(() => import('./onDeviceModel/ui/OnDevicePreference')) : null;
+
+const NARROW_VIEWPORT_MEDIA_QUERY = '(max-width: 799px)';
+
+function readNarrowViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  try {
+    return Boolean(window.matchMedia(NARROW_VIEWPORT_MEDIA_QUERY)?.matches);
+  } catch {
+    return false;
+  }
+}
 
 export interface AppViewProps {
   controller: ReturnType<typeof useEditorController>;
@@ -31,6 +43,50 @@ export interface AppViewProps {
 
 /** Presentational shell; state and transitions belong to useEditorController. */
 export function AppView({ controller }: AppViewProps) {
+  const [narrowViewport, setNarrowViewport] = useState<boolean>(readNarrowViewport);
+  const prevDeepLinkCueRef = useRef(controller.deepLinkCue);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    let mql: MediaQueryList | undefined;
+    try {
+      mql = window.matchMedia(NARROW_VIEWPORT_MEDIA_QUERY);
+    } catch {
+      return;
+    }
+    if (!mql) return;
+    setNarrowViewport(Boolean(mql.matches));
+    const onChange = (event: MediaQueryListEvent) => setNarrowViewport(Boolean(event.matches));
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(onChange);
+      return () => mql.removeListener(onChange);
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const hadCue = prevDeepLinkCueRef.current !== null;
+    prevDeepLinkCueRef.current = controller.deepLinkCue;
+    if (!hadCue || controller.deepLinkCue !== null) return;
+    if (
+      (document.activeElement === null || document.activeElement === document.body) &&
+      !document.querySelector('[role="dialog"][aria-modal="true"]') &&
+      !controller.editor.mermaidConversion
+    ) {
+      restoreWorkspaceFocus(narrowViewport ? true : controller.editor.sourceCollapsed);
+    }
+  }, [controller.deepLinkCue, controller.editor.mermaidConversion, controller.editor.sourceCollapsed, narrowViewport]);
+
+  return narrowViewport
+    ? <NarrowReadOnlyView0220 controller={controller} />
+    : <DesktopAppView controller={controller} />;
+}
+
+function DesktopAppView({ controller }: AppViewProps) {
   const {
     edgeStyles,
     fontSettings,
@@ -57,7 +113,6 @@ export function AppView({ controller }: AppViewProps) {
   const bottomHostRef = useRef<HTMLDivElement>(null);
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const propertiesInvokerRef = useRef<HTMLElement | null>(null);
-  const prevDeepLinkCueRef = useRef(controller.deepLinkCue);
   const [effectivePropertiesWidth, setEffectivePropertiesWidth] = useState(0);
   const [effectiveStencilOverlayWidth, setEffectiveStencilOverlayWidth] = useState(0);
   const [collapsedBottomPx, setCollapsedBottomPx] = useState(30);
@@ -65,19 +120,6 @@ export function AppView({ controller }: AppViewProps) {
   const safeEditorWidthPct = Number.isFinite(editorWidthPct) && editorWidthPct > 0
     ? Math.min(80, Math.max(15, editorWidthPct))
     : DEFAULT_WORKSPACE_PREFERENCES.sourceWidthPercent;
-
-  useEffect(() => {
-    const hadCue = prevDeepLinkCueRef.current !== null;
-    prevDeepLinkCueRef.current = controller.deepLinkCue;
-    if (!hadCue || controller.deepLinkCue !== null) return;
-    if (
-      (document.activeElement === null || document.activeElement === document.body) &&
-      !document.querySelector('[role="dialog"][aria-modal="true"]') &&
-      !editor.mermaidConversion
-    ) {
-      restoreWorkspaceFocus(editor.sourceCollapsed);
-    }
-  }, [controller.deepLinkCue, editor.mermaidConversion, editor.sourceCollapsed]);
 
   useEffect(() => {
     if (editor.sourceCollapsed) {

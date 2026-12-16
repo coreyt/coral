@@ -113,4 +113,38 @@ route edge e1 {
   w1 = waypoint at (260, 26)
 }`;
 
+export const MERMAID_SAMPLE_INPUTS = {
+  flowchart: {
+    input: `flowchart LR
+  A[API Gateway] --> B{Valid token?}
+  B -->|Yes| C[(Orders DB)]
+  B -->|No| D[401 Unauthorized]`,
+    convertArgs: ['--flowchart-target', 'block', '--strict'],
+    notation: 'block',
+  },
+  sequence: {
+    input: `sequenceDiagram
+  Client->>API: POST /orders
+  API->>DB: INSERT order
+  DB-->>API: 201 Created`,
+    convertArgs: ['--strict'],
+    notation: 'uml-sequence',
+  },
+  erd: {
+    input: `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE_ITEM : contains`,
+    convertArgs: ['--strict'],
+    notation: 'erd',
+  },
+  state: {
+    input: `stateDiagram-v2
+  [*] --> Draft
+  Draft --> Published: approve
+  Published --> [*]`,
+    convertArgs: ['--strict'],
+    notation: 'uml-state',
+  },
+};
+
 export { CATALOG_EXAMPLES } from './generated-catalog.js';

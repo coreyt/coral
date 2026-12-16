@@ -56,10 +56,53 @@ function runNpm(args, cwd) {
   }
 }
 
-export function verifyWebsite({ websiteDir = defaultWebsiteDir, forceInstall = false } = {}) {
+function resolveCandidateCli({
+  repository = repositoryRoot,
+  coralCliPath = process.env.CORAL_CLI_PATH,
+} = {}) {
+  const explicitCli = typeof coralCliPath === 'string' ? coralCliPath.trim() : '';
+  if (explicitCli) {
+    const resolvedExplicit = resolve(process.cwd(), explicitCli);
+    if (!existsSync(resolvedExplicit)) {
+      throw new Error(`CORAL_CLI_PATH does not exist: ${resolvedExplicit}`);
+    }
+    return resolvedExplicit;
+  }
+
+  const builtCli = join(repository, 'packages', 'render', 'dist', 'cli.js');
+  return existsSync(builtCli) ? builtCli : null;
+}
+
+export function verifyWebsite({
+  websiteDir = defaultWebsiteDir,
+  forceInstall = false,
+  coralCliPath = process.env.CORAL_CLI_PATH,
+} = {}) {
+  const candidateCli = resolveCandidateCli({ coralCliPath });
+
   if (forceInstall || !isWebsiteLockfileInstalled(websiteDir)) {
     runNpm(['ci'], websiteDir);
   }
+
+  const generateScript = join(websiteDir, 'scripts', 'generate-diagrams.mjs');
+  const modeFlag = candidateCli ? '--check' : '--validate-only';
+  const generateEnv = { ...process.env };
+  if (candidateCli) {
+    generateEnv.CORAL_CLI_PATH = candidateCli;
+  } else {
+    delete generateEnv.CORAL_CLI_PATH;
+  }
+
+  const generateResult = spawnSync(process.execPath, [generateScript, modeFlag], {
+    cwd: websiteDir,
+    env: generateEnv,
+    stdio: 'inherit',
+  });
+  if (generateResult.error) throw generateResult.error;
+  if (generateResult.status !== 0) {
+    throw new Error(`generate-diagrams.mjs ${modeFlag} failed with exit code ${generateResult.status}`);
+  }
+
   runNpm(['run', 'build'], websiteDir);
   runNpm(['run', 'test:smoke'], websiteDir);
 }

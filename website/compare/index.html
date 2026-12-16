@@ -84,7 +84,7 @@
               <tr>
                 <td>Primary editing model</td>
                 <td>Co-primary <code>.coral</code> DSL + draggable canvas pins</td>
-                <td>Text only</td>
+                <td>Text-first OSS (Mermaid Chart offers a paid visual editor)</td>
                 <td>Text only (D2 Studio shut down)</td>
                 <td>Canvas-first JSON</td>
                 <td>Eraser: cloud SaaS; LikeC4: text + view sidecars</td>
@@ -132,10 +132,10 @@
             <span class="panel-kicker">Coral vs. Mermaid</span>
             <h3>Deterministic zero-LLM migration when Mermaid tangles</h3>
             <p>
-              <strong>Proof:</strong> On our 12-case routing suite, Mermaid scored <code>34.43/100</code> (<code>89</code> hard defects) while Coral scored <code>96.91/100</code> with <code>0</code> hard defects. Once a diagram grows past 10 nodes, Coral lets you pin key boxes without leaving plain text.
+              <strong>Proof:</strong> On Coral&rsquo;s 12-case internal routing suite (<code>bm01</code>&ndash;<code>bm12</code> across Flowchart, Block, Architecture, Cloud Infrastructure [AWS/GCP/Azure], and Crow&rsquo;s Foot ERD, scored in Chromium via <code>NormalizedDiagram0211</code>), <strong>Coral 0.2.14</strong> (<code>anemone</code>/<code>hifi</code> with ELK + <code>libavoided-js</code>) scored <code>96.91/100</code> with <code>0</code> hard defects versus <strong>Graphviz DOT</strong> (<code>dot -Tsvg</code> defaults, <code>68.80</code>, <code>13</code> defects), <strong>PlantUML 1.2026.10</strong> (architecture/cloud/IE defaults, <code>67.15</code>, <code>14</code> defects), and <strong>Mermaid</strong> (default browser auto-layout, <code>34.43/100</code>, <code>89</code> hard defects). Once a diagram grows past 10 nodes, Coral lets you pin key boxes without leaving plain text. <em>Scope limits:</em> 12-case internal suite under default auto-layout settings without manual tuning; excludes sequence, class, and state diagrams.
             </p>
             <p style="margin-top: 10px;">
-              <strong>Where Mermaid fits better:</strong> Inline <code>&lt;10</code>-node fenced blocks directly inside GitHub/GitLab <code>README.md</code> files or Notion where zero-build native Markdown rendering matters, or Gantt, Pie, and GitGraph charts outside Coral&rsquo;s scope.
+              <strong>Where Mermaid fits better:</strong> Inline <code>&lt;10</code>-node fenced blocks directly inside GitHub/GitLab <code>README.md</code> files or Notion where zero-build native Markdown rendering matters, teams wanting Mermaid Chart&rsquo;s paid hosted visual editor, or Gantt, Pie, and GitGraph charts outside Coral&rsquo;s scope.
             </p>
             <p style="margin-top: 10px;">
               <strong>Migration reality (0.2.18):</strong> Coral&rsquo;s deterministic 5-stage transpiler converts Top-5 Mermaid diagrams (Flowchart, Sequence, Class, ER, and visual State) to self-verified editable <code>.coral</code> with pre-commit loss review and single-step Undo. Unsupported kinds refuse cleanly (<code>mermaid.diagram.unsupported</code>).

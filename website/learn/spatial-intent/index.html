@@ -122,7 +122,7 @@
           <span class="section-num">02 / OBSTACLE-VERIFIED ROUTING &amp; STENCIL GEOMETRY</span>
           <h2>96.91/100 across 12 benchmark diagrams, with zero hard defects.</h2>
           <p>
-            Coral&rsquo;s shared ELK + <code>libavoided-js</code> orthogonal router exits captioned glyphs along true contour boundaries and refuses invalid penetration rather than silently drawing lines across boxes.
+            Coral&rsquo;s shared ELK + <code>libavoided-js</code> orthogonal router exits captioned glyphs along true contour boundaries and refuses invalid penetration rather than silently drawing lines across boxes. In our 12-case internal benchmark suite (<code>bm01</code>&ndash;<code>bm12</code> across Flowchart, Block, Architecture, Cloud Infrastructure [AWS/GCP/Azure], and Crow&rsquo;s Foot ERD), Chromium DOM outputs are scored via <code>NormalizedDiagram0211</code> under default auto-layout settings without manual tuning (excludes sequence, class, and state diagrams).
           </p>
         </div>
 
@@ -131,7 +131,7 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Tool / renderer (12-case suite)</th>
+                  <th scope="col">Tool / renderer (12-case internal suite)</th>
                   <th scope="col">Tier-1 pass</th>
                   <th scope="col">Hard defects</th>
                   <th scope="col">Mean score</th>
@@ -139,25 +139,25 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>Coral (<code>anemone</code> &amp; <code>hifi</code>)</strong></td>
+                  <td><strong>Coral 0.2.14</strong> (<code>anemone</code> &amp; <code>hifi</code>, ELK + <code>libavoided-js</code>)</td>
                   <td><strong>12 / 12</strong></td>
                   <td><strong>0</strong></td>
                   <td><strong>96.91/100</strong></td>
                 </tr>
                 <tr>
-                  <td>Graphviz DOT</td>
+                  <td>Graphviz DOT (<code>dot -Tsvg</code> defaults)</td>
                   <td>7 / 12</td>
                   <td>13</td>
                   <td>68.80</td>
                 </tr>
                 <tr>
-                  <td>PlantUML</td>
+                  <td>PlantUML 1.2026.10 (architecture/cloud/IE defaults)</td>
                   <td>6 / 12</td>
                   <td>14</td>
                   <td>67.15</td>
                 </tr>
                 <tr>
-                  <td>Mermaid</td>
+                  <td>Mermaid (default browser auto-layout)</td>
                   <td>0 / 12</td>
                   <td>89</td>
                   <td>34.43</td>

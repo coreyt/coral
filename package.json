@@ -30,6 +30,7 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "verify": "node scripts/ci-local.mjs",
     "test:e2e": "playwright test",
+    "test:e2e:cross-browser": "playwright test --config playwright.crossBrowser.config.ts",
     "test:e2e:performance": "playwright test --config playwright.performance.config.ts",
     "test:e2e:on-device": "playwright test --config playwright.onDevice.config.ts",
     "test:performance": "npm run test:performance:language && npm run test:performance:render && npm run test:performance:viz && npm run test:performance:editor && npm run test:e2e:performance",

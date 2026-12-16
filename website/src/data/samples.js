@@ -1,10 +1,11 @@
 // Single source of truth for Section 01 (backed by diagram-sources.js + CLI outputs)
-// and Section 03 (Mermaid -> headerless .coral comparison).
+// and Section 03 (Mermaid -> CLI-generated .coral comparison).
 
 import archAnemoneSvg from '../assets/diagrams/architecture-anemone.svg';
 import flowchartLowfiSvg from '../assets/diagrams/flowchart-lowfi.svg';
 import sequenceHifiSvg from '../assets/diagrams/sequence-hifi.svg';
 import { SURFACE_TEXT_SOURCES } from './diagram-sources.js';
+import { GENERATED_MERMAID_SAMPLES } from './generated-mermaid-samples.js';
 import { GENERATED_TEXT_FIXTURES } from './generated-text-fixtures.js';
 
 export const SURFACE_SOURCES = {
@@ -29,57 +30,15 @@ export const SURFACE_SOURCES = {
   },
 };
 
-export const MERMAID_SAMPLES = {
-  flowchart: {
-    input: `flowchart LR
-  A[API Gateway] --> B{Valid token?}
-  B -->|Yes| C[(Orders DB)]
-  B -->|No| D[401 Unauthorized]`,
-    output: `a process as "API Gateway"
-b decision as "Valid token?"
-c database as "Orders DB"
-d terminal as "401 Unauthorized"
-
-a -> b
-b -> c as "Yes"
-b -> d as "No"`,
-  },
-  sequence: {
-    input: `sequenceDiagram
-  Client->>API: POST /orders
-  API->>DB: INSERT order
-  DB-->>API: 201 Created`,
-    output: `client participant as "Client"
-api participant as "API"
-db participant as "DB"
-
-client -#> api [sync] as "POST /orders"
-api -#> db [sync] as "INSERT order"
-db -.-> api [return] as "201 Created"`,
-  },
-  erd: {
-    input: `erDiagram
-  CUSTOMER ||--o{ ORDER : places
-  ORDER ||--|{ LINE_ITEM : contains`,
-    output: `customer entity as "CUSTOMER"
-order entity as "ORDER"
-line_item entity as "LINE_ITEM"
-
-customer ||--o{ order as "places"
-order ||--|{ line_item as "contains"`,
-  },
-  state: {
-    input: `stateDiagram-v2
-  [*] --> Draft
-  Draft --> Published: approve
-  Published --> [*]`,
-    output: `start initial
-draft state as "Draft"
-published state as "Published"
-done final
-
-start -> draft
-draft -> published as "approve"
-published -> done`,
-  },
-};
+export const MERMAID_SAMPLES = Object.fromEntries(
+  Object.entries(GENERATED_MERMAID_SAMPLES).map(([key, sample]) => [
+    key,
+    {
+      input: sample.input,
+      output: sample.output,
+      notation: sample.notation,
+      targetLabel: sample.targetLabel,
+      diagnosticSummary: sample.diagnosticSummary,
+    },
+  ]),
+);

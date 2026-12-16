@@ -7773,6 +7773,24 @@ export function useEditorController() {
       ...canvasScene028, key: canvasSceneKey028,
     };
   }, [canvasScene028, canvasSceneKey028, canvasTransient028]);
+  const renderPreviewSvg = useCallback((): string | null => {
+    if (
+      loading ||
+      loadingRef.current ||
+      revisions.currentExportDiagnostic() !== null ||
+      sourceErrorsLockedRef.current ||
+      unparsedUserTextRef.current !== null ||
+      Boolean(canvasScene028.error) ||
+      nodes.length === 0
+    ) {
+      return null;
+    }
+    try {
+      return currentSvg();
+    } catch {
+      return null;
+    }
+  }, [canvasScene028.error, currentSvg, loading, nodes.length, revisions]);
   const sourceNodeWords028 = useMemo(
     () => sourceNodeWordsForEdition029(notation, activeNotationEdition),
     [activeNotationEdition, notation],
@@ -8429,6 +8447,7 @@ export function useEditorController() {
       updateStatus: canvasUpdateStatus,
       edgeStyles,
       theme: viewTheme,
+      renderPreviewSvg,
     },
     sequence: isSequenceGraph(sourceGraphRef.current) ? {
       renderStyle028: renderStyle0214,

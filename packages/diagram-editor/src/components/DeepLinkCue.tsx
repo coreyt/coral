@@ -19,7 +19,17 @@ export function restoreWorkspaceFocus(sourceCollapsed: boolean): void {
       toggle.focus();
       return;
     }
-    document.querySelector<HTMLElement>('[aria-label="Diagram editor"]')?.focus();
+    const diagram = document.querySelector<HTMLElement>('[aria-label="Diagram editor"]');
+    if (diagram && diagram.isConnected) {
+      diagram.focus();
+      return;
+    }
+    const narrowTarget =
+      document.querySelector<HTMLElement>('.coral-narrow-readonly [data-coral-narrow-focus]') ??
+      document.querySelector<HTMLElement>('.coral-narrow-readonly__source');
+    if (narrowTarget && narrowTarget.isConnected) {
+      narrowTarget.focus();
+    }
   });
 }
 
