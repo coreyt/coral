@@ -58,7 +58,7 @@ repository.
 
 ## Browser package gate (0.2.6)
 
-The 0.2.18 browser IIFE includes `renderText` and `elkjs@0.12.1` and must be
+The 0.2.20 browser IIFE includes `renderText` and `elkjs@0.12.1` and must be
 at most 900 KiB (921,600 bytes) at gzip level 9 (owner-approved 2026-12-03
 exemption). The self-contained ESM bundle must be at most the measured IIFE
 size at the same compression level.

@@ -44,14 +44,28 @@ async function verifyHappyPath(page, request, screenshots) {
   await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('anemone');
   const edited = `${source('order-service')}// Local catalog verification\n`;
   await editor(page).fill(edited);
-  const save = page.waitForEvent('download');
+  await settle(page);
+  const saveCoral = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const saved = JSON.parse(await readFile((await (await save).path()), 'utf8'));
+  const coralDownload = await saveCoral;
+  expect(coralDownload.suggestedFilename()).toMatch(/\.coral$/);
+  const savedCoral = await readFile((await coralDownload.path()), 'utf8');
+  expect(savedCoral).toBe(edited);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const saveWorkspace = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Save Workspace (.coral.json)', exact: true }).click();
+  const workspaceDownload = await saveWorkspace;
+  expect(workspaceDownload.suggestedFilename()).toMatch(/\.coral\.json$/);
+  const saved = JSON.parse(await readFile((await workspaceDownload.path()), 'utf8'));
   expect(saved.content.text).toBe(edited);
   expect(saved.settings.renderStyle028).toBe('hifi');
   expect(saved.settings.renderStyle0214).toBe('anemone');
+  await fileInput(page).setInputFiles({ name: 'edited.coral', mimeType: 'text/plain', buffer: Buffer.from(savedCoral) });
+  await expect(editor(page)).toHaveValue(edited);
+  await settle(page);
   await fileInput(page).setInputFiles({ name: 'edited.coral.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
   await expect(editor(page)).toHaveValue(edited);
+  await expect(page.getByRole('combobox', { name: 'Diagram style' })).toHaveValue('anemone');
   await settle(page);
   await page.keyboard.press('Control+k');
   await page.getByLabel('Search commands').fill('Export SVG');
@@ -123,8 +137,10 @@ async function verifyUserSymbolCopy(page) {
   await expect(page.locator('.react-flow__node[data-id="ingress"]')).toContainText('Gateway');
   const downloading = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const saved = JSON.parse(await readFile((await (await downloading).path()), 'utf8'));
-  expect(saved.content.text).toBe(source('user-symbol'));
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/\.coral$/);
+  const saved = await readFile((await download.path()), 'utf8');
+  expect(saved).toBe(source('user-symbol'));
 }
 
 /** Exercise real assembled gallery/editor paths; no test-only product hooks. */

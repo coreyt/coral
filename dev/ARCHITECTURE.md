@@ -1,9 +1,9 @@
-# Coral 0.2.18 Architecture
+# Coral 0.2.20 Architecture
 
-Status: `0.2.18` released baseline (`v0.2.18`;
-[closure record](releases/0.2.18/closure.md)). Prior `0.2.8`–`0.2.18` tags
-remain immutable. Planned `0.2.20`–`0.2.26` evolution is tracked in
-[ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
+Status: `0.2.20` release candidate on `dev/0.2.20` (building on published
+`0.2.18`, `v0.2.18` [closure record](releases/0.2.18/closure.md)). Prior
+`0.2.8`–`0.2.18` tags remain immutable. Planned `0.2.22`–`0.2.26` evolution is
+tracked in [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
 
@@ -13,7 +13,7 @@ entry-point-labelled conformance, current support facts and total field
 matrices are checked together and distributed in the language package. The
 [evolution policy](designs/language-design-and-evolution.md) owns proposal
 criteria and change review. Runtime acceptance alone is not another authority.
-Language `1.3.0`, package `0.2.18`, and saved-source editions `0.2.8`,
+Language `1.3.0`, package `0.2.20`, and saved-source editions `0.2.8`,
 `0.2.9`, `0.2.14`, and `0.2.17` are distinct.
 
 Released GraphIR 3 provenance and the separately pinned installed successor
@@ -126,7 +126,7 @@ version strings or implementation files do not establish package identity.
 Clean installation and current consumer checks verify package provenance
 independently of prior publication evidence.
 
-Package release `0.2.18`, saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
+Package release `0.2.20`, saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
 and `0.2.17`, GraphIR and catalog versions are independent.
 The [language specification](../packages/language/SPEC.md) is normative
 Language `1.3.0`, joining the saved-source and explicit graph-interchange
@@ -320,7 +320,7 @@ character-only. Full visual recursive sequence editing, lost/found display,
 BPMN process/lane scope, and enum literal bodies retain their recorded limits or
 deferrals. Neutral sequence `--` remains a located semantic refusal without an
 invented message kind. Browser bundle optimization moves to `0.2.22` while
-`0.2.18` preserves the `900 KiB` (`921,600` B) gzip-9 `@coral-viz/browser`
+`0.2.20` preserves the `900 KiB` (`921,600` B) gzip-9 `@coral-viz/browser`
 IIFE ceiling.
 
 Node `26.8.2` and npm `12.0.2` build the release; installed consumers retain
@@ -351,7 +351,7 @@ preview options. Its adjacent `.coral` files are the only authored masters.
 the editor and website generator. Source/header, language specification, example
 catalog, symbol catalog and runtime versions remain independent.
 
-Catalog `1.0.0` targets runtime `0.2.18` and Language `1.3.0`, shipping `15`
+Catalog `1.0.0` targets runtime `0.2.20` and Language `1.3.0`, shipping `15`
 entries across all `13` active notations spanning editions `0.2.8` (default),
 `0.2.9` (user-symbol entry), `0.2.14` (`infrastructure`, Crow's Foot `erd`),
 and `0.2.17` (visual hierarchical `uml-state`). The older website prototype

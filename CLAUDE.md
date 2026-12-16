@@ -8,17 +8,17 @@ the [roadmap](dev/ROADMAP.md), and the [active plan](PLAN.md) as the current
 project authorities. `PLAN.md` names the active release and links its release
 plan.
 
-Coral **0.2.18 is released and closed**. Its
-[closure record](dev/releases/0.2.18/closure.md) binds immutable tag `v0.2.18`
-and publication evidence (building on `0.2.17`'s immutable
-[closure record](dev/releases/0.2.17/closure.md)). The next planned feature
-release is **0.2.20** (see [ROADMAP.md](dev/ROADMAP.md) and
-[PLAN.md](PLAN.md)); browser payload measurement and code-splitting sit in
-**0.2.22** while `0.2.18` retains the owner-approved `900 KiB` (`921,600 B`,
-`2026-12-03` exemption for `elkjs@0.12.1`) browser IIFE gzip-9 ceiling. Package
-version `0.2.18` identifies the released baseline. Language Specification 1.3.0
-and saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` (plus
-published catalogs) are immutable.
+Coral **0.2.18 is the latest published baseline**
+([closure record](dev/releases/0.2.18/closure.md), immutable tag `v0.2.18`,
+building on `0.2.17`'s immutable
+[closure record](dev/releases/0.2.17/closure.md)). The active workspace holds
+the **0.2.20** release candidate on `dev/0.2.20` (pre-HITL release gate locked at
+`publicationAuthorized: false`); browser payload measurement and code-splitting
+sit in **0.2.22** while `0.2.20` retains the owner-approved `900 KiB`
+(`921,600 B`, `2026-12-03` exemption for `elkjs@0.12.1`) browser IIFE gzip-9
+ceiling. Candidate package version `0.2.20` is independent of Language
+Specification 1.3.0 and saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and
+`0.2.17` (plus frozen catalogs).
 
 Published releases are immutable. Coral uses a two-stage release branch flow:
 pre-candidate development runs on `dev/<version>` in

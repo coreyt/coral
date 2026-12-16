@@ -430,14 +430,18 @@ test('a canvas edge double click edits only its authored label through history a
     return { x: point.x, y: point.y,
       hitsEdge: document.elementFromPoint(point.x, point.y) === path };
   });
+  const label = page.getByRole('textbox', { name: 'Connector label for read' });
   const openLabelEditor = async () => {
+    await waitForEditorSettled(page);
     await page.getByRole('button', { name: 'Fit diagram to view' }).click();
-    await expect.poll(async () => (await midPoint())?.hitsEdge).toBe(true);
-    const point = (await midPoint())!;
-    await page.mouse.dblclick(point.x, point.y);
+    await expect(async () => {
+      const point = await midPoint();
+      expect(point?.hitsEdge).toBe(true);
+      await page.mouse.dblclick(point!.x, point!.y);
+      await expect(label).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
   };
   await openLabelEditor();
-  const label = page.getByRole('textbox', { name: 'Connector label for read' });
   await expect(label).toHaveValue('Order IDs');
   await label.fill('Reads invoices');
   await label.press('Enter');

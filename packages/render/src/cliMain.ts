@@ -64,7 +64,7 @@ import { settings as textSettings } from './textRenderer/format.js';
 import { SpatialLayoutError } from './layout/index.js';
 import { layoutGraphForSvg } from './svg/layout.js';
 
-export const CLI_VERSION = '0.2.18';
+export const CLI_VERSION = '0.2.20';
 
 export interface CoralCliIo {
   readStdin: () => Promise<string>;

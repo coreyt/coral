@@ -530,7 +530,7 @@ const TEXT_TO_DIAGRAM_DEBOUNCE_MS = 300;
 const TEXT_ORIGIN_SETTLE_MS = 100;
 const INTERNAL_TEXT_GUARD_MS = 1000;
 const DOCUMENT_LOAD_GUARD_MS = 400;
-const WELCOME_SEEN_KEY = 'coral-welcome-seen:0.2.18';
+const WELCOME_SEEN_KEY = 'coral-welcome-seen:0.2.20';
 
 // layoutNodes, convertEdges, LayoutResult imported from './hooks/diagramUtils'
 const layoutNodes = layoutNodesUtil;

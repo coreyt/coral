@@ -1,6 +1,6 @@
 # Browser support
 
-Support boundaries for using Coral 0.2.18.
+Support boundaries for using Coral 0.2.20.
 
 | Environment | Status | Boundary |
 | --- | --- | --- |

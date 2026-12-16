@@ -1,8 +1,9 @@
 # Development Documents
 
-The [active plan](../PLAN.md) names the released **0.2.18** baseline
-([closure record](releases/0.2.18/closure.md)) and next planned feature train
-(`0.2.20`–`0.2.26` toward `0.8.0` public beta in [ROADMAP.md](ROADMAP.md)).
+The [active plan](../PLAN.md) tracks the active **0.2.20** release candidate
+(building on the published **0.2.18**
+[closure record](releases/0.2.18/closure.md)) and next planned feature train
+(`0.2.22`–`0.2.26` toward `0.8.0` public beta in [ROADMAP.md](ROADMAP.md)).
 
 ## Current authorities
 

@@ -311,7 +311,7 @@ try {
     assert.equal(href, `${EXPECTED_EDITOR_ORIGIN}?example=order-service&catalog=1.0.0`);
   }
   const colophonText = await page.locator('.colophon').innerText();
-  assert.ok(colophonText.includes('Coral 0.2.18'), 'Colophon must cite Coral 0.2.18');
+  assert.ok(colophonText.includes('Coral 0.2.20'), 'Colophon must cite Coral 0.2.20');
 
   // Hero interactive illustration label + Section 02 Stencil Palette / primary .coral Save copy
   const heroSheetText = await page.locator('.paper-sheet').innerText();
@@ -562,7 +562,7 @@ try {
   ]) {
     assert.ok(compareText.includes(token), `/compare/ must include grounded benchmark/competitor token "${token}"`);
   }
-  assert.ok(compareText.includes('Flowchart') && compareText.includes('Sequence'), '/compare/ must describe 0.2.18 Top-5 Mermaid transpilation');
+  assert.ok(compareText.includes('Flowchart') && compareText.includes('Sequence'), '/compare/ must describe 0.2.20 Top-5 Mermaid transpilation');
   await page.click('[data-compare-diff="excalidraw"]');
   assert.ok((await page.locator('#compare-diff-body').textContent()).includes('versionNonce'));
 

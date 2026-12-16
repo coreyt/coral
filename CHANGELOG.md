@@ -5,6 +5,44 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.20
+
+Release `0.2.20` builds directly on `0.2.18`.
+
+### Added
+
+- Primary `.coral` authoring and CLI/Mermaid workflow enhancements: `Ctrl/Cmd+S`
+  saves raw `.coral` alongside `Save Workspace` (`.coral.json`) and
+  `Copy CLI Render Command`, CLI diagnoses `.coral.json` inputs with clear
+  remediation guidance, and honest Top-5 Mermaid conversion accounting surfaces
+  semantic, layout, and cosmetic loss details before applying changes.
+- Notation-scoped Stencil Palette in the editor sidebar supporting curated
+  drag-and-drop and click-to-insert stamps across editions `0.2.8`, `0.2.14`,
+  and `0.2.17` plus `My Icons` / `@symbol` custom artwork in single Undo steps.
+- Lightweight responsive `#8a` gate (`NarrowReadOnlyView0220`) for `<800px`
+  viewports and cross-browser Playwright smoke coverage on Firefox and WebKit.
+- Live executable website sample previews generated from the release CLI
+  (`website/scripts/generate-diagrams.mjs --check`), `anemone` Parrotfish container
+  depth washes, `k8s` provider ramp and pill badges (`AWS`, `GCP`, `Azure`,
+  `K8s`), `14` elevated sequence theme tokens, `direction`-aware `renderText`
+  (`RIGHT` compact 3-line layout), and raised `batchRouter0211` scale caps (`160`
+  nodes / `320` edges / `240` routes).
+
+### Fixed
+
+- Tightened `pathReentersEndNodes`, `avoidNodeCaption028`, and dedicated
+  self-loop routing (`fallbackSelfLoopRoute0220` and `coordinateSelfLoops0220`)
+  so pinned self-loops (including `uml-class`, `@symbol` boundary/interior/free
+  ports, `14px`-surrounded nodes, `labelPlacement` nodes, and `>160`-node
+  graphs) render clean orthogonal outer contours rather than collapsing into
+  chords or zero-length dots.
+
+### Changed
+
+- Maintained frozen symbol catalogs (`0.2.8`–`0.2.17`, `0 B` diff on
+  `packages/render/src/symbols/*`), `@graph-ir/core@0.2.4` pin, `2` WOFF2 faces,
+  and the `<= 900 KiB` gzip-9 `@coral-viz/browser` budget.
+
 ## 0.2.18
 
 Release `0.2.18` builds directly on `0.2.17`.

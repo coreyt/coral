@@ -76,14 +76,14 @@ test('Starter icon packs lazy-load, skip idempotently, persist across reloads, r
   await dialog.getByRole('button', { name: 'Place in diagram', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.react-flow__node')).toHaveCount(3, { timeout: 15_000 });
-  await expect(page.locator('[data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1, { timeout: 15_000 });
   await waitForEditorSettled(page);
 
   await page.keyboard.press('Control+z');
   await expect(page.locator('.react-flow__node')).toHaveCount(2, { timeout: 15_000 });
   await page.keyboard.press('Control+Shift+z');
   await expect(page.locator('.react-flow__node')).toHaveCount(3, { timeout: 15_000 });
-  await expect(page.locator('[data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1, { timeout: 15_000 });
   await waitForEditorSettled(page);
 
   const originalSvg = (await downloadFromPalette(page, 'Export SVG')).bytes.toString('utf8');
@@ -125,7 +125,7 @@ test('Starter icon packs lazy-load, skip idempotently, persist across reloads, r
 
     await openSavedDocument(cleanPage, saved.path);
     await expect(cleanPage.locator('.react-flow__node')).toHaveCount(3);
-    await expect(cleanPage.locator('[data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
+    await expect(cleanPage.locator('.react-flow__node [data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
 
     const reopenedSvg = (await downloadFromPalette(cleanPage, 'Export SVG')).bytes.toString('utf8');
     expect(normalizeSvgScope(reopenedSvg)).toBe(normalizeSvgScope(originalSvg));
@@ -146,7 +146,7 @@ test('Starter icon packs lazy-load, skip idempotently, persist across reloads, r
   await dialog.getByRole('button', { name: 'Place in diagram', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.react-flow__node')).toHaveCount(2);
-  await expect(page.locator('[data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
   await expect(page.getByLabel('DSL editor', { exact: true })).toHaveValue(/@coralVersion "0\.2\.14"/);
 
   page.once('dialog', (confirmDialog) => confirmDialog.accept());
@@ -160,7 +160,7 @@ test('Starter icon packs lazy-load, skip idempotently, persist across reloads, r
   await dialog.getByRole('button', { name: 'Place in diagram', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.react-flow__node')).toHaveCount(2);
-  await expect(page.locator('[data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.k8s_pod"] use')).toHaveCount(1);
   await expect(page.getByLabel('DSL editor', { exact: true })).toHaveValue(/@coralVersion "0\.2\.17"/);
 
   expect(offOriginRequests).toEqual([]);

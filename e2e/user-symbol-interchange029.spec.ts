@@ -20,7 +20,7 @@ test('user-symbol edits save and reopen locally before frozen export and raw can
   await startCleanEditor(page);
   await showProperties(page);
   await openBuffer(page, { name: 'symbols.coral', buffer: Buffer.from(SOURCE) });
-  await expect(page.locator('[data-coral-artwork="local.gate"] use')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.gate"] use')).toHaveCount(1);
   await page.locator('.react-flow__node[data-id="g"]').click();
   await page.getByRole('button', { name: 'Edit symbol', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Gateway');
@@ -34,7 +34,7 @@ test('user-symbol edits save and reopen locally before frozen export and raw can
   await openBuffer(page, { name: 'other.coral', buffer: Buffer.from('@diagram architecture\na service\n') });
   await openSavedDocument(page, saved.path);
   await expect(page.getByLabel('DSL editor', { exact: true })).toHaveValue(edited);
-  await expect(page.locator('[data-coral-artwork="local.gate"] use')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.gate"] use')).toHaveCount(1);
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Export GraphIR 4 candidate', exact: true }).click();
@@ -64,5 +64,5 @@ test('user-symbol edits save and reopen locally before frozen export and raw can
   await waitForEditorSettled(page);
   expect(writes).toEqual([]);
   await expect(page.locator('.react-flow__node')).toHaveCount(2);
-  await expect(page.locator('[data-coral-artwork="local.gate"] use')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node [data-coral-artwork="local.gate"] use')).toHaveCount(1);
 });

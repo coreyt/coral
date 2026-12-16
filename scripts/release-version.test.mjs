@@ -5,8 +5,8 @@ import test from 'node:test';
 import { consumerCaseApplies, versionAtLeast } from './api-compat-lib.mjs';
 import { requiresPackedPackage028Validation } from './candidate-artifacts.mjs';
 
-const RELEASE = '0.2.18';
-const NEXT_MINOR_OR_PATCH = '0.2.19';
+const RELEASE = '0.2.20';
+const NEXT_MINOR_OR_PATCH = '0.2.21';
 const manifests = [
   'package.json',
   'packages/language/package.json',
@@ -61,7 +61,7 @@ function extractConsumerCaseGate(block) {
   };
 }
 
-test('the complete workspace is an atomic 0.2.18 release candidate', async () => {
+test('the complete workspace is an atomic 0.2.20 release candidate', async () => {
   for (const path of manifests) {
     const manifest = JSON.parse(await readFile(path, 'utf8'));
     assert.equal(manifest.version, RELEASE, `${path} version`);
@@ -99,7 +99,7 @@ test('the complete workspace is an atomic 0.2.18 release candidate', async () =>
   );
 
   assert.equal(requiresPackedPackage028Validation(RELEASE), true, `candidate-artifacts must validate ${RELEASE}`);
-  assert.equal(requiresPackedPackage028Validation(NEXT_MINOR_OR_PATCH), true, 'candidate-artifacts must validate 0.2.18+');
+  assert.equal(requiresPackedPackage028Validation(NEXT_MINOR_OR_PATCH), true, 'candidate-artifacts must validate 0.2.20+');
   assert.equal(requiresPackedPackage028Validation('0.2.6'), false, 'candidate-artifacts must preserve pre-0.2.8 gate');
 
   const installedRenderer = await readFile('scripts/installed-renderer-runtime.mjs', 'utf8');
@@ -165,8 +165,8 @@ test('root and website/package.json pin the exact same @playwright/test version 
 
 // A consumer case gated to the previous release silently disappears from the
 // candidate run. Every case introduced for 0.2.5+ must apply to the active
-// candidate and 0.2.18+ via 0.2.17+ / minArtifactVersion predicates.
-test('current-API consumer cases apply to the active release and 0.2.18+ via minArtifactVersion', async () => {
+// candidate and 0.2.20+ via 0.2.17+ / minArtifactVersion predicates.
+test('current-API consumer cases apply to the active release and 0.2.20+ via minArtifactVersion', async () => {
   const smoke = await readFile('scripts/consumer-smoke.mjs', 'utf8');
   const gatedBlocks = [...smoke.matchAll(/artifactVersions:\s*\[[^\]]*\][\s\S]{0,120}?minArtifactVersion:\s*'[^']+'/g)]
     .map((match) => match[0]);
