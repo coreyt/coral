@@ -3920,6 +3920,14 @@ export function coordinateSelfLoops0220(
 ): void {
   if (ctx.routingStyle !== 'orthogonal' || !ctx.routes.length) return;
   const edgeById = cached?.edgeById ?? new Map(ctx.graph.edges.map((e) => [e.id, e]));
+  const nodeById = new Map<string, GraphIR['nodes'][number]>();
+  const collectNodes = (items: readonly GraphIR['nodes'][number][]): void => {
+    for (const item of items) {
+      nodeById.set(item.id, item);
+      if (item.children?.length) collectNodes(item.children);
+    }
+  };
+  collectNodes(ctx.graph.nodes);
   const finalPts = cached?.finalPts ?? ctx.routes.map((r) => sectionPoints(r.sections));
   const grid = routeGrid ?? new SpatialIndex0211(finalPts, 128);
   const staticCache = cached?.collectObstacles && cached.containers && cached.containerCaptionBoxes
@@ -3943,7 +3951,7 @@ export function coordinateSelfLoops0220(
     const route = ctx.routes[i]!;
     const edge = edgeById.get(route.id);
     if (!edge || edge.source !== edge.target) continue;
-    if (edge.routeIntent || edge.labelPlacement || edge.sourcePort || edge.targetPort) continue;
+    if (edge.routeIntent || edge.labelPlacement || (edge.sourcePort && edge.sourcePort === edge.targetPort)) continue;
     if (ctx.isFixedPort(edge.source, edge.sourcePort) || ctx.isFixedPort(edge.target, edge.targetPort)) continue;
 
     const info = ctx.nodeInfo(edge.source);
@@ -3951,6 +3959,17 @@ export function coordinateSelfLoops0220(
     const pts = finalPts[i]!;
     const { boxes, srcFrame } = collectObstacles(edge);
     const frameForLoop = info.frame;
+    const nodeLabelPlacement = nodeById.get(edge.source)?.labelPlacement;
+    const authoredLabelMarkerClear = (cand: readonly Point[]): boolean => {
+      if (!nodeLabelPlacement || !info.captionBox || info.captionBox.width <= 0 || info.captionBox.height <= 0) {
+        return true;
+      }
+      const cap = info.captionBox;
+      const r = 26;
+      return [cand[0]!, cand[cand.length - 1]!].every((p) =>
+        p.x + r <= cap.x || p.x - r >= cap.x + cap.width || p.y + r <= cap.y || p.y - r >= cap.y + cap.height,
+      );
+    };
 
     const hasSiblingConflict = (cand: readonly Point[]): boolean => {
       const sPt = cand[0]!, tPt = cand[cand.length - 1]!;
@@ -3975,13 +3994,24 @@ export function coordinateSelfLoops0220(
       || (containerCaptionBoxes.length > 0 && pathHitsObstacles(pts, containerCaptionBoxes, 2))
       || pathReentersEndNodes(pts, srcFrame, srcFrame)
       || (srcFrame ? !isInwardApproach(pts[pts.length - 2]!, pts[pts.length - 1]!, srcFrame).ok : false)
+      || !authoredLabelMarkerClear(pts)
       || hasSiblingConflict(pts);
     if (!needsRepair) continue;
 
     const f = frameForLoop;
-    const captionSouth = Boolean(info.hasBottomCaption || (info.captionBox && info.captionBox.y >= f.y + f.height - 2));
-    const captionEast = Boolean(info.hasRightCaption || (info.captionBox && info.captionBox.x >= f.x + f.width - 2));
-    const captionPenalty = (s: PortSide) => ((s === 'SOUTH' && captionSouth) || (s === 'EAST' && captionEast) ? 1 : 0);
+    const cap = info.captionBox && info.captionBox.width > 0 && info.captionBox.height > 0 ? info.captionBox : undefined;
+    const labelSide = nodeLabelPlacement?.side;
+    const captionNorth = labelSide ? labelSide === 'above' : Boolean(cap && cap.y + cap.height <= f.y + 2);
+    const captionWest = labelSide ? labelSide === 'left' : Boolean(cap && cap.x + cap.width <= f.x + 2);
+    const captionSouth = labelSide ? labelSide === 'below' : Boolean(info.hasBottomCaption || (cap && cap.y >= f.y + f.height - 2));
+    const captionEast = labelSide ? labelSide === 'right' : Boolean(info.hasRightCaption || (cap && cap.x >= f.x + f.width - 2));
+    const captionPenalty = (s: PortSide) => (
+      (s === 'NORTH' && captionNorth)
+      || (s === 'WEST' && captionWest)
+      || (s === 'SOUTH' && captionSouth)
+      || (s === 'EAST' && captionEast)
+        ? 1 : 0
+    );
 
     const adjacentPairs: Array<[PortSide, PortSide]> = [
       ['EAST', 'NORTH'],
@@ -4023,6 +4053,7 @@ export function coordinateSelfLoops0220(
       if (pathHitsObstacles(cand, boxes, 1.5)) return;
       if (containerCaptionBoxes.length > 0 && pathHitsObstacles(cand, containerCaptionBoxes, 2)) return;
       if (srcFrame && !isInwardApproach(cand[cand.length - 2]!, cand[cand.length - 1]!, srcFrame).ok) return;
+      if (!authoredLabelMarkerClear(cand)) return;
       if (hasSiblingConflict(cand)) return;
       let crossings = 0;
       for (const k of grid.query(cand, 12)) {
@@ -4034,34 +4065,36 @@ export function coordinateSelfLoops0220(
       if (!best || score < best.score) best = { pts: cand, score };
     };
 
-    for (const [exitSide, enterSide] of adjacentPairs) {
-      for (const [f0, f1] of [[0.5, 0.5], [0.35, 0.35], [0.65, 0.65], [0.35, 0.65], [0.65, 0.35]] as const) {
-        const p0 = contactOn(exitSide, f0);
-        const pTarget = contactOn(enterSide, f1);
-        if (Math.hypot(p0.x - pTarget.x, p0.y - pTarget.y) < 10) continue;
-        const exitHoriz = exitSide === 'EAST' || exitSide === 'WEST';
-        for (const offset of [18, 26, 36, 48]) {
-          const outerX = (exitSide === 'EAST' || enterSide === 'EAST')
-            ? Math.max(f.x + f.width, p0.x, pTarget.x) + offset
-            : Math.min(f.x, p0.x, pTarget.x) - offset;
-          const outerY = (exitSide === 'SOUTH' || enterSide === 'SOUTH')
-            ? Math.max(f.y + f.height, p0.y, pTarget.y) + offset
-            : Math.min(f.y, p0.y, pTarget.y) - offset;
-          const cand = exitHoriz
-            ? [p0, { x: outerX, y: p0.y }, { x: outerX, y: outerY }, { x: pTarget.x, y: outerY }, pTarget]
-            : [p0, { x: p0.x, y: outerY }, { x: outerX, y: outerY }, { x: outerX, y: pTarget.y }, pTarget];
-          evalCandidate(cand, exitSide, enterSide, false);
+    const runAdjacentPass = (offsets: readonly number[]) => {
+      for (const [exitSide, enterSide] of adjacentPairs) {
+        for (const [f0, f1] of [[0.5, 0.5], [0.35, 0.35], [0.65, 0.65], [0.35, 0.65], [0.65, 0.35]] as const) {
+          const p0 = contactOn(exitSide, f0);
+          const pTarget = contactOn(enterSide, f1);
+          if (Math.hypot(p0.x - pTarget.x, p0.y - pTarget.y) < 10) continue;
+          const exitHoriz = exitSide === 'EAST' || exitSide === 'WEST';
+          for (const offset of offsets) {
+            const outerX = (exitSide === 'EAST' || enterSide === 'EAST')
+              ? Math.max(f.x + f.width, p0.x, pTarget.x) + offset
+              : Math.min(f.x, p0.x, pTarget.x) - offset;
+            const outerY = (exitSide === 'SOUTH' || enterSide === 'SOUTH')
+              ? Math.max(f.y + f.height, p0.y, pTarget.y) + offset
+              : Math.min(f.y, p0.y, pTarget.y) - offset;
+            const cand = exitHoriz
+              ? [p0, { x: outerX, y: p0.y }, { x: outerX, y: outerY }, { x: pTarget.x, y: outerY }, pTarget]
+              : [p0, { x: p0.x, y: outerY }, { x: outerX, y: outerY }, { x: outerX, y: pTarget.y }, pTarget];
+            evalCandidate(cand, exitSide, enterSide, false);
+          }
         }
       }
-    }
+    };
 
-    if (!best) {
+    const runSameSidePass = (offsets: readonly number[]) => {
       for (const [side] of sameSidePairs) {
         for (const [f0, f1] of [[0.3, 0.7], [0.7, 0.3], [0.2, 0.8], [0.8, 0.2]] as const) {
           const p0 = contactOn(side, f0);
           const pTarget = contactOn(side, f1);
           if (Math.hypot(p0.x - pTarget.x, p0.y - pTarget.y) < 11) continue;
-          for (const offset of [18, 28, 40]) {
+          for (const offset of offsets) {
             const cand = side === 'EAST'
               ? (() => { const ox = Math.max(f.x + f.width, p0.x, pTarget.x) + offset; return [p0, { x: ox, y: p0.y }, { x: ox, y: pTarget.y }, pTarget]; })()
               : side === 'WEST'
@@ -4073,6 +4106,13 @@ export function coordinateSelfLoops0220(
           }
         }
       }
+    };
+
+    runAdjacentPass([18, 26, 36, 48]);
+    if (!best) runSameSidePass([18, 28, 40]);
+    for (const tightOffset of [10, 7]) {
+      if (!best) runAdjacentPass([tightOffset]);
+      if (!best) runSameSidePass([tightOffset]);
     }
 
     if (best) {

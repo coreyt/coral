@@ -2191,6 +2191,14 @@ function routeEdge(
     pointsById.clear(); resolving.clear();
     waypoints = authored.map((waypoint) => ({ id: waypoint.id, point: solveWaypoint(waypoint.id) }));
   }
+  if (edge.source === edge.target && !waypoints.length) {
+    const loopPoints = fallbackSelfLoopRoute0220(edge, attachments, rects, records, coincidentSide);
+    return {
+      id: edge.id,
+      sections: [{ startPoint: loopPoints[0]!, bendPoints: loopPoints.slice(1, -1), endPoint: loopPoints.at(-1)! }],
+      waypointIds: [],
+    };
+  }
   const points = [
     attachments.source,
     ...waypoints.map((waypoint) => waypoint.point),
@@ -2201,6 +2209,300 @@ function routeEdge(
     startPoint: points[index], bendPoints: [], endPoint: points[index + 1],
   });
   return { id: edge.id, sections, waypointIds: waypoints.map((waypoint) => waypoint.id) };
+}
+
+type SelfLoopSide0220 = 'NORTH' | 'SOUTH' | 'EAST' | 'WEST';
+
+function inferRectSide0220(point: Point, rect: MutableRect): SelfLoopSide0220 {
+  const rx = rect.absolutePosition.x, ry = rect.absolutePosition.y;
+  const dists: Array<[SelfLoopSide0220, number]> = [
+    ['WEST', Math.abs(point.x - rx)],
+    ['EAST', Math.abs(point.x - (rx + rect.width))],
+    ['NORTH', Math.abs(point.y - ry)],
+    ['SOUTH', Math.abs(point.y - (ry + rect.height))],
+  ];
+  dists.sort((a, b) => a[1] - b[1]);
+  return dists[0]![0];
+}
+
+function samePointSelfLoopCandidates0220(
+  p: Point,
+  side: SelfLoopSide0220,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+  fcx: number,
+  fcy: number,
+  offset: number,
+): Point[][] {
+  const horiz = side === 'EAST' || side === 'WEST';
+  const primaryDir = (horiz ? p.y <= fcy : p.x <= fcx) ? -1 : 1;
+  const stub = Math.max(3, Math.min(8, Math.round(offset * 0.4)));
+  const span = Math.max(12, offset);
+  return [primaryDir, -primaryDir].map((dir) => {
+    if (horiz) {
+      const stubX = side === 'EAST' ? Math.max(rx + rw, p.x) + stub : Math.min(rx, p.x) - stub;
+      const outX = side === 'EAST' ? Math.max(rx + rw, p.x) + offset : Math.min(rx, p.x) - offset;
+      const earY = p.y + dir * span;
+      return [p, { x: outX, y: p.y }, { x: outX, y: earY }, { x: stubX, y: earY }, { x: stubX, y: p.y }, p];
+    }
+    const stubY = side === 'NORTH' ? Math.min(ry, p.y) - stub : Math.max(ry + rh, p.y) + stub;
+    const outY = side === 'NORTH' ? Math.min(ry, p.y) - offset : Math.max(ry + rh, p.y) + offset;
+    const earX = p.x + dir * span;
+    return [p, { x: p.x, y: outY }, { x: earX, y: outY }, { x: earX, y: stubY }, { x: p.x, y: stubY }, p];
+  });
+}
+
+function fixedPairSelfLoopCandidates0220(
+  pStart: Point,
+  sSide: SelfLoopSide0220,
+  pEnd: Point,
+  tSide: SelfLoopSide0220,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+  fcx: number,
+  fcy: number,
+  offset: number,
+): Point[][] {
+  const sHoriz = sSide === 'EAST' || sSide === 'WEST';
+  const tHoriz = tSide === 'EAST' || tSide === 'WEST';
+  if (sHoriz !== tHoriz) {
+    const outX = (sSide === 'EAST' || tSide === 'EAST')
+      ? Math.max(rx + rw, pStart.x, pEnd.x) + offset : Math.min(rx, pStart.x, pEnd.x) - offset;
+    const outY = (sSide === 'SOUTH' || tSide === 'SOUTH')
+      ? Math.max(ry + rh, pStart.y, pEnd.y) + offset : Math.min(ry, pStart.y, pEnd.y) - offset;
+    return [sHoriz
+      ? [pStart, { x: outX, y: pStart.y }, { x: outX, y: outY }, { x: pEnd.x, y: outY }, pEnd]
+      : [pStart, { x: pStart.x, y: outY }, { x: outX, y: outY }, { x: outX, y: pEnd.y }, pEnd]];
+  }
+  if (sSide === tSide) {
+    if (sHoriz) {
+      const ox = sSide === 'EAST'
+        ? Math.max(rx + rw, pStart.x, pEnd.x) + offset : Math.min(rx, pStart.x, pEnd.x) - offset;
+      return [[pStart, { x: ox, y: pStart.y }, { x: ox, y: pEnd.y }, pEnd]];
+    }
+    const oy = sSide === 'NORTH'
+      ? Math.min(ry, pStart.y, pEnd.y) - offset : Math.max(ry + rh, pStart.y, pEnd.y) + offset;
+    return [[pStart, { x: pStart.x, y: oy }, { x: pEnd.x, y: oy }, pEnd]];
+  }
+  const primary = sHoriz
+    ? ((pStart.y + pEnd.y) / 2 <= fcy ? -1 : 1)
+    : ((pStart.x + pEnd.x) / 2 <= fcx ? -1 : 1);
+  return [primary, -primary].map((dir) => {
+    if (sHoriz) {
+      const outX1 = sSide === 'EAST' ? Math.max(rx + rw, pStart.x) + offset : Math.min(rx, pStart.x) - offset;
+      const outX2 = tSide === 'EAST' ? Math.max(rx + rw, pEnd.x) + offset : Math.min(rx, pEnd.x) - offset;
+      const bridgeY = dir < 0 ? Math.min(ry, pStart.y, pEnd.y) - offset : Math.max(ry + rh, pStart.y, pEnd.y) + offset;
+      return [pStart, { x: outX1, y: pStart.y }, { x: outX1, y: bridgeY }, { x: outX2, y: bridgeY }, { x: outX2, y: pEnd.y }, pEnd];
+    }
+    const outY1 = sSide === 'NORTH' ? Math.min(ry, pStart.y) - offset : Math.max(ry + rh, pStart.y) + offset;
+    const outY2 = tSide === 'NORTH' ? Math.min(ry, pEnd.y) - offset : Math.max(ry + rh, pEnd.y) + offset;
+    const bridgeX = dir < 0 ? Math.min(rx, pStart.x, pEnd.x) - offset : Math.max(rx + rw, pStart.x, pEnd.x) + offset;
+    return [pStart, { x: pStart.x, y: outY1 }, { x: bridgeX, y: outY1 }, { x: bridgeX, y: outY2 }, { x: pEnd.x, y: outY2 }, pEnd];
+  });
+}
+
+function fallbackSelfLoopRoute0220(
+  edge: GraphEdge,
+  attachments: { source: Point; target: Point },
+  rects: Map<string, MutableRect>,
+  records: Map<string, NodeRecord>,
+  coincidentSide: number,
+): Point[] {
+  const rect = rects.get(edge.source)!;
+  const record = records.get(edge.source);
+  const frame = attachmentFrame029(rect, record);
+  const rx = rect.absolutePosition.x, ry = rect.absolutePosition.y, rw = rect.width, rh = rect.height;
+  const fx = frame.absolutePosition.x, fy = frame.absolutePosition.y, fw = frame.width, fh = frame.height;
+  const fcx = fx + fw / 2, fcy = fy + fh / 2;
+  const srcPortId = edge.sourcePort, tgtPortId = edge.targetPort;
+  const srcPort = srcPortId
+    ? record?.node.ports?.find((item) => item.id === srcPortId) as DerivedPort | undefined : undefined;
+  const tgtPort = tgtPortId
+    ? record?.node.ports?.find((item) => item.id === tgtPortId) as DerivedPort | undefined : undefined;
+  const samePort = Boolean(srcPortId && tgtPortId && srcPortId === tgtPortId);
+  const movable = (portId: string | undefined, port: DerivedPort | undefined): boolean =>
+    !samePort && (!portId || Boolean(port?.attachment === 'free' && !port.attachmentClass
+      && (record?.portIncidence?.get(portId) ?? 0) === 1));
+  const srcMovable = movable(srcPortId, srcPort);
+  const tgtMovable = movable(tgtPortId, tgtPort);
+  const ownCaption = isContainerNode028(record?.node ?? { id: '', type: '' })
+    ? undefined : nodeCaptionBox028(rect, records);
+  const hasOwnCaption = Boolean(ownCaption && ownCaption.width > 0 && ownCaption.height > 0);
+  const paddedBoxes = [
+    ...finalRouteObstacles028(edge, rects, records),
+    ...(hasOwnCaption ? [ownCaption!] : []),
+  ].map((box) => ({ x: box.x - 1.5, y: box.y - 1.5, width: box.width + 3, height: box.height + 3 }));
+  const nodeInterior = { x: rx, y: ry, width: rw, height: rh };
+  const authoredLabelMarkerClear = (pts: readonly Point[]): boolean => {
+    if (!record?.node.labelPlacement || !hasOwnCaption) return true;
+    const cap = ownCaption!;
+    const r = 26;
+    return [pts[0]!, pts.at(-1)!].every((p) =>
+      p.x + r <= cap.x || p.x - r >= cap.x + cap.width || p.y + r <= cap.y || p.y - r >= cap.y + cap.height);
+  };
+  const candidateValid = (pts: readonly Point[]): boolean => {
+    if (!authoredLabelMarkerClear(pts)) return false;
+    const lastInteriorIdx = pts.length - 3;
+    const firstInteriorIdx = 1;
+    for (let idx = 0; idx < pts.length - 1; idx += 1) {
+      const a = pts[idx]!, b = pts[idx + 1]!;
+      if (Math.abs(a.x - b.x) > TOLERANCE && Math.abs(a.y - b.y) > TOLERANCE) return false;
+      if (Math.hypot(b.x - a.x, b.y - a.y) <= TOLERANCE) return false;
+      if (paddedBoxes.some((box) => segmentIntersectsBox(a, b, box))) return false;
+      if (idx >= firstInteriorIdx && idx <= lastInteriorIdx && segmentIntersectsBox(a, b, nodeInterior)) return false;
+    }
+    return true;
+  };
+  const syncMovablePorts = (pts: Point[]): Point[] => {
+    if (!record) return pts;
+    const updatePort = (port: DerivedPort | undefined, contact: Point): void => {
+      if (!port) return;
+      const choice = attachmentFromBoundaryPoint(frame, contact);
+      const accepted = { ...port, ...choice };
+      record.node = { ...record.node, ports: record.node.ports?.map((item) => item.id === port.id ? accepted : item) };
+    };
+    if (srcMovable && srcPort) updatePort(srcPort, pts[0]!);
+    if (tgtMovable && tgtPort) updatePort(tgtPort, pts.at(-1)!);
+    return pts;
+  };
+
+  if (samePort || (!srcMovable && !tgtMovable && Math.hypot(attachments.source.x - attachments.target.x,
+    attachments.source.y - attachments.target.y) <= 1.5)) {
+    const p = attachments.source;
+    const side = srcPort?.side ?? tgtPort?.side ?? inferRectSide0220(p, rect);
+    for (const offset of [22, 16, 10, 6]) {
+      for (const cand of samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, offset)) {
+        if (candidateValid(cand)) return cand;
+      }
+    }
+    return samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, 8)[0]!;
+  }
+
+  if (!srcMovable && !tgtMovable) {
+    const sSide = srcPort?.side ?? inferRectSide0220(attachments.source, rect);
+    const tSide = tgtPort?.side ?? inferRectSide0220(attachments.target, rect);
+    for (const offset of [22, 16, 10, 6]) {
+      for (const cand of fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
+        rx, ry, rw, rh, fcx, fcy, offset)) {
+        if (candidateValid(cand)) return cand;
+      }
+    }
+    return fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
+      rx, ry, rw, rh, fcx, fcy, 8)[0]!;
+  }
+
+  const contactAt = (side: SelfLoopSide0220, frac: number, dist: number): Point => {
+    const horiz = side === 'NORTH' || side === 'SOUTH';
+    const along = horiz ? fx + frame.width * frac : fy + frame.height * frac;
+    const probe: Point = side === 'EAST' ? { x: rx + rw + dist, y: along }
+      : side === 'WEST' ? { x: rx - dist, y: along }
+        : side === 'NORTH' ? { x: along, y: ry - dist }
+          : { x: along, y: ry + rh + dist };
+    return laneAxisPoint029(rect, probe, horiz ? 'x' : 'y', undefined, records)
+      ?? boundaryPoint(rect, probe, undefined, records, coincidentSide);
+  };
+  const captionSideBlocked = (s: SelfLoopSide0220): boolean => {
+    if (!hasOwnCaption) return false;
+    const cap = ownCaption!;
+    if (record?.node.labelPlacement?.side) {
+      const ls = record.node.labelPlacement.side;
+      return (ls === 'above' && s === 'NORTH') || (ls === 'below' && s === 'SOUTH')
+        || (ls === 'left' && s === 'WEST') || (ls === 'right' && s === 'EAST');
+    }
+    return (s === 'NORTH' && cap.y + cap.height <= fy + 2) || (s === 'SOUTH' && cap.y >= fy + fh - 2)
+      || (s === 'WEST' && cap.x + cap.width <= fx + 2) || (s === 'EAST' && cap.x >= fx + fw - 2);
+  };
+  const sidePenalty = (s: SelfLoopSide0220) => captionSideBlocked(s) ? 1 : 0;
+
+  if (!srcMovable || !tgtMovable) {
+    const fixedIsSrc = !srcMovable;
+    const fixedPt = fixedIsSrc ? attachments.source : attachments.target;
+    const fixedSide = fixedIsSrc
+      ? (srcPort?.side ?? inferRectSide0220(fixedPt, rect))
+      : (tgtPort?.side ?? inferRectSide0220(fixedPt, rect));
+    const fixedHoriz = fixedSide === 'EAST' || fixedSide === 'WEST';
+    const adjSides: SelfLoopSide0220[] = fixedHoriz ? ['NORTH', 'SOUTH'] : ['EAST', 'WEST'];
+    const sortedAdj = [...adjSides].sort((a, b) => sidePenalty(a) - sidePenalty(b));
+    const buildWithFixedOther = (freeSide: SelfLoopSide0220, offset: number): Point[] => {
+      const freePt = contactAt(freeSide, 0.5, offset);
+      const pts = fixedIsSrc
+        ? fixedPairSelfLoopCandidates0220(fixedPt, fixedSide, freePt, freeSide, rx, ry, rw, rh, fcx, fcy, offset)[0]!
+        : fixedPairSelfLoopCandidates0220(freePt, freeSide, fixedPt, fixedSide, rx, ry, rw, rh, fcx, fcy, offset)[0]!;
+      return pts;
+    };
+    for (const offset of [22, 16, 10, 6]) {
+      for (const freeSide of sortedAdj) {
+        const cand = buildWithFixedOther(freeSide, offset);
+        if (candidateValid(cand)) return syncMovablePorts(cand);
+      }
+      const opposite: SelfLoopSide0220 = fixedSide === 'EAST' ? 'WEST' : fixedSide === 'WEST' ? 'EAST'
+        : fixedSide === 'NORTH' ? 'SOUTH' : 'NORTH';
+      for (const freeSide of [fixedSide, opposite] as const) {
+        const freeFrac = freeSide === fixedSide ? (fixedHoriz ? (fixedPt.y <= fcy ? 0.75 : 0.25) : (fixedPt.x <= fcx ? 0.75 : 0.25)) : 0.5;
+        const freePt = contactAt(freeSide, freeFrac, offset);
+        if (Math.hypot(freePt.x - fixedPt.x, freePt.y - fixedPt.y) < 10) continue;
+        for (const cand of (fixedIsSrc
+          ? fixedPairSelfLoopCandidates0220(fixedPt, fixedSide, freePt, freeSide, rx, ry, rw, rh, fcx, fcy, offset)
+          : fixedPairSelfLoopCandidates0220(freePt, freeSide, fixedPt, fixedSide, rx, ry, rw, rh, fcx, fcy, offset))) {
+          if (candidateValid(cand)) return syncMovablePorts(cand);
+        }
+      }
+    }
+    return syncMovablePorts(buildWithFixedOther(sortedAdj[0]!, 8));
+  }
+
+  const adjacentBase: Array<['EAST' | 'WEST', 'NORTH' | 'SOUTH']> = [
+    ['EAST', 'NORTH'], ['WEST', 'SOUTH'], ['WEST', 'NORTH'], ['EAST', 'SOUTH'],
+  ];
+  const pairs: Array<['EAST' | 'WEST', 'NORTH' | 'SOUTH']> = [];
+  for (const tier of [0, 1, 2]) {
+    const group = adjacentBase.filter(([h, v]) => sidePenalty(h) + sidePenalty(v) === tier);
+    if (!group.length) continue;
+    const gShift = ((coincidentSide % group.length) + group.length) % group.length;
+    pairs.push(...group.slice(gShift), ...group.slice(0, gShift));
+  }
+  const fracSlots = [0.5, 0.68, 0.32, 0.8, 0.2] as const;
+  const baseFrac = fracSlots[coincidentSide % fracSlots.length]!;
+  const buildAdjacent = (horizSide: 'EAST' | 'WEST', vertSide: 'NORTH' | 'SOUTH', offset: number, frac = baseFrac): Point[] => {
+    const pStart = contactAt(horizSide, frac, offset);
+    const pEnd = contactAt(vertSide, frac, offset);
+    const outerX = horizSide === 'EAST'
+      ? Math.max(rx + rw, pStart.x, pEnd.x) + offset
+      : Math.min(rx, pStart.x, pEnd.x) - offset;
+    const outerY = vertSide === 'NORTH'
+      ? Math.min(ry, pStart.y, pEnd.y) - offset
+      : Math.max(ry + rh, pStart.y, pEnd.y) + offset;
+    return [pStart, { x: outerX, y: pStart.y }, { x: outerX, y: outerY }, { x: pEnd.x, y: outerY }, pEnd];
+  };
+  for (const offset of [22, 16, 10, 6]) {
+    for (const [horizSide, vertSide] of pairs) {
+      const cand = buildAdjacent(horizSide, vertSide, offset);
+      if (candidateValid(cand)) return syncMovablePorts(cand);
+    }
+  }
+  const sameSideOrder: Array<SelfLoopSide0220> = (['NORTH', 'EAST', 'WEST', 'SOUTH'] as const)
+    .slice().sort((a, b) => sidePenalty(a) - sidePenalty(b));
+  for (const offset of [18, 10, 6]) {
+    for (const side of sameSideOrder) {
+      for (const [f0, f1] of [[0.3, 0.7], [0.55, 0.85], [0.15, 0.45]] as const) {
+        const p0 = contactAt(side, f0, offset);
+        const p1 = contactAt(side, f1, offset);
+        const cand: Point[] = side === 'EAST'
+          ? (() => { const ox = Math.max(rx + rw, p0.x, p1.x) + offset; return [p0, { x: ox, y: p0.y }, { x: ox, y: p1.y }, p1]; })()
+          : side === 'WEST'
+            ? (() => { const ox = Math.min(rx, p0.x, p1.x) - offset; return [p0, { x: ox, y: p0.y }, { x: ox, y: p1.y }, p1]; })()
+            : side === 'NORTH'
+              ? (() => { const oy = Math.min(ry, p0.y, p1.y) - offset; return [p0, { x: p0.x, y: oy }, { x: p1.x, y: oy }, p1]; })()
+              : (() => { const oy = Math.max(ry + rh, p0.y, p1.y) + offset; return [p0, { x: p0.x, y: oy }, { x: p1.x, y: oy }, p1]; })();
+        if (candidateValid(cand)) return syncMovablePorts(cand);
+      }
+    }
+  }
+  return syncMovablePorts(buildAdjacent(pairs[0]![0], pairs[0]![1], 8));
 }
 
 function candidateRoute(
@@ -5332,12 +5634,19 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       return laneAxisPoint029(rect, toward, axis, undefined, records, 2)
         ?? boundaryPoint(rect, toward, undefined, records, 0);
     };
+    const isSelfLoopPortProtected0220 = (id: string, pId: string | undefined): boolean => {
+      if (isFixedPort(id, pId)) return true;
+      if (!pId) return false;
+      const rec = records.get(id);
+      const p = rec?.node.ports?.find((item) => item.id === pId) as DerivedPort | undefined;
+      return Boolean(p?.attachmentClass || (rec?.portIncidence?.get(pId) ?? 0) !== 1);
+    };
     coordinateBatchRoutes0211({
       graph: request.graph,
       routes: edges,
       rects,
       nodeInfo: getNodeInfo,
-      isFixedPort,
+      isFixedPort: isSelfLoopPortProtected0220,
       contourContact,
       direction,
       routingStyle: resolvedRoutingStyle0211,
