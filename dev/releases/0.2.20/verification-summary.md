@@ -1,10 +1,11 @@
 # Coral 0.2.20 — Verification Summary
 
-Status: **Local Candidate Verified — Pre-HITL Lock** on branch
-`dev/0.2.20` in `/mnt/data/worktrees/dev-0.2.20` (cut from `main` `91603f86`).
-[renderer-candidate.json](renderer-candidate.json) keeps
-`"publicationAuthorized": false` until explicit owner HITL Release
-Authorization.
+Status: **HITL Publication Authorized (Pending Hosted Final-Candidate CI)** on
+branch `dev/0.2.20` in `/mnt/data/worktrees/dev-0.2.20` (cut from `main`
+`91603f86`). Explicit owner HITL Release Authorization (`2026-12-16`) set
+`"publicationAuthorized": true` in
+[renderer-candidate.json](renderer-candidate.json) after clean-checkout
+verification on `07a36c8c94267f5cbf24da27ef378cb2ccc2cb5c`.
 
 After the candidate version bump, build, unit, coverage, security, consumer,
 and packed-tarball website checks passed cleanly, four test/harness files
@@ -13,9 +14,9 @@ and packed-tarball website checks passed cleanly, four test/harness files
 `e2e/acceptance028-source-owned.spec.ts`) were aligned without modifying any
 package source, manifest, lockfile, or frozen catalog file, followed by all
 browser, online-delivery, performance, lint, canary, fuzz, release, and
-documentation gates runnable pre-commit. Clean-checkout `build:online`,
-`verify:online`, and `clean:static` are executed immediately after Slice 70
-commits to a clean `HEAD`.
+documentation gates runnable pre-commit, and clean-checkout `build:online &&
+verify:online && clean:static` at `07a36c8c94267f5cbf24da27ef378cb2ccc2cb5c`.
+The authorized candidate commit runs the same clean-checkout gate before push.
 
 ## 1. Local Release Gate Results
 
@@ -34,9 +35,9 @@ commits to a clean `HEAD`.
 | Cross-browser `#8a` smoke (`test:e2e:cross-browser`) | **PASS** | `10/10` passed (`5` Firefox + `5` WebKit, `16.1s`; unsandboxed Firefox retry due to Linux user-namespace container sandbox `ENOSYS`) |
 | Performance budgets (`test:performance`) | **PASS (with 3 expected skips)** | `language`: `12/12` (`2.90s`); `render`: `13/13` (`51.46s`); `viz`: `1/1` (`2.02s`, `p95=11.39ms`); `editor`: `1/1` (`130ms`, `8ms`); uncontended `test:e2e:performance`: `5` passed, `3` skipped sampled My Icons rounds requiring `CORAL_ICON_SAMPLES_029` (`5.0m`; `WAYPOINT_INPUT_TO_PAINT` `p95=28.40ms <= 45ms`) |
 | Online delivery (pre-commit suite) | **PASS** | `test:online-delivery`: `15/15`; `test:online-delivery:integration`: `1/1` (`htmlPages=1015`, `files=1027`, `localLinks=49646`, `fragments=15577`) |
-| Online delivery (clean-checkout gate) | **PENDING / NOT YET RUN** | `npm run build:online && npm run verify:online && npm run clean:static` requires a clean committed tree (`assertCleanSource`); runs immediately after Slice 70 commits |
+| Online delivery (clean-checkout gate) | **PASS (`07a36c8c` verified; re-run post-commit)** | Verified `build:online && verify:online && clean:static` at `07a36c8c94267f5cbf24da27ef378cb2ccc2cb5c`; re-runs immediately on clean authorized `HEAD` before push |
 | Consumer & native smokes | **PASS** | `smoke:native`: passed on `linux-x64`; `smoke:consumer`: passed on `linux-x64` |
-| Frozen & locked boundaries | **PASS** | `packages/render/src/symbols/*`: `0 B` diff; `@graph-ir/core@0.2.4` & `libavoided-js@0.1.3` unchanged; `website/package.json` (`^0.2.17`) & `website/package-lock.json`: `0 B` diff pre-publish; `renderer-candidate.json`: `publicationAuthorized: false` |
+| Frozen & locked boundaries | **PASS** | `packages/render/src/symbols/*`: `0 B` diff; `@graph-ir/core@0.2.4` & `libavoided-js@0.1.3` unchanged; `website/package.json` (`^0.2.17`) & `website/package-lock.json`: `0 B` diff pre-publish; `renderer-candidate.json`: `publicationAuthorized: true` (owner-authorized `2026-12-16`) |
 
 Note on `test:e2e:performance`: when `test:performance` first chained straight
 from the vitest benchmarks into Playwright, test `8/8`
@@ -48,32 +49,26 @@ solo passed in `5.6s` (`p95=28ms <= 45ms`), and running uncontended
 
 ## 2. Explicit `UNAVAILABLE / NOT RUN` Matrix
 
-- Clean-checkout `npm run build:online && npm run verify:online &&
-  npm run clean:static`: **PENDING / NOT YET RUN** pre-commit (requires
-  clean `git status` per `scripts/online-delivery.mjs:96-98`; runs immediately
-  after the Slice 70 commit before presenting the HITL Authorization
-  Envelope).
 - `check:minimum-runtime` & `smoke:api-compat-consumers` against Node
   `24.19.0`: **UNAVAILABLE / NOT RUN** locally (workstation runs Node
   `26.8.2` / npm `12.0.2`; covered by hosted CI matrix).
 - `test:e2e:on-device` (real mobile iOS/Android hardware): **UNAVAILABLE /
   NOT RUN** (no device hardware attached).
 - Windows / macOS native platform builds (`ci:windows-risk`, `ci:windows-unit`,
-  macOS ARM native & Chromium): **UNAVAILABLE / NOT RUN** (local verification
-  ran on `linux-x64`).
+  macOS ARM native & Chromium): **UNAVAILABLE / NOT RUN** locally (executed on
+  `linux-x64`; covered by hosted `ci.yml`).
 - Hosted GitHub Actions `final_candidate=true` (`16` jobs / `20` cells),
   `publish.yml`, `pages.yml`, `release.yml`, and external website repository
-  fork: **UNAVAILABLE / NOT RUN** — blocked by the mandatory pre-HITL STOP
-  gate.
+  fork: **PENDING / IN FLIGHT** following explicit HITL Release Authorization.
 
-## 3. Pre-HITL Publication Lock
+## 3. HITL Publication Authorization
 
+- Owner granted explicit HITL Release Authorization on `2026-12-16`.
 - [renderer-candidate.json](renderer-candidate.json) pins `"version": "0.2.20"`,
   `"candidateRef": "refs/heads/release/0.2.20"`, and
-  `"publicationAuthorized": false`.
-- `release/0.2.20`, `main`, immutable tag `v0.2.20`, npm, GitHub Pages, GitHub
-  Release, and any external website repository fork remain untouched until
-  explicit owner HITL Release Authorization.
+  `"publicationAuthorized": true`.
+- `website/package.json` stays held at `"@coral-viz/render": "^0.2.17"` until
+  live npm `@coral-viz/render@0.2.20` readback succeeds post-publish.
 
 ## 4. Mandatory `0.2.21` Core Diagram Craft Revisit Boundary
 

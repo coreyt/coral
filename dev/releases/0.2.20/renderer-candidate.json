@@ -14,10 +14,10 @@
   ],
   "dependenciesManifest": "package-lock.json",
   "identityState": "public dependencies adopted",
-  "publicationAuthorized": false,
+  "publicationAuthorized": true,
   "hostedEvidence": "Pending exact-SHA final-candidate CI and immutable artifact readback for Coral 0.2.20.",
   "ownerBlockers": [
-    "The owner authorized preparing the Coral 0.2.20 release candidate on dev/0.2.20; publicationAuthorized remains false until explicit HITL Release Authorization is granted.",
+    "The owner granted explicit HITL Release Authorization for Coral 0.2.20 (2026-12-16).",
     "Every required cell and the final-candidate aggregate must pass for the exact committed SHA on refs/heads/release/0.2.20.",
     "Explicit HITL Release Authorization is a mandatory STOP-gate before promoting release/0.2.20, fast-forwarding main, or dispatching publish.yml, pages.yml, or release.yml.",
     "A fresh workspace audit and the six retained archive digests must pass before the first registry mutation.",
