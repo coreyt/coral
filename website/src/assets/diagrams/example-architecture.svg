@@ -26,6 +26,9 @@
 </g>
 <g data-coral-node="database">
 <g transform="translate(319,40.499999046325684) scale(0.7)" filter="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-anemone-shadow-sm)"><path data-coral-part-id="database:outline" d="M 0,15 A 50,15 0 1 1 100,15 L 100,65 A 50,15 0 1 1 0,65 L 0,15 M 0,15 A 50,15 0 1 0 100,15" fill="#ffffff" stroke="#fde68a" stroke-width="1.9286" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(327,63.499999046325684) scale(1,1)"><path data-coral-part-id="database:anemone-icon-badge" d="M5.5 0 H13.540000000000003 Q19.040000000000003 0 19.040000000000003 5.5 V13.540000000000003 Q19.040000000000003 19.040000000000003 13.540000000000003 19.040000000000003 H5.5 Q0 19.040000000000003 0 13.540000000000003 V5.5 Q0 0 5.5 0 Z" fill="#fef3c7" stroke="#fde68a" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(330.5,66.99999904632568) scale(0.5016666666666668,0.5016666666666668)"><path data-coral-part-id="database:parrotfish-glyph:1" d="M5 6a7 2.5 0 1 1 14 0v12a7 2.5 0 0 1-14 0Z" fill="#fde68a" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(330.5,66.99999904632568) scale(0.5016666666666668,0.5016666666666668)"><path data-coral-part-id="database:parrotfish-glyph:2" d="M5 6a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0M5 6v12a7 2.5 0 0 0 14 0V6M5 12a7 2.5 0 0 0 14 0" fill="none" stroke="#b45309" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="database:label:1" class="coral-font-text" x="354" y="118.06249904632568" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#0f172a" text-anchor="middle">Database</text>
 </g>
 </svg>

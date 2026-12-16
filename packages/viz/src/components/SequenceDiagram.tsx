@@ -57,8 +57,7 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
         fontFamily: fontFamily ?? (fontSettings ? undefined : visual.fontFamily),
         lineHeight: fontSettings ? undefined : 1.4,
         ...(fontSettings ? { fontSettings: normalizeDiagramFontSettings(fontSettings) } : {}),
-      }, theme ? { ...theme, fill: visual.paper, stroke: visual.ink,
-        text: visual.ink, edge: visual.ink } : undefined) };
+      }, theme) };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }

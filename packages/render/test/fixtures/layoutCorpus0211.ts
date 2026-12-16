@@ -13,7 +13,10 @@ export interface LayoutCorpusCase0211 {
     | 'code'
     | 'block'
     | 'sketch'
-    | 'uml-class';
+    | 'uml-class'
+    | 'infrastructure'
+    | 'erd'
+    | 'uml-state';
   readonly scale: 'small' | 'medium' | 'large' | 'stress';
   readonly direction: LayoutDirection;
   readonly style: RenderStyle028;
@@ -21,11 +24,18 @@ export interface LayoutCorpusCase0211 {
   readonly source: string;
 }
 
+export interface SequenceCorpusCase0220 {
+  readonly id: string;
+  readonly title: string;
+  readonly notation: 'uml-sequence';
+  readonly source: string;
+}
+
 /**
- * Coral 0.2.11 Slice 20: Canonical 40-diagram stratified layout & flow
- * verification corpus spanning all 9 active visual spatial notations, 4 scale
- * bands (5–26 nodes), flat and grouped/nested topologies, fan-in/fan-out up to
- * degree 6, cycles/back-edges, skip-layer long edges, and long captions.
+ * Coral 0.2.11 Slice 20 & 0.2.20 Slice 50: Canonical stratified layout & flow
+ * verification corpus spanning all 12 active visual spatial notations (46
+ * spatial cases across 4 scale bands, flat and grouped topologies) plus
+ * timeline-laid-out uml-sequence coverage in SEQUENCE_CORPUS_0220.
  */
 export const LAYOUT_CORPUS_0211: readonly LayoutCorpusCase0211[] = [
   // =========================================================================
@@ -1453,6 +1463,290 @@ e11 = card -> pay [inheritance]
 e12 = wire -> pay [inheritance]
 e13 = order -> ship [composition]
 e14 = order -> status [association]
+`,
+  },
+  {
+    id: 'c41-infra-cloud-vpc-right',
+    title: 'Cloud Production VPC Topology (nested subnets, RIGHT)',
+    notation: 'infrastructure',
+    scale: 'medium',
+    direction: 'RIGHT',
+    style: 'hifi',
+    stressors: ['nested-vpc-subnets', 'provider-icons', 'cross-boundary'],
+    source: `@diagram infrastructure
+@coralVersion "0.2.14"
+users users as "Internet Users"
+cf cdn [provider: "aws", technology: "CloudFront"] as "Edge CDN"
+vpc vpc [provider: "aws", technology: "10.0.0.0/16"] as "Prod VPC" {
+  pub subnet [variant: "public"] as "Public Subnet" {
+    alb loadBalancer [provider: "aws", technology: "ALB"] as "Load Balancer"
+  }
+  priv subnet [variant: "private"] as "Private Subnet" {
+    api container [provider: "aws", technology: "ECS Fargate"] as "Orders API"
+    cache cache [provider: "aws", technology: "ElastiCache"] as "Session Cache"
+    db database [provider: "aws", technology: "RDS Aurora"] as "Orders DB"
+  }
+}
+bus queue [provider: "aws", technology: "EventBridge"] as "Event Bus"
+metrics monitoring [provider: "aws", technology: "CloudWatch"] as "Observability"
+e1 = users -> cf [technology: "HTTPS"] as "Browse"
+e2 = cf -> vpc.pub.alb [network, technology: "TLS"] as "Origin"
+e3 = vpc.pub.alb -> vpc.priv.api [sync, technology: "HTTP"] as "Route"
+e4 = vpc.priv.api -> vpc.priv.cache [data, technology: "RESP"] as "Read Cache"
+e5 = vpc.priv.api -> vpc.priv.db [data, technology: "SQL"] as "Persist"
+e6 = vpc.priv.api -> bus [async, technology: "Events"] as "Emit"
+e7 = bus -> metrics [monitoring, technology: "OTLP"] as "Telemetry"
+`,
+  },
+  {
+    id: 'c42-infra-edge-mesh-down',
+    title: 'Multi-Cloud Edge Ingress & Analytics Mesh (DOWN)',
+    notation: 'infrastructure',
+    scale: 'medium',
+    direction: 'DOWN',
+    style: 'hifi',
+    stressors: ['multi-provider', 'fan-out', 'vertical-flow'],
+    source: `@diagram infrastructure
+@coralVersion "0.2.14"
+dns dns [provider: "gcp", technology: "Cloud DNS"] as "Global DNS"
+fw firewall [provider: "gcp", technology: "Cloud Armor"] as "WAF Edge"
+lb loadBalancer [provider: "gcp", technology: "HTTPS LB"] as "Ingress LB"
+svc container [provider: "azure", technology: "AKS Pods"] as "Ingest Service"
+q queue [provider: "azure", technology: "Service Bus"] as "Ingest Queue"
+store database [provider: "aws", technology: "S3 Lake"] as "Archive Store"
+obs monitoring [provider: "aws", technology: "Prometheus"] as "Metrics"
+e1 = dns -> fw [dns] as "Resolve"
+e2 = fw -> lb [network] as "Filter"
+e3 = lb -> svc [sync] as "Forward"
+e4 = svc -> q [async] as "Buffer"
+e5 = q -> store [data] as "Flush"
+e6 = svc -> obs [monitoring] as "Scrape"
+`,
+  },
+  {
+    id: 'c43-erd-commerce-schema-right',
+    title: 'Commerce Relational Schema (Crow\'s Foot ERD, RIGHT)',
+    notation: 'erd',
+    scale: 'medium',
+    direction: 'RIGHT',
+    style: 'hifi',
+    stressors: ['crows-foot-markers', 'entity-columns', 'weak-entity'],
+    source: `@diagram erd
+@coralVersion "0.2.14"
+users entity as "Users" {
+  columns {
+    id uuid [pk]
+    email varchar(255) [uk, not null]
+    tier varchar(32) [not null]
+  }
+}
+orders entity as "Orders" {
+  columns {
+    id uuid [pk]
+    user_id uuid [fk, not null]
+    status varchar(32) [not null]
+  }
+}
+items weakEntity as "Order Items" {
+  columns {
+    id uuid [pk]
+    order_id uuid [fk, not null]
+    product_id uuid [fk, not null]
+    qty int [not null]
+  }
+}
+products entity as "Products" {
+  columns {
+    id uuid [pk]
+    sku varchar(64) [uk, not null]
+  }
+}
+payments entity as "Payments" {
+  columns {
+    id uuid [pk]
+    order_id uuid [fk, not null]
+    amount_cents int [not null]
+  }
+}
+shipments entity as "Shipments" {
+  columns {
+    id uuid [pk]
+    order_id uuid [fk, not null]
+    carrier varchar(64) [not null]
+  }
+}
+e1 = users ||--o{ orders [firstLabel: "1", secondLabel: "0..*"] as "places"
+e2 = orders ||--|{ items [firstLabel: "1", secondLabel: "1..*"] as "contains"
+e3 = products ||--o{ items [firstLabel: "1", secondLabel: "0..*"] as "stocked as"
+e4 = orders ||--o{ payments [firstLabel: "1", secondLabel: "0..*"] as "settled by"
+e5 = items ||--o| shipments [firstLabel: "1..*", secondLabel: "0..1"] as "dispatched in"
+`,
+  },
+  {
+    id: 'c44-erd-ledger-schema-down',
+    title: 'Double-Entry Ledger Schema (Crow\'s Foot ERD, DOWN)',
+    notation: 'erd',
+    scale: 'medium',
+    direction: 'DOWN',
+    style: 'hifi',
+    stressors: ['vertical-erd', 'cardinality-markers', 'multi-fk'],
+    source: `@diagram erd
+@coralVersion "0.2.14"
+orgs entity as "Organizations" {
+  columns {
+    id uuid [pk]
+    slug varchar(64) [uk, not null]
+  }
+}
+accounts entity as "Ledger Accounts" {
+  columns {
+    id uuid [pk]
+    org_id uuid [fk, not null]
+    currency char(3) [not null]
+  }
+}
+journals entity as "Journals" {
+  columns {
+    id uuid [pk]
+    org_id uuid [fk, not null]
+    posted_at timestamp [not null]
+  }
+}
+entries weakEntity as "Journal Entries" {
+  columns {
+    id uuid [pk]
+    journal_id uuid [fk, not null]
+    account_id uuid [fk, not null]
+    delta bigint [not null]
+  }
+}
+audits entity as "Audit Logs" {
+  columns {
+    id uuid [pk]
+    journal_id uuid [fk, not null]
+    actor varchar(128) [not null]
+  }
+}
+e1 = orgs ||--|{ accounts [firstLabel: "1", secondLabel: "1..*"] as "owns"
+e2 = orgs ||--o{ journals [firstLabel: "1", secondLabel: "0..*"] as "records"
+e3 = journals ||--|{ entries [firstLabel: "1", secondLabel: "1..*"] as "splits"
+e4 = accounts ||--o{ entries [firstLabel: "1", secondLabel: "0..*"] as "debits/credits"
+e5 = journals ||--o{ audits [firstLabel: "1", secondLabel: "0..*"] as "traced by"
+`,
+  },
+  {
+    id: 'c45-uml-state-review-right',
+    title: 'Release Review State Machine (pseudostates & self-loop, RIGHT)',
+    notation: 'uml-state',
+    scale: 'medium',
+    direction: 'RIGHT',
+    style: 'hifi',
+    stressors: ['pseudostates', 'fork-join', 'self-transition'],
+    source: `@diagram uml-state
+@coralVersion "0.2.17"
+start initial
+draft state [description: "Authoring"] as "Draft"
+review state as "Peer Review"
+check choice as "Ready?"
+split fork
+legal state as "Legal Review"
+security state as "Security Review"
+merge join
+approved state as "Approved"
+done final
+e1 = start -> draft
+e2 = draft -> draft as "autosave"
+e3 = draft -> review as "submit"
+e4 = review -> check as "evaluate"
+e5 = check -> split as "valid"
+e6 = check -> draft as "revise"
+e7 = split -> legal
+e8 = split -> security
+e9 = legal -> merge
+e10 = security -> merge
+e11 = merge -> approved
+e12 = approved -> done
+`,
+  },
+  {
+    id: 'c46-uml-state-session-down',
+    title: 'Hierarchical Session Lifecycle (composite states, DOWN)',
+    notation: 'uml-state',
+    scale: 'medium',
+    direction: 'DOWN',
+    style: 'hifi',
+    stressors: ['composite-state', 'cross-boundary', 'self-transition'],
+    source: `@diagram uml-state
+@coralVersion "0.2.17"
+start initial
+idle state as "Idle"
+active composite as "Active Session" {
+  entry initial
+  auth state as "Authenticating"
+  stream state as "Streaming"
+  paused state as "Paused"
+  exit final
+  i1 = entry -> auth
+  i2 = auth -> stream as "token ok"
+  i3 = stream -> stream as "heartbeat"
+  i4 = stream -> paused as "pause"
+  i5 = paused -> stream as "resume"
+  i6 = paused -> exit as "timeout"
+}
+closing state as "Closing"
+stopped final
+e1 = start -> idle
+e2 = idle -> active as "connect"
+e3 = active -> closing as "shutdown"
+e4 = active.paused -> closing as "abort"
+e5 = closing -> stopped as "done"
+`,
+  },
+];
+
+export const SEQUENCE_CORPUS_0220: readonly SequenceCorpusCase0220[] = [
+  {
+    id: 's01-auth-flow-sequence',
+    title: 'Token Authentication with Activation, Alt & Note',
+    notation: 'uml-sequence',
+    source: `@diagram uml-sequence
+user actor as "User"
+app participant as "App"
+auth participant as "Auth"
+signIn = user -#> app [sync] as "sign in"
+verify = app -#> auth [sync] as "verify"
+work = activation auth {
+  choice = alt "valid" {
+    granted = auth -.-> app [return] as "token"
+  } else "invalid" {
+    denied = auth -.-> app [return] as "denied"
+  }
+}
+notify = app -> user [async] as "result"
+note "Passwords are never logged" on auth
+`,
+  },
+  {
+    id: 's02-checkout-pipeline-sequence',
+    title: 'Order Checkout Sequence with Ledger & Payment Gateway',
+    notation: 'uml-sequence',
+    source: `@diagram uml-sequence
+client participant as "Storefront"
+api participant as "Orders API"
+pay participant as "Payments"
+ledger participant as "Ledger"
+submit = client -#> api [sync] as "POST /checkout"
+proc = activation api {
+  charge = api -#> pay [sync] as "authorize"
+  status = alt "approved" {
+    settled = pay -.-> api [return] as "captured"
+    book = api -> ledger [async] as "record entry"
+  } else "declined" {
+    failed = pay -.-> api [return] as "declined"
+  }
+}
+receipt = api -.-> client [return] as "order summary"
+note "Idempotency key enforced" on api
 `,
   },
 ];

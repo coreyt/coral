@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { prepareSequenceScene028, projectInstalledSourceToSuccessor028, renderSvg,
-  successorSequenceDisplay028 } from '@coral-viz/render';
+  successorSequenceDisplay028, type SequenceTheme } from '@coral-viz/render';
 import type { GraphIR } from '@graph-ir/core';
 import { SequenceDiagram } from '../src/index.js';
 
@@ -257,5 +258,91 @@ describe('SequenceDiagram canvas', () => {
     broken.interaction!.messageOrder.pop();
     render(<SequenceDiagram graph={broken} />);
     expect(screen.getByRole('alert').textContent).toContain('coral.sequence.layout.invalid');
+  });
+
+  it('forwards explicit custom SequenceTheme overrides without clobbering fill, stroke, text, or edge', () => {
+    const customTheme: SequenceTheme = {
+      background: '#0f172a',
+      fill: '#1e293b',
+      stroke: '#38bdf8',
+      text: '#f8fafc',
+      edge: '#f472b6',
+      noteFill: '#422006',
+      participantHeaderFill: '#312e81',
+      participantStroke: '#818cf8',
+      lifelineStroke: '#64748b',
+      activationFill: '#064e3b',
+      activationStroke: '#34d399',
+      noteStroke: '#fbbf24',
+    };
+    const { container } = render(<SequenceDiagram graph={graph} renderStyle028="hifi" theme={customTheme} />);
+    const participantRect = container.querySelector('[data-coral-sequence-participant="B"] rect:not([data-coral-interaction-hit])')!;
+    const lifeline = container.querySelector('[data-coral-sequence-participant="B"] line')!;
+    const activationRect = container.querySelector('[data-coral-sequence-activation="activation-1"] rect:not([data-coral-interaction-hit])')!;
+    const notePath = container.querySelector('[data-coral-sequence-note="note-1"] path')!;
+    const messagePath = container.querySelector('[data-coral-sequence-message="m1"] path')!;
+    const participantText = container.querySelector('[data-coral-sequence-participant="B"] text')!;
+    expect(participantRect.getAttribute('fill')).toBe('#312e81');
+    expect(participantRect.getAttribute('stroke')).toBe('#818cf8');
+    expect(lifeline.getAttribute('stroke')).toBe('#64748b');
+    expect(activationRect.getAttribute('fill')).toBe('#064e3b');
+    expect(activationRect.getAttribute('stroke')).toBe('#34d399');
+    expect(notePath.getAttribute('fill')).toBe('#422006');
+    expect(notePath.getAttribute('stroke')).toBe('#fbbf24');
+    expect(messagePath.getAttribute('stroke')).toBe('#f472b6');
+    expect(participantText.getAttribute('fill')).toBe('#f8fafc');
+  });
+
+  it.each(['light', 'dark'] as const)('renders renderStyle0214="anemone" in %s mode matching SVG export paint and geometry', (mode) => {
+    const { container } = render(<SequenceDiagram graph={graph} renderStyle0214="anemone" themeMode={mode} />);
+    const exported = new DOMParser().parseFromString(renderSvg(graph, { renderStyle: 'anemone', theme: mode }), 'image/svg+xml');
+    const paint = (root: ParentNode) => [...root.querySelectorAll('[data-coral-part-id]')]
+      .map((element) => ({
+        id: element.getAttribute('data-coral-part-id'),
+        fill: element.getAttribute('fill'),
+        stroke: element.getAttribute('stroke'),
+      }));
+    expect(paint(container)).toEqual(paint(exported));
+    const participantRect = container.querySelector('[data-coral-sequence-participant="B"] rect:not([data-coral-interaction-hit])')!;
+    expect(participantRect.getAttribute('fill')).toBe(mode === 'dark' ? '#1e254b' : '#eef2ff');
+  });
+
+  it('maintains byte-identical lowfi/hifi SVG and DOM parity with 4e50aa5b baseline', () => {
+    const seqSrc = [
+      '@diagram uml-sequence',
+      'u actor as "User"',
+      'web participant as "Web"',
+      'api participant as "API"',
+      'm1 = u -> web [sync] as "Request"',
+      'choice = alt "ok" {',
+      '  m2 = web -> api [sync] as "Forward"',
+      '  m3 = api -.-> web [return] as "200"',
+      '} else "err" {',
+      '  m4 = web -.-> u [return] as "500"',
+      '}',
+      'note "Auth" on api',
+    ].join('\n');
+    const rich = successorSequenceDisplay028(projectInstalledSourceToSuccessor028(seqSrc).graph!);
+    rich.interaction!.activations = [{ id: 'act-1', participantId: 'api', startMessageId: 'm2', endMessageId: 'm3' }];
+    rich.interaction!.groups = [{ id: 'grp-1', label: 'Backend', participantIds: ['web', 'api'] }];
+    rich.interaction!.regions = [{ id: 'reg-1', label: 'Critical', items: [{ kind: 'message', id: 'm2' }, { kind: 'message', id: 'm3' }] }];
+    rich.interaction!.items = [{ kind: 'region', id: 'reg-1' }];
+    const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+    for (const [style, mode, expectedSvgSha] of [
+      ['lowfi', 'light', '13ccc23d5ed928a3a681277e53cf73e6f4fcc6f2073cb02269fbba7ce1ce810e'],
+      ['lowfi', 'dark', 'c4fdb6de8f253993b629cd93c06f5482c3335b527edc281c187d98ffa536de29'],
+      ['hifi', 'light', '16e70259d12393978fee2f947ecee2196e7e0f8423e201d14b5a5c1283aac0b4'],
+      ['hifi', 'dark', '28f58bf545a3c1b9616bfa6cc120eacff9a2fd1dda6f83653dc6da3eeef7bfc0'],
+    ] as const) {
+      const svg = renderSvg(rich, { style, theme: mode });
+      expect(sha(svg)).toBe(expectedSvgSha);
+      const { container, unmount } = render(<SequenceDiagram graph={rich} renderStyle028={style} themeMode={mode} />);
+      const exported = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      const paint = (root: ParentNode) => [...root.querySelectorAll('[data-coral-part-id]')]
+        .map((el) => ({ id: el.getAttribute('data-coral-part-id'), fill: el.getAttribute('fill'), stroke: el.getAttribute('stroke') }));
+      expect(paint(container)).toEqual(paint(exported));
+      unmount();
+    }
   });
 });

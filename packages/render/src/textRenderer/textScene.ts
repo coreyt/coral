@@ -1,4 +1,5 @@
 import type { GraphIR, GraphNode, GraphEdge } from '@graph-ir/core';
+import type { LayoutDirection } from '../layout/types.js';
 import { box, wrap, type Settings } from './format.js';
 import { TextRenderError, unfit, type Band, type Frame, type TextScene, type TextDiagnostic } from './types.js';
 
@@ -14,11 +15,14 @@ export type NodeAdapter = (node: GraphNode, label: string, cfg: Settings) => Nod
 export type EdgeAdapter = (edge: GraphEdge, cfg: Settings) => string;
 
 export function makeScene(graph: GraphIR, cfg: Settings, diagnostics: TextDiagnostic[],
-  nodeContent: NodeAdapter, edgeMarker: EdgeAdapter): TextScene {
+  nodeContent: NodeAdapter, edgeMarker: EdgeAdapter, direction?: LayoutDirection): TextScene {
+  const effectiveDirection = direction
+    ?? (graph as { layoutOptions028?: { direction?: LayoutDirection } }).layoutOptions028?.direction
+    ?? graph.layoutOptions?.direction;
   const entries: { node: GraphNode; parents: GraphNode[] }[] = [];
   const labels = new Map<string, number>();
   function collect(nodes: GraphNode[], parents: GraphNode[]) {
-    const horizontal = graph.layoutOptions?.direction === 'RIGHT';
+    const horizontal = effectiveDirection === 'RIGHT';
     const first = horizontal ? 'x' : 'y', second = horizontal ? 'y' : 'x';
     // Only reorder the slots occupied by positioned siblings. Unpositioned
     // declarations retain their model order, including within nested groups.

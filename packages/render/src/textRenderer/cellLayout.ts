@@ -1,11 +1,14 @@
 import { computeElkLayout } from '../layout/engine.js';
+import type { LayoutDirection } from '../layout/types.js';
 import type { Settings } from './format.js';
 import type { TextScene } from './types.js';
 
 /** Try a single horizontal picture for compact comments. If a caption or
  * orthogonal section would overwrite another mark, use vertical bands. */
-export async function compactLayout(scene: TextScene, cfg: Settings): Promise<TextScene> {
-  if (cfg.profile !== 'comment' || cfg.density !== 'compact' || scene.bands.length < 2 ||
+export async function compactLayout(scene: TextScene, cfg: Settings, direction?: LayoutDirection): Promise<TextScene> {
+  if (cfg.profile !== 'comment' || cfg.density !== 'compact' ||
+      (direction !== undefined && direction !== 'RIGHT') ||
+      scene.bands.length < 2 ||
       scene.bands.some(b => b.frames.length) || scene.repeated.length || !scene.edges.length) return scene;
   const nodes = scene.bands.map(b => ({ id: b.id, width: Math.max(...b.rows.map(r => r.length)), height: b.rows.length }));
   // A horizontal layer needs at least the widest node and its label corridor.

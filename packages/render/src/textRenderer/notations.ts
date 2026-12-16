@@ -6,6 +6,31 @@ import type { NodeContent } from './textScene.js';
 export const textNotations = ['architecture', 'infrastructure', 'flowchart', 'erd', 'uml-class', 'uml-state', 'uml-sequence',
   'block', 'bpmn', 'aiml', 'data-engineering', 'code', 'sketch'];
 
+const AIML_CUE_ALIASES: Readonly<Record<string, string>> = {
+  vectorStore: 'vector-store',
+  vectorDb: 'vector-store',
+  featureStore: 'feature-store',
+  retriever: 'rag',
+};
+
+const BLOCK_SHAPES: Readonly<Record<string, readonly [string, string]>> = {
+  cylinder: ['[(', ')]'],
+  diamond: ['< ', ' >'],
+  pill: ['( ', ' )'],
+  circle: ['( ', ' )'],
+  oval: ['( ', ' )'],
+  note: ['[note] ', ''],
+  callout: ['[note] ', ''],
+};
+
+function appendProps(secondary: string[], props: Record<string, unknown> | undefined, keys: readonly string[]): void {
+  if (!props) return;
+  for (const key of keys) {
+    const val = props[key];
+    if (val !== undefined && val !== null && val !== '') secondary.push(`${key}: ${String(val)}`);
+  }
+}
+
 export function notationNode(notation: string, node: GraphNode, label: string, cfg: Settings): NodeContent {
   const secondary: string[] = [];
   const props = node.properties;
@@ -13,7 +38,25 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
   if (node.description) secondary.push(node.description);
   let title = label, cue: string | undefined;
   if (['block', 'aiml', 'data-engineering', 'code'].includes(notation)) {
-    cue = '[' + node.type + (node.variant ? ':' + node.variant : '') + ']';
+    const cueType = notation === 'aiml' ? (AIML_CUE_ALIASES[node.type] ?? node.type) : node.type;
+    cue = '[' + cueType + (node.variant ? ':' + node.variant : '') + ']';
+  }
+  if (notation === 'aiml') appendProps(secondary, props, ['model', 'framework', 'metric']);
+  if (notation === 'data-engineering') appendProps(secondary, props, ['engine', 'format', 'schedule']);
+  if (notation === 'code' && props) {
+    appendProps(secondary, props, ['visibility']);
+    if (props.lang !== undefined && props.lang !== null && props.lang !== '') secondary.push(`lang: ${String(props.lang)}`);
+    else appendProps(secondary, props, ['language']);
+  }
+  const blockKind = notation === 'block'
+    ? ((node.type === 'block' || node.type === 'box') && node.symbol?.startsWith('block-') ? node.symbol.slice(6) : node.type)
+    : undefined;
+  if (blockKind) {
+    const shape = BLOCK_SHAPES[blockKind];
+    if (shape) {
+      cue = undefined;
+      if (!(blockKind === 'diamond' && cfg.density === 'standard')) title = shape[0] + label + shape[1];
+    }
   }
   if (notation === 'bpmn') {
     const cues: Record<string, string> = { startEvent: '(o)', endEvent: '((o))', intermediateEvent: '(O)',
@@ -51,7 +94,12 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
     const names: Record<string, string> = { aws: 'AWS', azure: 'Azure', gcp: 'GCP', k8s: 'K8s' };
     title = `[${names[provider.toLowerCase()] ?? provider}] ${title}`;
   }
-  return { title, secondary, cue, decision: ['flowchart', 'sketch'].includes(notation) && node.type === 'decision' };
+  return {
+    title,
+    secondary,
+    cue,
+    decision: (['flowchart', 'sketch'].includes(notation) && node.type === 'decision') || blockKind === 'diamond',
+  };
 }
 
 export function notationEdge(edge: GraphEdge, cfg: Settings) {

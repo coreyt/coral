@@ -4546,7 +4546,9 @@ function orthogonalizeGeneratedRoute029(edge: GraphEdge, route: ResolvedEdgeRout
  * generated bends may be repaired; exact authored vertices are never moved. */
 function validateFinalRoutes028(graph: GraphIR, routes: ResolvedEdgeRoute[],
   rects: Map<string, MutableRect>, records: Map<string, NodeRecord>, routingStyle?: 'orthogonal' | 'polyline',
-  sceneOptions?: SpatialLayoutRequest['proximitySceneOptions'], authoredRoutingStyle?: 'orthogonal' | 'polyline'): void {
+  sceneOptions?: SpatialLayoutRequest['proximitySceneOptions'], authoredRoutingStyle?: 'orthogonal' | 'polyline',
+  batchRouted = false): void {
+  const parallelContactClearance = sceneOptions ? (batchRouted ? 12 : 18) : 0;
   const authoredStyle = ((graph as SpatialSidecar028).layoutOptions028?.edgeRouting ?? graph.layoutOptions?.edgeRouting)?.toUpperCase();
   authoredRoutingStyle ??= authoredStyle === 'ORTHOGONAL' ? 'orthogonal' : authoredStyle === 'POLYLINE' ? 'polyline' : undefined;
   routingStyle ??= authoredRoutingStyle;
@@ -4582,7 +4584,7 @@ function validateFinalRoutes028(graph: GraphIR, routes: ResolvedEdgeRoute[],
       path: `edges.${edge.id}.routeIntent`, subject: { kind: 'edge', id: edge.id },
     })));
   }
-  separateParallelRoutes028(graph, routes, rects, records, true, sceneOptions ? 18 : 0);
+  separateParallelRoutes028(graph, routes, rects, records, true, parallelContactClearance);
   try { validateRouteGeometryAtNodes(graph, publicRects(rects), new Map(routes.map((route) => [route.id, route.sections])),
     records.values().next().value?.direction, records.values().next().value?.catalog); }
   catch (error) {
@@ -4609,7 +4611,7 @@ function validateFinalRoutes028(graph: GraphIR, routes: ResolvedEdgeRoute[],
       })));
     }
   }
-  separateParallelRoutes028(graph, routes, rects, records, false, sceneOptions ? 18 : 0);
+  separateParallelRoutes028(graph, routes, rects, records, false, parallelContactClearance);
 }
 
 /** Validate the complete engine response before overlaying intent or simplifying bends. */
@@ -5236,10 +5238,11 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       : effectiveOptions['elk.edgeRouting'] === 'SPLINES' || notationId === 'sketch' ? 'splines'
       : 'orthogonal';
   const hasReservedUserLabel = [...records.values()].some((r) => Boolean(r.reservedLabel029));
+  let ranBatchRouter0211 = false;
   if (!typed?.length && !request.candidateLayout && !request.execution?.engine
     && !hasReservedUserLabel
     && notationId !== 'uml-class'
-    && rects.size <= 80 && edges.length <= 160
+    && rects.size <= 160 && edges.length <= 320
     && effectiveOptions['elk.algorithm'] === 'layered') {
     const infoCache = new Map<string, BatchNodeInfo0211>();
     const getNodeInfo = (id: string): BatchNodeInfo0211 | undefined => {
@@ -5339,10 +5342,11 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       direction,
       routingStyle: resolvedRoutingStyle0211,
     });
+    if (resolvedRoutingStyle0211 === 'orthogonal' && edges.length > 0) ranBatchRouter0211 = true;
   }
   validateFinalRoutes028(request.graph, edges, rects, records,
     effectiveOptions['elk.edgeRouting'] === 'ORTHOGONAL' ? 'orthogonal' : effectiveOptions['elk.edgeRouting'] === 'POLYLINE' ? 'polyline' : undefined,
-    request.proximitySceneOptions, authoredRoutingStyle);
+    request.proximitySceneOptions, authoredRoutingStyle, ranBatchRouter0211);
   let labelBounds028: ResolvedLayout['labelBounds028'];
   if (typed?.length) {
     const extra = resolveTypedGeometry028(typed, request.graph, rects, records, edges,

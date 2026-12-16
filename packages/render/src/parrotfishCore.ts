@@ -6,7 +6,10 @@
 import type { GraphEdge, GraphNode } from './types.js';
 import type { SceneBounds028, ScenePartRecord028 } from './renderScene028.js';
 import type { PreparedSpatialScene028 } from './svg/serialize.js';
+import { sceneNodeShape029 } from './catalogLookup029.js';
 import { markerId } from './scene.js';
+import { fontMetrics, resolveFont } from './text/fonts.js';
+import { measureText } from './text/metrics.js';
 
 export interface ParrotfishSymbolGlyph {
   readonly name: string;
@@ -146,7 +149,7 @@ const MONO_DARK = mkPal('1e1e1e|1e1e1e|f1f5f9|a9bfdc|f1f5f9|none|none|f1f5f9||f1
 
 type AnemoneAccentKey =
   | 'coral' | 'indigo' | 'teal' | 'sky' | 'amber' | 'violet' | 'emerald' | 'slate'
-  | 'aws' | 'gcp';
+  | 'aws' | 'gcp' | 'k8s';
 
 interface AnemoneAccentRamp {
   readonly badge: string; readonly ink: string; readonly border: string;
@@ -165,6 +168,7 @@ const ACCENT_RAW: Readonly<Record<'light' | 'dark', Readonly<Record<AnemoneAccen
     slate: 'f1f5f9|475569|cbd5e1|f8fafc',
     aws: 'fff7ed|c2410c|fdba74|fffbf5',
     gcp: 'eff6ff|1d4ed8|93c5fd|f5f9ff',
+    k8s: 'eef2ff|326ce5|a5b4fc|f5f7ff',
   },
   dark: {
     coral: '3b1522|fb7185|881337|241019',
@@ -177,6 +181,7 @@ const ACCENT_RAW: Readonly<Record<'light' | 'dark', Readonly<Record<AnemoneAccen
     slate: '1f293b|94a3b8|475569|151d2b',
     aws: '361e10|fb923c|9a3412|26170e',
     gcp: '142442|60a5fa|1e40af|101b33',
+    k8s: '172554|60a5fa|1d4ed8|101b33',
   },
 };
 
@@ -185,24 +190,62 @@ function accentOf(theme: 'light' | 'dark', key: AnemoneAccentKey): AnemoneAccent
   return { badge: `#${badge!}`, ink: `#${ink!}`, border: `#${border!}`, soft: `#${soft!}`, head: `#${head ?? badge!}` };
 }
 
-const ICON_PATHS: Readonly<Record<string, string>> = {
-  user: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M5 20c1.2-4 4-6 7-6s5.8 2 7 6',
-  server: 'M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01M11 8h6M11 16h6',
-  database: 'M5 6a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0M5 6v12a7 2.5 0 0 0 14 0V6M5 12a7 2.5 0 0 0 14 0',
-  queue: 'M4 7h12M4 12h16M4 17h12M17 4l3 3l-3 3M17 14l3 3l-3 3',
-  gateway: 'M4 12h5M15 12h5M9 6h6v12H9zM12 3v3M12 18v3',
-  shield: 'M12 3l7.5 3v5.5c0 4.6-3.1 8.3-7.5 9.5c-4.4-1.2-7.5-4.9-7.5-9.5V6zM9 12l2 2l4-4',
-  sparkle: 'M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z',
-  bot: 'M5 7h14v12H5zM12 3v4M9 12h.01M15 12h.01M9.5 15.5h5',
-  cloud: 'M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 9.5A3.8 3.8 0 0 0 6.5 19z',
-  code: 'M8 7l-5 5l5 5M16 7l5 5l-5 5M13.5 5l-3 14',
-  layers: 'M12 3L3 8l9 5l9-5zM3 13l9 5l9-5M3 17l9 5l9-5',
-  bolt: 'M13 3L5 14h6l-1 7l8-11h-6z',
+type DuotoneGlyphPath = { readonly d: string; readonly filled?: boolean };
+
+const ICON_GLYPHS: Readonly<Record<string, readonly DuotoneGlyphPath[]>> = {
+  user: [
+    { d: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8ZM5 20c1.2-4 4-6 7-6s5.8 2 7 6Z', filled: true },
+    { d: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M5 20c1.2-4 4-6 7-6s5.8 2 7 6' },
+  ],
+  server: [
+    { d: 'M4 5h16v6H4zM4 13h16v6H4z', filled: true },
+    { d: 'M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01M11 8h6M11 16h6' },
+  ],
+  database: [
+    { d: 'M5 6a7 2.5 0 1 1 14 0v12a7 2.5 0 0 1-14 0Z', filled: true },
+    { d: 'M5 6a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0M5 6v12a7 2.5 0 0 0 14 0V6M5 12a7 2.5 0 0 0 14 0' },
+  ],
+  queue: [
+    { d: 'M4 6h11v12H4z', filled: true },
+    { d: 'M4 7h12M4 12h16M4 17h12M17 4l3 3l-3 3M17 14l3 3l-3 3' },
+  ],
+  gateway: [
+    { d: 'M9 6h6v12H9z', filled: true },
+    { d: 'M4 12h5M15 12h5M9 6h6v12H9zM12 3v3M12 18v3' },
+  ],
+  shield: [
+    { d: 'M12 3l7.5 3v5.5c0 4.6-3.1 8.3-7.5 9.5c-4.4-1.2-7.5-4.9-7.5-9.5V6z', filled: true },
+    { d: 'M12 3l7.5 3v5.5c0 4.6-3.1 8.3-7.5 9.5c-4.4-1.2-7.5-4.9-7.5-9.5V6zM9 12l2 2l4-4' },
+  ],
+  sparkle: [
+    { d: 'M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z', filled: true },
+    { d: 'M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z' },
+  ],
+  bot: [
+    { d: 'M5 7h14v12H5z', filled: true },
+    { d: 'M5 7h14v12H5zM12 3v4M9 12h.01M15 12h.01M9.5 15.5h5' },
+  ],
+  cloud: [
+    { d: 'M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 9.5A3.8 3.8 0 0 0 6.5 19z', filled: true },
+    { d: 'M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 9.5A3.8 3.8 0 0 0 6.5 19z' },
+  ],
+  code: [
+    { d: 'M8 7l-5 5l5 5v-10zM16 7l5 5l-5 5v-10z', filled: true },
+    { d: 'M8 7l-5 5l5 5M16 7l5 5l-5 5M13.5 5l-3 14' },
+  ],
+  layers: [
+    { d: 'M12 3L3 8l9 5l9-5z', filled: true },
+    { d: 'M12 3L3 8l9 5l9-5zM3 13l9 5l9-5M3 17l9 5l9-5' },
+  ],
+  bolt: [
+    { d: 'M13 3L5 14h6l-1 7l8-11h-6z', filled: true },
+    { d: 'M13 3L5 14h6l-1 7l8-11h-6z' },
+  ],
 };
 
 const iconOf = (k?: string): ParrotfishSymbolGlyph | undefined => {
-  const d = k ? ICON_PATHS[k] : undefined;
-  return d ? { name: k!, viewBox: '0 0 24 24', paths: [{ d }] } : undefined;
+  const paths = k ? ICON_GLYPHS[k] : undefined;
+  return paths ? { name: k!, viewBox: '0 0 24 24', paths } : undefined;
 };
 
 function elevatedCard(
@@ -239,10 +282,106 @@ function elevatedCard(
   };
 }
 
+function resolveProviderTag0220(provider: string): 'AWS' | 'GCP' | 'Azure' | 'K8s' | undefined {
+  if (provider === 'aws') return 'AWS';
+  if (provider === 'gcp') return 'GCP';
+  if (provider === 'azure') return 'Azure';
+  if (provider === 'k8s' || provider === 'kubernetes') return 'K8s';
+  return undefined;
+}
+
+function resolveProviderAccent0220(provider: string, keywordText: string): AnemoneAccentKey | undefined {
+  if (provider === 'aws' || provider === 'gcp') return provider;
+  if (provider === 'azure') return 'sky';
+  if (provider === 'k8s' || provider === 'kubernetes') return 'k8s';
+  return /\b(k8s|kube|kubernetes|pod|eks|gke|aks)\b/.test(keywordText) ? 'k8s' : undefined;
+}
+
+function resolveAnemoneContainer0220(ctx: ParrotfishNodeContext): ParrotfishNodeStyle | undefined {
+  const notation = (ctx.notationId ?? '').toLowerCase();
+  const sym = (ctx.symbolId ?? '').toLowerCase();
+  const type = (ctx.type ?? '').toLowerCase();
+  const variant = (ctx.node.variant ?? '').toLowerCase();
+  const label = (ctx.node.label ?? '').toLowerCase();
+  const dark = ctx.theme === 'dark';
+  const nested = ctx.nestingDepth >= 1;
+  const props = ctx.node.properties as Record<string, unknown> | undefined;
+  const provider = String(props?.provider ?? '').trim().toLowerCase();
+  const tech = String(props?.technology ?? '').trim().toLowerCase();
+
+  if (notation === 'uml-state' || sym === 'uml-state-composite') {
+    return { strokeDasharray: '', stroke: dark ? '#64748b' : '#94a3b8' };
+  }
+  if (notation === 'sketch' || sym === 'sketch-group') {
+    return {
+      fill: dark ? (nested ? '#26231e' : '#1d1b18') : (nested ? '#f3eee4' : '#faf8f4'),
+      stroke: dark ? '#a8a29e' : '#78716c',
+      strokeWidth: 1.75,
+      strokeDasharray: '8 5',
+      textColor: dark ? '#e7e2d8' : '#44403c',
+    };
+  }
+  if (notation === 'bpmn' || sym === 'bpmn-pool' || sym === 'bpmn-lane' || sym === 'bpmn-subprocess' || type === 'pool' || type === 'lane') {
+    const tier = Math.min(2, ctx.nestingDepth);
+    const fill = dark
+      ? (tier === 0 ? '#131c2e' : tier === 1 ? '#192438' : '#202d45')
+      : (tier === 0 ? '#f1f5f9' : tier === 1 ? '#e8eff7' : '#dfe8f3');
+    return {
+      fill,
+      stroke: dark ? '#64748b' : '#475569',
+      strokeWidth: sym === 'bpmn-pool' || type === 'pool' ? 1.75 : 1.35,
+      strokeDasharray: '',
+      textColor: dark ? '#f8fafc' : '#0f172a',
+    };
+  }
+  const keywordScope = notation === 'infrastructure' || sym === 'infra-boundary'
+    ? `${sym} ${type} ${variant} ${label} ${tech}`
+    : `${sym} ${type} ${variant} ${tech}`;
+  const provAccent = resolveProviderAccent0220(provider, keywordScope);
+  const isInfraBoundary = sym === 'infra-boundary' || notation === 'infrastructure' || Boolean(provAccent)
+    || /^(vpc|vnet|subnet|az|availabilityzone|region|account|subscription|project|cluster|cloud|securitygroup)$/.test(type);
+  if (isInfraBoundary) {
+    const isPublic = variant === 'public' || type === 'public' || /\bpublic\b/.test(label);
+    const isPrivate = variant === 'private' || type === 'private' || /\bprivate\b/.test(label);
+    const accentKey: AnemoneAccentKey = provAccent
+      ?? (isPublic ? 'emerald'
+        : isPrivate ? 'sky'
+          : variant === 'cluster' || type === 'cluster' ? 'indigo'
+            : variant === 'vpc' || type === 'vpc' || type === 'vnet' ? 'sky'
+              : 'slate');
+    const a = accentOf(ctx.theme, accentKey);
+    const dash = variant === 'public' || isPublic ? '6 3'
+      : variant === 'private' || isPrivate ? '3 3'
+        : variant === 'vpc' || type === 'vpc' || type === 'vnet' ? '8 4'
+          : variant === 'region' || /^(region|az|availabilityzone|account|subscription|project|cloud)$/.test(type) ? '10 4'
+            : variant === 'cluster' || type === 'cluster' ? '5 3'
+              : '6 4';
+    return {
+      fill: nested ? a.badge : a.soft,
+      stroke: dark ? a.border : a.ink,
+      strokeWidth: 1.5,
+      strokeDasharray: dash,
+      textColor: a.ink,
+    };
+  }
+  if (sym === 'arch-system-boundary' || sym === 'arch-container-boundary' || type === 'systemboundary' || type === 'containerboundary') {
+    const isSys = sym === 'arch-system-boundary' || type === 'systemboundary';
+    const a = accentOf(ctx.theme, isSys ? 'indigo' : 'slate');
+    return {
+      fill: nested ? a.badge : a.soft,
+      stroke: dark ? a.border : a.ink,
+      strokeWidth: 1.5,
+      strokeDasharray: isSys ? '8 4' : '4 3',
+      textColor: a.ink,
+    };
+  }
+  return undefined;
+}
+
 function resolveAnemoneV2Node(ctx: ParrotfishNodeContext): ParrotfishNodeStyle | undefined {
+  if (ctx.container) return resolveAnemoneContainer0220(ctx);
   if ((ctx.notationId ?? '').toLowerCase() === 'uml-state') {
     const dark = ctx.theme === 'dark';
-    if (ctx.container) return { strokeDasharray: '', stroke: dark ? '#64748b' : '#94a3b8' };
     if (ctx.symbolId === 'uml-state-initial') {
       return { fill: dark ? '#34d399' : '#047857', stroke: dark ? '#34d399' : '#047857', accentPosition: 'none' };
     }
@@ -261,12 +400,13 @@ function resolveAnemoneV2Node(ctx: ParrotfishNodeContext): ParrotfishNodeStyle |
     }
     return elevatedCard(ctx.theme, 'teal', { topCap: true });
   }
-  if (ctx.container) return undefined;
   const notation = (ctx.notationId ?? '').toLowerCase();
   const sym = (ctx.symbolId ?? '').toLowerCase();
   const key = `${sym} ${(ctx.type ?? '').toLowerCase()}`;
   const dark = ctx.theme === 'dark';
-  const provider = String((ctx.node.properties as Record<string, unknown> | undefined)?.provider ?? '').toLowerCase();
+  const props = ctx.node.properties as Record<string, unknown> | undefined;
+  const provider = String(props?.provider ?? '').trim().toLowerCase();
+  const tech = String(props?.technology ?? '').trim().toLowerCase();
   const card = (k: AnemoneAccentKey, o?: Parameters<typeof elevatedCard>[2]) => elevatedCard(ctx.theme, k, o);
   const acc = (k: AnemoneAccentKey) => accentOf(ctx.theme, k);
 
@@ -326,7 +466,7 @@ function resolveAnemoneV2Node(ctx: ParrotfishNodeContext): ParrotfishNodeStyle |
     const sec = /(waf|firewall|iam|guardrail|quality)/.test(key);
     return card(sec ? 'emerald' : 'sky', { topCap: true, icon: sec ? 'shield' : 'gateway' });
   }
-  const provKey: AnemoneAccentKey | undefined = provider === 'aws' || provider === 'gcp' ? provider : provider === 'azure' ? 'sky' : undefined;
+  const provKey = resolveProviderAccent0220(provider, `${key} ${(ctx.node.label ?? '').toLowerCase()} ${tech}`);
   if (/(system|llm|model|brain|cluster|k8s|kube|orchestrator|class)/.test(key)) {
     return card(provKey ?? 'indigo', { topCap: true, icon: /(llm|model|brain)/.test(key) ? 'sparkle' : 'layers' });
   }
@@ -395,6 +535,20 @@ export function registerParrotfishPreset0215(name: string, model: ParrotfishMode
 export interface ParrotfishSequenceTheme0215 {
   readonly background: string; readonly fill: string; readonly stroke: string;
   readonly text: string; readonly edge: string; readonly noteFill: string;
+  readonly participantHeaderFill?: string;
+  readonly participantStroke?: string;
+  readonly lifelineStroke?: string;
+  readonly activationFill?: string;
+  readonly activationStroke?: string;
+  readonly fragmentFill?: string;
+  readonly fragmentStroke?: string;
+  readonly fragmentTabFill?: string;
+  readonly groupFill?: string;
+  readonly groupStroke?: string;
+  readonly regionTints?: readonly string[];
+  readonly regionBadgeFill?: string;
+  readonly regionBadgeBorder?: string;
+  readonly noteStroke?: string;
 }
 
 export function resolveParrotfishSequenceTheme0215(
@@ -410,8 +564,26 @@ export function resolveParrotfishSequenceTheme0215(
   const palette: ParrotfishPalette = { ...fallback, ...(dark ? model.dark : model.light), ...dynPalette };
   if (model.name === 'anemone') {
     return {
-      background: palette.background, fill: palette.paper, stroke: dark ? '#475569' : '#94a3b8',
-      text: palette.ink, edge: palette.edge, noteFill: dark ? '#282012' : '#fffbeb',
+      background: palette.background,
+      fill: palette.paper,
+      stroke: dark ? '#475569' : '#94a3b8',
+      text: palette.ink,
+      edge: palette.edge,
+      noteFill: dark ? '#282012' : '#fffbeb',
+      participantHeaderFill: dark ? '#1e254b' : '#eef2ff',
+      participantStroke: dark ? '#6366f1' : '#818cf8',
+      lifelineStroke: dark ? '#334155' : '#cbd5e1',
+      activationFill: dark ? '#102b42' : '#e0f2fe',
+      activationStroke: dark ? '#38bdf8' : '#0284c7',
+      fragmentFill: dark ? '#111827' : '#f1f5f9',
+      fragmentStroke: dark ? '#475569' : '#94a3b8',
+      fragmentTabFill: dark ? '#1e293b' : '#e2e8f0',
+      groupFill: dark ? '#111827' : '#f1f5f9',
+      groupStroke: dark ? '#334155' : '#cbd5e1',
+      regionTints: dark ? ['#111827', '#161b36'] : ['#f1f5f9', '#eef2ff'],
+      regionBadgeFill: dark ? '#192235' : '#ffffff',
+      regionBadgeBorder: dark ? '#334155' : '#cbd5e1',
+      noteStroke: dark ? '#785a18' : '#fcd34d',
     };
   }
   const pStyle = model.resolveNode?.({
@@ -433,6 +605,22 @@ export function resolveParrotfishSequenceTheme0215(
     text: pStyle?.textColor ?? palette.ink,
     edge: eStyle?.stroke ?? palette.edge,
     noteFill: nStyle?.fill ?? (dark ? '#282012' : '#fffbeb'),
+    ...(model.name !== 'monochrome' ? {
+      participantHeaderFill: pStyle?.fill ?? palette.paper,
+      participantStroke: pStyle?.stroke ?? palette.edge,
+      lifelineStroke: eStyle?.stroke ?? palette.edge,
+      activationFill: pStyle?.fill ?? palette.paper,
+      activationStroke: pStyle?.stroke ?? palette.edge,
+      fragmentFill: palette.containerFill,
+      fragmentStroke: palette.containerStroke,
+      fragmentTabFill: pStyle?.fill ?? palette.containerNestedFill,
+      groupFill: palette.containerFill,
+      groupStroke: palette.containerStroke,
+      regionTints: [palette.containerFill, palette.containerNestedFill],
+      regionBadgeFill: pStyle?.fill ?? palette.paper,
+      regionBadgeBorder: palette.containerStroke,
+      noteStroke: nStyle?.stroke ?? pStyle?.stroke ?? palette.edge,
+    } : {}),
   };
 }
 
@@ -464,11 +652,19 @@ export function resolveParrotfishModel(input: ParrotfishModelInput): ParrotfishM
   };
 }
 
-function nodeNestingDepth(node: GraphNode, byId: ReadonlyMap<string, GraphNode>): number {
+function nodeNestingDepth(
+  node: GraphNode,
+  byId: ReadonlyMap<string, GraphNode>,
+  parentById?: ReadonlyMap<string, string | undefined>,
+): number {
   let depth = 0;
-  let cur = node.parent;
+  let cur: string | undefined = node.parent ?? parentById?.get(node.id);
   const seen = new Set<string>();
-  while (cur && !seen.has(cur)) { seen.add(cur); depth += 1; cur = byId.get(cur)?.parent; }
+  while (cur && !seen.has(cur)) {
+    seen.add(cur);
+    depth += 1;
+    cur = byId.get(cur)?.parent ?? parentById?.get(cur);
+  }
   return depth;
 }
 
@@ -484,6 +680,58 @@ const topBandPath = (w: number, h: number, r: number): string => {
 
 const overlaps = (a: SceneBounds028, b: SceneBounds028, p = 2): boolean =>
   a.x - p < b.x + b.width && a.x + a.width + p > b.x && a.y - p < b.y + b.height && a.y + a.height + p > b.y;
+
+function fittedOutlineBox0220(
+  part: ScenePartRecord028,
+  rn: PreparedSpatialScene028['resolved']['nodes'][number] | undefined,
+): SceneBounds028 {
+  if (part.geometry.kind === 'stencil-path' && rn && !rn.classifier) {
+    const shape = sceneNodeShape029(rn);
+    const vb = shape?.viewBox.trim().split(/[\s,]+/).map(Number);
+    if (vb && vb.length === 4 && vb.every(Number.isFinite) && vb[2]! > 0 && vb[3]! > 0) {
+      const t = part.geometry.transform;
+      return {
+        x: t.x + vb[0]! * t.scale,
+        y: t.y + vb[1]! * t.scale,
+        width: vb[2]! * t.scale,
+        height: vb[3]! * t.scale,
+      };
+    }
+  }
+  return part.bounds;
+}
+
+function appendGlyphPaths0220(
+  styledParts: ScenePartRecord028[],
+  idPrefix: string,
+  owner: ScenePartRecord028['owner'],
+  bounds: SceneBounds028,
+  glyph: ParrotfishSymbolGlyph,
+  ns: ParrotfishNodeStyle,
+  fallbackInk: string,
+  strokeWidth: number,
+  presentationOnly: boolean,
+  mkDeco: (
+    id: string, owner: ScenePartRecord028['owner'], bounds: SceneBounds028, d: string,
+    fill: string, name: string, stroke?: string, strokeWidth?: number, scaleX?: number, scaleY?: number, presentationOnly?: boolean,
+  ) => ScenePartRecord028,
+): void {
+  const [, , gw, gh] = glyph.viewBox.split(/\s+/).map(Number);
+  const sx = bounds.width / (gw || 24);
+  const sy = bounds.height / (gh || 24);
+  const isDuotone = glyph.paths.some((p) => p.filled) && glyph.paths.some((p) => !p.filled);
+  glyph.paths.forEach((p, idx) => {
+    const pFill = p.filled
+      ? (isDuotone ? (ns.iconBadgeBorder ?? ns.accentColor ?? ns.glyphFill ?? ns.stroke ?? fallbackInk) : (ns.glyphFill ?? ns.stroke ?? fallbackInk))
+      : 'none';
+    const pStroke = isDuotone && p.filled ? 'none' : (ns.glyphStroke ?? ns.stroke ?? fallbackInk);
+    const pStrokeWidth = isDuotone && p.filled ? 0 : strokeWidth;
+    styledParts.push(mkDeco(
+      `${idPrefix}:${idx + 1}`, owner, bounds, p.d,
+      pFill, glyph.name, pStroke, pStrokeWidth, sx, sy, presentationOnly,
+    ));
+  });
+}
 
 export function applyParrotfishToScene0214(
   scene: PreparedSpatialScene028,
@@ -504,10 +752,14 @@ export function applyParrotfishToScene0214(
   const placedById = new Map(scene.nodes.map((n) => [n.node.id, n] as const));
   const rawNodeById = new Map(scene.nodes.map((n) => [n.node.id, n.node] as const));
   const resolvedNodeById = new Map(scene.resolved.nodes.map((n) => [n.id, n] as const));
+  const resolvedParentById = new Map(scene.resolved.nodes.map((n) => [n.id, n.parentId] as const));
   const resolvedEdgeById = new Map(scene.resolved.edges.map((e) => [e.id, e] as const));
   const semanticEdgeById = new Map(scene.semantic.edges.map((e) => [e.id, e] as const));
 
   const nodeTextBoxes = new Map<string, SceneBounds028[]>();
+  const nodeTextStrings = new Map<string, string[]>();
+  const nodeMarkerBoxes = new Map<string, SceneBounds028[]>();
+  const nodeOutlineFitBoxes = new Map<string, SceneBounds028>();
   const nodeFirstDividerY = new Map<string, number>();
   for (const part of scene.parts) {
     if (part.owner.kind !== 'node') continue;
@@ -515,6 +767,15 @@ export function applyParrotfishToScene0214(
       const list = nodeTextBoxes.get(part.owner.id) ?? [];
       list.push(part.bounds);
       nodeTextBoxes.set(part.owner.id, list);
+      const texts = nodeTextStrings.get(part.owner.id) ?? [];
+      texts.push(part.geometry.text);
+      nodeTextStrings.set(part.owner.id, texts);
+    } else if (part.role === 'symbol-marker') {
+      const list = nodeMarkerBoxes.get(part.owner.id) ?? [];
+      list.push(part.bounds);
+      nodeMarkerBoxes.set(part.owner.id, list);
+    } else if (part.role === 'outline' && part.geometry.kind === 'stencil-path') {
+      nodeOutlineFitBoxes.set(part.owner.id, fittedOutlineBox0220(part, resolvedNodeById.get(part.owner.id)));
     } else if (part.geometry.kind === 'divider') {
       const prev = nodeFirstDividerY.get(part.owner.id);
       if (prev === undefined || part.geometry.y1 < prev) nodeFirstDividerY.set(part.owner.id, part.geometry.y1);
@@ -537,7 +798,7 @@ export function applyParrotfishToScene0214(
     if (!raw) continue;
     const dyn = model.resolveNode?.({
       id: rn.id, notationId: scene.notationId, type: raw.type, symbolId: rn.symbolId,
-      container: Boolean(rn.container), nestingDepth: nodeNestingDepth(raw, rawNodeById), theme, node: raw,
+      container: Boolean(rn.container), nestingDepth: nodeNestingDepth(raw, rawNodeById, resolvedParentById), theme, node: raw,
     });
     const byId = model.nodes?.[rn.id];
     const glyphOverride = explicitSymbolOf(rn.id, rn.symbolId, raw.type);
@@ -580,6 +841,8 @@ export function applyParrotfishToScene0214(
   const addedHeaderBands = new Set<string>();
   const seenFirstDivider = new Set<string>();
   const addedNativeGlyphBadges = new Set<string>();
+  const injectedBadgeBoxes = new Map<string, SceneBounds028>();
+  const addedProviderPills = new Set<string>();
   const styledParts: ScenePartRecord028[] = [];
   let usesElevation = false;
 
@@ -639,7 +902,7 @@ export function applyParrotfishToScene0214(
     if (part.geometry.kind === 'stencil-path') {
       const isFilledInner = part.role === 'inner-outline' && part.geometry.fill !== 'none';
       const fill = isContainer
-        ? (ns?.fill ?? (placed && nodeNestingDepth(placed.node, rawNodeById) > 0 ? palette.containerNestedFill : palette.containerFill))
+        ? (ns?.fill ?? (placed && nodeNestingDepth(placed.node, rawNodeById, resolvedParentById) > 0 ? palette.containerNestedFill : palette.containerFill))
         : isFilledInner
           ? (ns?.glyphFill ?? ns?.stroke ?? palette.ink)
           : (part.geometry.fill === 'none' ? 'none' : (ns?.fill ?? palette.paper));
@@ -693,18 +956,40 @@ export function applyParrotfishToScene0214(
           rRectPath(w, h, Math.min(1.5, t / 2)), ns.accentColor, 'Accent'));
       }
 
-      if (!isContainer && part.role === 'outline' && ns?.symbolGlyph && !rn?.glyph
-        && rn?.shapeId === 'rectangle' && firstDivY === undefined && !overriddenGlyphNodes.has(part.owner.id) && placed) {
+      const badgeShape = rn?.shapeId;
+      if (!isContainer && part.role === 'outline' && ns?.symbolGlyph && !rn?.glyph && !rn?.artwork029 && !rn?.classifier
+        && (badgeShape === 'rectangle' || badgeShape === 'stadium' || badgeShape === 'cylinder' || badgeShape === 'note')
+        && firstDivY === undefined && !overriddenGlyphNodes.has(part.owner.id) && placed) {
+        const fitBox = nodeOutlineFitBoxes.get(part.owner.id) ?? part.bounds;
         const boxes = nodeTextBoxes.get(part.owner.id) ?? [];
-        const badgeSize = Math.min(20, Math.max(16, part.bounds.height * 0.34));
-        const candidate: SceneBounds028 = { x: part.bounds.x + 8, y: part.bounds.y + (ns.accentPosition === 'top' ? 9 : 8), width: badgeSize, height: badgeSize };
-        const clear = Boolean(explicitSymbolOf(part.owner.id, rn.symbolId, placed.node.type))
-          || (candidate.x + badgeSize < part.bounds.x + part.bounds.width - 8
-            && candidate.y + badgeSize < part.bounds.y + part.bounds.height - 6
-            && !boxes.some((b) => overlaps(candidate, b, 4)));
+        const markers = nodeMarkerBoxes.get(part.owner.id) ?? [];
+        const badgeSize = Math.min(20, Math.max(16, fitBox.height * 0.34));
+        const insetX = badgeShape === 'stadium' ? Math.max(10, Math.round(fitBox.height * 0.25)) : 8;
+        const insetY = badgeShape === 'cylinder'
+          ? Math.ceil(fitBox.height * 0.40)
+          : badgeShape === 'stadium' && fitBox.height < 52
+            ? Math.max(6, (fitBox.height - badgeSize) / 2)
+            : (ns.accentPosition === 'top' ? 9 : 8);
+        const bottomInset = badgeShape === 'cylinder' ? Math.max(6, fitBox.height * 0.15) : 6;
+        const candidate: SceneBounds028 = {
+          x: fitBox.x + insetX,
+          y: fitBox.y + insetY,
+          width: badgeSize,
+          height: badgeSize,
+        };
+        const clearNoteCorner = badgeShape !== 'note' || candidate.y >= fitBox.y + fitBox.height * 0.25
+          || candidate.x + badgeSize <= fitBox.x + fitBox.width * 0.8 - 2;
+        const fitsContour = candidate.x >= fitBox.x + insetX - 1e-6
+          && candidate.x + badgeSize <= fitBox.x + fitBox.width - insetX + 1e-6
+          && candidate.y >= fitBox.y + insetY - 1e-6
+          && candidate.y + badgeSize <= fitBox.y + fitBox.height - bottomInset + 1e-6
+          && clearNoteCorner;
+        const clear = fitsContour
+          && !boxes.some((b) => overlaps(candidate, b, 4))
+          && !markers.some((m) => overlaps(candidate, m, 2));
         if (clear) {
           overriddenGlyphNodes.add(part.owner.id);
-          const [, , gw, gh] = ns.symbolGlyph.viewBox.split(/\s+/).map(Number);
+          injectedBadgeBoxes.set(part.owner.id, candidate);
           const pad = ns.iconBadgeFill ? 3.5 : 0;
           const iconSize = Math.max(10, badgeSize - pad * 2);
           if (ns.iconBadgeFill) {
@@ -713,11 +998,8 @@ export function applyParrotfishToScene0214(
               ns.iconBadgeBorder ?? 'none', ns.iconBadgeBorder ? 0.75 : 0));
           }
           const ib = { x: candidate.x + pad, y: candidate.y + pad, width: iconSize, height: iconSize };
-          ns.symbolGlyph.paths.forEach((p, idx) => styledParts.push(mkDeco(
-            `${part.owner.id}:parrotfish-glyph:${idx + 1}`, part.owner, ib, p.d,
-            p.filled ? (ns.glyphFill ?? ns.stroke ?? palette.ink) : 'none', ns.symbolGlyph!.name,
-            ns.glyphStroke ?? ns.stroke ?? palette.ink, 1.75, iconSize / (gw || 24), iconSize / (gh || 24),
-          )));
+          appendGlyphPaths0220(styledParts, `${part.owner.id}:parrotfish-glyph`, part.owner, ib,
+            ns.symbolGlyph, ns, palette.ink, 1.75, true, mkDeco);
         }
       }
       continue;
@@ -727,13 +1009,8 @@ export function applyParrotfishToScene0214(
       if (part.role === 'glyph' && ns?.symbolGlyph && explicitSymbolOf(part.owner.id, rn?.symbolId, placed?.node.type)) {
         if (!overriddenGlyphNodes.has(part.owner.id)) {
           overriddenGlyphNodes.add(part.owner.id);
-          const [, , gw, gh] = ns.symbolGlyph.viewBox.split(/\s+/).map(Number);
-          const glyphSize = Math.min(20, part.bounds.width || 18);
-          ns.symbolGlyph.paths.forEach((p, idx) => styledParts.push(mkDeco(
-            `${part.owner.id}:glyph:${idx + 1}`, part.owner, part.bounds, p.d,
-            p.filled ? (ns.glyphFill ?? ns.stroke ?? palette.ink) : 'none', ns.symbolGlyph!.name,
-            ns.glyphStroke ?? ns.stroke ?? palette.ink, 1.5, glyphSize / (gw || 24), glyphSize / (gh || 24), false,
-          )));
+          appendGlyphPaths0220(styledParts, `${part.owner.id}:glyph`, part.owner, part.bounds,
+            ns.symbolGlyph, ns, palette.ink, 1.5, false, mkDeco);
         }
         continue;
       }
@@ -804,16 +1081,89 @@ export function applyParrotfishToScene0214(
             backgroundRadius: 4.5, backgroundPadX: 5, backgroundPadY: 1,
           },
         });
-        continue;
+      } else {
+        styledParts.push({
+          ...part,
+          geometry: {
+            ...part.geometry,
+            fill: isSecondary ? (ns?.secondaryTextColor ?? palette.softInk) : (ns?.textColor ?? palette.ink),
+            ...(isSecondary && hasCardMeta && part.role === 'node-label' ? { fontSize: Math.max(11, part.geometry.fontSize - 1.5), fontWeight: 400 } : {}),
+          },
+        });
       }
-      styledParts.push({
-        ...part,
-        geometry: {
-          ...part.geometry,
-          fill: isSecondary ? (ns?.secondaryTextColor ?? palette.softInk) : (ns?.textColor ?? palette.ink),
-          ...(isSecondary && hasCardMeta && part.role === 'node-label' ? { fontSize: Math.max(11, part.geometry.fontSize - 1.5), fontWeight: 400 } : {}),
-        },
-      });
+      if (!addedProviderPills.has(part.owner.id)) {
+        addedProviderPills.add(part.owner.id);
+        const rawProv = String((placed?.node.properties as Record<string, unknown> | undefined)?.provider ?? '').trim().toLowerCase();
+        const tag = resolveProviderTag0220(rawProv);
+        const fitBox = nodeOutlineFitBoxes.get(part.owner.id);
+        const existingTexts = nodeTextStrings.get(part.owner.id) ?? [];
+        const alreadyTagged = tag ? existingTexts.some((t) => t.toLowerCase().includes(`[${tag.toLowerCase()}]`)) : false;
+        if (tag && !alreadyTagged && rn?.shapeId === 'rectangle' && !rn.classifier && !rn.artwork029
+          && nodeFirstDividerY.get(part.owner.id) === undefined && fitBox && fitBox.width >= 96 && fitBox.height >= 44
+          && ns?.pillFill && ns.pillTextColor) {
+          const fontSize = 9.5;
+          const fontWeight = 600;
+          const lineHeight = 1.2;
+          const padX = 4;
+          const padY = 1;
+          const pillFontFamily = part.geometry.fontFamily;
+          const measured = measureText({ text: tag, fontSize, fontFamily: pillFontFamily, fontWeight, lineHeight });
+          const resolvedFont = resolveFont({ family: pillFontFamily, size: fontSize, weight: fontWeight, lineHeight });
+          const metrics = fontMetrics(resolvedFont.id, resolvedFont.weight);
+          const pillW = measured.width;
+          const pillH = Math.ceil(fontSize * lineHeight);
+          const topAccent = ns.accentPosition === 'top' ? (ns.accentThickness ?? 2.6) : 0;
+          const rightMargin = 8 + padX;
+          const topMargin = topAccent + 6 + padY;
+          const pillX = fitBox.x + fitBox.width - rightMargin - pillW;
+          const pillY = fitBox.y + topMargin;
+          const pillBounds: SceneBounds028 = { x: pillX, y: pillY, width: pillW, height: pillH };
+          const paddedBox: SceneBounds028 = { x: pillX - padX, y: pillY - padY, width: pillW + padX * 2, height: pillH + padY * 2 };
+          const boxes = nodeTextBoxes.get(part.owner.id) ?? [];
+          const markers = nodeMarkerBoxes.get(part.owner.id) ?? [];
+          const badgeBox = injectedBadgeBoxes.get(part.owner.id);
+          const fitsInside = paddedBox.x >= fitBox.x + 6
+            && paddedBox.y >= fitBox.y + 4
+            && paddedBox.x + paddedBox.width <= fitBox.x + fitBox.width - 6
+            && paddedBox.y + paddedBox.height <= fitBox.y + fitBox.height - 4;
+          const clear = fitsInside
+            && !boxes.some((b) => overlaps(paddedBox, b, 3))
+            && !markers.some((m) => overlaps(paddedBox, m, 2))
+            && !(badgeBox && overlaps(paddedBox, badgeBox, 3));
+          if (clear) {
+            const textHeight = (metrics.ascent + metrics.descent) * fontSize;
+            const baselineY = pillY + metrics.ascent * fontSize + Math.max(0, (pillH - textHeight) / 2);
+            styledParts.push({
+              id: `${part.owner.id}:anemone-provider-pill`,
+              owner: part.owner,
+              role: 'node-label',
+              bounds: pillBounds,
+              presentationOnly: true,
+              geometry: {
+                kind: 'text',
+                id: `${part.owner.id}:anemone-provider-pill`,
+                ownerId: part.owner.id,
+                role: 'node-label',
+                text: tag,
+                x: pillX,
+                y: baselineY,
+                inkBounds: pillBounds,
+                anchor: 'start',
+                fontFamily: pillFontFamily,
+                fontSize,
+                fontWeight,
+                lineHeight,
+                fill: ns.pillTextColor,
+                background: ns.pillFill,
+                ...(ns.pillBorder ? { backgroundStroke: ns.pillBorder } : {}),
+                backgroundRadius: 4,
+                backgroundPadX: padX,
+                backgroundPadY: padY,
+              },
+            });
+          }
+        }
+      }
       continue;
     }
 

@@ -164,14 +164,7 @@ export function prepareSequenceScene028(graph: SequenceGraph, options: SvgOption
     : undefined;
   const scene = layoutSequence(graph, sequenceLayoutOptions(options));
   const primitives = sequencePrimitives(scene, themeOverride ?? parrotfishSeqTheme ?? (anemone
-    ? {
-      background: anemonePalette.background,
-      fill: anemonePalette.paper,
-      stroke: dark ? '#475569' : '#94a3b8',
-      text: anemonePalette.ink,
-      edge: anemonePalette.edge,
-      noteFill: dark ? '#282012' : '#fffbeb',
-    }
+    ? resolveParrotfishSequenceTheme0215('anemone', dark ? 'dark' : 'light')
     : {
       background: theme.background, fill: visual.paper, stroke: visual.ink,
       text: visual.ink, edge: visual.ink,
