@@ -1,9 +1,11 @@
-# Coral 0.2.20 — Slice 70 Status: Release Hardening & Candidate Verification
+# Coral 0.2.20 — Slice 70 Status: Release Hardening & Candidate Closure
 
-Status: **Complete (Candidate Ready — Pre-HITL STOP Gate)** — executed on
-branch `dev/0.2.20` in `/mnt/data/worktrees/dev-0.2.20` above `9e8d7f11`
-([0.2.20 Release Plan](../plan.md),
-[Verification Summary](../verification-summary.md)).
+Status: **Complete — Coral 0.2.20 Published & Closed** — executed on branch
+`dev/0.2.20`, promoted to `release/0.2.20` and `main` at
+`3403aeba96ee883a9f559d0d9a4e0815375e9795`, published after explicit HITL
+authorization, verified post-publish in `website/` (`@coral-viz/render@^0.2.20`),
+and closed in [closure.md](../closure.md) &
+[Verification Summary](../verification-summary.md).
 
 ## 1. Delivered Slice 70 Scope
 
@@ -54,29 +56,47 @@ branch `dev/0.2.20` in `/mnt/data/worktrees/dev-0.2.20` above `9e8d7f11`
   installing packed `0.2.20` tarballs into an isolated copy of `website/`
   passed `node scripts/generate-diagrams.mjs --check` without
   `CORAL_CLI_PATH` across `19/19` SVGs + generated text and Mermaid fixtures.
-- **Full gate execution:** all observed pre-commit counts, skips (`2` skipped in
+- **Full gate execution:** all observed local counts, skips (`2` skipped in
   `@coral-viz/diagram-editor` `test:run`; `3` sampled My Icons rounds skipped
-  in `test:e2e:performance`), the post-commit clean-checkout
-  `build:online && verify:online && clean:static` requirement, and
+  in `test:e2e:performance`), the clean-checkout
+  `build:online && verify:online && clean:static` pass on
+  `3403aeba96ee883a9f559d0d9a4e0815375e9795`, hosted evidence, and
   `UNAVAILABLE / NOT RUN` cells are recorded in
   [Verification Summary](../verification-summary.md).
-- **Protected `0 B` diffs confirmed:** `packages/render/src/symbols/*`,
-  `website/package.json`, and `website/package-lock.json` all show `0 B` diff;
-  `@coral-viz/browser` payload remains `825.5 KiB` IIFE / ESM (`<= 900 KiB`)
-  with the exact `2` bundled WOFF2 faces.
+- **Protected `0 B` diffs confirmed:** `packages/render/src/symbols/*` shows
+  `0 B` diff; `@coral-viz/browser` payload remains `825.5 KiB` IIFE / ESM
+  (`<= 900 KiB`) with the exact `2` bundled WOFF2 faces. Post-publish,
+  `website/package.json` bumped `@coral-viz/render` to `^0.2.20` and passed
+  `generate-diagrams.mjs --check`, `verify:website`, and `test:release-version`
+  against live npm packages.
 
-## 3. Independent Candidate Audit & Pre-HITL Boundary
+## 3. Independent Audit, Hosted CI & Publication Closure
 
 - **Pro-Tier Candidate Auditor (`5c691364-cba0-4981-b505-146227dd6f8f`):**
   returned **`Verdict: APPROVE`** after `FIX-1` updated
-  [Verification Summary](../verification-summary.md) and this status record to
-  separate pre-commit `online-delivery` passes (`15/15` + `1/1`) from the
-  clean-checkout post-commit `build:online && verify:online && clean:static`
-  gate (`0` blocking issues; `2` non-blocking `[Nit]` observations recorded).
-- **Pre-HITL Lock:** `release/0.2.20`, `main`, `v0.2.20`, GitHub Actions
-  workflows, npm/Pages/GitHub Release dispatch, and any external website fork
-  remain untouched pending explicit owner HITL Release Authorization.
-- **`0.2.21` Core Diagram Craft Revisit Boundary:** preserved in `dev/ROADMAP.md`,
+  [Verification Summary](../verification-summary.md) and this status record (`0`
+  blocking issues; `2` non-blocking `[Nit]` observations recorded).
+- **HITL Authorization & `GHSA-p4f5-76q4-ffq7` Remediation:** owner granted
+  explicit HITL Release Authorization (`2026-12-16`, `c15c1036`). Initial
+  `publish.yml` run
+  [49905353305](https://github.com/coreyt/coral/actions/runs/49905353305)
+  blocked cleanly in `verify` when critical `vite` advisory
+  `GHSA-p4f5-76q4-ffq7` appeared (`0` npm mutations); bumped `vite` to
+  `8.3.7` / `6.4.6` at `3403aeba96ee883a9f559d0d9a4e0815375e9795` (`0` high /
+  `0` critical).
+- **Hosted CI & Publication Workflows (`3403aeba96ee883a9f559d0d9a4e0815375e9795`):**
+  - Final-Candidate CI (`16` jobs / `20` cells + aggregate):
+    [Run 49910692171](https://github.com/coreyt/coral/actions/runs/49910692171)
+  - npm Publication (`6` packages + SLSA provenance + live `npm view`):
+    [Run 49946809287](https://github.com/coreyt/coral/actions/runs/49946809287)
+  - Pages Promotion (`https://coreyt.github.io/coral/`, `HTTP/2 200`):
+    [Run 49948759766](https://github.com/coreyt/coral/actions/runs/49948759766)
+  - Immutable GitHub Release (`v0.2.20`, `immutable: true`):
+    [Run 49949232345](https://github.com/coreyt/coral/actions/runs/49949232345)
+    / [v0.2.20](https://github.com/coreyt/coral/releases/tag/v0.2.20)
+- **Closure & `0.2.21` Revisit Boundary:** sealed in
+  [closure.md](../closure.md); mandatory `0.2.21` Core Diagram Craft Revisit
+  Boundary remains active in `dev/ROADMAP.md`,
   [0.2.20 Release Plan](../plan.md),
   [Slice 60 Status](slice-60.md), and
   [Verification Summary](../verification-summary.md).
