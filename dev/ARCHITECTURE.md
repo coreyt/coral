@@ -2,9 +2,10 @@
 
 Status: `0.2.20` released baseline (`v0.2.20`;
 [closure record](releases/0.2.20/closure.md)). Prior `0.2.8`–`0.2.20` tags
-remain immutable. Planned `0.2.21` Core Diagram Craft review and
-`0.2.22`–`0.2.26` evolution are tracked in [ROADMAP.md](ROADMAP.md) and
-[PLAN.md](../PLAN.md).
+remain immutable. Active `0.2.21` Core Diagram Craft & Anti-Forking
+pre-candidate work runs on `dev/0.2.21`
+([0.2.21 release plan](releases/0.2.21/plan.md)) ahead of `0.2.22`–`0.2.26`
+evolution tracked in [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
 

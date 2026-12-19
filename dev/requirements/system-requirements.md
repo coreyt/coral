@@ -28,8 +28,9 @@ Verification Acceptance Criteria (`VerAC`).
   [budgets-and-ceilings.md](specs/budgets-and-ceilings.md)
 - **Requirement:** Coral saved markup is the sole authored source of truth,
   governed by normative Language Specification 1.3.0 whose saved-source
-  editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`), explicit graph-interchange
-  grammar, GraphIR schemas, and npm package versions evolve independently.
+  editions (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, and `Target 0.2.21`),
+  explicit graph-interchange grammar, GraphIR schemas, and npm package versions
+  evolve independently.
 - **Verification ACs:**
   - **VerAC-A1.1:** Root saved-source reader requires a valid explicit header,
     retains exact UTF-16 ranges, rejects illegal Unicode separators outside
@@ -162,6 +163,12 @@ Verification Acceptance Criteria (`VerAC`).
     font repertoire; out-of-repertoire Unicode scalars (such as CJK, Cyrillic,
     or emoji) use deterministic fallback width estimation without crashing or
     producing NaN/unbounded layout coordinates.
+  - **VerAC-B2.3 (`Target 0.2.21` Single Geometry & `<defs>` Parity):** Editor
+    sizing delegates to `@coral-viz/render`'s unified symbol-geometry adapter
+    (eliminating divergent hand-rolled sizing for ERD columns and `0.2.14`
+    `technology`/`description`), and every `url(#...)` filter/marker reference
+    plus `background0214`/`canvasPattern0216` resolves identically on live canvas
+    and SVG export.
 
 ### REQ-B3: Notation-Aware Layout and Generated-Route Resilience
 
@@ -187,6 +194,13 @@ Verification Acceptance Criteria (`VerAC`).
     retries cannot clear a generated route (while never penetrating a node
     body), Coral renders the diagram with a `layout.route.degraded` warning
     naming the exact connector ID and endpoints located to source position.
+  - **VerAC-B3.4 (`Target 0.2.21` Layout Policies & Native `POLYLINE`/`SPLINES`):**
+    Declarative non-hashed layout policies replace scattered notation switches
+    in `spatial.ts`; `validateFinalRoutes028` preserves `'splines'` without
+    orthogonalizing curves; `POLYLINE`/`SPLINES` coordination runs natively in
+    Coral (with obstacle-validated `libavoided-js` batch fallback bounded to
+    `<= 16` blocked edges / `<= 64` local obstacles); and route/layout corpora
+    cover all `12` spatial notations across `4` flow directions.
 
 ### REQ-B4: Authored Geometry Precedence and Spatial-Constraint Honesty
 
@@ -257,6 +271,10 @@ Verification Acceptance Criteria (`VerAC`).
     consistent orientation-based side offsets, endpoint `role`/`multiplicity`
     labels sit cleanly on opposite sides of endpoint stubs (`Post-0.2.10`), and
     placed labels satisfy collision clearance (`DRQ-20`–`DRQ-22`).
+  - **VerAC-B5.6 (`Target 0.2.21` WCAG Contrast & Z-Order):** Light/dark
+    `anemone` and `hifi` palettes satisfy `DRQ-24` (`>= 4.5:1` text, `>= 3.0:1`
+    UI borders/lifelines), and edge-label pills paint strictly above
+    non-container nodes.
 
 ## Domain C: Interactive Editing, Parity and Accessibility
 
@@ -384,6 +402,11 @@ Verification Acceptance Criteria (`VerAC`).
   - **VerAC-D1.3:** Explicit authored symbol choices survive diagram-type
     changes with a finding rather than silent substitution; disabled types
     remain saveable as source while refusing visual rendering.
+  - **VerAC-D1.4 (`Target 0.2.21` Strict Rule Cards & Edition Isolation):**
+    Edition `0.2.21` executes catalog `validation.rules` under strict
+    conformance, ships a Crow's Foot `erd` strict U2 card and additive
+    `connectionRules0221`, and keeps `0.2.8`–`0.2.17` catalog digests immutable
+    via `!editionAdmits0221` upper-bound filtering in `snapshotFor0217`.
 
 ### REQ-D2: Self-Contained Document-Local User Symbols
 
@@ -507,6 +530,11 @@ Verification Acceptance Criteria (`VerAC`).
     readability ladder (wrap, metadata demotion, keyed legend, and fail-closed
     `TextRenderError` `text.width.unfit` only on indivisible overflow) with zero
     silent truncation.
+  - **VerAC-E2.3 (`Target 0.2.21` `renderTextGraph` & Catalog Parity):**
+    `textRenderer/notations.ts` resolves via `renderSymbolId`,
+    `renderTextGraph` preserves nested sequence fragments/activations/regions/
+    unguarded `else`, `LEFT` flows horizontally, and `@ (x, y)` positions no
+    longer disable `compactLayout`.
 
 ### REQ-E3: Portable GraphIR Interchange and Coordinated Schema Evolution
 
@@ -531,6 +559,12 @@ Verification Acceptance Criteria (`VerAC`).
     scope, Coral adopts the coordinated additive RFC recorded in
     [independent-symbol-caption.md](specs/independent-symbol-caption.md) across
     `graph-ir`, `graph-ir-tools`, and Coral with migration and round-trip tests.
+  - **VerAC-E3.3 (`Target 0.2.21` Spike S2 Sequence & State IR Decision):**
+    UML `enum` `literals`, modifiers, generic/array types, and unlabeled
+    `lost`/`found` validate directly against `@graph-ir/core@0.2.4`; labeled
+    `lost`/`found` sequence edges and typed `uml-state` behavior compartments
+    follow the HITL Gate 1 choice between `@graph-ir/core@0.2.4` property
+    storage/refusal and a coordinated `@graph-ir/core@0.2.5` schema update.
 
 ## Domain F: Embedding, Browser, MCP, Publishing and Syntax Tooling
 
@@ -596,6 +630,12 @@ Verification Acceptance Criteria (`VerAC`).
     comments, pins, and authored routes byte-for-byte, rejects stale revisions
     or conflicting operations atomically with located diagnostics, and passes
     joint human+agent fixtures shared with `REQ-C2`.
+  - **VerAC-F3.4 (Official MCP Registry & Tool Parity — Target `0.2.21`):**
+    `@coral-viz/mcp-server` declares `"mcpName": "io.github.coreyt/coral"` and
+    ships a schema-valid `server.json` manifest; `coral_explain`,
+    `coral_layout`, `coral_generate`, `convert`, and `validate` handle nested
+    groups, `uml-class`, `uml-sequence`, successor-only saved-source features,
+    and unified Mermaid `--to json` output.
 
 ### REQ-F4: Portable Source Ownership, Download and Installed-Tool Compatibility
 

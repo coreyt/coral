@@ -678,14 +678,33 @@ robustness, and `0` high/critical audit advisories after patching `vite` to
   preserving frozen `0.2.8`–`0.2.17` catalogs (`0 B` diff on
   `packages/render/src/symbols/*`).
 
-## Planned for 0.2.21 (Core Diagram Craft Review)
+## Active pre-candidate: 0.2.21 (Core Diagram Craft & Anti-Forking)
 
-- **Mandatory Core Diagram Craft revisit ahead of `0.2.22`:** Review and scope
-  deferred Core Diagram Craft items recorded at `0.2.20` closure—edition-gated
-  `POLYLINE`/`SPLINES` routing defaults, clipart-over-text structural refactors
-  across core symbols, `uml-state` classifier compartments, `validation.rules`,
-  `enum` literal bodies, and Slice 60's non-blocking single-edge unconstrained
-  `free` `samePort` relocation follow-up.
+Running on `dev/0.2.21` ([release plan](releases/0.2.21/plan.md); `0.2.20`
+remains the latest published baseline):
+
+- **Full Track 1 (Zero-Edition Craft & Anti-Forking Backbone):** Digest-isolation
+  guardrail (`snapshotFor0217`), single symbol-geometry adapter, unified
+  edition-aware symbol/variant/container/relation resolution (retiring stale
+  `notationSemantics.ts` drift and unblocking `infrastructure`/`erd`/`uml-state`
+  in AI + Command Palette), live-canvas `<defs>` & Anemone parity, WCAG AA/UI
+  contrast fixes, edge-label z-order, 48-glyph duotone kit, native
+  `infrastructure` provider pills, tactile `sketch` register + `lowfi` organic
+  contours, structured `erd`/`uml-class` cells, `uml-sequence` Anemone polish,
+  declarative `layoutPolicies`, `'splines'` preservation, Slice 60 single-edge
+  free `samePort` relocation, `textRenderer` parity, `repairCoralDsl` for
+  `@diagram` source, `SPEC.md`/`grammar-028.ebnf`/`tree-sitter-coral` sync,
+  `routeCorpus0210` 12-notation expansion, and Mermaid `--to json` / MCP tool
+  parity.
+- **Full Track 2 (Additive `@coralVersion "0.2.21"` Edition, pending HITL Gate
+  1):** `provider: "k8s"`, UML `enum` `literals` + modifiers + generic/optional
+  types + `uml-note`, `uml-state@1.2.0` (`entry`/`do`/`exit` behaviors,
+  `(H)`/`(H*)`, entry/exit points, terminate `×`, orthogonal `region`),
+  `lost`/`found` sequence syntax & rendering (Spike S2 `@graph-ir/core`
+  choice), optional ERD column comments, Graph-Interchange `:port` shorthand, reconciled
+  `POLYLINE`/`SPLINES` defaults, catalog `validation.rules` execution + Crow's
+  Foot `erd` strict U2 rule card + `connectionRules0221`, and Spike S4
+  clipart-to-card modernization + pre-layout 3-tier `architecture` card sizing.
 - **Official MCP Registry metadata (`registry.modelcontextprotocol.io`):** Add
   `"mcpName": "io.github.coreyt/coral"` to
   `packages/mcp-server/package.json` and a companion `server.json` manifest so

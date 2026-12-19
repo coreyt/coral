@@ -12,11 +12,17 @@ and
 [08-mermaid-launch-acceptance.md](dev/designs/early-market-strategy/08-mermaid-launch-acceptance.md),
 the next planned milestones are:
 
-- **`0.2.21` (Core Diagram Craft Review):** Revisit deferred Core Diagram Craft
-  items recorded in `0.2.20` closure (edition-gated `POLYLINE`/`SPLINES`
-  defaults, clipart-over-text structural refactors, `uml-state` classifier
-  compartments, `validation.rules`, `enum` literal bodies, and the Slice 60
-  single-edge unconstrained `samePort` relocation follow-up) ahead of `0.2.22`.
+- **`0.2.21` (Core Diagram Craft & Anti-Forking — Active Pre-Candidate on `dev/0.2.21`):**
+  9-slice release plan ([dev/releases/0.2.21/plan.md](dev/releases/0.2.21/plan.md))
+  executing all Track 1 (zero-edition visual/live-canvas/WCAG/textRenderer craft,
+  anti-forking single-geometry/container/catalog authority, MCP Registry
+  `io.github.coreyt/coral`, MCP/CLI & Mermaid `--to json` parity, `repairCoralDsl`
+  for `@diagram` source, `SPEC.md`/`tree-sitter-coral` sync) and Track 2
+  (additive `@coralVersion "0.2.21"` edition: `provider: "k8s"`, UML `enum`
+  literals/modifiers/generic types, `uml-state@1.2.0` behaviors/pseudostates/regions,
+  `lost`/`found` sequence edges, edition-gated `POLYLINE`/`SPLINES` defaults,
+  `validation.rules` & Crow's Foot `erd` strict conformance, and clipart-to-card
+  modernization) under Full Ceremony with HITL Gate 1 (`ENG-06`) and Gate 2.
 - **`0.2.22` (Publishing & shared mutation design):** Official GitHub Action
   (`.coral` -> SVG/ASCII + stale-output check + anchor-aligned PR visual
   diffs), Markdown/docs plugins (`#5`), internal dogfooding, browser payload

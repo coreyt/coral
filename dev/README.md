@@ -1,9 +1,10 @@
 # Development Documents
 
 The [active plan](../PLAN.md) names the published **0.2.20** baseline
-([closure record](releases/0.2.20/closure.md)) and next planned milestones
-(`0.2.21` Core Diagram Craft review and the `0.2.22`–`0.2.26` train toward
-`0.8.0` public beta in [ROADMAP.md](ROADMAP.md)).
+([closure record](releases/0.2.20/closure.md)), the active **0.2.21** Core
+Diagram Craft pre-candidate ([0.2.21 release plan](releases/0.2.21/plan.md)
+on `dev/0.2.21`), and the `0.2.22`–`0.2.26` train toward `0.8.0` public beta
+in [ROADMAP.md](ROADMAP.md).
 
 ## Current authorities
 

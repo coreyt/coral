@@ -38,17 +38,21 @@ placement across all visual render surfaces.
    - **Orthogonal profiles** (`flowchart`, `aiml`, `data-engineering`, `bpmn`,
      `code`, `uml-class`, and any diagram explicitly requesting `ORTHOGONAL`
      routing) apply all `DRQ-01`–`DRQ-22` rules, including strict orthogonality.
-   - **Polyline and spline profiles** (`block`, `architecture`, `sketch`) apply
-     all node, text, clearance, exit, crossing, multi-edge, and label rules
-     plus anti-hairpin checks; orthogonal-axis constraints apply only when
-     `ORTHOGONAL` routing is explicitly requested.
+   - **Polyline and spline profiles** (`block`, `architecture`, `erd`,
+     `sketch`) apply all node, text, clearance, exit, crossing, multi-edge, and
+     label rules plus anti-hairpin checks and `[MUST 0.2.21]` native corridor /
+     self-loop coordination without orthogonalizing spline curves;
+     orthogonal-axis constraints apply only when `ORTHOGONAL` routing is
+     explicitly requested or selected by a legacy edition override.
    - **Specialized sequence layout** (`uml-sequence`) applies `REQ-D1`
      sequence integrity plus `DRQ-06` (sequence clause), `DRQ-10`, `DRQ-11`,
      `DRQ-15` (exempting lifeline stems, activation bars, and `alt`/`opt`/
      `loop` fragment borders that messages legitimately cross), `DRQ-20`
      (exempting compact `< 24 px` self-message loopbacks), and `DRQ-22`.
-   - **Non-visual / disabled profiles:** `uml-state` (character-only) and `erd`
-     (disabled) are excluded per
+   - **Edition-gated visual profiles:** `uml-state` is visual from edition
+     `0.2.17+` (`uml-state@1.1.0`+; `0.2.8`/`0.2.14` remain character-only)
+     and Crow's Foot `erd` is visual from edition `0.2.14+` (`0.2.8` Chen
+     remains disabled); excluded only for those legacy non-visual editions per
      [supported-diagram-types.md](supported-diagram-types.md).
 
 ## 1. Node, Symbol and Container Layout
@@ -105,6 +109,7 @@ placement class under Option 2:
 | **DRQ-21** | **Endpoint role and multiplicity label placement** | `[MUST Post-0.2.10]` Domain endpoint labels (UML class, architecture, and relationship `role` and `multiplicity` at source/target ends) anchor adjacent to their endpoint stub on opposite sides of the connector, maintaining `>= 4 px` clearance from arrowheads, node borders, node captions, and sibling endpoint labels. |
 | **DRQ-22** | **Global label collision freedom** | `[MUST 0.2.10]` Placed connector labels maintain `>= 4 px` clearance from connector strokes, arrowheads, unrelated node contours, and node captions. `[MUST Post-0.2.10]` Placed mid-edge and endpoint labels also maintain `>= 4 px` clearance from group title bars and all sibling connector/endpoint labels. |
 | **DRQ-23** | **Global visual balance, whitespace symmetry and readable aspect** | `[SHOULD 0.2.11]` Automatically laid-out diagrams balance their visual center of mass near the viewport center (`symmetrySkew <= 0.15` along the cross-axis on balanced DAGs), avoid sprawling voids (`fillRatio` within healthy readability bounds for node count), and maintain readable aspect proportions (`0.35 <= width / height <= 4.0` unless dictated by a linear chain). |
+| **DRQ-24** | **WCAG contrast, edge-label paint order and live-canvas `<defs>` parity** | `[MUST 0.2.21]` All `anemone` and `hifi` Light/Dark palette text tokens maintain `>= 4.5:1` luminance contrast against their owning surface, and UI borders, sequence lifelines, and container frames maintain `>= 3.0:1` non-text contrast against the canvas. Edge-label pills paint strictly above non-container nodes (`containers -> edge shafts -> non-container nodes -> edge labels/pills`), and every `filter="url(#...)"` / `marker-*="url(#...)"` emitted in live canvas views resolves to a mounted `<defs>` element alongside `background0214`/`canvasPattern0216` parity with SVG export. |
 
 ## 5. Mechanical Quality Gate and Structured Visual Inspection (`0.2.11`)
 

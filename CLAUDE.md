@@ -11,15 +11,18 @@ plan.
 Coral **0.2.20 is the latest published baseline**
 ([closure record](dev/releases/0.2.20/closure.md), immutable tag `v0.2.20`,
 building on `0.2.18`'s immutable
-[closure record](dev/releases/0.2.18/closure.md)). Next planned work is the
-**0.2.21** Core Diagram Craft review ahead of **0.2.22** (see
+[closure record](dev/releases/0.2.18/closure.md)). Active pre-candidate
+development for **0.2.21** (Core Diagram Craft & Anti-Forking release, Tracks
+1 and 2) runs on `dev/0.2.21` in `/mnt/data/worktrees/dev-0.2.21`
+([0.2.21 release plan](dev/releases/0.2.21/plan.md)), ahead of **0.2.22** (see
 [ROADMAP.md](dev/ROADMAP.md) and [PLAN.md](PLAN.md)); browser payload
 measurement and code-splitting sit in **0.2.22** while `0.2.20` retains the
 owner-approved `900 KiB` (`921,600 B`, `2026-12-03` exemption for
 `elkjs@0.12.1`) browser IIFE gzip-9 ceiling. Package version `0.2.20`
 identifies the released baseline and is independent of Language Specification
-1.3.0 and saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` (plus
-frozen catalogs).
+1.3.0 (proposing `1.4.0` under `0.2.21`) and saved-source editions `0.2.8`,
+`0.2.9`, `0.2.14`, and `0.2.17` (plus frozen catalogs and the proposed `0.2.21`
+additive edition).
 
 Published releases are immutable. Coral uses a two-stage release branch flow:
 pre-candidate development runs on `dev/<version>` in
