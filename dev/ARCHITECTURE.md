@@ -1,9 +1,10 @@
 # Coral 0.2.20 Architecture
 
-Status: `0.2.20` release candidate on `dev/0.2.20` (building on published
-`0.2.18`, `v0.2.18` [closure record](releases/0.2.18/closure.md)). Prior
-`0.2.8`–`0.2.18` tags remain immutable. Planned `0.2.22`–`0.2.26` evolution is
-tracked in [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
+Status: `0.2.20` released baseline (`v0.2.20`;
+[closure record](releases/0.2.20/closure.md)). Prior `0.2.8`–`0.2.20` tags
+remain immutable. Planned `0.2.21` Core Diagram Craft review and
+`0.2.22`–`0.2.26` evolution are tracked in [ROADMAP.md](ROADMAP.md) and
+[PLAN.md](../PLAN.md).
 
 ## Language authority
 

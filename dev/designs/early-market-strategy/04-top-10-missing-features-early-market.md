@@ -1,15 +1,14 @@
-# Top 10 Missing Features for Coral's Innovators & Early Adopters (`0.2.18` Released -> `0.2.20`–`0.2.26` Train)
+# Top 10 Missing Features for Coral's Innovators & Early Adopters (`0.2.20` Released -> `0.2.21`–`0.2.26` Train)
 
-**Released Baseline:** **Coral `0.2.18`** (`v0.2.18` `f14edd1f`, closure
-`d13dca66` on `origin/main` — closed and published, building on
-`0.2.12`–`0.2.17`).
+**Released Baseline:** **Coral `0.2.20`** (`v0.2.20` `3403aeba`, closure
+`93cb44be` on `origin/main` — closed and published, building on
+`0.2.12`–`0.2.18`).
 
-**Next Active Target:** **Coral `0.2.20`** — closes the `0.2.18` readiness
-audit gaps (primary `.coral` Save, CLI `.coral.json` diagnostics, CLI-generated
-website examples and accurate comparison copy, transparent info/semantic/layout
-loss accounting) alongside the drag-and-drop Stencil Palette (Step 2), `#8a`
-Firefox/Safari & `<800px` read-only view, and the forked website launch as a
-targeted technical preview.
+**Next Active Target:** **Coral `0.2.21` (Core Diagram Craft Review)** ahead of
+**Coral `0.2.22`** (Render Action, Markdown/docs plugins, anchor-aligned PR
+diffs, payload budgeting, and shared `coral-plan/1` extraction design), while
+`0.2.20` unblocks the standalone `coral-website` repo deployment and MCP
+directory submissions immediately.
 
 **Upstream Strategy:**
 [01 Market Research](./01-market-research-chasm-report.md) ·
@@ -48,9 +47,9 @@ targeted technical preview.
 | **—** | **Website V1 Bootstrap (In-Repo, Fork-Ready) + Editor Pane/Chrome/Default Zoom Overhaul (Step 1)** | **`0.2.18` (Released)** | **S–M** (`Done`) | **Early Adopters** & **Innovators** | Shipped the fork-ready 5-route website and reclaimed `+26–87%` canvas space (`44px` header, collapsed `BottomPanel`, collapsible `26%` source pane, `maxZoom: 1.0` `fitView`). |
 | **3** | **Deep-Linked Pre-Loaded Sandbox URLs (incl. 1-Click Mermaid-Paste Entry) + Lightweight Cue** | **`0.2.18` (Released)** | **S** (`Done`) | **Early Adopters** (primary), **Innovators** | Opens pre-pinned flagship diagrams directly from website/campaign CTAs with recovery-safe arbitration. |
 | **7** | **One-Click Curated Starter Icon Packs in `My Icons` (Wrapping `0.2.14` `convert-cloud-icons.mjs`)** | **`0.2.18` (Released)** | **S** (`Done`) | **Early Adopters** (Cloud/Platform/Solutions Architects) | Imports licensed CNCF/K8s & cloud starter bundles in one action (`74` icons) ready for `0.2.20`'s stencil dock. |
-| **—** | **Primary `.coral` Save, CLI `.coral.json` Diagnostics & Executable Website Examples** | **`0.2.20`** | **S** (`3–5 days`) | **Early Adopters** & **Innovators** | Closes the `0.2.18` audit blockers: `Ctrl/Cmd+S` saves raw `.coral` (`Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from the release CLI in CI, and comparison/loss copy is 100% accurate. |
-| **—** | **Notation-Scoped Drag-and-Drop Stencil Palette V1 (Step 2) + Forked Website Technical Preview** | **`0.2.20`** | **M** (`~1.5–2 wks`) | **Early Adopters** (Visual-first Architects & Staff Engs) | Permanently eliminates Bounce Trigger #2 with edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`) drag-and-drop `@ (x, y)` authoring in 1 Undo step; forks/publishes the website for targeted technical preview (`lobste.rs`, MCP directories, early evaluators). |
-| **8a** | **Lightweight Firefox/Safari Desktop Smoke & `<800px` Read-Only Landing/Example View** | **`0.2.20`** | **S** (`3–5 days`) | **Innovators** & **Early Adopters** | Prevents silently bleeding Firefox/Safari desktop engineers and mobile-commute clickers on technical preview traffic. |
+| **—** | **Primary `.coral` Save, CLI `.coral.json` Diagnostics & Executable Website Examples** | **`0.2.20` (Released)** | **S** (`Done`) | **Early Adopters** & **Innovators** | Closed the `0.2.18` audit blockers: `Ctrl/Cmd+S` saves raw `.coral` (`Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from `@coral-viz/render@^0.2.20`, and comparison/loss copy is verified accurate. |
+| **—** | **Notation-Scoped Drag-and-Drop Stencil Palette V1 (Step 2) & Craft Hardening** | **`0.2.20` (Released)** | **M** (`Done`) | **Early Adopters** (Visual-first Architects & Staff Engs) | Shipped edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`) `StencilDock` with atomic `@ (x, y)` drag-drop in 1 Undo step plus Slice 50/60 visual/routing/self-loop craft wins; unblocks standalone `coral-website` deployment and MCP directory submissions. |
+| **8a** | **Lightweight Firefox/Safari Desktop Smoke & `<800px` Read-Only Landing/Example View** | **`0.2.20` (Released)** | **S** (`Done`) | **Innovators** & **Early Adopters** | Shipped `<800px` `NarrowReadOnlyView0220` and `10/10` Firefox + WebKit `#8a` smoke tests. |
 | **5** | **Official GitHub Action (`.coral` -> `.svg`/ASCII + Conformance Gate + Anchor-Aligned PR Diff), Docs Plugins, Browser Payload Budgeting & Shared Mutation Design** | **`0.2.22`** | **M** (`2 wks`) | **Early Adopters** (RFC/DevRel), **Innovators** (Docs-as-Code) | Solves repository publishing and reviewer handoff (`P6`), dogfoods Coral's own `dev/` diagrams, budgets `@coral-viz/browser` payload against the `816 KiB` pre-`elkjs@0.12.1` baseline, and kicks off promoting `coral-plan/1` into `@coral-viz/language`. |
 | **4** | **Preservation-First Semantic Edit Tool in `coral-mcp` (`coral_apply_plan`)** | **`0.2.24`** | **M** (`2–3 wks`) | **Innovators** (MCP builders), **Early Adopters** (Claude/Cursor leads) | Promotes the `coral-plan/1` byte-preserving mutation kernel from `@coral-viz/diagram-editor` into `@coral-viz/language` for `coral-mcp` over stdio, paired with joint human+agent acceptance fixtures. |
 | **6** | **Canvas Edge Waypoint / Bend Editing Serializing to Saved `@diagram` `route edge` DSL + Primary `Show HN` Launch** | **`0.2.26`** | **M–L** (`3–4 wks`) | **Early Adopters** (Principal Engs, Architects & Agent Users) | Compiles canvas bend gestures through the shared mutation kernel, passes the 8-step human+agent flagship test, and anchors the primary **`Show HN` integrated workflow launch**. |

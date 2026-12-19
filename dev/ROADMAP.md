@@ -449,9 +449,9 @@ interaction fixes.
 | — | Website V1 bootstrap (in-repo, fork-ready) & Editor pane/zoom overhaul (Step 1) | 0.2.18 released | 5-route Vite 8 MPA with self-hosted fonts and 16th `website` CI job; bottom panel collapsed by default, source pane collapsible (`26%`), `44px` header, and `fitView` capped at `100%`. |
 | 3 | Loaded example links and lightweight cue | 0.2.18 released | `15`-entry catalog (`13` notations) with `?example=` / `?entry=mermaid-paste` deep links, `recoverySettled` arbitration, and dismissible `<DeepLinkCue />`. |
 | 7 | Curated starter packs in My Icons | 0.2.18 released | `74` Apache-2.0/CC0 icons across `3` lazy-loaded Vite chunks (`0` B browser impact), 3-way conflict resolution, and `16 MiB` quota recovery ready for `0.2.20`'s stencil dock. |
-| — | Primary `.coral` Save, CLI `.coral.json` diagnostics & executable website samples | 0.2.20 candidate | `Ctrl/Cmd+S` saves raw `.coral` (`Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from the release CLI in CI, and comparison/loss copy is verified accurate. |
-| — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 candidate | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) stencil dock commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening pass; external website fork awaits HITL promotion. |
-| 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 candidate | Desktop Firefox/Safari basic authoring smoke passes and `<800px` narrow screens cleanly inspect rendered SVGs and `.coral` source. |
+| — | Primary `.coral` Save, CLI `.coral.json` diagnostics & executable website samples | 0.2.20 released | `Ctrl/Cmd+S` saves raw `.coral` (FS Access + Blob fallback; `Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from `@coral-viz/render@^0.2.20`, and comparison/loss copy is verified accurate. |
+| — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
+| 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
 | 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
 | 6 | Canvas bends saved into Coral routes & primary `Show HN` launch | 0.2.26 | Bend gestures compile through the shared mutation kernel into saved route blocks, pass the 8-step human+agent flagship acceptance test, and anchor the primary `Show HN` integrated workflow launch. |
@@ -644,50 +644,53 @@ mod-10 slice allocation.
   `description`, `properties`, `routeIntent`, `labelPlacement`, and UML
   compartments.
 
-## Planned for 0.2.20
+## Released in 0.2.20
 
-- **Primary `.coral` Save, CLI diagnostics & settings portability (`REQ-F4`):**
-  Make `Ctrl/Cmd+S` save authored `.coral` source on source-owned documents
-  (investigating permission-aware local write-back with ordinary download
-  fallback), retain **Save Workspace** for `.coral.json` editor state, add
-  **Save As** (`.coral`) and **Copy CLI Render Command** (emitting active
-  style, theme, and layout flags), clearly explain workspace-only settings on
-  save, teach `coral validate`/`coral render` to diagnose `.coral.json` inputs
-  explicitly, and migrate [save-open-and-recover.md](../docs/use/how-to/save-open-and-recover.md)
+The [closure record](releases/0.2.20/closure.md) binds immutable tag `v0.2.20`
+(`3403aeba96ee883a9f559d0d9a4e0815375e9795`), all six npm packages, production
+Pages, and the `16`-job / `20`-cell hosted CI proof (`21/21` job entries,
+`318/318` Chromium E2E, `10/10` Firefox + WebKit `#8a` smoke, `205/205` route
+robustness, and `0` high/critical audit advisories after patching `vite` to
+`8.3.7` / `6.4.6` for `GHSA-p4f5-76q4-ffq7`):
+
+- **Primary `.coral` Save, CLI diagnostics & honest Mermaid loss accounting
+  (Slice 20, `REQ-F4`):** Made `Ctrl/Cmd+S` save authored `.coral` source on
+  source-owned documents (with File System Access write-back and Blob
+  fallback), retained **Save Workspace** for `.coral.json`, added **Save As
+  (`.coral`)** and **Copy CLI Render Command**, added explicit CLI `.coral.json`
+  diagnostics, separated semantic/layout/cosmetic-info Mermaid loss accounting,
+  and updated [save-open-and-recover.md](../docs/use/how-to/save-open-and-recover.md)
   and E2E save/recovery specs.
-- **Executable website samples, grounded comparison copy & honest loss
-  accounting:** Generate all website Mermaid migration samples directly from
-  the release CLI in CI, remove unqualified "Verified · 0 loss" labels whenever
-  semantic, layout, or info/CSS omissions exist, make info-level omissions
-  inspectable, update `/compare/` to state versions/layout scopes accurately
-  (acknowledging Mermaid Chart's visual editor), and label the scripted hero as
-  an illustration linked to the live editor.
-- **Notation-scoped drag-and-drop stencil palette (Step 2):** Resolve
-  edition-aware stencil catalogs across `0.2.8`, `0.2.14`, and `0.2.17`
-  notations plus `My Icons` and document `@symbol` entries; add a collapsible
-  stencil dock supporting atomic drag-to-canvas `@ (x, y)` insertion, keyboard
-  insertion parity, and updated `place-and-edit-objects.md` / capability truth.
-  See
-  [editor-stencil-palette-and-layout.md](designs/editor-stencil-palette-and-layout.md).
-- **Lightweight `#8a` gate & Website fork (targeted technical preview):**
-  Verify desktop Firefox/Safari smoke flows and `<800px` read-only
-  landing/example inspection, update website copy/visuals for the live stencil
-  palette, and fork/publish the standalone website for targeted technical
-  preview (`lobste.rs`, MCP directories, and early evaluator outreach—reserving
-  the primary `Show HN` launch for `0.2.26`).
-- **Core Diagram Craft quick wins (Slice 50) & `0.2.21` revisit note:**
-  Ship combined targeted quick wins across presentation-layer Visual Craft
-  (`parrotfishCore` duotone glyphs, `infrastructure`/`architecture`/`bpmn`
-  container chrome, provider badge pills, `sketch` under `anemone`, and
-  `uml-sequence` `anemone`/`parrotfish` visual parity) and Layout/Plain-Text
-  Craft (`textRenderer` pure `layout [direction: ...]` separation, enriched
-  `block`/`aiml`/`data-engineering`/`code` text labels, `batchRouter0211`
-  spatial-grid neighbor lookup & self-loop handling, and 13-notation
-  `LAYOUT_CORPUS_0211` coverage), with zero syntax or frozen catalog-digest
-  changes. **Note for `0.2.21`:** Revisit remaining Core Diagram Craft items
-  (edition-gated `POLYLINE`/`SPLINES` defaults, clipart-over-text refactors,
-  `uml-state` compartments, `validation.rules`, and `enum` literal bodies) in
-  `0.2.21` before `0.2.22`.
+- **Notation-scoped drag-and-drop stencil palette (Slice 30, Step 2):** Shipped
+  edition-aware `StencilDock` across `0.2.8`, `0.2.14`, and `0.2.17` notations
+  plus `My Icons` and document `@symbol` entries with atomic `@ (x, y)`
+  drag-drop and keyboard insertion parity.
+- **Executable website samples, grounded copy & `#8a` gate (Slice 40):**
+  Generated all website Mermaid samples and `19` SVGs directly from
+  `@coral-viz/render@^0.2.20`, removed unqualified `"Verified · 0 loss"`
+  claims, grounded `/compare/` copy and scripted-hero illustration framing, and
+  shipped `<800px` `NarrowReadOnlyView0220` plus Firefox + WebKit `#8a` smoke
+  coverage.
+- **Core Diagram Craft quick wins & self-loop hardening (Slices 50 & 60):**
+  Shipped `anemone` Parrotfish washes, `k8s` provider badges, sequence theme
+  parity, `renderText` `direction` support, 13-notation `LAYOUT_CORPUS_0211`
+  coverage, spatial-grid neighbor lookup, and self-loop routing fixes while
+  preserving frozen `0.2.8`–`0.2.17` catalogs (`0 B` diff on
+  `packages/render/src/symbols/*`).
+
+## Planned for 0.2.21 (Core Diagram Craft Review)
+
+- **Mandatory Core Diagram Craft revisit ahead of `0.2.22`:** Review and scope
+  deferred Core Diagram Craft items recorded at `0.2.20` closure—edition-gated
+  `POLYLINE`/`SPLINES` routing defaults, clipart-over-text structural refactors
+  across core symbols, `uml-state` classifier compartments, `validation.rules`,
+  `enum` literal bodies, and Slice 60's non-blocking single-edge unconstrained
+  `free` `samePort` relocation follow-up.
+- **Official MCP Registry metadata (`registry.modelcontextprotocol.io`):** Add
+  `"mcpName": "io.github.coreyt/coral"` to
+  `packages/mcp-server/package.json` and a companion `server.json` manifest so
+  publishing `0.2.21` to npm enables direct verification and publication via
+  `mcp-publisher`.
 
 ## Planned for 0.2.22
 
