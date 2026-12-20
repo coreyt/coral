@@ -1,7 +1,7 @@
 import type { ConnectionValidation, EdgeWaypoint } from '@coral-viz/viz';
 import { symbolRegistry } from '@coral-viz/viz';
 import {
-  catalogShape029, documentCatalog029, resolveCatalogSymbol0221, resolveNotationNode028, searchSymbols, symbolCatalogEntries, type CatalogSnapshot028,
+  catalogShape029, documentCatalog029, getEditionSymbols0221, resolveCatalogSymbol0221, resolveNotationNode028, searchSymbols, symbolCatalogEntries, type CatalogSnapshot028,
   type ResolvedUserSymbol029, type ShapeDefinition, type SuccessorUserSymbol029, type SymbolCatalogEntry,
   type SymbolDefinition,
 } from '@coral-viz/render';
@@ -82,8 +82,8 @@ export function preserveAuthoredNodePositions<T extends GraphNode>(
   });
 }
 
-function effectiveSymbolId(node: GraphNode, notation: NotationType): string {
-  return resolveEffectiveSymbolId(node, notation) ?? '';
+function effectiveSymbolId(node: GraphNode, notation: NotationType, edition = '0.2.17'): string {
+  return resolveEffectiveSymbolId(node, notation, undefined, edition) ?? '';
 }
 
 function effectivePorts(node: GraphNode, notation: NotationType, catalog?: CatalogSnapshot028): AuthoringPortOption[] {
@@ -115,11 +115,14 @@ export function isAuthoringNodePortless(node: GraphNode, notation: NotationType,
   return interpretation.semanticPorts.length === 0;
 }
 
-export function getAuthoringNodeOptions(notation: NotationType): AuthoringNodeOption[] {
-  return symbolRegistry.getByNotation(notation).map((symbol) => ({
-    id: symbol.id,
-    label: symbol.name,
-  }));
+export function getAuthoringNodeOptions(notation: NotationType, edition = '0.2.17'): AuthoringNodeOption[] {
+  const admitted = new Set(getEditionSymbols0221(notation, edition));
+  return symbolRegistry.getByNotation(notation)
+    .filter((symbol) => admitted.has(symbol.id))
+    .map((symbol) => ({
+      id: symbol.id,
+      label: symbol.name,
+    }));
 }
 
 /** One choice in the source-owned Create node dialog's Symbol list. */
@@ -486,14 +489,15 @@ export function createAuthoringNode(
   graph: GraphIR,
   notation: NotationType,
   input: CreateAuthoringNodeInput,
+  edition = '0.2.17',
 ): AuthoringMutationResult {
   const label = input.label.trim();
   if (!label) return { ok: false, error: 'Enter a node label.' };
 
-  if (!getAuthoringNodeOptions(notation).some((option) => option.id === input.symbolId)) {
+  if (!getAuthoringNodeOptions(notation, edition).some((option) => option.id === input.symbolId)) {
     return { ok: false, error: 'The selected symbol is no longer available in this notation.' };
   }
-  const semanticType = semanticTypeForSymbol(input.symbolId, notation);
+  const semanticType = semanticTypeForSymbol(input.symbolId, notation, edition);
   if (!semanticType) {
     return { ok: false, error: 'The selected symbol has no semantic node type.' };
   }
@@ -505,7 +509,7 @@ export function createAuthoringNode(
   if (input.parentId && !parent) {
     return { ok: false, error: 'The selected parent is no longer available.' };
   }
-  if (parent && !resolveCatalogSymbol0221(effectiveSymbolId(parent, notation))?.isContainer) {
+  if (parent && !resolveCatalogSymbol0221(effectiveSymbolId(parent, notation, edition))?.isContainer) {
     return { ok: false, error: 'The selected parent is no longer a container.' };
   }
 

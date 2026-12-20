@@ -42,6 +42,19 @@ function hasNonDirectionLayout(options: GraphIR['layoutOptions'] | undefined): b
   );
 }
 
+function collectAuthoredPositions(
+  nodes: GraphIR['nodes'],
+  positions = new Map<string, { x: number; y: number }>(),
+): Map<string, { x: number; y: number }> {
+  for (const node of nodes) {
+    if (node.position && Number.isFinite(node.position.x) && Number.isFinite(node.position.y)) {
+      positions.set(node.id, { x: node.position.x, y: node.position.y });
+    }
+    if (node.children?.length) collectAuthoredPositions(node.children, positions);
+  }
+  return positions;
+}
+
 async function render(graph: GraphIR, options: RenderTextOptions, diagnostics: TextDiagnostic[],
   doc?: InstalledDocument028, direction?: LayoutDirection, skipCompactLayout = false): Promise<RenderTextResult> {
   const cfg = settings(options, diagnostics);
@@ -58,8 +71,9 @@ async function render(graph: GraphIR, options: RenderTextOptions, diagnostics: T
     ? documentCatalog029(notation, [], derivedEdition) : undefined;
   const scene = notation === 'uml-sequence' ? sequenceScene(graph, cfg, doc) :
     makeScene(graph, cfg, diagnostics, (node, label) => notationNode(notation, node, label, cfg, catalog), notationEdge, effectiveDirection);
+  const authoredPositions = notation === 'uml-sequence' ? undefined : collectAuthoredPositions(graph.nodes);
   const { rows, links } = paginate(
-    skipCompactLayout ? scene : await compactLayout(scene, cfg, effectiveDirection),
+    skipCompactLayout ? scene : await compactLayout(scene, cfg, effectiveDirection, authoredPositions),
     cfg,
   );
   if (options.strict && diagnostics.length) throw new TextRenderError(diagnostics[0].code, diagnostics[0].message, diagnostics[0].path);

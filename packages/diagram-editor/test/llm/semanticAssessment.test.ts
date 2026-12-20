@@ -87,16 +87,13 @@ describe('assessDiagramSemantics', () => {
       }),
     ]);
 
-    const unresolvedProfileWords028 = assessDiagramSemantics(
+    const unresolvedProfileWords = assessDiagramSemantics(
       [node('dataset', 'dataset'), node('guardrail', 'guardrail')],
       [edge('unusual', 'dataset', 'guardrail')],
       'aiml',
       '0.2.8',
     );
-    expect(unresolvedProfileWords028).toEqual([
-      expect.objectContaining({ code: 'notation.node.unsupported-type', severity: 'error', nodeIds: ['dataset'] }),
-      expect.objectContaining({ code: 'notation.node.unsupported-type', severity: 'error', nodeIds: ['guardrail'] }),
-    ]);
+    expect(unresolvedProfileWords).toEqual([]);
 
     const resolvedAdvice0217 = assessDiagramSemantics(
       [node('dataset', 'dataset'), node('guardrail', 'guardrail')],

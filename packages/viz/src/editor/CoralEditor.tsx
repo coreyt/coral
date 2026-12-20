@@ -89,6 +89,7 @@ const isParrotfishStyle0221 = (value: unknown): value is ParrotfishModelInput =>
 
 const CoralSequenceEditorContent: React.FC<CoralEditorProps> = ({
   graph,
+  config: userConfig,
   renderStyle,
   renderStyle028 = 'lowfi',
   theme = 'light',
@@ -106,6 +107,7 @@ const CoralSequenceEditorContent: React.FC<CoralEditorProps> = ({
       ? resolveParrotfishSequenceTheme0215(requested, theme).background
       : visualStyle028(baseStyle, theme).paper;
   const handleSelect = useCallback((selection: SequenceSelection) => {
+    if (userConfig?.selectable === false) return;
     setSelected(selection);
     if (selection.kind === 'participant') {
       callbacks?.onNodeSelect?.([selection.id]);
@@ -117,7 +119,7 @@ const CoralSequenceEditorContent: React.FC<CoralEditorProps> = ({
       callbacks?.onNodeSelect?.([]);
       callbacks?.onEdgeSelect?.([]);
     }
-  }, [callbacks]);
+  }, [callbacks, userConfig?.selectable]);
   return (
     <div
       className={`coral-editor ${className || ''}`}
@@ -258,15 +260,14 @@ const CoralEditorContent: React.FC<CoralEditorProps> = ({
     },
   })), [nodes, graph, markerNamespace028, baseStyle, theme, ownedParts, sceneOrigins, scene]);
   const handleDeferredEdgeLabelSelect0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
+    if (config.selectable === false) return;
     const multi = event.shiftKey || event.metaKey || event.ctrlKey;
     setNodes((current) => multi ? current : current.map((n) => (n.selected ? { ...n, selected: false } : n)));
     setEdges((current) => current.map((e) => ({
       ...e,
-      selected: e.id === edgeId ? true : multi ? Boolean(e.selected) : false,
+      selected: e.id === edgeId ? (multi ? !e.selected : true) : multi ? Boolean(e.selected) : false,
     })));
-    callbacks?.onNodeSelect?.([]);
-    callbacks?.onEdgeSelect?.([edgeId]);
-  }, [setNodes, setEdges, callbacks]);
+  }, [config.selectable, setNodes, setEdges]);
   const renderEdges = useMemo(() => edges.map((edge) => ({ ...edge,
     data: { ...edge.data, markerNamespace028, renderStyle028: baseStyle, renderTheme028: theme,
       sceneTransient028: transientScene028 &&

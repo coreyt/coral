@@ -6,29 +6,54 @@ import { getEndpointGlyph029 } from '../characterEndpoint029.js';
 import { box, key, wrap, type Settings } from './format.js';
 import { TextRenderError, unfit, type Band, type Frame, type TextScene } from './types.js';
 
-interface Event { id: string; frames: Frame[]; note?: string }
+interface Event { id: string; frames: Frame[]; note?: string; activationMarker?: string }
 function attachFlatActivationsAndNotes(events: Event[], interaction: NonNullable<GraphIR['interaction']>, cfg: Settings): Event[] {
   const msgPos = new Map(interaction.messageOrder.map((id, i) => [id, i]));
   const activationSpans = (interaction.activations ?? []).map(a => {
     const s = msgPos.get(a.startMessageId) ?? -1;
     const e = msgPos.get(a.endMessageId) ?? -1;
-    return { id: a.id, title: cfg.encode(`activate ${a.participantId}`), start: Math.min(s, e), end: Math.max(s, e) };
+    return {
+      id: `act-${a.id}`,
+      participantId: a.participantId,
+      start: Math.min(s, e),
+      end: Math.max(s, e),
+    };
   }).filter(a => a.start >= 0 && a.end >= 0);
-  const withActivations: Event[] = events.map(event => {
+  const result: Event[] = [];
+  for (const event of events) {
     const index = event.note === undefined ? msgPos.get(event.id) : undefined;
-    if (index === undefined) return event;
-    const active = activationSpans
-      .filter(a => index >= a.start && index <= a.end)
-      .map(a => ({ id: a.id, title: a.title }));
-    return active.length ? { ...event, frames: [...event.frames, ...active] } : event;
-  });
+    if (index !== undefined) {
+      for (const a of activationSpans) {
+        if (a.start === index) {
+          result.push({
+            id: `${a.id}-start`,
+            frames: [...event.frames],
+            activationMarker: cfg.encode(`[activate ${a.participantId}]`),
+          });
+        }
+      }
+    }
+    result.push(event);
+    if (index !== undefined) {
+      for (let k = activationSpans.length - 1; k >= 0; k -= 1) {
+        const a = activationSpans[k]!;
+        if (a.end === index) {
+          result.push({
+            id: `${a.id}-end`,
+            frames: [...event.frames],
+            activationMarker: cfg.encode(`[deactivate ${a.participantId}]`),
+          });
+        }
+      }
+    }
+  }
   for (const note of interaction.notes ?? []) {
-    const anchor = withActivations.findIndex(e => note.messageIds?.includes(e.id));
-    withActivations.splice(anchor < 0 ? withActivations.length : anchor + 1, 0, {
+    const anchor = result.findIndex(e => note.messageIds?.includes(e.id));
+    result.splice(anchor < 0 ? result.length : anchor + 1, 0, {
       id: note.id, frames: [], note: cfg.encode(note.text),
     });
   }
-  return withActivations;
+  return result;
 }
 
 function sequenceEvents(graph: GraphIR, cfg: Settings, doc?: InstalledDocument028): Event[] {
@@ -54,13 +79,22 @@ function sequenceEvents(graph: GraphIR, cfg: Settings, doc?: InstalledDocument02
           }
         } else if (item.kind === 'activation-start') {
           const act = activationsById.get(item.id);
-          if (act) openFrames.push({ id: `act-${act.id}`, title: cfg.encode(`activate ${act.participantId}`) });
-        } else if (item.kind === 'activation-end') {
-          let idx = -1;
-          for (let k = openFrames.length - 1; k >= 0; k -= 1) {
-            if (openFrames[k]!.id === `act-${item.id}`) { idx = k; break; }
+          if (act) {
+            events.push({
+              id: `act-${act.id}-start`,
+              frames: [...openFrames],
+              activationMarker: cfg.encode(`[activate ${act.participantId}]`),
+            });
           }
-          if (idx >= 0) openFrames.splice(idx, 1);
+        } else if (item.kind === 'activation-end') {
+          const act = activationsById.get(item.id);
+          if (act) {
+            events.push({
+              id: `act-${act.id}-end`,
+              frames: [...openFrames],
+              activationMarker: cfg.encode(`[deactivate ${act.participantId}]`),
+            });
+          }
         } else if (item.kind === 'region') {
           const region = regionsById.get(item.id);
           if (region) {
@@ -186,7 +220,9 @@ export function sequenceScene(graph: GraphIR, cfg: Settings, doc?: InstalledDocu
     const rows: string[] = [], notes: string[] = [];
     const pad = ' '.repeat((depth - event.frames.length) * 2);
     if (event.note !== undefined) rows.push(...box(wrap(event.note, available - 4, event.id), cfg));
-    else {
+    else if (event.activationMarker !== undefined) {
+      rows.push(...wrap(event.activationMarker, available, event.id));
+    } else {
       const msg = messages.get(event.id), edge = edges.get(msg?.edgeId ?? event.id);
       if (!msg || !edge) throw new TextRenderError('text.sequence.invalid', 'Missing message or edge.', event.id);
       const a = participants.indexOf(msg.sourceParticipantId), b = participants.indexOf(msg.targetParticipantId);

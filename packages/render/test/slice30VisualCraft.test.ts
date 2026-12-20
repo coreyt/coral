@@ -32,6 +32,7 @@ import { compactLayout, terminalSegmentGlyph } from '../src/textRenderer/cellLay
 import { settings } from '../src/textRenderer/format.js';
 import { makeScene } from '../src/textRenderer/textScene.js';
 import { notationEdge, notationNode } from '../src/textRenderer/notations.js';
+import { applyParrotfishToScene0214 } from '../src/parrotfishCore.js';
 
 function srgbLinear(channel: number): number {
   const s = channel / 255;
@@ -268,7 +269,8 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       expect(primaryMatch).toBeTruthy();
       expect(primaryMatch![1]).toContain(':shaft');
       expect(primaryMatch![1]).not.toContain(':label');
-      expect(svg).toContain(`<g data-coral-edge="${edgeId}" data-coral-edge-layer="labels">`);
+      expect(svg).toContain(`<g data-coral-edge-label-owner="${edgeId}" data-coral-edge-layer="labels">`);
+      expect(svg.match(new RegExp(`data-coral-edge="${edgeId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g'))).toHaveLength(1);
       expect(svg.indexOf('data-coral-edge-layer="labels"')).toBeGreaterThan(
         svg.lastIndexOf('data-coral-node="pkg.orders"'),
       );
@@ -333,14 +335,20 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       ];
       for (const [name, ctx] of accentContexts('dark')) {
         const style = ANEMONE_MODEL_0214.resolveNode!(ctx);
-        const bg = name === 'slate' ? '#151d2b' : name === 'external' ? '#121928' : '#192235';
-        expect(contrastRatio(style!.stroke!, '#0b101b'), `${name} dark border vs canvas`).toBeGreaterThanOrEqual(3.0);
+        const bg = style?.fill ?? ANEMONE_DARK_PALETTE_0214.paper;
+        expect(contrastRatio(style!.stroke!, ANEMONE_DARK_PALETTE_0214.background), `${name} dark border vs canvas`).toBeGreaterThanOrEqual(3.0);
         expect(contrastRatio(style!.stroke!, bg), `${name} dark border vs fill`).toBeGreaterThanOrEqual(3.0);
+        if (style?.pillBorder && style?.pillFill) {
+          expect(contrastRatio(style.pillBorder, style.pillFill), `${name} dark pillBorder vs pillFill`).toBeGreaterThanOrEqual(3.0);
+        }
       }
       for (const [name, ctx] of accentContexts('light')) {
         const style = ANEMONE_MODEL_0214.resolveNode!(ctx);
-        for (const bg of ['#ffffff', '#f8fafc', '#f1f5f9']) {
+        for (const bg of [ANEMONE_LIGHT_PALETTE_0214.paper, ANEMONE_LIGHT_PALETTE_0214.background, ANEMONE_LIGHT_PALETTE_0214.containerFill]) {
           expect(contrastRatio(style!.stroke!, bg), `${name} light border ${style!.stroke} vs ${bg}`).toBeGreaterThanOrEqual(3.0);
+        }
+        if (style?.pillBorder && style?.pillFill) {
+          expect(contrastRatio(style.pillBorder, style.pillFill), `${name} light pillBorder vs pillFill`).toBeGreaterThanOrEqual(3.0);
         }
       }
       const lightStateContainer = ANEMONE_MODEL_0214.resolveNode!({
@@ -531,6 +539,60 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       expect(customScene.parts.find((p) => p.id === 'm1:parrotfish-accent')).toBeUndefined();
       expect(customScene.parts.find((p) => p.id === 'm1:anemone-icon-badge')).toBeUndefined();
       expect(customScene.parts.find((p) => p.id === 'm1:anemone-provider-pill')).toBeUndefined();
+
+      // Arrowheads land on the card boundary (never buried inside opaque clipart cards) for all 12 shapes
+      for (const [shapeId, notation, symbol] of clipart12) {
+        const edgeGraph: GraphIR = {
+          version: '3.0.0',
+          id: `clip-edge-${shapeId}`,
+          metadata: { notation, custom: { coralEdition: '0.2.17' } },
+          nodes: [
+            { id: 'src', type: 'service', symbol: 'arch-service', label: 'Src', position: { x: 40, y: 80 }, dimensions: { width: 160, height: 120 } },
+            { id: 'right', type: shapeId, symbol, label: 'Right', position: { x: 340, y: 80 }, dimensions: { width: 160, height: 120 } },
+            { id: 'bottom', type: shapeId, symbol, label: 'Bottom', position: { x: 40, y: 320 }, dimensions: { width: 160, height: 120 } },
+          ],
+          edges: [
+            { id: 'eh', source: 'src', target: 'right' },
+            { id: 'ev', source: 'src', target: 'bottom' },
+          ],
+        };
+        const edgeScene = prepareSpatialScene028(edgeGraph, { renderStyle: 'anemone', notation });
+        const rightOutline = edgeScene.parts.find((p) => p.owner.id === 'right' && p.role === 'outline')!;
+        const bottomOutline = edgeScene.parts.find((p) => p.owner.id === 'bottom' && p.role === 'outline')!;
+        const ehMarker = edgeScene.parts.find((p) => p.owner.id === 'eh' && p.geometry.kind === 'marker' && p.role === 'target-marker')!;
+        const evMarker = edgeScene.parts.find((p) => p.owner.id === 'ev' && p.geometry.kind === 'marker' && p.role === 'target-marker')!;
+        expect(ehMarker, `${shapeId} ehMarker`).toBeDefined();
+        expect(evMarker, `${shapeId} evMarker`).toBeDefined();
+        if (ehMarker.geometry.kind === 'marker') {
+          expect(Math.abs(ehMarker.geometry.contact.x - rightOutline.bounds.x), `${shapeId} horizontal contact`).toBeLessThanOrEqual(0.5);
+        }
+        if (evMarker.geometry.kind === 'marker') {
+          expect(Math.abs(evMarker.geometry.contact.y - bottomOutline.bounds.y), `${shapeId} vertical contact`).toBeLessThanOrEqual(0.5);
+        }
+      }
+
+      // Narrow ERD entity preserves PK/FK text when badge pills do not fit
+      const narrowErd: GraphIR = {
+        version: '3.0.0', id: 'narrow-erd', metadata: { notation: 'erd', custom: { coralEdition: '0.2.14' } },
+        nodes: [{
+          id: 't1', type: 'entity', symbol: 'erd-entity', label: 'T',
+          position: { x: 0, y: 0 }, dimensions: { width: 220, height: 100 },
+          properties: { erdColumns0214: [{ name: 'id', type: 'uuid', flags: ['pk', 'fk'] }] },
+        }],
+        edges: [],
+      };
+      const baseScene = prepareSpatialScene028(narrowErd, { style: 'hifi', notation: 'erd' });
+      const shrunkScene = {
+        ...baseScene,
+        parts: baseScene.parts.map((part) => (
+          part.id === 't1:outline' && part.geometry.kind === 'stencil-path'
+            ? { ...part, bounds: { ...part.bounds, width: 35 }, geometry: { ...part.geometry, transform: { ...part.geometry.transform, scale: 0.35 } } }
+            : part
+        )),
+      };
+      const styled = applyParrotfishToScene0214(shrunkScene, 'anemone', 'light');
+      expect(styled.parts.filter((p) => p.id.includes(':anemone-key-bg:'))).toEqual([]);
+      expect(styled.parts.some((p) => p.geometry.kind === 'text' && p.geometry.text.includes('PK,FK'))).toBe(true);
     });
 
     it('emits provider pills on native infrastructure non-cylinder card nodes with 0 edge-text-crossing', async () => {
@@ -791,17 +853,95 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
         },
       };
       const out = await renderTextGraph(crossScope);
-      // After `activation-end act1` fires inside op1, the `activate b` frame must NOT remain open over `m3` (`after`).
       const lines = out.text.split('\n');
       const activateIdx = lines.findIndex((l) => l.includes('activate b'));
+      const deactivateIdx = lines.findIndex((l) => l.includes('deactivate b'));
       const afterIdx = lines.findIndex((l) => l.includes('after'));
       expect(activateIdx).toBeGreaterThanOrEqual(0);
-      expect(afterIdx).toBeGreaterThan(activateIdx);
-      expect(lines.filter((l) => l.includes('activate b')).length).toBe(1);
-      // The horizontal rule closing `activate b` (at column 0: `+---`) must appear before `after`.
-      const closeIdx = lines.findIndex((l, i) => i > activateIdx && l.startsWith('+-'));
-      expect(closeIdx).toBeGreaterThan(activateIdx);
-      expect(closeIdx).toBeLessThan(afterIdx);
+      expect(deactivateIdx).toBeGreaterThan(activateIdx);
+      expect(afterIdx).toBeGreaterThan(deactivateIdx);
+      expect(lines.filter((l) => l.includes('[activate b]')).length).toBe(1);
+      expect(lines.filter((l) => l.includes('alt [ok]')).length).toBe(1);
+    });
+
+    it('keeps cross-scope, non-LIFO, and colliding-ID sequence activations intact without splitting fragments', async () => {
+      const baseNodes = [
+        { id: 'c', type: 'participant', label: 'Client' },
+        { id: 's', type: 'participant', label: 'Server' },
+      ];
+      const baseEdges = [
+        { id: 'm1', source: 'c', target: 's', label: 'req' },
+        { id: 'm2', source: 's', target: 'c', label: 'ok' },
+        { id: 'm3', source: 's', target: 'c', label: 'err' },
+      ];
+      const baseParticipants = [{ id: 'c', nodeId: 'c' }, { id: 's', nodeId: 's' }];
+      const baseMessages = [
+        { id: 'm1', edgeId: 'm1', kind: 'synchronous' as const, sourceParticipantId: 'c', targetParticipantId: 's' },
+        { id: 'm2', edgeId: 'm2', kind: 'return' as const, sourceParticipantId: 's', targetParticipantId: 'c' },
+        { id: 'm3', edgeId: 'm3', kind: 'return' as const, sourceParticipantId: 's', targetParticipantId: 'c' },
+      ];
+
+      // Case A: activation ends inside operand 1
+      const caseA = {
+        version: '3.0.0', id: 'caseA', metadata: { notation: 'uml-sequence' }, nodes: baseNodes, edges: baseEdges,
+        interaction: { participants: baseParticipants, participantOrder: ['c', 's'], messages: baseMessages, messageOrder: ['m1', 'm2', 'm3'] },
+        sourceTimeline028: {
+          fragments: [{ id: 'f1', kind: 'alt', operands: [{ id: 'op1', guard: { text: 'ok' }, items: [{ kind: 'message', id: 'm2' }, { kind: 'activation-end', id: 'a1' }, { kind: 'message', id: 'm3' }] }] }],
+          activations: [{ id: 'a1', participantId: 's' }],
+          items: [{ kind: 'activation-start', id: 'a1' }, { kind: 'message', id: 'm1' }, { kind: 'fragment', id: 'f1' }],
+        },
+      } as unknown as GraphIR;
+      const outA = (await renderTextGraph(caseA)).text;
+      expect(outA.split('\n').filter((l) => l.includes('alt [ok]'))).toHaveLength(1);
+      expect(outA.split('\n').filter((l) => l.includes('[activate s]'))).toHaveLength(1);
+
+      // Case B: activation crosses alt/else
+      const caseB = {
+        version: '3.0.0', id: 'caseB', metadata: { notation: 'uml-sequence' }, nodes: baseNodes, edges: baseEdges,
+        interaction: { participants: baseParticipants, participantOrder: ['c', 's'], messages: baseMessages, messageOrder: ['m1', 'm2', 'm3'] },
+        sourceTimeline028: {
+          fragments: [{ id: 'f1', kind: 'alt', operands: [
+            { id: 'op1', guard: { text: 'ok' }, items: [{ kind: 'message', id: 'm1' }, { kind: 'activation-start', id: 'a1' }] },
+            { id: 'op2', guard: { text: 'err' }, items: [{ kind: 'message', id: 'm2' }, { kind: 'activation-end', id: 'a1' }, { kind: 'message', id: 'm3' }] },
+          ] }],
+          activations: [{ id: 'a1', participantId: 's' }],
+          items: [{ kind: 'fragment', id: 'f1' }],
+        },
+      } as unknown as GraphIR;
+      const outB = (await renderTextGraph(caseB)).text;
+      expect(outB.split('\n').filter((l) => l.includes('else [err]'))).toHaveLength(1);
+      expect(outB.split('\n').filter((l) => l.includes('[activate s]'))).toHaveLength(1);
+
+      // Case C: non-LIFO activations
+      const caseC = {
+        version: '3.0.0', id: 'caseC', metadata: { notation: 'uml-sequence' }, nodes: baseNodes, edges: baseEdges,
+        interaction: { participants: baseParticipants, participantOrder: ['c', 's'], messages: baseMessages, messageOrder: ['m1', 'm2', 'm3'] },
+        sourceTimeline028: {
+          activations: [{ id: 'a1', participantId: 'c' }, { id: 'a2', participantId: 's' }],
+          items: [
+            { kind: 'activation-start', id: 'a1' }, { kind: 'message', id: 'm1' },
+            { kind: 'activation-start', id: 'a2' }, { kind: 'message', id: 'm2' },
+            { kind: 'activation-end', id: 'a1' }, { kind: 'message', id: 'm3' },
+            { kind: 'activation-end', id: 'a2' },
+          ],
+        },
+      } as unknown as GraphIR;
+      const outC = (await renderTextGraph(caseC)).text;
+      expect(outC.split('\n').filter((l) => l.includes('[activate c]'))).toHaveLength(1);
+      expect(outC.split('\n').filter((l) => l.includes('[activate s]'))).toHaveLength(1);
+
+      // Case D: flat interaction activation ID collides with operand ID
+      const caseD: GraphIR = {
+        version: '3.0.0', id: 'caseD', metadata: { notation: 'uml-sequence' }, nodes: baseNodes, edges: baseEdges,
+        interaction: {
+          participants: baseParticipants, participantOrder: ['c', 's'], messages: baseMessages, messageOrder: ['m1', 'm2', 'm3'],
+          fragments: [{ id: 'f1', kind: 'alt', operands: [{ id: 'op1', guard: { text: 'ok' }, messageIds: ['m2'] }, { id: 'op2', guard: { text: 'err' }, messageIds: ['m3'] }] }],
+          activations: [{ id: 'op1', participantId: 's', startMessageId: 'm1', endMessageId: 'm2' }],
+        },
+      };
+      const outD = (await renderTextGraph(caseD)).text;
+      expect(outD.split('\n').filter((l) => l.includes('alt [ok]'))).toHaveLength(1);
+      expect(outD.split('\n').filter((l) => l.includes('[activate s]'))).toHaveLength(1);
     });
 
     it('renders sourceTimeline028 nested frames/activations/regions/notes and flat GraphIR 3 interaction.activations', async () => {
@@ -1073,10 +1213,44 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       expect(posOnly.diagnostics.some((d) => d.code === 'text.geometry.ignored')).toBe(true);
       expect(posOnly.text.split('\n').some((l) => l.includes('One') && l.includes('Two'))).toBe(true);
 
+      // Reversed authored horizontal positions preserve Left left of Right in comment mode
+      const reversedSrc = '@diagram flowchart\na process as "Right" @ (200, 10)\nb process as "Left" @ (10, 10)\na -> b';
+      const reversed = await renderText(reversedSrc, { profile: 'comment' });
+      expect(reversed.diagnostics.some((d) => d.code === 'text.geometry.ignored')).toBe(true);
+      const revLine = reversed.text.split('\n').find((l) => l.includes('Left') && l.includes('Right'));
+      expect(revLine).toBeDefined();
+      expect(revLine!.indexOf('Left')).toBeLessThan(revLine!.indexOf('Right'));
+
       const pinnedSrc = '@diagram flowchart\na process as "One" @ (10, 10) pinned\nb process as "Two" @ (200, 10)\na -> b';
       const pinned = await renderText(pinnedSrc, { profile: 'comment' });
       expect(pinned.diagnostics.some((d) => d.code === 'text.geometry.ignored')).toBe(true);
       expect(pinned.text.split('\n').some((l) => l.includes('One') && l.includes('Two'))).toBe(false);
+    });
+
+    it('keeps non-Anemone Parrotfish sequence presets unpolished (rx=3)', () => {
+      const miniScene: SequenceScene = {
+        width: 300, height: 180, fontSize: 12, lineHeight: 16,
+        font: { size: 12, lineHeight: 16 },
+        messageFont: { size: 12, lineHeight: 16 },
+        faces: [], title: 'Preset', description: 'Preset',
+        participants: [{
+          id: 'p1', kind: 'participant', accessibleName: 'P1',
+          header: { x: 20, y: 20, width: 80, height: 32 },
+          lifeline: { x: 60, y1: 52, y2: 140 },
+          label: { x: 60, y: 40, lines: ['P1'], anchor: 'middle' },
+          font: { size: 12, lineHeight: 16 },
+        }],
+        messages: [], activations: [], notes: [], fragments: [],
+      };
+      const customTheme = resolveParrotfishSequenceTheme0215({ name: 'custom-seq', extends: 'anemone' }, 'light');
+      const customPrims = sequencePrimitives(miniScene, customTheme, 'hifi');
+      const customRect = customPrims.find((p) => p.attrs['data-coral-sequence-participant'] === 'p1')?.children?.find((c) => c.tag === 'rect');
+      expect(customRect?.attrs.rx).toBe(3);
+
+      const anemoneTheme = resolveParrotfishSequenceTheme0215('anemone', 'light');
+      const anemonePrims = sequencePrimitives(miniScene, anemoneTheme, 'hifi');
+      const anemoneRect = anemonePrims.find((p) => p.attrs['data-coral-sequence-participant'] === 'p1')?.children?.find((c) => c.tag === 'rect');
+      expect(anemoneRect?.attrs.rx).toBe(7);
     });
   });
 });

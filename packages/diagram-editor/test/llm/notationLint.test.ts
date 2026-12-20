@@ -16,6 +16,24 @@ describe('lintAgainstNotation', () => {
       ], [], 'bpmn');
       expect(valid.filter((item) => item.severity === 'error')).toEqual([]);
 
+      expect(lintAgainstNotation([
+        { id: 'lb', type: 'load_balancer', label: 'LB', symbol: 'arch-load-balancer' },
+      ], [], 'architecture').filter((item) => item.severity === 'error')).toEqual([]);
+      expect(lintAgainstNotation([
+        { id: 'io', type: 'external_api', label: 'API', symbol: 'flowchart-io' },
+      ], [], 'flowchart').filter((item) => item.severity === 'error')).toEqual([]);
+      expect(lintAgainstNotation([
+        { id: 'vs', type: 'vector_store', label: 'Vec', symbol: 'aiml-vector-store' },
+      ], [], 'aiml').filter((item) => item.severity === 'error')).toEqual([]);
+      expect(lintAgainstNotation([
+        { id: 't1', type: 'table', label: 'Orders' },
+        { id: 'e1', type: 'entity', label: 'Users' },
+        { id: 'n1', type: 'note', label: 'Memo' },
+      ], [
+        { id: 'r1', source: 't1', target: 'e1' },
+        { id: 'r2', source: 'e1', target: 'n1' },
+      ], 'erd', '0.2.14').filter((item) => item.severity === 'warning')).toEqual([]);
+
       for (const symbol of ['arch-service', 'not-a-symbol']) {
         expect(lintAgainstNotation([
           { id: 'bad', type: 'service', label: 'Bad', symbol },

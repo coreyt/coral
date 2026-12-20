@@ -384,6 +384,7 @@ export function resolveSpatial028(
   profile?: string,
   admits0214 = false,
   admits0217 = false,
+  admits0221 = false,
 ): SpatialConstraintSuccessor[] {
   const nodes = new Map<string, CandidateNodeSyntax>(),
     edges = new Map<string, CandidateEdgeSyntax>();
@@ -432,7 +433,9 @@ export function resolveSpatial028(
     const owner = map.get(resolved)!;
     if (
       token.groupOnly &&
-      (owner.kind !== 'node' || !isContainerKind028(profile, owner.nodeKind.value, admits0214, admits0217))
+      (owner.kind !== 'node' ||
+        !(owner.nodeKind.value === 'group' ||
+          (admits0221 && isContainerKind028(profile, owner.nodeKind.value, admits0214, admits0217))))
     ) {
       spatialIssue028(
         errors,

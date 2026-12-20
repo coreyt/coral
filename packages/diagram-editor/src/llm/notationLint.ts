@@ -10,7 +10,7 @@
 import { getEditionSymbols0221, getNotation } from '@coral-viz/render';
 import { editionAdmits0214 } from '@coral-viz/language';
 import { getValidTypesForNotation } from './notationRef';
-import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol } from '../notationSemantics';
+import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol, symbolForSemanticType } from '../notationSemantics';
 import type { GraphNode, GraphEdge } from '../parsers';
 
 const DEFAULT_EDITION = '0.2.17';
@@ -58,10 +58,15 @@ export function lintAgainstNotation(
       });
     }
     if (node.symbol !== undefined) {
-      const expectedType = admittedSymbols.includes(node.symbol)
+      const admitted = admittedSymbols.includes(node.symbol);
+      const expectedType = admitted
         ? semanticTypeForSymbol(node.symbol, notationId, edition)
         : undefined;
-      if (expectedType === undefined || expectedType !== node.type) {
+      const matchesSymbol = admitted && (
+        symbolForSemanticType(node.type, notationId, edition) === node.symbol
+        || expectedType === node.type
+      );
+      if (!matchesSymbol) {
         results.push({
           code: 'notation.node.unsupported-symbol',
           category: 'capability',
@@ -124,15 +129,17 @@ export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDIT
   const notation = getNotation(notationId);
   if (!notation || !notation.connectionRules) return null;
 
-  // Crow's Foot ERD (0.2.14+) connects entity, weakEntity, and view directly;
-  // baseline erd.connectionRules retains frozen 0.2.8 Chen rules for catalog digests.
+  // Crow's Foot ERD (0.2.14+) connects entity, weakEntity, table, and view directly
+  // (and attaches notes); baseline erd.connectionRules retains frozen 0.2.8 Chen rules.
   if (notationId === 'erd' && editionAdmits0214(edition)) {
-    const targets = ['entity', 'weakEntity', 'view'];
+    const entityTargets = ['entity', 'weakEntity', 'table', 'view', 'note'];
+    const noteTargets = ['entity', 'weakEntity', 'table', 'view'];
     return new Map<string, Set<string>>([
-      ['entity', new Set(targets)],
-      ['weakEntity', new Set(targets)],
-      ['view', new Set(targets)],
-      ['note', new Set(targets)],
+      ['entity', new Set(entityTargets)],
+      ['weakEntity', new Set(entityTargets)],
+      ['table', new Set(entityTargets)],
+      ['view', new Set(entityTargets)],
+      ['note', new Set(noteTargets)],
     ]);
   }
 

@@ -387,7 +387,7 @@ const ICON_GLYPHS: Readonly<Record<string, readonly DuotoneGlyphPath[]>> = {
   ],
 };
 
-const ANEMONE_CARD_CLIPART_SHAPES_0221 = new Set([
+export const ANEMONE_CARD_CLIPART_SHAPES_0221 = new Set([
   'brain', 'cube', 'neural-net', 'chip', 'chat-bubble', 'shield',
   'gear', 'funnel', 'warehouse', 'lake', 'wave', 'dashboard',
 ]);
@@ -433,7 +433,7 @@ function elevatedCard(
     iconBadgeFill: a.badge,
     iconBadgeBorder: a.border,
     pillFill: dark ? '#222e44' : '#f1f5f9',
-    pillBorder: dark ? '#64748b' : '#708095',
+    pillBorder: dark ? '#72859e' : '#708095',
     pillTextColor: a.ink,
     ...(symbolGlyph ? { symbolGlyph } : {}),
   };
@@ -704,6 +704,7 @@ export function registerParrotfishPreset0215(name: string, model: ParrotfishMode
 export interface ParrotfishSequenceTheme0215 {
   readonly background: string; readonly fill: string; readonly stroke: string;
   readonly text: string; readonly edge: string; readonly noteFill: string;
+  readonly polished?: boolean;
   readonly participantHeaderFill?: string;
   readonly participantStroke?: string;
   readonly lifelineStroke?: string;
@@ -739,6 +740,7 @@ export function resolveParrotfishSequenceTheme0215(
       text: palette.ink,
       edge: palette.edge,
       noteFill: dark ? '#282012' : '#fffbeb',
+      polished: true,
       participantHeaderFill: dark ? '#1e254b' : '#eef2ff',
       participantStroke: '#6366f1',
       lifelineStroke: '#64748b',
@@ -1313,6 +1315,7 @@ export function applyParrotfishToScene0214(
           }
         }
         const rawText = part.geometry.text;
+        const rowCompartmentId = part.geometry.compartmentId;
         let nameX = part.geometry.x;
         let bodyText = rawText;
         let typeText: string | undefined;
@@ -1327,6 +1330,7 @@ export function applyParrotfishToScene0214(
           presentationOnly: true,
           geometry: {
             kind: 'text', id, ownerId: part.owner.id, role: 'classifier-row',
+            ...(rowCompartmentId ? { compartmentId: rowCompartmentId } : {}),
             text, x, y,
             inkBounds: { x, y: y - rMetrics.ascent * fontSize, width: w, height: h },
             anchor: 'start', fontFamily: rf, fontSize, fontWeight, lineHeight: rLH, fill,
@@ -1337,18 +1341,21 @@ export function applyParrotfishToScene0214(
           const keyMatch = /^((?:PK|FK|UK)(?:,(?:PK|FK|UK))*)\s+(.*)$/.exec(rawText);
           if (keyMatch) {
             const tags = keyMatch[1]!.split(',');
-            bodyText = keyMatch[2]!;
             const badgeFontSize = Math.max(8.5, rSize - 4);
             const bFont = resolveFont({ family: rf, size: badgeFontSize, weight: 700, lineHeight: 1.1 });
             const bMetrics = fontMetrics(bFont.id, bFont.weight);
             const bH = Math.ceil(badgeFontSize * 1.15) + 2;
             const bY = part.geometry.y - rMetrics.ascent * rSize + Math.max(0, (rSize - bH) / 2);
             const bBaseline = bY + (bH - (bMetrics.ascent + bMetrics.descent) * badgeFontSize) / 2 + bMetrics.ascent * badgeFontSize;
-            tags.forEach((tag, tagIdx) => {
-              const ramp = accentOf(theme, tag === 'PK' ? 'amber' : tag === 'FK' ? 'sky' : 'teal');
+            const pillMetrics = tags.map((tag) => {
               const tw = measureText({ text: tag, fontSize: badgeFontSize, fontFamily: rf, fontWeight: 700, lineHeight: 1.1 }).width;
-              const pillW = tw + 6;
-              if (!outline || nameX + pillW <= outline.x + outline.width - 8) {
+              return { tag, tw, pillW: tw + 6 };
+            });
+            const totalPillWidth = pillMetrics.reduce((sum, item, idx) => sum + item.pillW + (idx > 0 ? 4 : 0), 0);
+            if (!outline || nameX + totalPillWidth <= outline.x + outline.width - 8) {
+              bodyText = keyMatch[2]!;
+              pillMetrics.forEach(({ tag, tw, pillW }, tagIdx) => {
+                const ramp = accentOf(theme, tag === 'PK' ? 'amber' : tag === 'FK' ? 'sky' : 'teal');
                 styledParts.push(mkDeco(
                   `${part.owner.id}:anemone-key-bg:${compId}:${rowIdx}:${tagIdx}`,
                   part.owner,
@@ -1364,8 +1371,8 @@ export function applyParrotfishToScene0214(
                   tag, nameX + 3, bBaseline, tw, bH, badgeFontSize, 700, ramp.ink,
                 ));
                 nameX += pillW + 4;
-              }
-            });
+              });
+            }
           }
           const erdType = /^([^:]+):\s*(.+)$/.exec(bodyText);
           if (erdType) {

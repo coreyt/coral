@@ -8,9 +8,33 @@ export function terminalSegmentGlyph(dx: number, dy: number, glyph: Settings['gl
   return dx > 0 ? glyph.right : dx < 0 ? glyph.left : dy < 0 ? glyph.up : glyph.down;
 }
 
+function preservesAuthoredHorizontalOrder(
+  layoutNodes: readonly { id: string; absolutePosition: { x: number; y: number } }[],
+  authoredPositions?: ReadonlyMap<string, { x: number; y: number }>,
+): boolean {
+  if (!authoredPositions || authoredPositions.size < 2) return true;
+  const positioned = layoutNodes.filter((n) => authoredPositions.has(n.id));
+  for (let i = 0; i < positioned.length; i += 1) {
+    for (let j = i + 1; j < positioned.length; j += 1) {
+      const a = positioned[i]!;
+      const b = positioned[j]!;
+      const authDx = authoredPositions.get(a.id)!.x - authoredPositions.get(b.id)!.x;
+      if (authDx === 0) continue;
+      const layoutDx = a.absolutePosition.x - b.absolutePosition.x;
+      if (Math.sign(layoutDx) !== 0 && Math.sign(layoutDx) !== Math.sign(authDx)) return false;
+    }
+  }
+  return true;
+}
+
 /** Try a single horizontal picture for compact comments. If a caption or
  * orthogonal section would overwrite another mark, use vertical bands. */
-export async function compactLayout(scene: TextScene, cfg: Settings, direction?: LayoutDirection): Promise<TextScene> {
+export async function compactLayout(
+  scene: TextScene,
+  cfg: Settings,
+  direction?: LayoutDirection,
+  authoredPositions?: ReadonlyMap<string, { x: number; y: number }>,
+): Promise<TextScene> {
   if (cfg.profile !== 'comment' || cfg.density !== 'compact' ||
       (direction !== undefined && direction !== 'RIGHT' && direction !== 'LEFT') ||
       scene.bands.length < 2 ||
@@ -19,10 +43,20 @@ export async function compactLayout(scene: TextScene, cfg: Settings, direction?:
   // A horizontal layer needs at least the widest node and its label corridor.
   const gap = Math.max(3, ...scene.edges.map(e => e.label.length + e.marker.length + 3));
   if (gap + Math.max(...nodes.map(n => n.width)) > cfg.width) return scene;
-  const layout = await computeElkLayout({ id: 'text', nodes, edges: scene.edges,
-    defaults: { algorithm: 'layered', direction: direction ?? 'RIGHT', edgeRouting: 'ORTHOGONAL',
+  const runElk = (dir: LayoutDirection) => computeElkLayout({ id: 'text', nodes, edges: scene.edges,
+    defaults: { algorithm: 'layered', direction: dir, edgeRouting: 'ORTHOGONAL',
       spacing: { nodeNode: 2, nodeEdge: 1, edgeEdge: 1, layerSpacing: gap },
       elkOptions: { 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES' } } });
+  let layout = await runElk(direction ?? 'RIGHT');
+  if (!preservesAuthoredHorizontalOrder(layout.nodes, authoredPositions)) {
+    if (direction === undefined) {
+      const reversed = await runElk('LEFT');
+      if (preservesAuthoredHorizontalOrder(reversed.nodes, authoredPositions)) layout = reversed;
+      else return scene;
+    } else {
+      return scene;
+    }
+  }
   const x0 = Math.min(...layout.nodes.map(n => n.absolutePosition.x)), y0 = Math.min(...layout.nodes.map(n => n.absolutePosition.y));
   const width = Math.max(...layout.nodes.map(n => Math.round(n.absolutePosition.x - x0) + n.width));
   const height = Math.max(...layout.nodes.map(n => Math.round(n.absolutePosition.y - y0) + n.height));

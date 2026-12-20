@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resolveNotationNode028 } from '@coral-viz/render';
+import { notationRegistry, resolveNotationNode028 } from '@coral-viz/render';
 import type { GraphIR } from '../src/printer';
 import {
   preserveAuthoredNodePositions,
@@ -363,5 +363,26 @@ describe('authored-position capture', () => {
     expect(captured[0].position).not.toBe(authored.nodes[0].children![0].position);
     authored.nodes[0].children![0].position = { x: 30, y: 40 };
     expect(preserveAuthoredNodePositions(display, authored, new Set())[0].position).toEqual({ x: 30, y: 40 });
+  });
+
+  it('creates every palette symbol offered in every notation and edition', () => {
+    for (const edition of ['0.2.8', '0.2.14', '0.2.17'] as const) {
+      for (const notation of notationRegistry.getAll()) {
+        if (notation.id === 'uml-sequence') continue;
+        const options = getAuthoringNodeOptions(notation.id as never, edition);
+        for (const option of options) {
+          const result = createAuthoringNode(graph(), notation.id as never, {
+            symbolId: option.id,
+            label: `Item ${option.id}`,
+          }, edition);
+          expect(result.ok, `${edition}:${notation.id}:${option.id} -> ${result.ok ? '' : result.error}`).toBe(true);
+        }
+      }
+    }
+    const erd0217 = getAuthoringNodeOptions('erd', '0.2.17').map((o) => o.id);
+    expect(erd0217).not.toContain('erd-relationship');
+    expect(erd0217).not.toContain('erd-attribute');
+    const erd028 = getAuthoringNodeOptions('erd', '0.2.8').map((o) => o.id);
+    expect(erd028).toContain('erd-relationship');
   });
 });

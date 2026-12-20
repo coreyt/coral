@@ -27,6 +27,7 @@ import {
   type RenderStyleInput0214,
 } from '../visualStyle028.js';
 import {
+  ANEMONE_CARD_CLIPART_SHAPES_0221,
   ANEMONE_DARK_PALETTE_0214,
   ANEMONE_LIGHT_PALETTE_0214,
   applyParrotfishToScene0214,
@@ -1112,10 +1113,26 @@ export function prepareSpatialScene028(
       message: 'render.capability.semantic-manifest: source direction sidecar differs from successor source',
     }]);
   }
-  const sketchUsesAnemone = requestedStyle === 'anemone'
-    || (options.parrotfish !== undefined && resolveParrotfishModel(options.parrotfish).name === 'anemone');
-  const contourStyle: RenderStyle028 = sketchUsesAnemone && (notationId ?? '').toLowerCase() === 'sketch'
+  const anemoneExact = options.parrotfish !== undefined
+    ? resolveParrotfishModel(options.parrotfish).name === 'anemone'
+    : requestedStyle === 'anemone';
+  const contourStyle: RenderStyle028 = anemoneExact && (notationId ?? '').toLowerCase() === 'sketch'
     ? 'lowfi' : baseStyle;
+  const visibleContour = (
+    shapeId: string,
+    parameters?: Readonly<Record<string, number | string | boolean>>,
+    containerFrame?: { width: number; height: number },
+  ) => {
+    if (anemoneExact && !containerFrame && ANEMONE_CARD_CLIPART_SHAPES_0221.has(shapeId)) {
+      const shape = catalogShape029(shapeId, catalog);
+      const vb = shape?.viewBox.trim().split(/[\s,]+/).map(Number);
+      if (vb && vb.length === 4 && vb.every(Number.isFinite) && vb[2]! > 0 && vb[3]! > 0) {
+        const [vx, vy, vw, vh] = vb;
+        return `M${vx} ${vy} L${vx! + vw!} ${vy} L${vx! + vw!} ${vy! + vh!} L${vx} ${vy! + vh!} Z`;
+      }
+    }
+    return visualContour028(shapeId, contourStyle, parameters, containerFrame);
+  };
   const scene = resolveRenderScene({
     ...graph,
     metadata: { ...graph.metadata, ...(effectiveOptions.notation ? { notation: effectiveOptions.notation } : {}) },
@@ -1125,8 +1142,7 @@ export function prepareSpatialScene028(
     edgeRoutes: options.edgeRoutes,
     sourceDirections, containerNodeIds: containerIds,
     nodeParentIds: containerParentIds028(options.semanticGraph?.nodes ?? graph.nodes),
-    visibleContour: (shapeId, parameters, containerFrame) => visualContour028(shapeId,
-      contourStyle, parameters, containerFrame),
+    visibleContour,
     nodeGeometry: new Map(placed.map((node) => [node.node.id, node])),
     layoutDirection: options.layoutDirection ?? 'RIGHT',
     ...(catalog ? { documentCatalog029: catalog } : {}),
@@ -1352,7 +1368,7 @@ export function serializePreparedSpatialScene028(
   for (const edge of scene.edges) {
     const deferred = (byOwner.get(`edge:${edge.id}`) ?? []).filter(isDeferredEdgeLabel);
     if (!deferred.length) continue;
-    parts.push(`<g data-coral-edge="${escapeXml(edge.id)}" data-coral-edge-layer="labels">`);
+    parts.push(`<g data-coral-edge-label-owner="${escapeXml(edge.id)}" data-coral-edge-layer="labels">`);
     for (const part of deferred) parts.push(serializeScenePart028(part, domNamespace));
     parts.push('</g>');
   }

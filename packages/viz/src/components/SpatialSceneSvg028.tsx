@@ -142,7 +142,7 @@ export function SpatialScenePart028({ part, namespace }: {
         fill={geometry.background} stroke={geometry.backgroundStroke}
         strokeWidth={geometry.backgroundStroke ? 0.9 : undefined}
         aria-hidden="true" pointerEvents="none" />}<text data-coral-part-id={partId}
-        data-coral-classifier-row={part.role === 'classifier-row' ? geometry.compartmentId ?? '' : undefined}
+        data-coral-classifier-row={part.role === 'classifier-row' && !part.presentationOnly ? geometry.compartmentId ?? '' : undefined}
         data-coral-classifier-name={part.role === 'classifier-name' ? '' : undefined}
         data-coral-classifier-stereotype={part.role === 'classifier-stereotype' ? '' : undefined}
         data-coral-endpoint-label={part.role === 'endpoint-label'

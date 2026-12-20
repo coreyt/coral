@@ -33,13 +33,19 @@ import {
   type SpatialPlan,
 } from './spatial';
 
-const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.17',
+const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8',
   trustedDigests: Object.fromEntries([
     ...Object.values(HEADER_MANIFEST_028['0.2.8']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.14']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.17']!),
   ].flatMap(
     (edition) => edition.catalogs.map((catalog) => [`${catalog.id}@${catalog.version}`, catalog.digest]))) };
+
+function requiredGenerationEdition(profile?: string): '0.2.8' | '0.2.14' | '0.2.17' {
+  if (profile === 'uml-state') return '0.2.17';
+  if (profile === 'erd' || profile === 'infrastructure') return '0.2.14';
+  return '0.2.8';
+}
 
 /**
  * Request-local deterministic repair suggestion for a Coral `fix` intent,
@@ -112,15 +118,18 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
     return abortedResult(config.provider, outputFormat, intent);
   }
 
+  const cleanExistingDsl = existingDsl?.replace(/^\uFEFF/, '');
   const sourceProfile = outputFormat === 'coral'
-    ? existingDsl?.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1] : undefined;
-  const parsedSourceHeader = sourceProfile && existingDsl
-    ? parseHeader028(existingDsl, headerRuntime028) : undefined;
+    ? cleanExistingDsl?.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1] : undefined;
+  const parsedSourceHeader = sourceProfile && cleanExistingDsl
+    ? parseHeader028(cleanExistingDsl, headerRuntime028) : undefined;
   const sourceHeader = parsedSourceHeader?.header;
-  const activeEdition = sourceHeader?.effectiveCoralVersion ?? parsedSourceHeader?.effectiveCoralVersion ?? '0.2.17';
+  const profile = sourceProfile ?? notationId;
+  const activeEdition = cleanExistingDsl?.trim()
+    ? (sourceHeader?.effectiveCoralVersion ?? parsedSourceHeader?.effectiveCoralVersion ?? '0.2.8')
+    : requiredGenerationEdition(profile);
   const editionKey = editionAdmits0217(activeEdition) ? '0.2.17'
     : editionAdmits0214(activeEdition) ? '0.2.14' : '0.2.8';
-  const profile = sourceProfile ?? notationId;
   if (outputFormat === 'coral' && intent !== 'help') {
     const installed = profile ? HEADER_MANIFEST_028[editionKey]?.[profile] : undefined;
     const characterOnlyState = profile === 'uml-state' && editionKey !== '0.2.17';
@@ -136,8 +145,8 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
     }
   }
 
-  const hasExplicitPin = outputFormat === 'coral' && existingDsl
-    ? /^[ \t]*@(?:coralVersion|catalogVersion|catalogDigest|profileVersion|conformanceLevel)\b/m.test(existingDsl) : false;
+  const hasExplicitPin = outputFormat === 'coral' && cleanExistingDsl
+    ? /^[ \t]*@(?:coralVersion|catalogVersion|catalogDigest|profileVersion|conformanceLevel)\b/m.test(cleanExistingDsl) : false;
   if (outputFormat === 'coral' && intent !== 'help' && sourceProfile && !sourceHeader && hasExplicitPin) {
     const diag = parsedSourceHeader?.diagnostics[0];
     const code = diag?.code ?? 'header.edition.mismatch';
@@ -147,7 +156,8 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
   }
   const changedSavedHeader = (candidate: string, attempt: number) => {
     if (outputFormat !== 'coral' || !profile) return undefined;
-    const candidateProfile = candidate.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1];
+    const cleanCandidate = candidate.replace(/^\uFEFF/, '');
+    const candidateProfile = cleanCandidate.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1];
     if (candidateProfile && candidateProfile !== profile) {
       const message = `The candidate @diagram ${candidateProfile} does not match the active ${profile} profile.`;
       return { code: 'header.diagram.mismatch', message, attempt, format: 'coral' as const };
@@ -159,7 +169,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
       }
       return undefined;
     }
-    const candidateHeader = parseHeader028(candidate, headerRuntime028).header;
+    const candidateHeader = parseHeader028(cleanCandidate, headerRuntime028).header;
     if (!candidateHeader) return undefined;
     if (candidateHeader.effectiveCoralVersion !== sourceHeader.effectiveCoralVersion ||
       candidateHeader.profile.id !== sourceHeader.profile.id ||
@@ -185,7 +195,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
   // path cannot round-trip an authored 0.2.8 document, even when the plan
   // contains no model-produced edit. Keep the saved text with its source
   // owner until spatial edits have a source-preserving transaction path.
-  if (request.spatial && existingDsl && /^[ \t]*@diagram\b/m.test(existingDsl)) {
+  if (request.spatial && cleanExistingDsl && /^[ \t]*@diagram\b/m.test(cleanExistingDsl)) {
     const message = 'Spatial AI editing cannot preserve this saved Coral source yet.';
     emit({ kind: 'terminal', attempt: 0, strategy: 'local', retries: 0,
       category: 'spatial', elapsedMs: elapsed() });

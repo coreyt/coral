@@ -3462,7 +3462,9 @@ export function useEditorController() {
       if (result.ok) setAuthoringSession(null);
       return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
     }
-    const created = createAuthoringNode(captureCurrentGraph(), notation, input);
+    const activeEdition = lastParsedRef.current.coralVersion
+      ?? (lastParsedRef.current.sourceText028 !== undefined ? '0.2.8' : '0.2.17');
+    const created = createAuthoringNode(captureCurrentGraph(), notation, input, activeEdition);
     if (!created.ok) return created;
     return publishStructuralGraph(created.graph, waypointMapRef.current, {
       announcement: `Created node ${input.label.trim()}.`,
@@ -8679,7 +8681,10 @@ export function useEditorController() {
       positionedSequenceEdge028: authoringSession.afterMessageId !== undefined,
       nodeOptions: authoringSession.sourceText028 !== undefined
         ? sourceNodeWords028.map((id) => ({ id, label: id }))
-        : getAuthoringNodeOptions(notation),
+        : getAuthoringNodeOptions(
+          notation,
+          lastParsedRef.current.coralVersion ?? (lastParsedRef.current.sourceText028 !== undefined ? '0.2.8' : '0.2.17'),
+        ),
       ...(symbolEntries029 ? { symbolEntries029 } : {}),
       parentOptions: authoringSession.sourceText028 !== undefined
         ? flattenAuthoringNodes(authoringGraph).filter((node) => isContainerNode028(node, notation))

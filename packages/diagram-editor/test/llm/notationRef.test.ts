@@ -185,7 +185,7 @@ describe('advertised symbol/type pairs round-trip through projection', () => {
     const from = effectiveSymbolId({ type: fromType }, notationId);
     const to = effectiveSymbolId({ type: toType }, notationId);
     if (notationId === 'erd') {
-      const cfTargets = new Set(['erd-entity', 'erd-weak-entity', 'erd-view']);
+      const cfTargets = new Set(['erd-entity', 'erd-weak-entity', 'erd-view', 'erd-note']);
       const cfSources = new Set(['erd-entity', 'erd-weak-entity', 'erd-view', 'erd-note']);
       return from !== undefined && to !== undefined && cfSources.has(from) && cfTargets.has(to);
     }

@@ -25,7 +25,9 @@ import {
 } from '../src/index.js';
 import { userSymbolOutsideLabels029 } from '../src/layout/userSymbolOutsideLabels029.js';
 import { documentCatalog029 } from '../src/documentCatalog029.js';
+import { parseInstalledDocument028 } from '../src/installedDocument028.js';
 import { projectInstalledSourceToSuccessor028 } from '../src/successorSourceProjection028.js';
+import { verifyPortableSuccessorSource028 } from '../src/successorPortableExport028.js';
 import { auditCatalogPortContracts0211 } from '../src/layout/portSlotAllocator0211.js';
 import { normalizePreparedScene0211 } from '../src/quality/diagramQuality0211.js';
 import { prepareSpatialScene028 } from '../src/svg/serialize.js';
@@ -147,13 +149,13 @@ describe('Slice 20 render backbone', () => {
     expect(uniform).toEqual(adaptive);
   });
 
-  it('threads notationId into nodeDisplayText0214 and userSymbolOutsideLabels029 for infrastructure cloud/namespace (P2-8)', () => {
-    const cloudNode = { id: 'aws', type: 'cloud', label: 'AWS', properties: { technology: 'us-east-1' }, description: 'Ignored on container' };
-    expect(nodeDisplayText0214(cloudNode, 'infrastructure')).toBe('AWS [us-east-1]');
-    expect(nodeDisplayText0214(cloudNode, 'sketch')).toContain('Ignored on container');
-    const nsNode = { id: 'prod', type: 'namespace', label: 'prod', description: 'Ignored on infra namespace' };
-    expect(nodeDisplayText0214(nsNode, 'infrastructure')).toBe('prod');
-    expect(nodeDisplayText0214(nsNode, 'code')).toContain('Ignored on infra namespace');
+  it('preserves descriptions on childless infrastructure cloud/namespace while keeping userSymbolOutsideLabels029 safe', () => {
+    const cloudNode = { id: 'aws', type: 'cloud', label: 'AWS', properties: { technology: 'us-east-1' }, description: 'Preserved on childless' };
+    expect(nodeDisplayText0214(cloudNode, 'infrastructure')).toContain('Preserved on childless');
+    expect(nodeDisplayText0214(cloudNode, 'sketch')).toContain('Preserved on childless');
+    const nsNode = { id: 'prod', type: 'namespace', label: 'prod', description: 'Preserved on childless namespace' };
+    expect(nodeDisplayText0214(nsNode, 'infrastructure')).toContain('Preserved on childless namespace');
+    expect(nodeDisplayText0214(nsNode, 'code')).toContain('Preserved on childless namespace');
 
     const userSrc = [
       '@diagram infrastructure',
@@ -181,12 +183,13 @@ describe('Slice 20 render backbone', () => {
       direction: 'RIGHT',
       layered: true,
     });
-    expect(out).toBe(inputNodes);
+    expect(out[0]).toMatchObject({ id: 'ns', width: 24, height: 24, outsideLabel029: { side: 'right' } });
   });
 
   it('keeps containerGeometry028 scoped strictly to structural containers', () => {
-    expect(isContainerNode028({ type: 'cloud' }, 'infrastructure')).toBe(true);
-    expect(isContainerNode028({ type: 'namespace' }, 'infrastructure')).toBe(true);
+    expect(isContainerNode028({ type: 'cloud' }, 'infrastructure')).toBe(false);
+    expect(isContainerNode028({ type: 'namespace' }, 'infrastructure')).toBe(false);
+    expect(isContainerNode028({ type: 'cloud', children: [{ id: 'c1', type: 'compute' }] }, 'infrastructure')).toBe(true);
     expect(isContainerNode028({ type: 'cloud' }, 'sketch')).toBe(false);
     expect(isContainerNode028({ type: 'namespace' }, 'code')).toBe(false);
     expect(isContainerNode028({ type: 'catalog', symbol: 'data-catalog' }, 'data-engineering')).toBe(false);
@@ -197,6 +200,10 @@ describe('Slice 20 render backbone', () => {
     expect(isContainerNode028({ type: 'lane', symbol: 'bpmn-lane' }, 'bpmn')).toBe(false);
     expect(isContainerNode028({ type: 'systemBoundary' }, 'architecture')).toBe(true);
     expect(isContainerNode028({ type: 'composite' }, 'uml-state')).toBe(true);
+    expect(nodeDisplayText0214({ id: 'net', type: 'cloud', label: 'Internet', description: 'Public edge' }, 'infrastructure'))
+      .toContain('Public edge');
+    expect(nodeDisplayText0214({ id: 'ns', type: 'namespace', label: 'Core', description: 'Primary NS' }, 'infrastructure'))
+      .toContain('Primary NS');
   });
 
   it('computes uml-state circle and sync-bar glyph ink bounds in diagramQuality0211', () => {
@@ -289,5 +296,29 @@ describe('Slice 20 render backbone', () => {
 
     const text = notationNode('erd', erdNode, 'Orders', { density: 'standard', charset: 'ascii' } as never);
     expect(text.compartments?.[0]).toEqual(['PK id: uuid', 'total: decimal']);
+  });
+
+  it('rejects non-group 0.2.14 boundary constraints with located parser diagnostic while admitting plain group', () => {
+    const vpcSrc = [
+      '@diagram infrastructure',
+      '@coralVersion "0.2.14"',
+      'net vpc as "V" {',
+      '  a compute as "A"',
+      '}',
+      'constraint pad1: node net.a at the left of group net',
+    ].join('\n');
+    const parsedVpc = parseInstalledDocument028(vpcSrc);
+    expect(parsedVpc.syntax.diagnostics.some((d) => d.code === 'coral.constraint.reference.kind' && d.range !== undefined)).toBe(true);
+
+    const groupSrc = [
+      '@diagram architecture',
+      '@coralVersion "0.2.14"',
+      'g group as "G" {',
+      '  a service as "A"',
+      '}',
+      'constraint pad1: node g.a at the left of group g',
+    ].join('\n');
+    const verifiedGroup = verifyPortableSuccessorSource028(groupSrc);
+    expect(verifiedGroup.diagnostics.filter((d) => d.code === 'coral.successor.validation.failed')).toEqual([]);
   });
 });

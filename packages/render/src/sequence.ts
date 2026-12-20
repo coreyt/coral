@@ -1000,6 +1000,7 @@ export interface SequenceTheme {
   text: string;
   edge: string;
   noteFill: string;
+  polished?: boolean;
   participantHeaderFill?: string;
   participantStroke?: string;
   lifelineStroke?: string;
@@ -1080,7 +1081,7 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
   const shaded = groupStyle === 'shaded';
   const lum = relativeLuminance(theme.background);
   const isDark = lum !== undefined && lum < 0.179;
-  const polished = theme.participantHeaderFill !== undefined;
+  const polished = theme.polished === true;
   const groupFill = theme.groupFill ?? (isDark ? '#1e293b' : '#edf2f7');
   const groupBorder = theme.groupStroke ?? (isDark ? '#475569' : '#cbd5e1');
   const regionTints = theme.regionTints?.length ? theme.regionTints : (isDark ? ['#1e293b', '#172554'] : ['#f1f5f9', '#eaf1f8']);

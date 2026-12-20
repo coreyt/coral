@@ -6,6 +6,7 @@ import {
   isContainerKind028,
   parseDocument028,
 } from '../src/index.js';
+import { parseCandidate028 } from '../src/parser/candidate028.js';
 import { HEADER_MANIFEST_028 } from '../src/parser/header-manifest028.js';
 
 function runtimeFor(...editions: Array<'0.2.8' | '0.2.14' | '0.2.17'>) {
@@ -46,10 +47,10 @@ describe('Slice 20 language backbone', () => {
     expect(isContainerKind028('uml-state', 'composite', true, true)).toBe(true);
   });
 
-  it('allows group <id> spatial constraints on non-group containers while rejecting leaf nodes', () => {
+  it('gates group <id> non-group container references on edition 0.2.21 while rejecting them in 0.2.14/0.2.17', () => {
     const rt = runtimeFor('0.2.8', '0.2.14', '0.2.17');
 
-    const infra = parseDocument028([
+    const infra0214 = parseDocument028([
       '@diagram infrastructure',
       '@coralVersion "0.2.14"',
       'net vpc {',
@@ -60,10 +61,10 @@ describe('Slice 20 language backbone', () => {
       'constraint pad1: node net.pub.api at the left of group net',
       'constraint pad2: node net.pub.api at the top of group net.pub',
     ].join('\n'), rt);
-    expect(infra.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toEqual([]);
-    expect(infra.syntax.diagnostics).toEqual([]);
+    expect(infra0214.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toHaveLength(2);
+    expect(infra0214.syntax.diagnostics.every((d) => d.range !== undefined)).toBe(true);
 
-    const state = parseDocument028([
+    const state0217 = parseDocument028([
       '@diagram uml-state',
       '@coralVersion "0.2.17"',
       'Active composite {',
@@ -71,10 +72,9 @@ describe('Slice 20 language backbone', () => {
       '}',
       'constraint pad1: node Active.Idle at the left of group Active',
     ].join('\n'), rt);
-    expect(state.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toEqual([]);
-    expect(state.syntax.diagnostics).toEqual([]);
+    expect(state0217.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toHaveLength(1);
 
-    const arch = parseDocument028([
+    const arch0214 = parseDocument028([
       '@diagram architecture',
       '@coralVersion "0.2.14"',
       'sys systemBoundary {',
@@ -82,8 +82,28 @@ describe('Slice 20 language backbone', () => {
       '}',
       'constraint pad1: node sys.api at the left of group sys',
     ].join('\n'), rt);
-    expect(arch.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toEqual([]);
-    expect(arch.syntax.diagnostics).toEqual([]);
+    expect(arch0214.syntax.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toHaveLength(1);
+
+    const archGroup0214 = parseDocument028([
+      '@diagram architecture',
+      '@coralVersion "0.2.14"',
+      'g group {',
+      '  api service',
+      '}',
+      'constraint pad1: node g.api at the left of group g',
+    ].join('\n'), rt);
+    expect(archGroup0214.syntax.diagnostics).toEqual([]);
+
+    const infra0221 = parseCandidate028([
+      'net vpc {',
+      '  pub subnet {',
+      '    api compute',
+      '  }',
+      '}',
+      'constraint pad1: node net.pub.api at the left of group net',
+      'constraint pad2: node net.pub.api at the top of group net.pub',
+    ].join('\n'), { profile: 'infrastructure', edition: '0.2.21' });
+    expect(infra0221.diagnostics.filter((d) => d.code === 'coral.constraint.reference.kind')).toEqual([]);
 
     const sketchLeaf = parseDocument028([
       '@diagram sketch',

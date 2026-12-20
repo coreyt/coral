@@ -6,10 +6,8 @@ import type { ShapeDefinition } from './types.js';
 /**
  * True structural block-body containers whose frames are elastic even when childless.
  * Intentionally distinct from parser `isContainerKind028` (block/constraint admission):
- * - `'cloud'` and `'namespace'` are gated on `notationId === 'infrastructure'` so `sketch`
- *   clouds and childless `code-namespace` nodes remain non-elastic leaf symbols.
- * - Childless `data-catalog`, `data-pipeline`, `bpmn-subprocess`, `bpmn-pool`, and
- *   `bpmn-lane` remain non-elastic unless they actually contain children.
+ * - Childless `cloud`, `namespace`, `data-catalog`, `data-pipeline`, `bpmn-subprocess`,
+ *   `bpmn-pool`, and `bpmn-lane` remain non-elastic unless they actually contain children.
  */
 const CONTAINER_TYPES_0214 = new Set([
   'group', 'composite', 'boundary', 'systemBoundary', 'containerBoundary',
@@ -29,12 +27,12 @@ export function isContainerNode028(
   notationId?: string,
   catalog?: CatalogSnapshot028,
 ): boolean {
+  void notationId;
   void catalog;
   if (node.classifier) return false;
   if (node.children?.length) return true;
   if (CONTAINER_TYPES_0214.has(node.type)) return true;
   if (node.symbol && STRUCTURAL_CONTAINER_SYMBOLS_0221.has(node.symbol)) return true;
-  if (notationId === 'infrastructure' && (node.type === 'cloud' || node.type === 'namespace')) return true;
   return false;
 }
 

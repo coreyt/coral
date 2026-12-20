@@ -2,7 +2,7 @@ import type {SpatialConstraintSuccessor,LayoutOptionsSuccessor,RouteIntentSucces
 import {parseConstraint028, parseLayout028, rectangleToken028, spatialParameters028, resolveSpatial028, spatialIssue028, type CandidateConstraintSyntax028, type CandidateLayoutSyntax028, type SpatialParameters028} from './spatialSource028.js';
 import type { ClassifierAttribute, ClassifierCompartment, ClassifierOperation, GraphEdge, GraphIR, GraphNode, InteractionMessage } from '../types.js';
 import { parseDiagnostic, type DiagnosticRange, type ParseDiagnostic } from '../diagnostics.js';
-import { editionAdmits0214, editionAdmits0217, editionAdmitsUserSymbols029 } from './header028.js';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029 } from './header028.js';
 import { classifierFor } from '../uml.js';
 import { SEQUENCE_PARTICIPANT_TYPES, sequenceMessageToken } from '../sequence.js';
 import { CONNECTOR_END_SPELLINGS_028, CROWS_FOOT_OPERATOR_PATTERN_0214,
@@ -1567,6 +1567,7 @@ export const KNOWN_RELATIONS_0214: Readonly<Record<string, ReadonlySet<string>>>
 export function parseCandidate028(source: string, options: CandidateOptions = {}): CandidateResult {
   const admits0214 = options.edition !== undefined && editionAdmits0214(options.edition);
   const admits0217 = options.edition !== undefined && editionAdmits0217(options.edition);
+  const admits0221 = options.edition !== undefined && editionAdmits0221(options.edition);
   const diagnostics: ParseDiagnostic[] = [];
   const statements: CandidateStatement[] = [];
   const sequenceItems: CandidateSequenceItemSyntax[] = [];
@@ -2418,7 +2419,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   }
   const layouts=statements.filter((item):item is CandidateLayoutSyntax028=>item.kind==='layout');
   if(layouts.length>1) for(const layout of layouts.slice(1)) spatialIssue028(diagnostics,layout.keyword,'layout.option.invalid','Only one document layout declaration is allowed',layouts[0]!.keyword);
-  const spatialConstraints028=resolveSpatial028(statements,graph.constraints??[],diagnostics,options.profile,admits0214,admits0217);
+  const spatialConstraints028=resolveSpatial028(statements,graph.constraints??[],diagnostics,options.profile,admits0214,admits0217,admits0221);
   return { graph, statements, sequenceItems, ...(spatialConstraints028.length?{spatialConstraints028}:{}), ...(layouts[0]?{layoutOptions028:layouts[0].options}:{}), ...(Object.keys(routeIntents028).length?{routeIntents028}:{}), diagnostics: diagnostics.sort((a, b) => a.offset - b.offset) };
 }
 

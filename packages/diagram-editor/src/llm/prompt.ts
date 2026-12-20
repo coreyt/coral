@@ -99,6 +99,9 @@ export function composeSystemPrompt(
 
   // Mode-specific instructions
   if (mode === 'generate') {
+    const editionPinInstruction = format === 'coral' && edition && edition !== '0.2.8' && notationId
+      ? `\n\nIMPORTANT: Immediately after \`@diagram ${notationId}\`, include \`@coralVersion "${edition}"\` so this diagram parses in the required edition.`
+      : '';
     sections.push(`## Instructions
 
 You generate ${formatName} diagrams from natural language descriptions.
@@ -108,7 +111,7 @@ Output raw plain text without any code fences or surrounding markup.
 
 Use appropriate node types for the described system components.
 Create meaningful edge labels that describe relationships.
-Add comments to organize sections of the diagram.`);
+Add comments to organize sections of the diagram.${editionPinInstruction}`);
   } else {
     sections.push(`## Instructions
 

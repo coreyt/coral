@@ -431,8 +431,10 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
   const primarySceneParts = sceneParts?.filter((part) => !isDeferredSceneLabel(part));
   const deferredLabelParts = sceneParts?.filter(isDeferredSceneLabel);
   const handleDeferredLabelClick = useCallback((event: React.MouseEvent) => {
-    event.stopPropagation();
-    data?.onEdgeLabelSelect0221?.(id, event);
+    if (data?.onEdgeLabelSelect0221) {
+      event.stopPropagation();
+      data.onEdgeLabelSelect0221(id, event);
+    }
   }, [data, id]);
   const handleDeferredLabelDoubleClick = useCallback((event: React.MouseEvent) => {
     if (data?.onEdgeLabelDoubleClick0221) {

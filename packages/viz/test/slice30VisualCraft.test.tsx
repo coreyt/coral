@@ -201,4 +201,77 @@ describe('Slice 30 viz live-canvas parity & CoralEditor modernization', () => {
     fireEvent.doubleClick(hit);
     expect(onEdgeLabelDoubleClick0221).toHaveBeenCalledWith('e1', expect.anything());
   });
+
+  it('does not stopPropagation on deferred edge-label click when no handler is provided', () => {
+    const scene = prepareSpatialScene028({
+      id: 'edge-label-noop',
+      version: '3.0.0',
+      metadata: { notation: 'flowchart' },
+      nodes: [
+        { id: 'a', type: 'process', label: 'A', position: { x: 20, y: 20 }, dimensions: { width: 100, height: 50 } },
+        { id: 'b', type: 'process', label: 'B', position: { x: 260, y: 20 }, dimensions: { width: 100, height: 50 } },
+      ],
+      edges: [{ id: 'e1', source: 'a', target: 'b', label: 'Send' }],
+    }, { renderStyle: 'anemone' });
+    const edgeParts = scene.parts.filter((p) => p.owner.kind === 'edge' && p.owner.id === 'e1');
+    const parentClick = vi.fn();
+    const { container } = render(
+      <div className="react-flow" onClick={parentClick}>
+        <div className="react-flow__edges">
+          <svg>
+            <CompatibilityEdge
+              id="e1"
+              source="a"
+              target="b"
+              sourceX={120}
+              sourceY={45}
+              targetX={260}
+              targetY={45}
+              sourcePosition={Position.Right}
+              targetPosition={Position.Left}
+              data={{
+                label: 'Send',
+                sceneParts028: edgeParts,
+                sceneShift028: { x: scene.viewport.shiftX, y: scene.viewport.shiftY },
+              }}
+            />
+          </svg>
+        </div>
+        <div className="react-flow__nodes" />
+        <div className="react-flow__viewport-portal" />
+      </div>,
+    );
+    const hit = container.querySelector('[data-coral-edge-label-hit="e1"]')!;
+    fireEvent.click(hit);
+    expect(parentClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('respects config.selectable=false for sequence selection callbacks', () => {
+    const onNodeSelect = vi.fn();
+    const onEdgeSelect = vi.fn();
+    const seqGraph: SequenceGraph = {
+      id: 'seq-unselectable',
+      version: '3.0.0',
+      metadata: { notation: 'uml-sequence' },
+      nodes: [{ id: 'a', type: 'participant', label: 'Alice' }],
+      edges: [],
+      interaction: {
+        participants: [{ id: 'a', nodeId: 'a' }],
+        participantOrder: ['a'],
+        messages: [],
+        messageOrder: [],
+      },
+    };
+    const { container } = render(
+      <CoralEditor
+        graph={seqGraph}
+        config={{ selectable: false }}
+        callbacks={{ onNodeSelect, onEdgeSelect }}
+      />,
+    );
+    const participant = container.querySelector('[data-coral-sequence-participant="a"]')!;
+    fireEvent.click(participant);
+    expect(onNodeSelect).not.toHaveBeenCalled();
+    expect(onEdgeSelect).not.toHaveBeenCalled();
+  });
 });
