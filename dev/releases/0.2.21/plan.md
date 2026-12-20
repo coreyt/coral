@@ -1,9 +1,10 @@
 # Coral 0.2.21 Release Plan — Core Diagram Craft & Anti-Forking
 
-Status: **Pre-Candidate Planning & HITL Gate 1 Pending** — active pre-candidate
-development runs on branch `dev/0.2.21` in `/mnt/data/worktrees/dev-0.2.21`,
-cut from `main` (`73dd9202ed0cfe4d33d425428954587c8175991e`, baseline doc
-alignment on top of published immutable **Coral `0.2.20`**, `v0.2.20` /
+Status: **Active Pre-Candidate Development (HITL Gate 1 Approved 2026-12-20)** —
+active pre-candidate development runs on branch `dev/0.2.21` in
+`/mnt/data/worktrees/dev-0.2.21`, cut from `main`
+(`73dd9202ed0cfe4d33d425428954587c8175991e`, baseline doc alignment on top of
+published immutable **Coral `0.2.20`**, `v0.2.20` /
 `3403aeba96ee883a9f559d0d9a4e0815375e9795`). Candidate hardening promotes
 `release/0.2.21` (`refs/heads/release/0.2.21`) for exact-SHA
 `final_candidate=true` hosted CI per [CLAUDE.md](../../../CLAUDE.md),
@@ -38,6 +39,11 @@ alignment on top of published immutable **Coral `0.2.20`**, `v0.2.20` /
   - Upstream `libavoided-js` fixes for ignored `routingStyle: 'polyline'` and
     straight-chord fallback (documented in [slice-10/spikes.md](slice-10/spikes.md)).
 - **Hard Invariants:**
+  - Owner HITL Gate 1 (`2026-12-20`) locked syntax simplifications `#1`
+    (bracketed classifier modifiers), `#2` (inferred `lost`/`found` on `*`
+    endpoints), `#3` (bare `:port` identifiers only in Graph-Interchange), `#4`
+    kept as `behaviors { ... }`, Spike S2 **Option B** (`@graph-ir/core@0.2.5`
+    coordinated before Slice 40 locks), and Spike S4 **Option B**.
   - Immutable frozen catalog digests for editions `0.2.8`, `0.2.9`, `0.2.14`,
     and `0.2.17` (`50/50` manifest entries verified in Spike S1).
   - `@coral-viz/browser` gzip-9 IIFE & ESM strictly `<= 900 KiB` (`921,600 B`,
@@ -76,8 +82,8 @@ Full measurements and reproduction notes live in [slice-10/spikes.md](slice-10/s
   `literals`, `modifiers`, `List<T>`/`T[]`/optional member types, and unlabeled
   `lost`/`found` sequence edges pass `@graph-ir/core@0.2.4` directly, while
   labeled `lost`/`found` edges and `classifier.kind: "state"` fail schema
-  validation. HITL Gate 1 picks Option A (stay on `0.2.4`) vs Option B
-  (coordinated `@graph-ir/core@0.2.5`).
+  validation. **Owner locked Option B (`2026-12-20`):** coordinate
+  `@graph-ir/core@0.2.5` before Slice 40 locks.
 - **Spike S3 (`libavoided-js@0.1.3` routing):** Confirmed three constraints
   from reading `libavoided-js/src/router.ts` and benchmarking:
   1. `opts.routingStyle` (`'polyline'`) is ignored (`100%` orthogonal-only) —
@@ -103,7 +109,9 @@ Full measurements and reproduction notes live in [slice-10/spikes.md](slice-10/s
   `+306 B` sketch) project `826.60 KiB` (Option A) / `826.98 KiB` (Option B),
   with a conservative real-world estimate of `~3–6 KiB` gzip for hand-authored
   SVG paths (`<= 835 KiB`, well inside `855 KiB` target and `900 KiB` cap).
-  HITL Gate 1 selects Option A vs Option B for the 14 clipart shapes.
+  **Owner locked Option B (`2026-12-20`):** Option A legacy `anemone` transform
+  plus Edition `0.2.21` icon-badged catalog cards and 3-tier `architecture`
+  sizing.
 
 ## 4. Dependency DAG & Session Rotation Checkpoints
 

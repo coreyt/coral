@@ -1,11 +1,14 @@
 # Coral 0.2.21 — HITL Gate 1: Source-Notation & Edition Review Packet (`ENG-06`)
 
-Status: **Awaiting Owner Sign-Off** (required before Slices `20`–`50` alter any
-human-authored syntax, canonical printer output, or catalog contract per
+Status: **Approved by Owner (2026-12-20)** — Items `1`–`7` approved with
+simplifications `#1`, `#2`, and `#3` locked (`#4` kept as `behaviors { ... }`),
+Spike S2 **Option B** (`@graph-ir/core@0.2.5`), and Spike S4 **Option B**
+(Edition `0.2.21` icon-badged catalog cards + pre-layout 3-tier `architecture`
+sizing alongside Option A legacy `anemone` transform). Per
 [CLAUDE.md](../../../../CLAUDE.md),
 [engineering-constraints.md](../../../requirements/engineering-constraints.md#eng-06-human-in-the-loop-hitl-source-notation-and-ir-governance),
 and
-[language-design-and-evolution.md](../../../designs/language-design-and-evolution.md)).
+[language-design-and-evolution.md](../../../designs/language-design-and-evolution.md).
 
 Agent reviews do **not** satisfy `ENG-06`. Every item below uses additive
 edition gating under `@coralVersion "0.2.21"` (with Language Specification
@@ -15,24 +18,21 @@ digests.
 
 ---
 
-## Owner Decisions Requested at HITL Gate 1
+## Owner Decisions Locked at HITL Gate 1 (`2026-12-20`)
 
-1. **Syntax & catalog approval (`Items 1–7` below):** Approve, adjust, or defer
-   each proposed `@coralVersion "0.2.21"` spelling and diagnostic contract.
-2. **Spike S2 — `@graph-ir/core` boundary (`Item 4` & `Item 3`):**
-   - **Option A (`@graph-ir/core@0.2.4` unchanged):** Unlabeled `lost`/`found`
-     only in GraphIR 4 (withhold labels on GraphIR 4 export); `uml-state`
-     internal behaviors stored in `GraphNode.properties.stateBehaviors0221`.
-   - **Option B (Coordinated `@graph-ir/core@0.2.5` bump — recommended if
-     portability is desired now):** Additive optional `label?: string` on
-     `lost`/`found` + typed state-behavior contract in GraphIR 4 (GraphIR 3
-     untouched), published before Slice 40 locks.
-3. **Spike S4 — Clipart modernization (`Item 7`):**
-   - **Option A:** Zero-digest Parrotfish card transform under `anemone` only
-     (keeps Visio-era silhouettes in `hifi`/`lowfi`).
-   - **Option B (recommended):** Option A for legacy `0.2.14` docs under
-     `anemone`, **plus** Edition `0.2.21` icon-badged card catalog + pre-layout
-     3-tier `architecture` sizing (`0.2.8`–`0.2.17` digests remain frozen).
+1. **Syntax & catalog approval (`Items 1–7`):** **Approved** with three
+   simplifications applied (`#1` bracketed classifier modifiers in Item 2,
+   `#2` inferred `lost`/`found` on `*` endpoints in Item 4, and `#3` bare
+   `:port` identifiers only in Item 6); Item 3 keeps `behaviors { ... }` (`#4`)
+   as drafted.
+2. **Spike S2 — `@graph-ir/core` boundary (`Item 4` & `Item 3`):** **Option B
+   selected** — coordinated `@graph-ir/core@0.2.5` bump adding optional
+   `label?: string` on `lost`/`found` + typed state-behavior contract in GraphIR
+   4 (GraphIR 3 untouched), published before Slice 40 locks.
+3. **Spike S4 — Clipart modernization (`Item 7`):** **Option B selected** —
+   Option A Parrotfish `anemone` card transform for legacy `0.2.14` docs, **plus**
+   Edition `0.2.21` icon-badged catalog cards and pre-layout 3-tier
+   `architecture` sizing (`0.2.8`–`0.2.17` digests remain frozen).
 
 ---
 
@@ -104,7 +104,7 @@ digests.
       CLOSED = "closed"
     }
   }
-  Entity = abstract class {
+  Entity class [abstract] {
     attributes {
       - items: List<OrderItem> [static, readonly]
       + rawTag
@@ -118,12 +118,14 @@ digests.
   ```
 
 - **Exact Grammar & Scanner Rules (`0.2.21`):**
-  - **Classifier prefix modifier:** `id [=] [abstract | static] node_kind`
-    (single optional prefix modifier restricted strictly to `class | interface |
-    enum` in `uml-class`; `abstract`/`static` match `Classifier.modifiers` in
-    `graph-ir-4.0.candidate.schema.json:1415–1418`, where `readonly`/`derived`
-    are disallowed on classifiers). Using `abstract`/`static` as a bare
-    `node_kind` or on non-classifier nodes emits a located error.
+  - **Classifier bracket modifier (Simplification #1):**
+    `id [=] class|interface|enum [abstract | static]` inside the existing node
+    bracket list (keeping `id [=] kind [...]` uniform across all 13 notations;
+    no two-token prefix modifier before `node_kind`). `abstract`/`static` match
+    `Classifier.modifiers` in `graph-ir-4.0.candidate.schema.json:1415–1418`,
+    where `readonly`/`derived` are disallowed on classifiers. Duplicates,
+    `readonly`/`derived`, or classifier modifiers on non-classifier kinds emit
+    located errors.
   - **Member modifiers:** Attributes and operations accept `[...]` containing
     distinct tokens from `abstract | static | readonly | derived` (matching
     `graph-ir-4.0.candidate.schema.json:1216–1220,1268–1272`); duplicates or
@@ -158,11 +160,11 @@ digests.
   - *Composability:* Composes cleanly with Mermaid `classDiagram` transpilation
     (closing `enum-literals`, `member-type`, `modifier.abstract`, and
     `type.defaulted` loss codes).
-  - *Unambiguous parsing:* Prefix modifier is restricted to two-token header
-    lookahead before `class|interface|enum`; `literals`, `abstract`, `static`,
-    `readonly`, `derived`, and `note` remain contextual (never globally
-    reserved); `tree-sitter-coral` updates `[$.compartment, $.identifier]` and
-    `identifier` rescue.
+  - *Unambiguous parsing:* Classifier modifiers reuse the existing node bracket
+    list (`id [=] kind [...]`) with no two-token prefix lookahead; `literals`,
+    `abstract`, `static`, `readonly`, `derived`, and `note` remain contextual
+    (never globally reserved); `tree-sitter-coral` updates
+    `[$.compartment, $.identifier]` and `identifier` rescue.
   - *Expressiveness / Readability:* Familiar UML syntax aligned with
     `@graph-ir/core@0.2.4`.
   - *Backward compatibility:* `0.2.8`–`0.2.17` unchanged; `uml-class@1.0.0`
@@ -238,9 +240,10 @@ digests.
   frozen via Spike S1's `!editionAdmits0221` filter). `0.2.21` uses
   `uml-state@1.2.0`; `behaviors` outside `state`/`composite`/`group`, unknown
   behavior keys, or `region` outside `composite`/`group` emit located errors.
-- **GraphIR Boundary (Spike S2):** `Option A` stores behaviors in
-  `GraphNode.properties.stateBehaviors0221`; `Option B` adds a typed GraphIR 4
-  field in `@graph-ir/core@0.2.5`.
+- **GraphIR Boundary (Spike S2 — Option B locked):** `@graph-ir/core@0.2.5`
+  adds a typed optional state-behavior contract in GraphIR 4 (GraphIR 3
+  unchanged), coordinated before Slice 40 locks. `behaviors { ... }` (`#4`) is
+  kept as drafted.
 - **6-Principle & Collision Check:** Reuses compartment and `region` block
   patterns; pseudostate words stay profile-local to `uml-state`; strictly gated
   to `@coralVersion "0.2.21"`.
@@ -267,25 +270,31 @@ digests.
   @diagram uml-sequence
   @coralVersion "0.2.21"
   client participant as "Client"
-  m1 = client -> * [lost] as "dropped"
-  m2 = * -> client [found] as "external event"
+  m1 = client -> * as "dropped"
+  m2 = * -> client as "external event"
+  // Optional explicit annotations remain accepted:
+  // m1 = client -> * [lost] as "dropped"
+  // m2 = * -> client [found] as "external event"
   ```
 
-- **Scanner, Port & Connector Edge Cases:**
+- **Scanner, Port & Connector Edge Cases (Simplification #2):**
   - `scan()` emits `*` as a standalone punctuation token (used strictly as a
     wildcard endpoint in `uml-sequence` `0.2.21`; illegal elsewhere).
-  - Wildcard endpoints reject `:port` qualifiers (`*:p -> client [found]` and
-    `client:p -> * [lost]` emit located errors — missing endpoints have no port
+  - Wildcard endpoints reject `:port` qualifiers (`*:p -> client` and
+    `client:p -> *` emit located errors — missing endpoints have no port
     owner; port on the real participant side is also rejected unless explicitly
     scoped in a future edition).
   - Only forward solid `->` arrows are admitted with `*`; reverse arrows
-    (`client <- * [found]`), dashed/bidirectional/Crow's Foot connectors, and
-    `* -> *` emit located errors.
-  - `client -> *` requires `[lost]`; `* -> client` requires `[found]`.
-- **Canonical Printed Output:** Preserves `client -> * [lost]` and
-  `* -> client [found]` with optional `as "..."` label (under Spike S2 Option A,
-  GraphIR 4 export refuses/withholds the label with an explicit loss
-  diagnostic; under Option B, GraphIR 4 carries optional `label`).
+    (`client <- *`), dashed/bidirectional/Crow's Foot connectors, and `* -> *`
+    emit located errors.
+  - `client -> *` infers `lost` automatically; `* -> client` infers `found`
+    automatically. `[lost]` on `client -> *` and `[found]` on `* -> client` are
+    optional explicit annotations. Mismatched `client -> * [found]` and
+    `* -> client [lost]` emit located errors.
+- **Canonical Printed Output:** Preserves `client -> *` / `* -> client` (and
+  optional `[lost]`/`[found]`) with optional `as "..."` label. Under locked
+  **Spike S2 Option B** (`@graph-ir/core@0.2.5`), GraphIR 4 carries optional
+  `label?: string` on `lost`/`found`.
 - **Diagnostics:** `0.2.8`–`0.2.17` reject `*` and `[lost]`/`[found]`.
   Slice 40 checks `packages/language/src/sequence.ts`
   (`validateSequenceInteraction`) for single-endpoint integrity.
@@ -381,8 +390,12 @@ digests.
     preceding identifier and stops before `-`, `<`, `>`, `(`, or whitespace.
   - Compact relationship ends (`api:out(1..* "role") -> db:access`): port
     attaches strictly before `(` multiplicity/role clauses.
-  - Quoted port names (`api:"out:1" -> db:access`): supported only when `:` is
-    immediately followed by a quoted string or bare identifier with no space.
+  - **Bare identifiers only (Simplification #3):** `:port` shorthand in
+    Graph-Interchange accepts **bare identifiers** only (`api:out ->
+    db:access`), matching saved-source `@diagram` (`candidate028.ts:1004`
+    `isBareId`). Quoted port shorthand (`api:"out:1"`) is excluded so both
+    dialects stay identical; exotic port IDs keep
+    `data {"sourcePort":"out:1"}`.
 - **Diagnostics:** Supplying both `api:p1` and `data {"sourcePort":"p2"}` emits
   a located conflict error (`coral.edge.port.conflict`); empty port after `:`
   emits a located syntax error.
@@ -423,9 +436,11 @@ digests.
     `entity -> entity`, `0.2.14` `block`/`architecture`, `uml-state`, and
     `uml-note`). Slice 50 audits existing strict `architecture` fixtures for
     single-target load balancers and direct `actor -> database` edges.
-  - Clipart modernization follows the owner's **Spike S4 Option A vs Option B**
-    choice using the committed Light/Dark comparison mockup
-    [clipart-vs-card-comparison.html](clipart-vs-card-comparison.html).
+  - Clipart modernization follows the locked **Spike S4 Option B** ruling:
+    Option A Parrotfish `anemone` card transform for legacy `0.2.14` docs,
+    **plus** Edition `0.2.21` icon-badged catalog cards and pre-layout 3-tier
+    `architecture` card sizing (verified against the Light/Dark mockup
+    [clipart-vs-card-comparison.html](clipart-vs-card-comparison.html)).
 - **Diagnostics:** Legacy `0.2.8`–`0.2.17` conformance reports and catalog
   digests remain unchanged. `0.2.21` strict findings emit located U2 rule IDs
   (`actor-entry`, `database-internal`, `load-balancer-targets`, etc.).

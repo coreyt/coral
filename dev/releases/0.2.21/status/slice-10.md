@@ -1,6 +1,6 @@
 # Coral 0.2.21 — Slice 10 Status Record
 
-Status: **Complete — Awaiting Owner HITL Gate 1 (`ENG-06`) Sign-Off** —
+Status: **Complete — Owner HITL Gate 1 (`ENG-06`) Approved (2026-12-20)** —
 executed on branch `dev/0.2.21` in `/mnt/data/worktrees/dev-0.2.21`, branched
 from `main` (`73dd9202ed0cfe4d33d425428954587c8175991e`) above published
 immutable `v0.2.20` (`3403aeba96ee883a9f559d0d9a4e0815375e9795`).
@@ -71,16 +71,22 @@ immutable `v0.2.20` (`3403aeba96ee883a9f559d0d9a4e0815375e9795`).
 | Markdown lint & links | `npm run lint:md` & `node scripts/check-markdown-links.mjs` | **PASS** (`225` files, `0` issues; links OK) |
 | Protected code & terms | `git diff --stat -- packages/` & banned-term `rg` | **PASS** (`0 B` diff in `packages/*`, `0` hits) |
 
-## 3. Next Step (Blocked on Owner HITL Gate 1)
+## 3. Owner HITL Gate 1 Rulings (`2026-12-20`)
 
-Wait for explicit owner rulings on
+Owner approved
 [hitl-gate-1-notation-review.md](../slice-10/hitl-gate-1-notation-review.md):
 
-1. Approve/adjust `0.2.21` syntax & edition items `1`–`7`.
-2. Spike S2: **Option A** (`@graph-ir/core@0.2.4` unchanged) vs **Option B**
-   (coordinated `@graph-ir/core@0.2.5`).
-3. Spike S4: **Option A** (Parrotfish `anemone` transform only) vs **Option B**
-   (Option A for legacy `0.2.14` + Edition `0.2.21` icon-badged catalog cards).
+1. **Items `1`–`7` approved** with simplifications `#1` (bracketed classifier
+   modifiers: `Entity class [abstract] {`), `#2` (inferred `lost`/`found` on `*`
+   endpoints: `client -> *`, `* -> client`, optional explicit annotations), and
+   `#3` (bare `:port` identifiers only in Graph-Interchange). Item 3 keeps
+   `behaviors { ... }` (`#4`) as drafted.
+2. **Spike S2 — Option B locked:** coordinated `@graph-ir/core@0.2.5` bump
+   (optional `label?: string` on `lost`/`found` + typed state-behavior contract
+   in GraphIR 4, GraphIR 3 untouched), coordinated before Slice 40 locks.
+3. **Spike S4 — Option B locked:** Option A Parrotfish `anemone` card transform
+   for legacy `0.2.14` docs **plus** Edition `0.2.21` icon-badged catalog cards
+   and pre-layout 3-tier `architecture` sizing (`0.2.8`–`0.2.17` frozen).
 
-Once approved, rotate coordinator session and start **Slice 20**
-(`Anti-Forking Backbone & 0.2.17 Digest Guardrail`).
+**Slice 20** (`Anti-Forking Backbone & 0.2.17 Digest Guardrail`) and **Slice
+30** have zero dependency on `@graph-ir/core@0.2.5` and proceed immediately.
