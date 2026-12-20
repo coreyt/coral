@@ -29,6 +29,16 @@ the next planned milestones are:
   budgeting against the `816 KiB` pre-`elkjs@0.12.1` baseline (`0.2.20`
   retains the `900 KiB` owner exemption at `825.5 KiB`), and shared design to
   promote `coral-plan/1` into `@coral-viz/language`.
+- **`0.2.23` (AI / LLM harness adoption & agent-native tooling):** Refresh
+  `skills/coral/` for `0.2.21+` across all `13` notations and ship a 1-click
+  plugin bundle (Skill + MCP server + interactive MCP App viewer); add a short
+  zero-setup `coral` CLI entry (`render`, `guide`, `from-mermaid`); upgrade
+  `@coral-viz/mcp-server` with catalog-backed `coral_notation_guide` / MCP
+  `resources`, `anemone` default + compact/file/`txt` output, `coral_generate`
+  cleanup, and opt-in `repairCoralDsl`; make Mermaid-in -> Anemone-out with an
+  "Open in Coral Editor" deep link a first-class entry path; and keep Coral
+  standalone at the front door while positioning `tectra + coral` as an optional
+  governed workflow track.
 - **`0.2.24` & `0.2.26` (Paired human + agent continuity & primary `Show HN`):**
   `coral_apply_plan` (`#4`, `0.2.24`) and saved-source canvas waypoints (`#6`,
   `0.2.26`) sharing the promoted `@coral-viz/language` mutation kernel,

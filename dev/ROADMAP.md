@@ -453,6 +453,7 @@ interaction fixes.
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
+| — | Zero-friction AI / LLM harness adoption & agent-native tooling | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI entry, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl` helper, Mermaid-in -> Anemone-out wedge with editor deep link, and standalone Coral front door alongside optional `tectra + coral` governed workflows. |
 | 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
 | 6 | Canvas bends saved into Coral routes & primary `Show HN` launch | 0.2.26 | Bend gestures compile through the shared mutation kernel into saved route blocks, pass the 8-step human+agent flagship acceptance test, and anchor the primary `Show HN` integrated workflow launch. |
 | 8b | Full Edge & screen-reader accessibility audit | 0.2.28+ / 0.3.0 | Full non-Chrome browser matrix and NVDA/VoiceOver assistive tech evidence verified. |
@@ -461,8 +462,8 @@ interaction fixes.
 
 The 0.2.17 text renderer adds paginated document and code-comment workflows to
 the first two priorities. All 13 notation adapters are included in 0.2.17.
-Unallocated odd patch versions (`0.2.19`, `0.2.21`, `0.2.23`, `0.2.25`) remain
-reserved exclusively for hotfixes and interaction patches.
+Unallocated odd patch versions (`0.2.19`, `0.2.25`) remain reserved exclusively
+for hotfixes and interaction patches.
 
 ## Released in 0.2.17
 
@@ -726,6 +727,35 @@ remains the latest published baseline):
   promotion of the pure `coral-plan/1` source-preserving mutation engine out of
   `@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`) into
   `@coral-viz/language`, along with joint human+agent acceptance fixtures.
+
+## Planned for 0.2.23
+
+- **Portable `0.2.21+` Agent Skill & 1-click harness plugin bundle:** Refresh
+  `skills/coral/` (`SKILL.md` plus progressive-disclosure per-notation
+  references across all `13` notations, `anemone` default,
+  validate-before-return guidance, and the Mermaid-upgrade workflow) and package
+  the Skill, MCP server, and MCP App viewer as one installable plugin across
+  Claude Code (`.claude-plugin`), Antigravity Marketplace, and Codex/Cursor.
+- **Frictionless ad-hoc CLI entry (`coral` short command):** Provide a concise
+  zero-setup CLI entry (`coral render --style anemone`, `coral render --format
+  txt`, `coral guide <notation>`, `coral from-mermaid`) so bash-capable coding
+  agents invoke Coral in one call with zero MCP configuration.
+- **Agent-native `@coral-viz/mcp-server` & interactive MCP App UI:** Serve
+  auto-generated catalog-backed notation guides (`coral_notation_guide` and MCP
+  `resources` using deterministic prompt-curriculum principles); add an
+  interactive MCP App viewer on `coral_render` (pan/zoom, light/dark,
+  `anemone`/`hifi`/`lowfi`, export SVG/PNG/Coral) with `anemone` as default and
+  compact, file-output, or `txt` responses for text-only hosts; fix the
+  `coral_generate` regex-heuristic footgun via structured spec input or explicit
+  scoping; and expose opt-in `repairCoralDsl` for single-hop recovery.
+- **Mermaid-in -> Anemone-out wedge & editor deep-link handoff:** Make
+  deterministic Mermaid-to-Coral upgrade (editable `.coral`, `anemone` SVG/HTML,
+  and ASCII PR comment) a first-class CLI, MCP, and skill entry path that
+  returns an "Open in Coral Editor" deep link for interactive visual editing.
+- **Standalone front door vs. optional `tectra + coral` governed track:** Keep
+  Coral `100%` standalone with zero Tectra dependency at the ad-hoc entry point,
+  while positioning `tectra + coral` as a separate optional integration for
+  policy-gated, receipt-verified architecture-as-code and repo-sync workflows.
 
 ## Planned for 0.2.24
 
