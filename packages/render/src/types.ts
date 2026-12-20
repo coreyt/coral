@@ -296,12 +296,20 @@ export interface NotationDefinition {
   symbols0214?: string[];
   /** Additive symbols introduced in edition 0.2.17 (keeps 0.2.8/0.2.14 digests immutable). */
   symbols0217?: string[];
+  /** Additive symbols introduced in edition 0.2.21 (keeps 0.2.8/0.2.14/0.2.17 digests immutable). */
+  symbols0221?: string[];
   edgeStyles?: Record<string, NotationEdgeStyle>;
   /** Additive edge styles introduced in edition 0.2.17 (keeps 0.2.8/0.2.14 digests immutable). */
   edgeStyles0217?: Record<string, NotationEdgeStyle>;
+  /** Additive edge styles introduced in edition 0.2.21 (keeps 0.2.8/0.2.14/0.2.17 digests immutable). */
+  edgeStyles0221?: Record<string, NotationEdgeStyle>;
   defaultEdgeStyle: string | NotationEdgeStyle;
   connectionRules: ConnectionRule[];
+  /** Additive connection rules introduced in edition 0.2.21 (keeps 0.2.8/0.2.14/0.2.17 digests immutable). */
+  connectionRules0221?: ConnectionRule[];
   validation?: NotationValidation;
+  /** Additive validation rules introduced in edition 0.2.21 (keeps 0.2.8/0.2.14/0.2.17 digests immutable). */
+  validation0221?: NotationValidation;
   graphModes?: Record<string, {
     name: string;
     description?: string;

@@ -39,9 +39,10 @@ describe('the real Slice 49 accuracy fixture corpus', () => {
       if (f.meta.notationId) {
         const validTypes = getValidTypesForNotation(f.meta.notationId);
         if (f.meta.notationId === 'erd') {
-          // Retain this historical GraphIR fixture without advertising disabled Chen source.
+          // 0.2.8 disables Chen source while default 0.2.17 enables Crow's Foot ERD.
           expect(HEADER_MANIFEST_028['0.2.8'].erd.enabled).toBe(false);
-          expect(validTypes.size).toBe(0);
+          expect(getValidTypesForNotation('erd', '0.2.8').size).toBe(0);
+          expect(validTypes.size).toBeGreaterThan(0);
         } else {
           expect(validTypes.size, `${f.meta.caseId}: notationId "${f.meta.notationId}" must resolve to a non-empty valid-type set`).toBeGreaterThan(0);
         }

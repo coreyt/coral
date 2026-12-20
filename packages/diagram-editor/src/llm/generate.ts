@@ -23,7 +23,7 @@ import { extractDslFromResponse, validateOutput, checkStructuralDrift, extractEx
 import { parseCoralDSL, parseMermaidDSL, editorDiagnostic } from '../parsers';
 import { lintAgainstNotation } from './notationLint';
 import { validateAiFormat } from './aiFormatPolicy';
-import { HEADER_MANIFEST_028, parseHeader028, repairCoralDsl } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, HEADER_MANIFEST_028, parseHeader028, repairCoralDsl } from '@coral-viz/language';
 import { parse } from '@coral-viz/language/parser';
 import {
   finalizeSpatialCandidate,
@@ -33,7 +33,7 @@ import {
   type SpatialPlan,
 } from './spatial';
 
-const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8',
+const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.17',
   trustedDigests: Object.fromEntries([
     ...Object.values(HEADER_MANIFEST_028['0.2.8']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.14']!),
@@ -114,23 +114,37 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
 
   const sourceProfile = outputFormat === 'coral'
     ? existingDsl?.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1] : undefined;
-  const sourceHeader = sourceProfile && existingDsl
-    ? parseHeader028(existingDsl, headerRuntime028).header : undefined;
+  const parsedSourceHeader = sourceProfile && existingDsl
+    ? parseHeader028(existingDsl, headerRuntime028) : undefined;
+  const sourceHeader = parsedSourceHeader?.header;
+  const activeEdition = sourceHeader?.effectiveCoralVersion ?? parsedSourceHeader?.effectiveCoralVersion ?? '0.2.17';
+  const editionKey = editionAdmits0217(activeEdition) ? '0.2.17'
+    : editionAdmits0214(activeEdition) ? '0.2.14' : '0.2.8';
   const profile = sourceProfile ?? notationId;
   if (outputFormat === 'coral' && intent !== 'help') {
-    const installed = profile ? HEADER_MANIFEST_028['0.2.8']?.[profile] : undefined;
+    const installed = profile ? HEADER_MANIFEST_028[editionKey]?.[profile] : undefined;
+    const characterOnlyState = profile === 'uml-state' && editionKey !== '0.2.17';
     const mismatched = sourceProfile !== undefined && notationId !== undefined && sourceProfile !== notationId;
-    if (mismatched || (profile && (!installed || installed.enabled === false))) {
+    if (mismatched || (profile && (!installed || installed.enabled === false || characterOnlyState))) {
       const code = mismatched ? 'header.diagram.mismatch'
-        : installed?.enabled === false ? 'header.diagram.disabled' : 'header.diagram.unknown';
+        : installed?.enabled === false || characterOnlyState ? 'header.diagram.disabled' : 'header.diagram.unknown';
       const message = mismatched
         ? `The saved @diagram ${sourceProfile} source does not match the active ${notationId} profile.`
-        : `The ${profile} diagram profile is not enabled for Coral 0.2.8 source generation.`;
+        : `The ${profile} diagram profile is not enabled for Coral ${editionKey} source generation.`;
       return { success: false, error: message, retries: 0, driftDetected: false,
         outputFormat, intent, diagnostics: [{ code, message, attempt: 0, format: outputFormat }] };
     }
   }
 
+  const hasExplicitPin = outputFormat === 'coral' && existingDsl
+    ? /^[ \t]*@(?:catalogVersion|profileVersion|conformanceLevel)\b/m.test(existingDsl) : false;
+  if (outputFormat === 'coral' && intent !== 'help' && sourceProfile && !sourceHeader && hasExplicitPin) {
+    const diag = parsedSourceHeader?.diagnostics[0];
+    const code = diag?.code ?? 'header.edition.mismatch';
+    const message = diag?.message ?? 'The saved Coral header pins could not be verified for AI editing.';
+    return { success: false, error: message, retries: 0, driftDetected: false,
+      outputFormat, intent, diagnostics: [{ code, message, attempt: 0, format: outputFormat }] };
+  }
   const changedSavedHeader = (candidate: string, attempt: number) => {
     if (outputFormat !== 'coral' || !profile) return undefined;
     const candidateProfile = candidate.match(/^[ \t]*@diagram[ \t]+([A-Za-z][A-Za-z0-9-]*)/m)?.[1];
@@ -138,7 +152,13 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
       const message = `The candidate @diagram ${candidateProfile} does not match the active ${profile} profile.`;
       return { code: 'header.diagram.mismatch', message, attempt, format: 'coral' as const };
     }
-    if (!sourceHeader) return undefined;
+    if (!sourceHeader) {
+      if (hasExplicitPin) {
+        const message = 'The saved Coral header pins could not be verified against the candidate.';
+        return { code: 'header.edition.mismatch', message, attempt, format: 'coral' as const };
+      }
+      return undefined;
+    }
     const candidateHeader = parseHeader028(candidate, headerRuntime028).header;
     if (!candidateHeader) return undefined;
     if (candidateHeader.effectiveCoralVersion !== sourceHeader.effectiveCoralVersion ||
@@ -242,7 +262,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
   if (intent === 'fix') {
     const repairPreflight = repairExistingDslForFix(existingDsl, outputFormat);
     const systemPrompt = composeFixSystemPrompt(
-      repairPreflight.originalDsl, diagnostics || '', notationId, outputFormat, repairPreflight.suggestion,
+      repairPreflight.originalDsl, diagnostics || '', notationId, outputFormat, repairPreflight.suggestion, activeEdition,
     );
     const attemptPrompt = composeUserPrompt(prompt) + composeLayoutContext(request.layout, outputFormat);
     let explanation = '';
@@ -420,7 +440,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
     : [];
 
   // Compose prompts
-  const systemPrompt = composeSystemPrompt(mode, existingDsl, notationId, outputFormat)
+  const systemPrompt = composeSystemPrompt(mode, existingDsl, notationId, outputFormat, activeEdition)
     + (spatialPlan ? spatialPlanContext(spatialPlan) : '');
   const userPrompt = composeUserPrompt(prompt) + composeLayoutContext(request.layout, outputFormat);
 
@@ -544,7 +564,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
           ? { nodes: interchange.graph.nodes.map((node) => ({ ...node, label: node.label ?? node.id })),
             edges: interchange.graph.edges }
           : parseCoralDSL(candidate);
-        const lintResults = lintAgainstNotation(parsedForLint.nodes, parsedForLint.edges, notationId);
+        const lintResults = lintAgainstNotation(parsedForLint.nodes, parsedForLint.edges, notationId, activeEdition);
         const lintErrors = lintResults.filter((item) => item.severity === 'error');
         if (lintErrors.length > 0) {
           lastError = `Notation errors: ${lintErrors[0].message}`;
@@ -606,7 +626,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
 
     if (notationId) {
       const parsed = outputFormat === 'mermaid' ? parseMermaidDSL(candidate) : parseCoralDSL(candidate);
-      const lintResults = lintAgainstNotation(parsed.nodes, parsed.edges, notationId);
+      const lintResults = lintAgainstNotation(parsed.nodes, parsed.edges, notationId, activeEdition);
       const lintErrors = lintResults.filter((r) => r.severity === 'error');
 
       if (lintErrors.length > 0) {

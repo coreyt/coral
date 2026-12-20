@@ -7,14 +7,20 @@
 
 import type { LayoutDirection } from '@coral-viz/render/layout';
 import type { ShapeDefinition } from '../types.js';
-import { bpmnEventFrame028, bpmnEventPathPrimitives028, isBpmnEventSymbol028, isUserOutlineShape029,
-  resolveShapePath, stencilCaptionHeight028, stencilFit028, stencilPathPrimitives028, type RenderStyle028 } from '@coral-viz/render';
+import { bpmnEventFrame028, bpmnEventPathPrimitives028, catalogSymbol029, isBpmnEventSymbol028,
+  isBpmnGatewaySymbol028, isStateMarkerSymbol0217, isUserOutlineShape029, resolveShapePath,
+  stateMarkerPathPrimitives0217, stencilCaptionHeight028, stencilFit028, stencilPathPrimitives028,
+  symbolMarkerName, symbolMarkerPrimitives, type RenderStyle028 } from '@coral-viz/render';
 
 export interface ShapeRendererProps {
   layoutDirection?: LayoutDirection;
   /** Stable semantic owner; used for inspectable visual part IDs. */
   ownerId?: string;
   symbolId?: string;
+  /** Optional explicit gateway marker ('X' | '+' | 'O' | 'pentagon'); defaults from symbol catalog. */
+  symbolMarker?: string;
+  /** Background paper fill for compound markers such as uml-state-final. */
+  paper?: string;
   /** Shape definition to render */
   shape: ShapeDefinition;
   /** Width to render at (overrides defaultSize) */
@@ -60,6 +66,8 @@ export function ShapeRenderer({
   shape,
   ownerId,
   symbolId,
+  symbolMarker,
+  paper,
   width,
   height,
   fill = '#ffffff',
@@ -76,21 +84,88 @@ export function ShapeRenderer({
   const finalWidth = width ?? shape.defaultSize.width;
   const finalHeight = height ?? shape.defaultSize.height;
   const viewBox = parseViewBox(shape.viewBox);
-  if (renderStyle028 && isBpmnEventSymbol028(symbolId)) {
-    const frame = bpmnEventFrame028(finalWidth, finalHeight, layoutDirection);
+  const resolvedPaper = paper ?? '#ffffff';
+  const minEventHeight = layoutDirection === 'UP' || layoutDirection === 'DOWN' ? 64 : 68;
+  if (isBpmnEventSymbol028(symbolId)) {
+    const style = renderStyle028 ?? 'hifi';
     const eventParts = bpmnEventPathPrimitives028(ownerId ?? shape.id, symbolId!,
-      renderStyle028, fill, stroke);
-    return <svg width={finalWidth} height={finalHeight}
-      viewBox={`0 0 ${finalWidth} ${finalHeight}`} className={className}
-      style={{ display: 'block', overflow: 'visible' }}>
-      <g transform={`translate(${frame.x} ${frame.y})`}>
+      style, fill, stroke);
+    if (finalWidth < 56 || finalHeight < minEventHeight) {
+      return <svg width={finalWidth} height={finalHeight}
+        viewBox="0 0 56 56" className={className}
+        style={{ display: 'block', overflow: 'visible' }}>
         {eventParts.map((part) => <path key={part.id} data-coral-part-id={part.id}
           d={part.d} fill={part.fill} stroke={part.stroke}
           strokeWidth={part.strokeWidth} strokeLinecap={part.strokeLinecap}
           strokeLinejoin={part.strokeLinejoin} />)}
-      </g>
+      </svg>;
+    }
+    if (renderStyle028) {
+      const frame = bpmnEventFrame028(finalWidth, finalHeight, layoutDirection);
+      return <svg width={finalWidth} height={finalHeight}
+        viewBox={`0 0 ${finalWidth} ${finalHeight}`} className={className}
+        style={{ display: 'block', overflow: 'visible' }}>
+        <g transform={`translate(${frame.x} ${frame.y})`}>
+          {eventParts.map((part) => <path key={part.id} data-coral-part-id={part.id}
+            d={part.d} fill={part.fill} stroke={part.stroke}
+            strokeWidth={part.strokeWidth} strokeLinecap={part.strokeLinecap}
+            strokeLinejoin={part.strokeLinejoin} />)}
+        </g>
+      </svg>;
+    }
+  }
+  if (isStateMarkerSymbol0217(symbolId)) {
+    const markerFill = fill === 'none'
+      ? (symbolId === 'uml-state-final' ? resolvedPaper : stroke)
+      : fill;
+    const markerParts = stateMarkerPathPrimitives0217(
+      ownerId ?? shape.id,
+      symbolId!,
+      renderStyle028 ?? 'hifi',
+      finalWidth,
+      finalHeight,
+      markerFill,
+      stroke,
+      resolvedPaper,
+    );
+    return <svg width={finalWidth} height={finalHeight}
+      viewBox={`0 0 ${finalWidth} ${finalHeight}`} className={className}
+      style={{ display: 'block', overflow: 'visible' }}>
+      {markerParts.map((part) => <path key={part.id} data-coral-part-id={part.id}
+        d={part.d} fill={part.fill} stroke={part.stroke}
+        strokeWidth={part.strokeWidth} strokeLinecap={part.strokeLinecap}
+        strokeLinejoin={part.strokeLinejoin} />)}
     </svg>;
   }
+  const gatewayMarker = isBpmnGatewaySymbol028(symbolId)
+    ? (symbolMarker ?? (symbolId ? catalogSymbol029(symbolId)?.marker : undefined))
+    : undefined;
+  const gatewayMarkerSize = gatewayMarker ? Math.min(viewBox.width, viewBox.height) * 0.4 : 0;
+  const gatewayMarkerX = viewBox.x + (viewBox.width - gatewayMarkerSize) / 2;
+  const gatewayMarkerY = viewBox.y + (viewBox.height - gatewayMarkerSize) / 2;
+  const renderedGatewayMarker = gatewayMarker ? (
+    <g
+      role="img"
+      aria-label={symbolMarkerName(gatewayMarker)}
+      data-coral-symbol-marker={gatewayMarker}
+      data-coral-role="symbol-marker"
+      transform={`translate(${gatewayMarkerX} ${gatewayMarkerY}) scale(${gatewayMarkerSize / 16} ${gatewayMarkerSize / 16})`}
+    >
+      <title>{symbolMarkerName(gatewayMarker)}</title>
+      {symbolMarkerPrimitives(gatewayMarker).map((marker, index) => (
+        <path
+          key={`${ownerId ?? shape.id}:symbol-marker:${index + 1}`}
+          data-coral-part-id={`${ownerId ?? shape.id}:symbol-marker:${index + 1}`}
+          d={marker.d}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </g>
+  ) : null;
 
   const captionCtx = symbolId ? { symbolId } : undefined;
   const captioned = stencilCaptionHeight028(shape.id, captionCtx) > 0;
@@ -192,6 +267,7 @@ export function ShapeRenderer({
         </defs>
       )}
       {renderedParts}
+      {renderedGatewayMarker}
     </svg>
   );
 }

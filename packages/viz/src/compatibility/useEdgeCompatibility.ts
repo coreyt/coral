@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useCallback } from 'react';
-import { notationRegistry, resolveNotationNode028, symbolRegistry, type DocumentCatalog029 } from '@coral-viz/render';
+import { notationRegistry, resolveCatalogSymbol0221, resolveNotationNode028, type DocumentCatalog029 } from '@coral-viz/render';
 import { getEdgeCompatibility, validateConnection } from './validateConnection.js';
 import type {
   CoralNode,
@@ -97,8 +97,8 @@ function extractNodeInfo(node: CoralNode, notationId: string): NodeConnectionInf
     }, notationId, catalog)
     : undefined;
   const symbolWithoutProfile = projectedSymbol !== undefined
-    ? projectedSymbol.startsWith('local.') ? undefined : symbolRegistry.get(projectedSymbol)
-    : symbolRegistry.get(data.nodeType);
+    ? resolveCatalogSymbol0221(projectedSymbol)
+    : resolveCatalogSymbol0221(data.nodeType);
   const unresolvedWithoutProfile = interpretation === undefined
     ? projectedSymbol !== undefined && projectedSymbol !== '' && !symbolWithoutProfile
       ? { code: 'coral.symbol.unknown', message: `Unknown symbol ${projectedSymbol}` }

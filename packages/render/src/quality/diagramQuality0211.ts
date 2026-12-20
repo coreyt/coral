@@ -14,6 +14,7 @@ import { sceneNodeShape029 } from '../catalogLookup029.js';
 import { stencilFit028 } from '../stencilAnchorGeometry028.js';
 import { bpmnGatewayFrame028, isBpmnGatewaySymbol028 } from '../bpmnGatewayVisual028.js';
 import { bpmnEventFrame028, isBpmnEventSymbol028 } from '../bpmnEventVisual028.js';
+import { isStateCircleSymbol0217, isStateSyncBarSymbol0217, stateCircleRadius0217 } from '../stateVisual0217.js';
 import { inkBoundsForFrame0211 } from '../layout/shapeInkBounds0211.js';
 
 export interface QualityPoint0211 {
@@ -1040,6 +1041,16 @@ export function normalizePreparedScene0211(
       } else if (isBpmnEventSymbol028(resolved.symbolId)) {
         const ev = bpmnEventFrame028(placed.width, placed.height, options.direction ?? 'RIGHT');
         glyphBBox = { x: fullBBox.x + ev.x, y: fullBBox.y + ev.y, width: ev.width, height: ev.height };
+      } else if (isStateCircleSymbol0217(resolved.symbolId)) {
+        const r = stateCircleRadius0217(placed.width, placed.height);
+        glyphBBox = {
+          x: fullBBox.x + placed.width / 2 - r,
+          y: fullBBox.y + placed.height / 2 - r,
+          width: r * 2,
+          height: r * 2,
+        };
+      } else if (isStateSyncBarSymbol0217(resolved.symbolId)) {
+        glyphBBox = fullBBox;
       } else {
         const shape = sceneNodeShape029(resolved);
         if (shape) {

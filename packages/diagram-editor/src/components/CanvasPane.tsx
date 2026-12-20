@@ -30,7 +30,7 @@ import {
 } from '@xyflow/react';
 import { SymbolNode, EditProvider, CompatibilityEdge, useAxisConstrain,
   SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
-import { caveatFontCss028, embeddedFontCssFor, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
+import { caveatFontCss028, embeddedFontCssFor, isContainerNode028, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { isNativeEditingTarget } from '../authoringShortcuts';
@@ -244,7 +244,7 @@ export interface CanvasPaneProps {
   onDropStencil?: (
     entryKey: string,
     position: { x: number; y: number },
-    options?: { pinned?: boolean },
+    options?: { pinned?: boolean; parentId?: string; parentOffset?: { x: number; y: number } },
   ) => void;
 }
 
@@ -697,6 +697,7 @@ export function CanvasPane({
   statusText,
   updateStatus = null,
   edgeStyles,
+  notation,
   stencilDropDisabled = false,
   onDropStencil,
 }: CanvasPaneProps) {
@@ -1116,13 +1117,73 @@ export function CanvasPane({
               : { x: event.clientX, y: event.clientY };
             const width = typeof payload.defaultSize?.width === 'number' ? payload.defaultSize.width : 120;
             const height = typeof payload.defaultSize?.height === 'number' ? payload.defaultSize.height : 60;
+            const nodeById = new Map(sceneNodes.map((item) => [item.id, item]));
+            const hasChildren = new Set(sceneNodes.flatMap((item) => (item.parentId ? [item.parentId] : [])));
+            const absolutePositionOf = (node: Node): { x: number; y: number } => {
+              let x = node.position?.x ?? 0;
+              let y = node.position?.y ?? 0;
+              let current = node.parentId ? nodeById.get(node.parentId) : undefined;
+              const seen = new Set([node.id]);
+              while (current && !seen.has(current.id)) {
+                seen.add(current.id);
+                x += current.position?.x ?? 0;
+                y += current.position?.y ?? 0;
+                current = current.parentId ? nodeById.get(current.parentId) : undefined;
+              }
+              return { x, y };
+            };
+            const positiveFinite = (value: unknown): number | undefined =>
+              typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+            let hitParent: { id: string; abs: { x: number; y: number }; area: number } | undefined;
+            for (const candidate of sceneNodes) {
+              if (candidate.hidden) continue;
+              const data = candidate.data as {
+                nodeType?: unknown;
+                symbolId?: unknown;
+                canonical?: { classifier?: unknown };
+                sceneOrigin028?: { width?: number; height?: number };
+              } | undefined;
+              const isContainer = isContainerNode028(
+                {
+                  type: typeof data?.nodeType === 'string' ? data.nodeType : '',
+                  ...(typeof data?.symbolId === 'string' ? { symbol: data.symbolId } : {}),
+                  ...(data?.canonical?.classifier ? { classifier: data.canonical.classifier as never } : {}),
+                  ...(hasChildren.has(candidate.id) ? { children: [{} as never] } : {}),
+                },
+                notation,
+              );
+              if (!isContainer) continue;
+              const abs = absolutePositionOf(candidate);
+              const cw = positiveFinite(candidate.measured?.width)
+                ?? positiveFinite(candidate.width)
+                ?? positiveFinite(data?.sceneOrigin028?.width)
+                ?? 120;
+              const ch = positiveFinite(candidate.measured?.height)
+                ?? positiveFinite(candidate.height)
+                ?? positiveFinite(data?.sceneOrigin028?.height)
+                ?? 60;
+              if (flow.x >= abs.x && flow.x <= abs.x + cw && flow.y >= abs.y && flow.y <= abs.y + ch) {
+                const area = cw * ch;
+                if (!hitParent || area < hitParent.area) {
+                  hitParent = { id: candidate.id, abs, area };
+                }
+              }
+            }
+            // Forward original flow coordinates plus parentOffset so fallback to top-level
+            // on a braceless/inline container retains exact drop coordinates.
             onDropStencil(
               payload.key,
               {
                 x: Math.round(flow.x - width / 2),
                 y: Math.round(flow.y - height / 2),
               },
-              { pinned: event.shiftKey },
+              {
+                pinned: event.shiftKey,
+                ...(hitParent ? {
+                  parentId: hitParent.id,
+                  parentOffset: { x: Math.round(hitParent.abs.x), y: Math.round(hitParent.abs.y) },
+                } : {}),
+              },
             );
           } catch {
             // Ignore malformed drag payload.

@@ -8,7 +8,7 @@ import {
   type LayoutOptionInput,
   type LayoutResult,
 } from '@coral-viz/render/layout';
-import { symbolRegistry, type DocumentCatalog029 } from '@coral-viz/render';
+import { resolveCatalogSymbol0221, type DocumentCatalog029 } from '@coral-viz/render';
 import type {
   CoralEdge, CoralNode, GraphIR, GraphNode, LayoutOptions,
   Position, SizingMode,
@@ -71,7 +71,7 @@ function userSymbolFrame029(node: CoralNode): { width: number; height: number } 
 
 function getShapeIdFromNode(node: CoralNode): string {
   const symbolId = node.data.symbolId as string | undefined;
-  const symbol = symbolId && !symbolId.startsWith('local.') ? symbolRegistry.get(symbolId) : undefined;
+  const symbol = resolveCatalogSymbol0221(symbolId);
   if (symbol) return symbol.shape;
   return {
     service: 'rectangle', database: 'cylinder', external_api: 'cloud', actor: 'actor',

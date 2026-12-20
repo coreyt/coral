@@ -12,7 +12,7 @@ import { verifySpatialConstraints028, type SpatialSidecar028 } from '../layout/t
 
 import type { GraphIR, NotationProfile, Position } from '@graph-ir/core';
 import { editionAdmits0214 } from '@coral-viz/language';
-import type { GraphNode, GraphEdge } from '../types.js';
+import type { GraphNode, GraphEdge, SizingMode } from '../types.js';
 import type { LayoutSection } from '../layout/types.js';
 import type { LayoutDirection } from '../layout/types.js';
 import type { SourceEdgeDirection028 } from '../sourceDirection028.js';
@@ -80,7 +80,7 @@ import {
   RenderCapabilityError,
   classifierMinimumSize,
   classifierPresentationMinimumSize0214,
-  effectiveClassifierPresentation0214,
+  resolveTabularCompartmentPresentation0221,
   fitClassifierFrame028,
   fitPlainRectangleInk028,
   assertRenderableInterpretation028,
@@ -90,6 +90,7 @@ import {
   stableSvgId,
   type RenderSceneEdge,
 } from '../scene.js';
+import { deriveCatalogEdition0221 } from '../notations/index.js';
 import {
   isSequenceRenderGraph,
   layoutSequence,
@@ -326,6 +327,8 @@ export interface SvgOptions {
   documentCatalog029?: CatalogSnapshot028;
   /** Caller-chosen DOM scope for multiple inline instances. Omission gives reproducible standalone bytes. */
   domIdNamespace?: string;
+  /** Optional sizing mode override ('adaptive' default). */
+  sizingMode?: SizingMode;
   /** Document edit revision, when a live consumer has one. */
   revision?: string | number;
 }
@@ -475,7 +478,7 @@ function alternateVisualFont028(node: GraphNode, options: SvgOptions): ResolvedF
 
 /** Measure a node with the same font and symbol rules used by the serializer. */
 export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: number; height: number } {
-  const displayText = nodeDisplayText0214(node);
+  const displayText = nodeDisplayText0214(node, options.notation, options.documentCatalog029);
   const font = resolveSvgNodeFont(node, options);
   if (!font) {
     const measured = measureText({
@@ -518,7 +521,7 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
   const measure = (face: ResolvedFont) => computeNodeSize({
     text: displayText,
     shapeId,
-    sizingMode: 'adaptive',
+    sizingMode: options.sizingMode === 'uniform' ? 'adaptive' : options.sizingMode ?? 'adaptive',
     fontFamily: face.cssFamily,
     fontSize: face.size,
     fontWeight: face.weight,
@@ -528,7 +531,7 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
     layoutDirection: options.layoutDirection,
   });
   const selectedBase = measure(font);
-  const erdPres = !node.classifier ? effectiveClassifierPresentation0214(node) : undefined;
+  const erdPres = !node.classifier ? resolveTabularCompartmentPresentation0221(node)?.presentation : undefined;
   const selectedClassifier = node.classifier
     ? classifierMinimumSize(node.classifier, {
       fontSize: font.size, fontFamily: font.cssFamily,
@@ -567,8 +570,8 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
 
 /** Elastic frames use their own full-width title region, independent of the
  * nominal process glyph's inset. Bounds describe actual glyph ink. */
-function containerTitleLayout028(node: GraphNode, width: number, font: ResolvedFont): NodeLabelLayout {
-  const measured = measureText({ text: nodeDisplayText0214(node), fontFamily: font.cssFamily,
+function containerTitleLayout028(node: GraphNode, width: number, font: ResolvedFont, options?: SvgOptions): NodeLabelLayout {
+  const measured = measureText({ text: nodeDisplayText0214(node, options?.notation, options?.documentCatalog029), fontFamily: font.cssFamily,
     fontSize: font.size, fontWeight: font.weight, lineHeight: font.lineHeight,
     maxWidth: Math.max(1, width - 16) });
   const metrics = textInkVertical028(measured.lines.join(''), font);
@@ -583,7 +586,7 @@ function containerTitleLayout028(node: GraphNode, width: number, font: ResolvedF
 export function containerTitleBox028(node: GraphNode, width: number, options: SvgOptions = {}) {
   const fonts = [resolveSvgNodeFont(node, options), alternateVisualFont028(node, options)].filter(
     (font): font is ResolvedFont => Boolean(font));
-  const layouts = fonts.map(font => containerTitleLayout028(node, width, font));
+  const layouts = fonts.map(font => containerTitleLayout028(node, width, font, options));
   const textWidth = Math.max(0, ...layouts.map(layout => layout.textWidth));
   return { x: (width - textWidth) / 2, y: 3.5, width: textWidth,
     height: Math.max(0, ...layouts.map(layout => layout.textHeight)) };
@@ -611,7 +614,7 @@ function narrowestFrameWidth028(node: GraphNode, options: SvgOptions): number {
 }
 
 export function containerLayoutOptions028(node: GraphNode, options: SvgOptions = {}, hasChildren = false): GraphNode['layoutOptions'] {
-  if (!isContainerNode028(node) && !hasChildren) return node.layoutOptions;
+  if (!isContainerNode028(node, options.notation, options.documentCatalog029) && !hasChildren) return node.layoutOptions;
   // Explicit local coordinates are already frame-relative. Derive header
   // padding only for automatic child placement; never translate authored pins.
   if (node.children?.some(child => child.position)) {
@@ -676,13 +679,13 @@ export function svgFontFaceRequests(
 }
 
 /** Flatten to drawable nodes with absolute geometry. */
-function place(nodes: GraphNode[], options: SvgOptions, portable: boolean, containers = containerNodeIds028(nodes)): PlacedNode[] {
+function place(nodes: GraphNode[], options: SvgOptions, portable: boolean, containers = containerNodeIds028(nodes, options.notation, options.documentCatalog029)): PlacedNode[] {
   const out: PlacedNode[] = [];
   const legacySize = options.fontSize ?? DEFAULT_RENDER_FONT_SETTINGS.size;
 
   const walk = (list: GraphNode[], offsetX = 0, offsetY = 0) => {
     for (const node of list) {
-      const label = nodeDisplayText0214(node);
+      const label = nodeDisplayText0214(node, options.notation, options.documentCatalog029);
       const symbolId = renderSymbolId(node, options.notation, options.documentCatalog029);
       const shapeId = symbolId
         ? catalogSymbol029(symbolId, options.documentCatalog029)?.shape ?? 'rectangle'
@@ -691,7 +694,7 @@ function place(nodes: GraphNode[], options: SvgOptions, portable: boolean, conta
       const measured = portable
         ? measureSvgNode(node, options)
         : measureText({ text: label, fontSize: legacySize });
-      const erdPres = !node.classifier ? effectiveClassifierPresentation0214(node) : undefined;
+      const erdPres = !node.classifier ? resolveTabularCompartmentPresentation0221(node)?.presentation : undefined;
       const classifierSize = node.classifier
         ? classifierMinimumSize(node.classifier, {
           fontSize: portable ? font!.size : legacySize,
@@ -738,7 +741,7 @@ function place(nodes: GraphNode[], options: SvgOptions, portable: boolean, conta
       let labelLayout = portable && !node.labelPlacement
         ? isStateMarkerSymbol0217(symbolId) || isUnlabeledStateChoice0217(node, symbolId)
           ? undefined
-          : containers.has(node.id) ? containerTitleLayout028(node, width, font!)
+          : containers.has(node.id) ? containerTitleLayout028(node, width, font!, options)
           : isBpmnEventSymbol028(symbolId)
           ? (() => {
             const minimum = bpmnEventMinimumSize028(label, font!, options.layoutDirection ?? 'RIGHT');
@@ -986,16 +989,12 @@ export function prepareSpatialScene028(
   // by the SVG layout graph, or built from the source-owned successor.
   const carried = (graph as { documentCatalog029?: CatalogSnapshot028 }).documentCatalog029;
   const sourceSymbols = options.successorSource?.userSymbols029;
-  const derivedEdition = (() => {
-    const semEdition = (options.semanticGraph?.metadata?.custom as { coralEdition?: unknown } | undefined)?.coralEdition;
-    if (typeof semEdition === 'string') return semEdition;
-    const graphEdition = (graph.metadata as { custom?: { coralEdition?: unknown } } | undefined)?.custom?.coralEdition;
-    if (typeof graphEdition === 'string') return graphEdition;
-    const srcCat = options.successorSource?.catalog;
-    if (srcCat?.id === 'uml-state' && srcCat.version === '1.1.0') return '0.2.17';
-    if (srcCat && (srcCat.version === '1.1.0' || srcCat.id === 'infrastructure')) return '0.2.14';
-    return undefined;
-  })();
+  const semEdition = (options.semanticGraph?.metadata?.custom as { coralEdition?: unknown } | undefined)?.coralEdition;
+  const graphEdition = (graph.metadata as { custom?: { coralEdition?: unknown } } | undefined)?.custom?.coralEdition;
+  const derivedEdition = deriveCatalogEdition0221({
+    coralEdition: typeof semEdition === 'string' ? semEdition : graphEdition,
+    catalogIdentity: options.successorSource?.catalog,
+  });
   const catalog = options.documentCatalog029 ?? carried ??
     (notationId && (sourceSymbols?.length || (derivedEdition !== undefined && editionAdmits0214(derivedEdition)))
       ? documentCatalog029(notationId, sourceSymbols ?? [], derivedEdition) : undefined);
@@ -1019,7 +1018,7 @@ export function prepareSpatialScene028(
   const defaultFont = portable ? resolveSvgNodeFont(undefined, effectiveOptions) : undefined;
   const fontFamily = defaultFont?.cssFamily ?? options.fontFamily ?? visualStyle.fontFamily;
 
-  const containerIds = containerNodeIds028(options.semanticGraph?.nodes ?? graph.nodes);
+  const containerIds = containerNodeIds028(options.semanticGraph?.nodes ?? graph.nodes, notationId, catalog);
   const placed = place(graph.nodes, effectiveOptions, portable, containerIds);
   const sourceDirections = options.successorSource
     ? new Map(options.successorSource.edges.map((edge) => [edge.id, edge.direction] as const))

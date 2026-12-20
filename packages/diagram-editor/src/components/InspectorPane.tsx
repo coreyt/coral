@@ -21,7 +21,7 @@ import {
 } from '@coral-viz/viz';
 
 import { UserSymbolArtwork029 } from '@coral-viz/viz';
-import type { ResolvedUserSymbol029, SuccessorUserSymbol029 } from '@coral-viz/render';
+import { resolveTabularCompartmentPresentation0221, type GraphNode, type ResolvedUserSymbol029, type SuccessorUserSymbol029 } from '@coral-viz/render';
 import { SequenceInspector, type SequenceInspectorProps } from './SequenceInspector';
 import { Field029, SymbolEditor029, type SourceFieldCommitState029 } from './SymbolEditor029';
 
@@ -513,6 +513,47 @@ export function InspectorPane({
                 onEdit={onSymbolDefinitionEdit029 ? () => setEditingSymbol(true) : undefined} />}
               {ports029 && ports029.length > 0 && <NodePorts029 key={selectedNode.id} commitState={sourceCommitState029} nodeId={selectedNode.id} ports={ports029}
                 onCommit={onPortFieldsEdit029} disabled={!sourceEditable029} />}
+              {(() => {
+                const nodeData = selectedNode.data as {
+                  label?: string;
+                  nodeType?: string;
+                  properties?: GraphNode['properties'];
+                  canonical?: Partial<GraphNode> & { properties?: GraphNode['properties'] };
+                } | undefined;
+                const canonical = nodeData?.canonical;
+                const properties = nodeData?.properties ?? canonical?.properties;
+                if (!canonical?.classifier && !properties?.erdColumns0214) return null;
+                const tabular = resolveTabularCompartmentPresentation0221({
+                  id: selectedNode.id,
+                  type: canonical?.type ?? nodeData?.nodeType ?? 'node',
+                  label: canonical?.label ?? nodeData?.label ?? selectedNode.id,
+                  ...(canonical?.classifier ? { classifier: canonical.classifier } : {}),
+                  ...(properties ? { properties } : {}),
+                });
+                if (!tabular) return null;
+                return (
+                  <section
+                    aria-label={tabular.kind === 'erd-table' ? 'Columns' : 'Classifier members'}
+                    style={{ marginBottom: '10px', fontSize: '12px', color: theme.inspectorText }}
+                  >
+                    <div style={{ fontWeight: 600, marginBottom: '4px' }}>
+                      {[tabular.stereotype, tabular.name].filter(Boolean).join(' ')}
+                    </div>
+                    {tabular.compartments.map((part) => (
+                      <div key={part.id} style={{ marginTop: '4px' }}>
+                        <div style={{ fontSize: '11px', opacity: 0.75, textTransform: 'capitalize' }}>
+                          {tabular.kind === 'erd-table' || part.id === 'columns' ? 'Columns' : part.kind}
+                        </div>
+                        {part.rows.length > 0 && (
+                          <ul style={{ margin: '2px 0 0 14px', padding: 0 }}>
+                            {part.rows.map((row, idx) => <li key={`${part.id}-${idx}`}>{row}</li>)}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </section>
+                );
+              })()}
               <div aria-disabled={mutationsDisabled} style={mutationsDisabled ? { pointerEvents: 'none', opacity: 0.6 } : undefined}>
                 <NodePropertiesPanel
                   selectedNode={selectedNode as any}

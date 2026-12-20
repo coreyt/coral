@@ -87,12 +87,30 @@ describe('assessDiagramSemantics', () => {
       }),
     ]);
 
-    const unresolvedProfileWords = assessDiagramSemantics(
+    const unresolvedProfileWords028 = assessDiagramSemantics(
+      [node('dataset', 'dataset'), node('guardrail', 'guardrail')],
+      [edge('unusual', 'dataset', 'guardrail')],
+      'aiml',
+      '0.2.8',
+    );
+    expect(unresolvedProfileWords028).toEqual([
+      expect.objectContaining({ code: 'notation.node.unsupported-type', severity: 'error', nodeIds: ['dataset'] }),
+      expect.objectContaining({ code: 'notation.node.unsupported-type', severity: 'error', nodeIds: ['guardrail'] }),
+    ]);
+
+    const resolvedAdvice0217 = assessDiagramSemantics(
       [node('dataset', 'dataset'), node('guardrail', 'guardrail')],
       [edge('unusual', 'dataset', 'guardrail')],
       'aiml',
     );
-    expect(unresolvedProfileWords).toEqual([]);
+    expect(resolvedAdvice0217).toEqual([
+      expect.objectContaining({
+        code: 'notation.edge.atypical',
+        category: 'advice',
+        severity: 'review',
+        edgeIds: ['unusual'],
+      }),
+    ]);
   });
 
   it('reports disconnected topology once with canonical component membership', () => {

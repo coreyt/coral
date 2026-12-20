@@ -101,9 +101,12 @@ describe('lintAgainstNotation', () => {
       const edges: GraphEdge[] = [
         { id: 'e1', source: 'ds', target: 'guard' },
       ];
-      const results = lintAgainstNotation(nodes, edges, 'aiml');
-      const warnings = results.filter(r => r.severity === 'warning');
-      expect(warnings).toEqual([]);
+      const results028 = lintAgainstNotation(nodes, edges, 'aiml', '0.2.8');
+      expect(results028.filter(r => r.severity === 'warning')).toEqual([]);
+      const results0217 = lintAgainstNotation(nodes, edges, 'aiml');
+      expect(results0217.filter(r => r.severity === 'warning')).toEqual([
+        expect.objectContaining({ code: 'notation.edge.atypical', sourceId: 'ds', targetId: 'guard' }),
+      ]);
     });
 
     it('returns no warning for valid connection in aiml', () => {

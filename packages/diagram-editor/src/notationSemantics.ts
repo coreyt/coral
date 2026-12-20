@@ -1,5 +1,13 @@
-import { approvedNotationTypeWords028, notationRegistry, resolveNotationNode028,
-  type CatalogSnapshot028 } from '@coral-viz/render';
+import {
+  approvedNotationTypeWords028,
+  getEditionSymbols0221,
+  getNotationTypeWordMap0221,
+  installedCatalogSnapshotForEdition,
+  notationRegistry,
+  resolveNotationNode028,
+  type CatalogSnapshot028,
+} from '@coral-viz/render';
+import { editionAdmits0214 } from '@coral-viz/language';
 
 export type NotationType =
   | 'block'
@@ -16,10 +24,7 @@ export type NotationType =
   | 'uml-sequence'
   | 'uml-state';
 
-interface NotationSemanticMapping {
-  readonly symbolTypes: Readonly<Record<string, string>>;
-  readonly typeSymbols: Readonly<Record<string, string>>;
-}
+const DEFAULT_EDITION = '0.2.17';
 
 const baseAliases = (
   service: string,
@@ -32,188 +37,186 @@ const baseAliases = (
   service, database, module, external_api: externalApi, actor, group,
 });
 
-const NOTATION_SEMANTICS: Readonly<Record<NotationType, NotationSemanticMapping>> = {
-  block: {
-    symbolTypes: { 'block-unit': 'block' },
-    typeSymbols: { block: 'block-unit' },
-  },
+/**
+ * Legacy GraphIR 3 interchange aliases retained only when an edition does not
+ * replace them (e.g. `load_balancer`, `vector_store`, `feature_store`, `label`,
+ * and base-alias mappings used by older LLM prompts/lint and importers).
+ */
+const INTERCHANGE_TYPE_ALIASES: Readonly<Partial<Record<NotationType, Readonly<Record<string, string>>>>> = {
   architecture: {
-    symbolTypes: {
-      'arch-service': 'service', 'arch-database': 'database', 'arch-queue': 'queue',
-      'arch-external-api': 'external_api', 'arch-actor': 'actor', 'arch-load-balancer': 'load_balancer',
-      'arch-container': 'group', 'arch-cdn': 'cdn', 'arch-storage': 'storage',
-      'arch-function': 'function', 'arch-annotation': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('arch-service', 'arch-database', 'arch-service', 'arch-external-api', 'arch-actor', 'arch-container'),
-      queue: 'arch-queue', load_balancer: 'arch-load-balancer', cdn: 'arch-cdn', storage: 'arch-storage',
-      function: 'arch-function', label: 'arch-annotation',
-    },
-  },
-  infrastructure: {
-    symbolTypes: {
-      'infra-users': 'users', 'infra-dns': 'dns', 'infra-cdn': 'cdn', 'infra-waf': 'waf',
-      'infra-gateway': 'gateway', 'infra-load-balancer': 'loadBalancer', 'infra-compute': 'compute',
-      'infra-container': 'container', 'infra-kubernetes': 'kubernetes', 'infra-function': 'function',
-      'infra-database': 'database', 'infra-cache': 'cache', 'infra-storage': 'storage',
-      'infra-queue': 'queue', 'infra-iam': 'iam', 'infra-monitoring': 'monitoring',
-      'infra-ml': 'ml', 'infra-boundary': 'boundary', 'infra-note': 'note',
-    },
-    typeSymbols: {
-      users: 'infra-users', dns: 'infra-dns', cdn: 'infra-cdn', waf: 'infra-waf',
-      gateway: 'infra-gateway', loadBalancer: 'infra-load-balancer', compute: 'infra-compute',
-      container: 'infra-container', kubernetes: 'infra-kubernetes', function: 'infra-function',
-      database: 'infra-database', cache: 'infra-cache', storage: 'infra-storage',
-      queue: 'infra-queue', iam: 'infra-iam', monitoring: 'infra-monitoring',
-      ml: 'infra-ml', boundary: 'infra-boundary', vpc: 'infra-boundary',
-      subnet: 'infra-boundary', region: 'infra-boundary', account: 'infra-boundary',
-      zone: 'infra-boundary', cluster: 'infra-boundary', note: 'infra-note',
-    },
+    ...baseAliases('arch-service', 'arch-database', 'arch-service', 'arch-external-api', 'arch-actor', 'arch-container'),
+    load_balancer: 'arch-load-balancer',
+    label: 'arch-annotation',
   },
   flowchart: {
-    symbolTypes: {
-      'flowchart-terminal': 'terminal', 'flowchart-process': 'process',
-      'flowchart-decision': 'decision', 'flowchart-io': 'external_api',
-      'flowchart-document': 'document', 'flowchart-predefined': 'database',
-      'flowchart-connector': 'group', 'flowchart-annotation': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('flowchart-process', 'flowchart-predefined', 'flowchart-decision', 'flowchart-io', 'flowchart-terminal', 'flowchart-connector'),
-      process: 'flowchart-process', decision: 'flowchart-decision', terminal: 'flowchart-terminal',
-      document: 'flowchart-document',
-      label: 'flowchart-annotation',
-    },
+    ...baseAliases('flowchart-process', 'flowchart-predefined', 'flowchart-decision', 'flowchart-io', 'flowchart-terminal', 'flowchart-connector'),
+    label: 'flowchart-annotation',
   },
   bpmn: {
-    symbolTypes: {
-      'bpmn-start-event': 'startEvent', 'bpmn-end-event': 'endEvent',
-      'bpmn-intermediate-event': 'event', 'bpmn-task': 'task',
-      'bpmn-subprocess': 'subprocess', 'bpmn-gateway-exclusive': 'exclusiveGateway',
-      'bpmn-gateway-parallel': 'parallelGateway', 'bpmn-gateway-inclusive': 'decision',
-      'bpmn-gateway-event': 'decision', 'bpmn-data-object': 'document',
-      'bpmn-data-store': 'database', 'bpmn-pool': 'group', 'bpmn-lane': 'group',
-      'bpmn-annotation': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('bpmn-task', 'bpmn-data-store', 'bpmn-gateway-exclusive', 'bpmn-task', 'bpmn-start-event', 'bpmn-pool'),
-      startEvent: 'bpmn-start-event', endEvent: 'bpmn-end-event',
-      task: 'bpmn-task', exclusiveGateway: 'bpmn-gateway-exclusive',
-      parallelGateway: 'bpmn-gateway-parallel',
-      process: 'bpmn-task', decision: 'bpmn-gateway-exclusive', terminal: 'bpmn-end-event',
-      event: 'bpmn-intermediate-event', subprocess: 'bpmn-subprocess', document: 'bpmn-data-object',
-      label: 'bpmn-annotation',
-    },
-  },
-  erd: {
-    symbolTypes: {
-      'erd-entity': 'database', 'erd-relationship': 'relationship', 'erd-attribute': 'property',
-      'erd-cardinality': 'type_alias', 'erd-isa': 'decision', 'erd-note': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('erd-entity', 'erd-entity', 'erd-attribute', 'erd-entity', 'erd-entity', 'erd-entity'),
-      relationship: 'erd-relationship', property: 'erd-attribute', type_alias: 'erd-cardinality', decision: 'erd-isa', label: 'erd-note',
-    },
+    ...baseAliases('bpmn-task', 'bpmn-data-store', 'bpmn-gateway-exclusive', 'bpmn-task', 'bpmn-start-event', 'bpmn-pool'),
+    process: 'bpmn-task',
+    decision: 'bpmn-gateway-exclusive',
+    terminal: 'bpmn-end-event',
+    event: 'bpmn-intermediate-event',
+    subprocess: 'bpmn-subprocess',
+    document: 'bpmn-data-object',
+    label: 'bpmn-annotation',
   },
   code: {
-    symbolTypes: {
-      'code-function': 'function', 'code-class': 'class', 'code-module': 'module',
-      'code-variable': 'variable', 'code-type': 'interface', 'code-namespace': 'namespace',
-      'code-external': 'external_module', 'code-comment': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('code-function', 'code-module', 'code-module', 'code-external', 'code-external', 'code-module'),
-      function: 'code-function', method: 'code-function', class: 'code-class', interface: 'code-type',
-      external_module: 'code-external', type_alias: 'code-type', variable: 'code-variable',
-      constant: 'code-variable', property: 'code-variable', struct: 'code-class',
-      namespace: 'code-namespace', label: 'code-comment',
-    },
+    ...baseAliases('code-function', 'code-module', 'code-module', 'code-external', 'code-external', 'code-module'),
+    method: 'code-function',
+    interface: 'code-type',
+    external_module: 'code-external',
+    type_alias: 'code-type',
+    constant: 'code-variable',
+    property: 'code-variable',
+    struct: 'code-class',
+    label: 'code-comment',
   },
   aiml: {
-    symbolTypes: {
-      'aiml-model': 'model', 'aiml-llm': 'llm', 'aiml-dataset': 'dataset',
-      'aiml-vector-store': 'vector_store', 'aiml-embedding': 'embedding',
-      'aiml-training': 'training', 'aiml-inference': 'inference',
-      'aiml-feature-store': 'feature_store', 'aiml-gpu': 'gpu', 'aiml-agent': 'agent',
-      'aiml-prompt': 'prompt', 'aiml-guardrail': 'guardrail', 'aiml-evaluator': 'evaluator',
-      'aiml-retriever': 'retriever', 'aiml-memory': 'memory', 'aiml-tool': 'tool',
-      'aiml-annotation': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('aiml-model', 'aiml-vector-store', 'aiml-tool', 'aiml-tool', 'aiml-agent', 'aiml-agent'),
-      model: 'aiml-model', llm: 'aiml-llm', dataset: 'aiml-dataset',
-      vector_store: 'aiml-vector-store', embedding: 'aiml-embedding', training: 'aiml-training',
-      inference: 'aiml-inference', feature_store: 'aiml-feature-store', gpu: 'aiml-gpu',
-      agent: 'aiml-agent', prompt: 'aiml-prompt', guardrail: 'aiml-guardrail',
-      evaluator: 'aiml-evaluator', retriever: 'aiml-retriever', memory: 'aiml-memory',
-      tool: 'aiml-tool', label: 'aiml-annotation',
-    },
+    ...baseAliases('aiml-model', 'aiml-vector-store', 'aiml-tool', 'aiml-tool', 'aiml-agent', 'aiml-agent'),
+    vector_store: 'aiml-vector-store',
+    feature_store: 'aiml-feature-store',
+    label: 'aiml-annotation',
   },
   'data-engineering': {
-    symbolTypes: {
-      'data-source': 'source', 'data-sink': 'sink', 'data-transform': 'transform',
-      'data-lake': 'lake', 'data-warehouse': 'warehouse', 'data-stream': 'stream',
-      'data-batch': 'batch', 'data-quality': 'quality', 'data-schema': 'schema',
-      'data-catalog': 'catalog', 'data-cdc': 'cdc', 'data-dashboard': 'dashboard',
-      'data-pipeline': 'pipeline', 'data-annotation': 'label',
-    },
-    typeSymbols: {
-      ...baseAliases('data-transform', 'data-warehouse', 'data-pipeline', 'data-source', 'data-source', 'data-pipeline'),
-      source: 'data-source', sink: 'data-sink', transform: 'data-transform', lake: 'data-lake',
-      warehouse: 'data-warehouse', stream: 'data-stream', batch: 'data-batch', quality: 'data-quality',
-      schema: 'data-schema', catalog: 'data-catalog', cdc: 'data-cdc', dashboard: 'data-dashboard',
-      pipeline: 'data-pipeline', label: 'data-annotation',
-    },
+    ...baseAliases('data-transform', 'data-warehouse', 'data-pipeline', 'data-source', 'data-source', 'data-pipeline'),
+    label: 'data-annotation',
   },
   sketch: {
-    symbolTypes: {
-      'sketch-step': 'step', 'sketch-label': 'label', 'sketch-box': 'box',
-      'sketch-decision': 'decision', 'sketch-circle': 'circle', 'sketch-cloud': 'cloud',
-      'sketch-group': 'group',
-    },
-    typeSymbols: {
-      ...baseAliases('sketch-step', 'sketch-box', 'sketch-box', 'sketch-cloud', 'sketch-circle', 'sketch-group'),
-      step: 'sketch-step', label: 'sketch-label', box: 'sketch-box', decision: 'sketch-decision',
-      circle: 'sketch-circle', cloud: 'sketch-cloud',
-    },
+    ...baseAliases('sketch-step', 'sketch-box', 'sketch-box', 'sketch-cloud', 'sketch-circle', 'sketch-group'),
   },
-  'uml-class': {
-    symbolTypes: {
-      'uml-class': 'class', 'uml-interface': 'interface', 'uml-enum': 'enum',
-    },
-    typeSymbols: {
-      class: 'uml-class', interface: 'uml-interface', enum: 'uml-enum',
-    },
+};
+
+/** Legacy Chen ERD aliases restricted strictly to explicit 0.2.8 lookups. */
+const LEGACY_CHEN_ERD_028_ALIASES: Readonly<Record<string, string>> = {
+  ...baseAliases('erd-entity', 'erd-entity', 'erd-attribute', 'erd-entity', 'erd-entity', 'erd-entity'),
+  relationship: 'erd-relationship',
+  property: 'erd-attribute',
+  type_alias: 'erd-cardinality',
+  decision: 'erd-isa',
+  label: 'erd-note',
+};
+
+/** Fallback semantic types for catalog symbols that have no standalone approved type word. */
+const SYMBOL_FALLBACK_TYPES: Readonly<Partial<Record<NotationType, Readonly<Record<string, string>>>>> = {
+  architecture: {
+    'arch-external-api': 'external_api',
+    'arch-annotation': 'label',
+    'arch-container': 'group',
   },
-  'uml-sequence': {
-    symbolTypes: { 'uml-participant': 'participant', 'uml-actor': 'actor' },
-    typeSymbols: { participant: 'uml-participant', actor: 'uml-actor' },
+  flowchart: {
+    'flowchart-predefined': 'database',
+    'flowchart-connector': 'group',
+    'flowchart-annotation': 'label',
   },
-  'uml-state': { symbolTypes: {}, typeSymbols: {} },
+  bpmn: {
+    'bpmn-intermediate-event': 'event',
+    'bpmn-subprocess': 'subprocess',
+    'bpmn-gateway-inclusive': 'decision',
+    'bpmn-gateway-event': 'decision',
+    'bpmn-data-object': 'document',
+    'bpmn-data-store': 'database',
+    'bpmn-pool': 'group',
+    'bpmn-lane': 'group',
+    'bpmn-annotation': 'label',
+  },
+  erd: {
+    'erd-entity': 'entity',
+    'erd-relationship': 'relationship',
+    'erd-attribute': 'property',
+    'erd-cardinality': 'type_alias',
+    'erd-isa': 'decision',
+    'erd-note': 'label',
+  },
 };
 
 const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
-
-function mapping(notation: string): NotationSemanticMapping | undefined {
-  return hasOwn(NOTATION_SEMANTICS, notation) ? NOTATION_SEMANTICS[notation as NotationType] : undefined;
-}
 
 function own(record: Readonly<Record<string, string>> | undefined, key: string): string | undefined {
   return record !== undefined && hasOwn(record, key) ? record[key] : undefined;
 }
 
-/** Legacy parser/AI lookup; not an approved 0.2.8 implicit source word. */
-export function symbolForSemanticType(semanticType: string, notation: string): string | undefined {
-  return own(mapping(notation)?.typeSymbols, semanticType);
+interface EditionSemantics {
+  readonly typeSymbols: Record<string, string>;
+  readonly symbolTypes: Record<string, string>;
 }
 
-/** The narrower implicit spelling set used by the staged U1 language. */
+const semanticsCache = new Map<string, EditionSemantics>();
+
+function buildSemantics(notation: string, edition: string): EditionSemantics | undefined {
+  if (!notationRegistry.has(notation)) return undefined;
+  const cacheKey = `${notation}@${edition}`;
+  const cached = semanticsCache.get(cacheKey);
+  if (cached) return cached;
+
+  const id = notation as NotationType;
+  const catalogWords = getNotationTypeWordMap0221(notation, edition);
+  const admits0214 = editionAdmits0214(edition);
+  const typeSymbols: Record<string, string> = {};
+
+  if (id === 'erd' && !admits0214) {
+    Object.assign(typeSymbols, LEGACY_CHEN_ERD_028_ALIASES);
+  } else {
+    Object.assign(typeSymbols, INTERCHANGE_TYPE_ALIASES[id] ?? {});
+  }
+  // Catalog-approved type words always take precedence over interchange aliases.
+  Object.assign(typeSymbols, catalogWords);
+
+  const symbolTypes: Record<string, string> = {};
+  const admittedSymbols = new Set(getEditionSymbols0221(notation, edition));
+
+  // Prefer canonical catalog words (excluding `group` when a symbol has a more specific word).
+  for (const [word, symbolId] of Object.entries(catalogWords)) {
+    if (!hasOwn(symbolTypes, symbolId)) {
+      symbolTypes[symbolId] = word;
+    } else if (symbolTypes[symbolId] === 'group' && word !== 'group') {
+      symbolTypes[symbolId] = word;
+    }
+  }
+  // Fill remaining symbols from explicit fallback mappings (for keyed `[symbol: "..."]` selection).
+  for (const [symbolId, fallback] of Object.entries(SYMBOL_FALLBACK_TYPES[id] ?? {})) {
+    if (!hasOwn(symbolTypes, symbolId) && (admittedSymbols.size === 0 || admittedSymbols.has(symbolId))) {
+      if (id === 'erd' && !admits0214 && symbolId === 'erd-entity') {
+        symbolTypes[symbolId] = 'database';
+      } else {
+        symbolTypes[symbolId] = fallback;
+      }
+    }
+  }
+  // Fill any symbol only reachable via interchange aliases.
+  for (const [word, symbolId] of Object.entries(typeSymbols)) {
+    if (!hasOwn(symbolTypes, symbolId)) {
+      symbolTypes[symbolId] = word;
+    }
+  }
+
+  const built: EditionSemantics = { typeSymbols, symbolTypes };
+  semanticsCache.set(cacheKey, built);
+  return built;
+}
+
+/** Edition-aware symbol lookup derived from @coral-viz/render catalog (defaults to '0.2.17'). */
+export function symbolForSemanticType(
+  semanticType: string,
+  notation: string,
+  edition = DEFAULT_EDITION,
+): string | undefined {
+  return own(buildSemantics(notation, edition)?.typeSymbols, semanticType);
+}
+
+/** The narrower implicit spelling set used by the staged 0.2.8 language. */
 export function approvedImplicitSymbol028(semanticType: string, notation: string): string | undefined {
   if (!approvedNotationTypeWords028(notation).includes(semanticType)) return undefined;
-  return effectiveSymbolId({ type: semanticType }, notation);
+  return effectiveSymbolId({ type: semanticType }, notation, undefined, '0.2.8');
 }
 
-export function semanticTypeForSymbol(symbolId: string, notation: string): string | undefined {
-  return own(mapping(notation)?.symbolTypes, symbolId);
+export function semanticTypeForSymbol(
+  symbolId: string,
+  notation: string,
+  edition = DEFAULT_EDITION,
+): string | undefined {
+  return own(buildSemantics(notation, edition)?.symbolTypes, symbolId);
 }
 
 /**
@@ -221,23 +224,34 @@ export function semanticTypeForSymbol(symbolId: string, notation: string): strin
  * when that type projects back to the same symbol. `symbolTypes` stays
  * many-to-one for palette creation; this guard keeps advertised claims true.
  */
-export function advertisedSemanticTypeForSymbol(symbolId: string, notation: string): string | undefined {
-  const current = mapping(notation);
+export function advertisedSemanticTypeForSymbol(
+  symbolId: string,
+  notation: string,
+  edition = DEFAULT_EDITION,
+): string | undefined {
+  const current = buildSemantics(notation, edition);
   const semanticType = own(current?.symbolTypes, symbolId);
-  return semanticType !== undefined && effectiveSymbolId({ type: semanticType }, notation) === symbolId
+  return semanticType !== undefined && effectiveSymbolId({ type: semanticType }, notation, undefined, edition) === symbolId
     ? semanticType : undefined;
 }
 
-/** Legacy parser/AI vocabulary; 0.2.8 source must use approvedNotationTypeWords028. */
-export function getSemanticTypesForNotation(notation: string): string[] {
-  return Object.keys(mapping(notation)?.typeSymbols ?? {});
+/** Edition-aware semantic type vocabulary derived from catalog (defaults to '0.2.17'). */
+export function getSemanticTypesForNotation(
+  notation: string,
+  edition = DEFAULT_EDITION,
+): string[] {
+  return Object.keys(buildSemantics(notation, edition)?.typeSymbols ?? {});
 }
 
 /** A `local.` symbol resolves only through its document catalog; without one it stays unresolved. */
 export function effectiveSymbolId(
-  node: { type: string; symbol?: string }, notation: string, catalog?: CatalogSnapshot028,
+  node: { type: string; symbol?: string },
+  notation: string,
+  catalog?: CatalogSnapshot028,
+  edition = DEFAULT_EDITION,
 ): string | undefined {
   if (!notationRegistry.has(notation)) return undefined;
+  const resolvedCatalog = catalog ?? installedCatalogSnapshotForEdition(notation, edition);
   return resolveNotationNode028({ id: '', type: node.type, ...('symbol' in node ? { symbol: node.symbol } : {}) },
-    notation, catalog).effectiveSymbolId;
+    notation, resolvedCatalog).effectiveSymbolId;
 }

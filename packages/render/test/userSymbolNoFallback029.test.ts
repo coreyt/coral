@@ -38,12 +38,7 @@ describe('no global fallback for user symbols', () => {
       'render/src/text/sizing.ts': 4, // callers size user symbols from `size` and never pass `local.`
       'render/src/shapes/index.ts': 1, // registry implementation
       'render/src/symbols/index.ts': 1, // registry implementation
-      'viz/src/compatibility/validateConnection.ts': 1, // guarded by the `local.` prefix
-      'viz/src/compatibility/useEdgeCompatibility.ts': 2, // guarded by the `local.` prefix; no-profile branch
       'viz/src/components/SymbolNode.tsx': 1, // generic rectangle only
-      'viz/src/layout/elk.ts': 1, // guarded by the `local.` prefix
-      'diagram-editor/src/authoringModel.ts': 2, // container checks; user symbols are never containers
-      'diagram-editor/src/useEditorController.ts': 1, // symbolProvidedPorts: GraphIR 3 documents only
     });
   });
 

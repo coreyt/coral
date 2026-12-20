@@ -420,7 +420,13 @@ export function auditCatalogPortContracts0211(): SymbolPortAuditSummary0211 {
   const seenSymbols = new Set<string>();
 
   for (const notation of notationRegistry.getAll()) {
-    for (const symId of notation.symbols ?? []) {
+    const notationSymbols = [
+      ...(notation.symbols ?? []),
+      ...(notation.symbols0214 ?? []),
+      ...(notation.symbols0217 ?? []),
+      ...(notation.symbols0221 ?? []),
+    ];
+    for (const symId of notationSymbols) {
       const sym = catalogSymbol029(symId);
       if (!sym || seenSymbols.has(sym.id)) continue;
       seenSymbols.add(sym.id);

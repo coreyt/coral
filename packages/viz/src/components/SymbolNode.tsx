@@ -10,7 +10,7 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { Handle, Position, useStoreApi, useUpdateNodeInternals } from '@xyflow/react';
 import { ShapeRenderer } from './ShapeRenderer.js';
-import { bpmnEventCaptionOffsetX028, bpmnEventFrame028, bpmnEventLabelLayout028, classifierPresentation, classifierPrimitives028, isBpmnEventSymbol028, layoutNodeLabel, measureSvgNode, nodeLabelPrimitives028, notationRegistry, renderSymbolId, resolveFont, resolveNodeAppearance, resolveNotationNode028, semanticLayoutPorts028, shapeRegistry, stencilRayPoint028, symbolMarkerName, symbolMarkerPrimitives, visualStyle028, stableSvgId, catalogShape029, catalogSymbol029, frameFitPoint029, type DocumentCatalog029, type RenderStyle028, type ResolvedFont, type GraphNode, type ScenePartRecord028 } from '@coral-viz/render';
+import { bpmnEventCaptionOffsetX028, bpmnEventFrame028, bpmnEventLabelLayout028, bpmnGatewayLabelLayout028, classifierPrimitives028, isBpmnEventSymbol028, isBpmnGatewaySymbol028, isStateMarkerSymbol0217, isUnlabeledStateChoice0217, layoutNodeLabel, measureSvgNode, nodeDisplayText0214, nodeLabelPrimitives028, notationRegistry, renderSymbolId, resolveCatalogSymbol0221, resolveFont, resolveNodeAppearance, resolveNotationNode028, resolveTabularCompartmentPresentation0221, semanticLayoutPorts028, shapeRegistry, stencilRayPoint028, symbolMarkerName, symbolMarkerPrimitives, visualStyle028, stableSvgId, catalogShape029, frameFitPoint029, type DocumentCatalog029, type RenderStyle028, type ResolvedFont, type GraphNode, type ScenePartRecord028 } from '@coral-viz/render';
 import type { LayoutDirection } from '@coral-viz/render/layout';
 import { SpatialScenePart028 } from './SpatialSceneSvg028.js';
 import { UserSymbolArtwork029 } from './UserSymbolArtwork029.js';
@@ -183,7 +183,7 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
     !unsupportedExactAttachment) {
     try {
       const selectedSymbol = interpretation.effectiveSymbolId
-        ? catalogSymbol029(interpretation.effectiveSymbolId, catalog) : undefined;
+        ? resolveCatalogSymbol0221(interpretation.effectiveSymbolId, catalog) : undefined;
       semanticLayoutPorts028(interpretation, selectedSymbol, authoredVariant,
         data.layoutDirection ?? 'RIGHT');
     } catch {
@@ -212,7 +212,7 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
   } as GraphNode, data.notationId, catalog);
 
   // Look up symbol and shape
-  const symbol = symbolId ? catalogSymbol029(symbolId, catalog) : undefined;
+  const symbol = symbolId ? resolveCatalogSymbol0221(symbolId, catalog) : undefined;
   const shape = unresolved ? undefined : symbol ? catalogShape029(symbol.shape, catalog) : shapeRegistry.get('rectangle');
 
   // Resolve the same catalog appearance used by standalone SVG output.
@@ -223,7 +223,21 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
   // Without scene parts a user symbol draws its own definition; the node's
   // React ID scopes it so two nodes never share an SVG ID.
   const userSymbol = appearance.artwork029 && symbolId ? catalog?.userSymbols.get(symbolId) : undefined;
-  const classifier = classifierPresentation(data.canonical?.classifier);
+  const canonicalExtra = data.canonical as { properties?: GraphNode['properties']; description?: string } | undefined;
+  const nodeProperties = canonicalExtra?.properties ?? data.properties;
+  const nodeDescription = canonicalExtra?.description ?? (data as { description?: string }).description;
+  const nodeForMeasure: GraphNode = {
+    id,
+    type: data.nodeType ?? 'node',
+    label: data.label,
+    ...(symbolId !== undefined ? { symbol: symbolId } : {}),
+    ...(data.canonical?.classifier ? { classifier: data.canonical.classifier } : {}),
+    ...(nodeProperties ? { properties: nodeProperties } : {}),
+    ...(nodeDescription !== undefined ? { description: nodeDescription } : {}),
+  };
+  const classifier = resolveTabularCompartmentPresentation0221(nodeForMeasure)?.presentation;
+  const displayText = nodeDisplayText0214(nodeForMeasure, data.notationId, catalog);
+  const hideLabel = isStateMarkerSymbol0217(symbolId) || isUnlabeledStateChoice0217(nodeForMeasure, symbolId);
   const style = {
     fill: data.fill ?? visual.paper,
     stroke: data.stroke ?? visual.ink,
@@ -232,25 +246,32 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
   };
 
   // Get dimensions
-  const measured = !data.sceneParts028 && shape ? measureSvgNode({ id, type: data.nodeType ?? 'node', label: data.label,
-    ...(symbolId !== undefined ? { symbol: symbolId } : {}),
-    ...(data.canonical?.classifier ? { classifier: data.canonical.classifier } : {}),
-  }, { style: data.renderStyle028 ?? 'lowfi', notation: data.notationId,
-    fontFamily: resolvedFont.requestedFamily, fontSize: resolvedFont.size,
-    fontWeight: resolvedFont.weight, lineHeight: resolvedFont.lineHeight,
-    layoutDirection: data.layoutDirection ?? 'RIGHT' }) : undefined;
+  const measured = !data.sceneParts028 && shape ? measureSvgNode(nodeForMeasure, {
+    style: data.renderStyle028 ?? 'lowfi',
+    notation: data.notationId,
+    documentCatalog029: catalog,
+    fontFamily: resolvedFont.requestedFamily,
+    fontSize: resolvedFont.size,
+    fontWeight: resolvedFont.weight,
+    lineHeight: resolvedFont.lineHeight,
+    layoutDirection: data.layoutDirection ?? 'RIGHT',
+  }) : undefined;
   const width = data.sceneOrigin028?.width ?? data.width ?? data.canonical?.dimensions?.width ?? measured?.width ?? shape?.defaultSize?.width ?? 120;
   const height = data.sceneOrigin028?.height ?? data.height ?? data.canonical?.dimensions?.height ?? measured?.height ?? shape?.defaultSize?.height ?? 60;
-  const labelLayout = !data.sceneParts028 && shape && isBpmnEventSymbol028(symbolId)
-    ? bpmnEventLabelLayout028(data.label, resolvedFont, width, height, data.layoutDirection ?? 'RIGHT')
-    : !data.sceneParts028 && shape ? layoutNodeLabel({
-    text: data.label, shapeId: shape.id, sizingMode: 'adaptive',
-    fontFamily: resolvedFont.cssFamily, fontSize: resolvedFont.size,
-    fontWeight: resolvedFont.weight, lineHeight: resolvedFont.lineHeight,
-    dimensions: { width, height },
-    notationId: data.notationId,
-    symbolId,
-  }) : undefined;
+  const labelLayout = !data.sceneParts028 && shape && !hideLabel
+    ? isBpmnEventSymbol028(symbolId)
+      ? bpmnEventLabelLayout028(displayText, resolvedFont, width, height, data.layoutDirection ?? 'RIGHT')
+      : isBpmnGatewaySymbol028(symbolId)
+        ? bpmnGatewayLabelLayout028(displayText, resolvedFont, width, height, data.layoutDirection ?? 'RIGHT')
+        : layoutNodeLabel({
+          text: displayText, shapeId: shape.id, sizingMode: 'adaptive',
+          fontFamily: resolvedFont.cssFamily, fontSize: resolvedFont.size,
+          fontWeight: resolvedFont.weight, lineHeight: resolvedFont.lineHeight,
+          dimensions: { width, height },
+          notationId: data.notationId,
+          symbolId,
+        })
+    : undefined;
   const classifierDrawing = !data.sceneParts028 && classifier
     ? classifierPrimitives028(id, classifier, width, resolvedFont, visual.ink)
     : undefined;
@@ -457,7 +478,7 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
           ))}
         </svg>
       )}
-      {!unresolved && !data.sceneParts028 && appearance.symbolMarker && (
+      {!unresolved && !data.sceneParts028 && appearance.symbolMarker && !isBpmnGatewaySymbol028(symbolId) && (
         <svg
           role="img"
           aria-label={symbolMarkerName(appearance.symbolMarker)}
@@ -594,7 +615,7 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
                       {run.text}
                     </text>)}
                 </svg>
-              : data.label}
+              : hideLabel ? null : data.label}
           </div>
         )}
       </div>}

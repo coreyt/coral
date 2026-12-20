@@ -1179,8 +1179,20 @@ describe('Slice 30 pin-aware node position and atomic placement', () => {
     expect(inGroup).toContain('  worker service @ (40, 60)\n');
     expect(projectInstalledSourceToSuccessor028(inGroup).graph?.nodes[0]?.children?.map((n) => n.id)).toContain('team.worker');
 
-    // Non-group containers (`boundary`, `systemBoundary`), brace-less `group`, and leaf node fall back to top-level
-    for (const parentId of ['bnd', 'sys', 'braceless', 'leaf']) {
+    // Braced structural containers (`boundary`, `systemBoundary`) accept parented children (Slice 20 AC-20.4)
+    for (const parentId of ['bnd', 'sys']) {
+      const nested = appendSourceOwnedNodeAtPosition0220(
+        arch,
+        { id: 'nested1', type: 'service', parentId },
+        { x: 10, y: 20 },
+      );
+      const parentNode = projectInstalledSourceToSuccessor028(nested).graph?.nodes.find((n) => n.id === parentId);
+      expect(parentNode?.children?.find((n) => n.id === `${parentId}.nested1`))
+        .toMatchObject({ id: `${parentId}.nested1`, parent: parentId, position: { x: 10, y: 20 } });
+    }
+
+    // Brace-less `group` and leaf node still fall back to top-level
+    for (const parentId of ['braceless', 'leaf']) {
       const top = appendSourceOwnedNodeAtPosition0220(
         arch,
         { id: 'fallback1', type: 'service', parentId },
@@ -1191,15 +1203,15 @@ describe('Slice 30 pin-aware node position and atomic placement', () => {
       expect(added?.parent).toBeUndefined();
     }
 
-    // Non-group containers in infrastructure (`vpc`) and uml-state (`composite`) fall back to top-level
+    // Braced structural containers in infrastructure (`vpc`) and uml-state (`composite`) accept parented children
     const infra = '@diagram infrastructure\n@coralVersion "0.2.14"\nv vpc {\n  c compute\n}\n';
     const infraAdded = appendSourceOwnedNodeAtPosition0220(
       infra,
       { id: 'fn1', type: 'function', parentId: 'v' },
       { x: 50, y: 70 },
     );
-    expect(projectInstalledSourceToSuccessor028(infraAdded).graph?.nodes.find((n) => n.id === 'fn1'))
-      .toMatchObject({ id: 'fn1', position: { x: 50, y: 70 } });
+    expect(projectInstalledSourceToSuccessor028(infraAdded).graph?.nodes[0]?.children?.find((n) => n.id === 'v.fn1'))
+      .toMatchObject({ id: 'v.fn1', parent: 'v', position: { x: 50, y: 70 } });
 
     const state = '@diagram uml-state\n@coralVersion "0.2.17"\ncomp composite {\n  s state\n}\n';
     const stateAdded = appendSourceOwnedNodeAtPosition0220(
@@ -1207,8 +1219,8 @@ describe('Slice 30 pin-aware node position and atomic placement', () => {
       { id: 's2', type: 'state', parentId: 'comp' },
       { x: 90, y: 110 },
     );
-    expect(projectInstalledSourceToSuccessor028(stateAdded).graph?.nodes.find((n) => n.id === 's2'))
-      .toMatchObject({ id: 's2', position: { x: 90, y: 110 } });
+    expect(projectInstalledSourceToSuccessor028(stateAdded).graph?.nodes[0]?.children?.find((n) => n.id === 'comp.s2'))
+      .toMatchObject({ id: 'comp.s2', parent: 'comp', position: { x: 90, y: 110 } });
 
     // Sequence diagrams ignore position/pinned and append top-level participant
     const seq = '@diagram uml-sequence\na participant\n';

@@ -41,8 +41,19 @@ describe('installed 0.2.8 catalog identity', () => {
     const symbols = [...getAllSymbols()].filter((s) => !s.addedInEdition).sort((a, b) => a.id.localeCompare(b.id));
     const shapes = [...getAllShapes()].filter((s) => !s.addedInEdition).sort((a, b) => a.id.localeCompare(b.id));
     const glyphs = glyphRegistry.getAll().filter((g) => !g.addedInEdition).sort((a, b) => a.id.localeCompare(b.id));
+    const {
+      symbols0214: _o14,
+      symbols0217: _o17,
+      edgeStyles0217: _e17,
+      symbols0221: _o21,
+      edgeStyles0221: _e21,
+      connectionRules0221: _r21,
+      validation0221: _v21,
+      ...baselineNotation
+    } = notation;
+    void [_o14, _o17, _e17, _o21, _e21, _r21, _v21];
     const typeSymbols = notation.symbols.map((id) => [id, id]).sort(([a], [b]) => a.localeCompare(b));
-    const expected = `sha256-${createHash('sha256').update(JSON.stringify({ notation, symbols,
+    const expected = `sha256-${createHash('sha256').update(JSON.stringify({ notation: baselineNotation, symbols,
       shapes, glyphs, typeSymbols })).digest('hex')}`;
     expect(notationCatalogIdentity028('sketch')?.digest).toBe(expected);
   });

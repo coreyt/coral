@@ -46,7 +46,7 @@ export function userSymbolOutsideLabels029(input: UserSymbolOutsideLabelsInput02
     for (const node of nodes) {
       visit(node.children ?? []);
       const layoutNode = layoutNodes.get(node.id);
-      if (!layoutNode || node.labelPlacement || node.label === '' || isContainerNode028(node)) continue;
+      if (!layoutNode || node.labelPlacement || node.label === '' || isContainerNode028(node, input.notationId, input.catalog)) continue;
       const symbolId = renderSymbolId(node, input.notationId, input.catalog);
       const side = symbolId ? input.catalog?.userSymbols?.get(symbolId)?.definition.label : undefined;
       if (!side || side === 'center' || sideInUse(layoutNode, side, input.edges, input.direction)) continue;

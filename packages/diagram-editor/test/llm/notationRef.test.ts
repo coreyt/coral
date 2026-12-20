@@ -5,25 +5,36 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { getNotation, getSymbolsForNotation, notationRegistry } from '@coral-viz/viz';
+import { getEditionSymbols0221, getNotation, notationRegistry, resolveCatalogSymbol0221, parseInstalledDocument028 } from '@coral-viz/render';
 import { HEADER_MANIFEST_028 } from '@coral-viz/language';
-import { parseInstalledDocument028 } from '@coral-viz/render';
 import { composeNotationReference, getValidTypesForNotation } from '../../src/llm/notationRef';
 import { buildConnectionLookup } from '../../src/llm/notationLint';
 import { effectiveSymbolId, semanticTypeForSymbol } from '../../src/notationSemantics';
 
-const enabledNotations028 = () => notationRegistry.getAll().filter((notation) => {
-  const installed = HEADER_MANIFEST_028['0.2.8']?.[notation.id];
+const enabledNotations0217 = () => notationRegistry.getAll().filter((notation) => {
+  const installed = HEADER_MANIFEST_028['0.2.17']?.[notation.id];
   return installed !== undefined && installed.enabled !== false;
 });
 
+const enabledNotations028 = () => notationRegistry.getAll().filter((notation) => {
+  const installed = HEADER_MANIFEST_028['0.2.8']?.[notation.id];
+  return installed !== undefined && installed.enabled !== false && notation.id !== 'uml-state';
+});
+
 describe('composeNotationReference', () => {
-  it('advertises saved headers only for enabled 0.2.8 profiles', () => {
-    for (const notation of enabledNotations028()) {
+  it('advertises saved headers for enabled 0.2.17 profiles by default and respects explicit 0.2.8 pins', () => {
+    for (const notation of enabledNotations0217()) {
       expect(composeNotationReference(notation.id)).toContain(`@diagram ${notation.id}`);
     }
-    expect(composeNotationReference('erd')).toBe('');
-    expect(getValidTypesForNotation('erd').size).toBe(0);
+    for (const notation of enabledNotations028()) {
+      expect(composeNotationReference(notation.id, '0.2.8')).toContain(`@diagram ${notation.id}`);
+    }
+    expect(composeNotationReference('erd', '0.2.8')).toBe('');
+    expect(getValidTypesForNotation('erd', '0.2.8').size).toBe(0);
+    expect(composeNotationReference('infrastructure', '0.2.8')).toBe('');
+    expect(composeNotationReference('uml-state', '0.2.8')).toBe('');
+    expect(composeNotationReference('erd')).toContain('@diagram erd');
+    expect(getValidTypesForNotation('erd').has('entity')).toBe(true);
   });
 
   it('uses saved-header UML class declarations accepted by the installed reader', () => {
@@ -38,9 +49,9 @@ describe('composeNotationReference', () => {
   });
 
   it('lists every non-default symbol with its exact keyed spelling and no default symbol', () => {
-    for (const notation of enabledNotations028()) {
+    for (const notation of enabledNotations0217()) {
       const ref = composeNotationReference(notation.id);
-      for (const symbol of notation.symbols) {
+      for (const symbol of getEditionSymbols0221(notation.id, '0.2.17')) {
         const type = semanticTypeForSymbol(symbol, notation.id)!;
         const spelling = `example ${type} [symbol: "${symbol}"] as "Label"`;
         if (effectiveSymbolId({ type }, notation.id) === symbol) expect(ref).not.toContain(spelling);
@@ -79,7 +90,7 @@ describe('composeNotationReference', () => {
     expect(ref).toContain('model');
     expect(ref).toContain('llm');
     expect(ref).toContain('dataset');
-    expect(ref).toContain('vector_store');
+    expect(ref).toContain('vectorStore');
     expect(ref).toContain('guardrail');
   });
 
@@ -178,22 +189,21 @@ describe('advertised symbol/type pairs round-trip through projection', () => {
   };
 
   it('prompt node-type lines describe the symbol each type renders as', () => {
-    for (const notation of enabledNotations028()) {
-      const symbols = new Map(getSymbolsForNotation(notation.id).map((s) => [s.id, s]));
+    for (const notation of enabledNotations0217()) {
       const ref = composeNotationReference(notation.id);
       const typeSection = ref.split('### Node Types for This Notation')[1]!.split('\n###')[0]!;
       for (const line of typeSection.split('\n').filter((l) => l.startsWith('  '))) {
         const [type, desc] = line.trim().split(' — ');
         if (desc === '(base type, mapped automatically)') continue;
         const rendered = effectiveSymbolId({ type: type! }, notation.id);
-        const symbol = rendered ? symbols.get(rendered) : undefined;
+        const symbol = rendered ? resolveCatalogSymbol0221(rendered) : undefined;
         expect(symbol?.description || symbol?.name || rendered, `${notation.id}: ${line}`).toBe(desc);
       }
     }
   });
 
   it('prompt connection guidance only claims rules that hold for rendered symbols', () => {
-    for (const notation of enabledNotations028()) {
+    for (const notation of enabledNotations0217()) {
       const ref = composeNotationReference(notation.id);
       const guidance = ref.split('### Connection Guidance')[1]!;
       for (const line of guidance.split('\n').filter((l) => l.includes(' → '))) {

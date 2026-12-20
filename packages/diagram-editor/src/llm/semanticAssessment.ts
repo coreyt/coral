@@ -109,6 +109,7 @@ export function assessDiagramSemantics(
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
   notationId = '',
+  edition?: string,
 ): readonly SemanticAssessmentFinding[] {
   assertUniqueIds(nodes, 'node');
   assertUniqueIds(edges, 'edge');
@@ -152,7 +153,7 @@ export function assessDiagramSemantics(
   }
 
   if (notationId) {
-    for (const result of lintAgainstNotation([...nodes], [...edges], notationId)) {
+    for (const result of lintAgainstNotation([...nodes], [...edges], notationId, edition)) {
       const nodeIds = result.nodeId
         ? [result.nodeId]
         : result.sourceId && result.targetId

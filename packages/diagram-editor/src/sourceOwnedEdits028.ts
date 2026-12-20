@@ -1,6 +1,7 @@
-import { editionAdmitsUserSymbols029, setCandidateLabel, type CandidateNodeSyntax } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmitsUserSymbols029, isContainerKind028, setCandidateLabel, type CandidateNodeSyntax } from '@coral-viz/language';
 import { validateGraphIRSuccessorWithCatalog } from '@graph-ir/core';
 import { assessSuccessorSourcePortLimits029, assessSuccessorSourcePortReferences028,
+  isContainerNode028,
   printSourcePortLine029, verifyPortableSuccessorSource028,
   installedWrittenPortReferenceRanges028,
   parseInstalledDocument028, pinInstalledDocumentEdition029, printUserSymbolDefinition029,
@@ -784,10 +785,16 @@ export function appendSourceOwnedNode028(original: string, input: SourceOwnedNod
     'coral.editor.source-node.symbol: a symbol ID must be a plain catalog or local. ID',
   );
   const source = prepareLocalSymbol029(original, input);
-  const before = projectInstalledSourceToSuccessor028(source);
+  const parsedBefore = parseInstalledDocument028(source);
+  const before = projectInstalledSourceToSuccessor028(parsedBefore);
   if (!before.graph || before.diagnostics.length) throw new Error(
     'coral.editor.source-node.invalid: the current Coral source has no complete semantic projection',
   );
+  const effectiveVersion = parsedBefore.header.header?.effectiveCoralVersion ?? parsedBefore.header.effectiveCoralVersion;
+  const admits0214 = effectiveVersion !== undefined && editionAdmits0214(effectiveVersion);
+  const admits0217 = effectiveVersion !== undefined && editionAdmits0217(effectiveVersion);
+  const profileId = before.graph.profile.id;
+  const notationOrProfile = before.graph.catalog.id ?? profileId;
   const qualifiedId = input.parentId ? `${input.parentId}.${input.id}` : input.id;
   if (findNode(before.graph.nodes, qualifiedId)) throw new Error(
     `coral.editor.source-node.duplicate: node ${qualifiedId} already exists`,
@@ -796,18 +803,18 @@ export function appendSourceOwnedNode028(original: string, input: SourceOwnedNod
     'coral.editor.source-node.sequence: a flat sequence diagram accepts only top-level participants or actors',
   );
   const parent = input.parentId ? findNode(before.graph.nodes, input.parentId) : undefined;
-  if (input.parentId && parent?.type !== 'group') throw new Error(
-    `coral.editor.source-node.parent: ${input.parentId} is not a declared group`,
+  if (input.parentId && (!parent || !isContainerNode028(parent, notationOrProfile))) throw new Error(
+    `coral.editor.source-node.parent: ${input.parentId} is not a declared container`,
   );
   const newline = newlineOf029(source);
   const declaration = `${input.id} ${input.type}${input.symbol !== undefined
-    ? ` [symbol: ${JSON.stringify(input.symbol)}]` : ''}${input.type === 'group' ? ' {}' : ''}`;
+    ? ` [symbol: ${JSON.stringify(input.symbol)}]` : ''}${isContainerKind028(profileId, input.type, admits0214, admits0217) ? ' {}' : ''}`;
   let draft: string;
   if (input.parentId) {
-    const syntax = parseInstalledDocument028(source).syntax.statements.find((item) =>
+    const syntax = parsedBefore.syntax.statements.find((item) =>
       item.kind === 'node' && item.qualifiedId === input.parentId);
     if (!syntax || syntax.kind !== 'node' || !syntax.blockClose) throw new Error(
-      `coral.editor.source-node.parent: group ${input.parentId} has no addressable closing brace`,
+      `coral.editor.source-node.parent: container ${input.parentId} has no addressable closing brace`,
     );
     const closeAt = syntax.blockClose.range.start.offset;
     const closeLineStart = source.lastIndexOf('\n', closeAt - 1) + 1;
@@ -859,9 +866,10 @@ export function appendSourceOwnedNodeAtPosition0220(
   original: string,
   input: SourceOwnedNodeDraft028,
   position?: { x: number; y: number },
-  options?: { pinned?: boolean },
+  options?: { pinned?: boolean; parentOffset?: { x: number; y: number } },
 ): string {
   let effectiveInput: SourceOwnedNodeDraft028 = input;
+  let nested = false;
   if (input.parentId !== undefined) {
     const before = projectInstalledSourceToSuccessor028(original);
     const parent = before.graph ? findNode(before.graph.nodes, input.parentId) : undefined;
@@ -873,7 +881,9 @@ export function appendSourceOwnedNodeAtPosition0220(
       const parentIndent = original.slice(parentLineStart, syntax.id.range.start.offset);
       return /^[ \t]*$/.test(parentIndent);
     })();
-    if (!(parent?.type === 'group' && syntax?.kind === 'node' && Boolean(syntax.blockClose) && nonInline)) {
+    if (parent && isContainerNode028(parent, before.graph?.catalog.id ?? before.graph?.profile.id) && syntax?.kind === 'node' && Boolean(syntax.blockClose) && nonInline) {
+      nested = true;
+    } else {
       const { parentId: _omitted, ...topLevel } = input;
       void _omitted;
       effectiveInput = topLevel;
@@ -884,7 +894,16 @@ export function appendSourceOwnedNodeAtPosition0220(
   const after = projectInstalledSourceToSuccessor028(draft);
   if (after.graph?.interaction) return draft;
   const qualifiedId = effectiveInput.parentId ? `${effectiveInput.parentId}.${effectiveInput.id}` : effectiveInput.id;
-  return setSourceOwnedNodePosition028(draft, qualifiedId, position, options);
+  // Clamp relative container drops inside standard container interior padding (20, 40)
+  // so dropping near the top/left never overlaps the container caption (render.capability.scene-layout).
+  const effectivePosition = nested && options?.parentOffset !== undefined
+    ? {
+      x: Math.max(20, position.x - options.parentOffset.x),
+      y: Math.max(40, position.y - options.parentOffset.y),
+    }
+    : position;
+  const pinOptions = options?.pinned !== undefined ? { pinned: options.pinned } : undefined;
+  return setSourceOwnedNodePosition028(draft, qualifiedId, effectivePosition, pinOptions);
 }
 
 export interface SourceOwnedConnection028 {

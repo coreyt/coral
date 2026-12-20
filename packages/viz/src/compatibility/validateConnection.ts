@@ -13,8 +13,7 @@ import type {
   EdgeCompatibilityStatus,
   NodeConnectionInfo,
 } from '../types.js';
-import { getNotation } from '@coral-viz/render';
-import { symbolRegistry } from '@coral-viz/render';
+import { getNotation, resolveCatalogSymbol0221 } from '@coral-viz/render';
 import type { ConnectionRule, NotationDefinition, SymbolPort } from '../types.js';
 import { effectiveSymbolPorts } from './effectivePorts.js';
 
@@ -272,8 +271,7 @@ function namedEndpointCount029(
 /** Effective ports for a node: its authored list, else variant/symbol/default ports. */
 function getNodePorts(info: NodeConnectionInfo): SymbolPort[] {
   // A user symbol resolves only through its document catalog.
-  const symbol = info.documentCatalog029 ? info.documentCatalog029.symbols.get(info.symbolId)
-    : info.symbolId.startsWith('local.') ? undefined : symbolRegistry.get(info.symbolId);
+  const symbol = resolveCatalogSymbol0221(info.symbolId, info.documentCatalog029);
   if (info.ports !== undefined || info.semanticPorts === undefined) {
     return effectiveSymbolPorts(symbol, info.variant, info.ports);
   }

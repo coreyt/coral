@@ -1533,7 +1533,7 @@ const INFRA_CONTAINER_KINDS_0214 = new Set([
 const ERD_ENTITY_KINDS_0214 = new Set(['entity', 'weakEntity', 'table', 'view']);
 const CHEN_RETIRED_KINDS_0214 = new Set(['attribute', 'relationship', 'isa']);
 const CHEN_RETIRED_SYMBOLS_0214 = new Set(['erd-attribute', 'erd-relationship', 'erd-isa']);
-function isContainerKind(profile: string | undefined, nodeKind: string, admits0214: boolean, admits0217 = false): boolean {
+export function isContainerKind028(profile: string | undefined, nodeKind: string, admits0214: boolean, admits0217 = false): boolean {
   if (nodeKind === 'group') return true;
   if (admits0217 && profile === 'uml-state' && nodeKind === 'composite') return true;
   if (!admits0214) return false;
@@ -1541,11 +1541,14 @@ function isContainerKind(profile: string | undefined, nodeKind: string, admits02
   if (profile === 'infrastructure') return INFRA_CONTAINER_KINDS_0214.has(nodeKind);
   return false;
 }
-const CAMEL_RELATION_MAP_0214: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+function isContainerKind(profile: string | undefined, nodeKind: string, admits0214: boolean, admits0217 = false): boolean {
+  return isContainerKind028(profile, nodeKind, admits0214, admits0217);
+}
+export const CAMEL_RELATION_MAP_0214: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   aiml: { dataFlow: 'data-flow', toolUse: 'tool-use' },
   'data-engineering': { batchFlow: 'batch-flow', streamFlow: 'stream-flow' },
 };
-const KNOWN_RELATIONS_0214: Readonly<Record<string, ReadonlySet<string>>> = {
+export const KNOWN_RELATIONS_0214: Readonly<Record<string, ReadonlySet<string>>> = {
   block: new Set(['flow', 'annotation']),
   flowchart: new Set(['flow', 'annotation']),
   architecture: new Set(['sync', 'async', 'data', 'bidirectional', 'annotation', 'uses', 'calls', 'reads', 'writes']),
@@ -1553,8 +1556,8 @@ const KNOWN_RELATIONS_0214: Readonly<Record<string, ReadonlySet<string>>> = {
   bpmn: new Set(['sequence', 'message', 'association', 'annotation']),
   erd: new Set(['relationship', 'identifying', 'nonIdentifying', 'annotation']),
   code: new Set(['calls', 'imports', 'extends', 'implements', 'uses', 'contains', 'annotation']),
-  aiml: new Set(['data-flow', 'dataFlow', 'training', 'inference', 'embedding', 'tool-use', 'toolUse', 'annotation']),
-  'data-engineering': new Set(['batch-flow', 'batchFlow', 'stream-flow', 'streamFlow', 'lineage', 'quality', 'annotation']),
+  aiml: new Set(['dataFlow', 'training', 'inference', 'embedding', 'toolUse', 'annotation']),
+  'data-engineering': new Set(['batchFlow', 'streamFlow', 'lineage', 'quality', 'annotation']),
   sketch: new Set(['flow', 'annotation']),
   'uml-class': new Set(['association', 'aggregation', 'composition', 'generalization', 'inheritance', 'realization', 'dependency', 'annotation']),
   'uml-sequence': new Set(['sync', 'async', 'return', 'create', 'destroy', 'lost', 'found']),
@@ -2415,7 +2418,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   }
   const layouts=statements.filter((item):item is CandidateLayoutSyntax028=>item.kind==='layout');
   if(layouts.length>1) for(const layout of layouts.slice(1)) spatialIssue028(diagnostics,layout.keyword,'layout.option.invalid','Only one document layout declaration is allowed',layouts[0]!.keyword);
-  const spatialConstraints028=resolveSpatial028(statements,graph.constraints??[],diagnostics);
+  const spatialConstraints028=resolveSpatial028(statements,graph.constraints??[],diagnostics,options.profile,admits0214,admits0217);
   return { graph, statements, sequenceItems, ...(spatialConstraints028.length?{spatialConstraints028}:{}), ...(layouts[0]?{layoutOptions028:layouts[0].options}:{}), ...(Object.keys(routeIntents028).length?{routeIntents028}:{}), diagnostics: diagnostics.sort((a, b) => a.offset - b.offset) };
 }
 

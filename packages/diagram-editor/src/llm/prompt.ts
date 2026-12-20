@@ -82,6 +82,7 @@ export function composeSystemPrompt(
   existingDsl?: string,
   notationId?: string,
   format: OutputFormat = 'coral',
+  edition?: string,
 ): string {
   const sections: string[] = [];
 
@@ -90,7 +91,7 @@ export function composeSystemPrompt(
 
   // Include notation-specific reference if available
   if (notationId && format === 'coral') {
-    const notationRef = composeNotationReference(notationId);
+    const notationRef = composeNotationReference(notationId, edition);
     if (notationRef) {
       sections.push(notationRef);
     }
@@ -173,6 +174,7 @@ export function composeFixSystemPrompt(
   notationId?: string,
   format: OutputFormat = 'coral',
   suggestion?: { proposedDsl: string; fixes: AppliedFix[] },
+  edition?: string,
 ): string {
   const sections: string[] = [];
 
@@ -182,7 +184,7 @@ export function composeFixSystemPrompt(
 
   // Include notation-specific reference if available
   if (notationId && format === 'coral') {
-    const notationRef = composeNotationReference(notationId);
+    const notationRef = composeNotationReference(notationId, edition);
     if (notationRef) {
       sections.push(notationRef);
     }

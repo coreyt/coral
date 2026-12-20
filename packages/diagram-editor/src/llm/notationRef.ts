@@ -7,18 +7,27 @@
  */
 
 import {
+  getEditionSymbols0221,
   getNotation,
-  getSymbolsForNotation,
+  resolveCatalogSymbol0221,
   type NotationDefinition,
   type SymbolDefinition,
-} from '@coral-viz/viz';
-import { HEADER_MANIFEST_028 } from '@coral-viz/language';
+} from '@coral-viz/render';
+import { editionAdmits0214, editionAdmits0217, HEADER_MANIFEST_028 } from '@coral-viz/language';
 import {
   getSemanticTypesForNotation,
   advertisedSemanticTypeForSymbol,
   effectiveSymbolId,
   semanticTypeForSymbol,
 } from '../notationSemantics';
+
+const DEFAULT_EDITION = '0.2.17';
+
+function manifestEditionKey(edition: string): '0.2.8' | '0.2.14' | '0.2.17' {
+  if (editionAdmits0217(edition)) return '0.2.17';
+  if (editionAdmits0214(edition)) return '0.2.14';
+  return '0.2.8';
+}
 
 /**
  * Format a symbol as a DSL type reference line for the LLM prompt.
@@ -27,8 +36,9 @@ function formatSymbolLine(
   symbolId: string,
   symbol: SymbolDefinition | undefined,
   notationId: string,
+  edition: string,
 ): string | null {
-  const dslType = advertisedSemanticTypeForSymbol(symbolId, notationId);
+  const dslType = advertisedSemanticTypeForSymbol(symbolId, notationId, edition);
   if (!dslType) return null;
 
   const desc = symbol?.description || symbol?.name || symbolId;
@@ -39,18 +49,20 @@ function formatSymbolLine(
  * Compose a notation-specific prompt reference section.
  *
  * Returns a prompt section documenting the valid node types, edge styles,
- * and connection guidance for the active notation. Returns empty string
- * for unknown notations.
+ * and connection guidance for the active notation and edition (default '0.2.17').
+ * Returns empty string for unknown or disabled notations in the requested edition.
  */
-export function composeNotationReference(notationId: string): string {
+export function composeNotationReference(notationId: string, edition = DEFAULT_EDITION): string {
   const notation = getNotation(notationId);
-  const installed = HEADER_MANIFEST_028['0.2.8']?.[notationId];
-  if (!notation || !installed || installed.enabled === false) return '';
+  const editionKey = manifestEditionKey(edition);
+  const installed = HEADER_MANIFEST_028[editionKey]?.[notationId];
+  if (!notation || !installed || installed.enabled === false || (notationId === 'uml-state' && editionKey !== '0.2.17')) return '';
 
-  const symbols = getSymbolsForNotation(notationId);
+  const admittedSymbols = getEditionSymbols0221(notationId, edition);
   const symbolMap = new Map<string, SymbolDefinition>();
-  for (const s of symbols) {
-    symbolMap.set(s.id, s);
+  for (const symId of admittedSymbols) {
+    const sym = resolveCatalogSymbol0221(symId);
+    if (sym) symbolMap.set(symId, sym);
   }
 
   const sections: string[] = [];
@@ -64,8 +76,8 @@ export function composeNotationReference(notationId: string): string {
   sections.push('Use these types in your Coral DSL:\n');
 
   const typeLines: string[] = [];
-  for (const symbolId of notation.symbols) {
-    const line = formatSymbolLine(symbolId, symbolMap.get(symbolId), notationId);
+  for (const symbolId of admittedSymbols) {
+    const line = formatSymbolLine(symbolId, symbolMap.get(symbolId), notationId, edition);
     if (line) typeLines.push(line);
   }
 
@@ -73,7 +85,7 @@ export function composeNotationReference(notationId: string): string {
   const baseTypes = ['service', 'database', 'module', 'external_api', 'actor', 'group'];
   const coveredDslTypes = new Set(typeLines.map(l => l.trim().split(' — ')[0]));
   for (const bt of baseTypes) {
-    if (!coveredDslTypes.has(bt) && effectiveSymbolId({ type: bt }, notationId)) {
+    if (!coveredDslTypes.has(bt) && effectiveSymbolId({ type: bt }, notationId, undefined, edition)) {
       typeLines.push(`  ${bt} — (base type, mapped automatically)`);
     }
   }
@@ -101,9 +113,9 @@ Use public, private, protected, or package. Association, dependency, inheritance
   }
 
   const explicitSymbolLines: string[] = [];
-  for (const symbolId of notation.symbols) {
-    if (advertisedSemanticTypeForSymbol(symbolId, notationId) !== undefined) continue;
-    const type = semanticTypeForSymbol(symbolId, notationId);
+  for (const symbolId of admittedSymbols) {
+    if (advertisedSemanticTypeForSymbol(symbolId, notationId, edition) !== undefined) continue;
+    const type = semanticTypeForSymbol(symbolId, notationId, edition);
     if (!type) continue;
     const symbol = symbolMap.get(symbolId);
     explicitSymbolLines.push(
@@ -117,9 +129,12 @@ Use public, private, protected, or package. Association, dependency, inheritance
   }
 
   // Edge styles
-  if (notation.edgeStyles && Object.keys(notation.edgeStyles).length > 0) {
+  const edgeStyles = editionAdmits0217(edition) && notation.edgeStyles0217
+    ? { ...notation.edgeStyles, ...notation.edgeStyles0217 }
+    : notation.edgeStyles;
+  if (edgeStyles && Object.keys(edgeStyles).length > 0) {
     sections.push('\n### Edge Styles');
-    for (const [styleId, style] of Object.entries(notation.edgeStyles)) {
+    for (const [styleId, style] of Object.entries(edgeStyles)) {
       if (styleId === 'annotation') continue; // skip annotation edges in LLM prompt
       const lineDesc = style.lineStyle === 'dashed' ? 'dashed' : style.lineStyle === 'dotted' ? 'dotted' : 'solid';
       const arrowDesc = style.targetArrow === 'none' ? 'no arrow' : 'arrow';
@@ -130,7 +145,7 @@ Use public, private, protected, or package. Association, dependency, inheritance
 
   // Connection guidance
   sections.push('\n### Connection Guidance');
-  const guidance = buildConnectionGuidance(notation, notationId);
+  const guidance = buildConnectionGuidance(notation, notationId, edition, edgeStyles);
   if (guidance.length > 0) {
     sections.push(guidance.join('\n'));
   } else {
@@ -146,20 +161,22 @@ Use public, private, protected, or package. Association, dependency, inheritance
 function buildConnectionGuidance(
   notation: NotationDefinition,
   notationId: string,
+  edition: string,
+  edgeStyles: NotationDefinition['edgeStyles'],
 ): string[] {
   const lines: string[] = [];
   for (const rule of notation.connectionRules.slice(0, 8)) {
-    const fromType = advertisedSemanticTypeForSymbol(rule.from, notationId);
+    const fromType = advertisedSemanticTypeForSymbol(rule.from, notationId, edition);
     if (!fromType) continue;
 
     const toTypes = rule.to
-      .map(t => advertisedSemanticTypeForSymbol(t, notationId))
+      .map(t => advertisedSemanticTypeForSymbol(t, notationId, edition))
       .filter(Boolean)
       .slice(0, 4);
     if (toTypes.length === 0) continue;
 
     const edgeStyleId = rule.edgeStyle || '';
-    const edgeStyleName = (edgeStyleId && notation.edgeStyles?.[edgeStyleId]?.name) || edgeStyleId;
+    const edgeStyleName = (edgeStyleId && edgeStyles?.[edgeStyleId]?.name) || edgeStyleId;
     lines.push(`  ${fromType} → ${toTypes.join(', ')} (${edgeStyleName})`);
   }
 
@@ -167,11 +184,12 @@ function buildConnectionGuidance(
 }
 
 /**
- * Get the valid DSL node types for a given notation.
+ * Get the valid DSL node types for a given notation and edition (default '0.2.17').
  * Useful for validation/linting of LLM output.
  */
-export function getValidTypesForNotation(notationId: string): Set<string> {
-  const installed = HEADER_MANIFEST_028['0.2.8']?.[notationId];
-  if (!installed || installed.enabled === false) return new Set();
-  return new Set(getSemanticTypesForNotation(notationId));
+export function getValidTypesForNotation(notationId: string, edition = DEFAULT_EDITION): Set<string> {
+  const editionKey = manifestEditionKey(edition);
+  const installed = HEADER_MANIFEST_028[editionKey]?.[notationId];
+  if (!installed || installed.enabled === false || (notationId === 'uml-state' && editionKey !== '0.2.17')) return new Set();
+  return new Set(getSemanticTypesForNotation(notationId, edition));
 }

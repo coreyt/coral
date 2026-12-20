@@ -8,13 +8,15 @@
 import type {
   NotationDefinition,
   NotationRegistry,
+  SymbolDefinition,
 } from '../types.js';
-import { editionAdmits0214, editionAdmits0217, HEADER_MANIFEST_028 } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, HEADER_MANIFEST_028 } from '@coral-viz/language';
 import { symbolRegistry } from '../symbols/index.js';
 import { shapeRegistry } from '../shapes/index.js';
 import { glyphRegistry } from '../glyphs/index.js';
 import { freezeCatalog028 } from '../catalogFreeze028.js';
 import { sha256Hex028 } from '../catalogDigest028.js';
+import { catalogSymbol029 } from '../catalogLookup029.js';
 import { resolveNodeInterpretation028, type CatalogSnapshot028, type NodeInterpretation028,
   type NodeInterpretationInput028 } from '../interpretation028.js';
 
@@ -184,6 +186,98 @@ export function approvedNotationTypeWords0217(notationId: string): readonly stri
     : { ...(approvedTypeWords[notationId] ?? {}), ...(approvedTypeWords0214Extra[notationId] ?? {}) };
   return Object.keys({ ...base, ...(approvedTypeWords0217Extra[notationId] ?? {}) });
 }
+function stripEdition0221Fields(notation: NotationDefinition): Omit<
+  NotationDefinition,
+  'symbols0221' | 'edgeStyles0221' | 'connectionRules0221' | 'validation0221'
+> {
+  const {
+    symbols0221: _omitSymbols0221,
+    edgeStyles0221: _omitEdge0221,
+    connectionRules0221: _omitRules0221,
+    validation0221: _omitVal0221,
+    ...rest
+  } = notation;
+  void [_omitSymbols0221, _omitEdge0221, _omitRules0221, _omitVal0221];
+  return rest;
+}
+
+/** Shared catalog edition derivation across SVG serialization and editor projection. */
+export function deriveCatalogEdition0221(input: {
+  coralEdition?: unknown;
+  catalogIdentity?: { id: string; version: string };
+}): string | undefined {
+  if (typeof input.coralEdition === 'string') return input.coralEdition;
+  const cat = input.catalogIdentity;
+  if (!cat) return undefined;
+  if (cat.version === '1.2.0') return '0.2.21';
+  if (cat.id === 'uml-state' && cat.version === '1.1.0') return '0.2.17';
+  if (cat.version === '1.1.0' || cat.id === 'infrastructure') return '0.2.14';
+  return undefined;
+}
+
+const RETIRED_CHEN_ERD_SYMBOLS_0214 = new Set([
+  'erd-relationship', 'erd-attribute', 'erd-isa', 'erd-cardinality',
+]);
+
+/** Edition-aware symbol ID list for a notation (defaults to '0.2.17'). */
+export function getEditionSymbols0221(notationId: string, edition = '0.2.17'): readonly string[] {
+  const notation = notationMap.get(notationId);
+  if (!notation) return [];
+  const filterRetired = (ids: string[]) =>
+    notationId === 'erd' && editionAdmits0214(edition)
+      ? ids.filter((id) => !RETIRED_CHEN_ERD_SYMBOLS_0214.has(id))
+      : ids;
+  if (editionAdmits0221(edition)) {
+    return filterRetired(Array.from(new Set([
+      ...(notation.symbols ?? []),
+      ...(notation.symbols0214 ?? []),
+      ...(notation.symbols0217 ?? []),
+      ...(notation.symbols0221 ?? []),
+    ])));
+  }
+  if (editionAdmits0217(edition)) {
+    return filterRetired(Array.from(new Set([
+      ...(notation.symbols ?? []),
+      ...(notation.symbols0214 ?? []),
+      ...(notation.symbols0217 ?? []),
+    ])));
+  }
+  if (editionAdmits0214(edition)) {
+    return filterRetired(Array.from(new Set([
+      ...(notation.symbols ?? []),
+      ...(notation.symbols0214 ?? []),
+    ])));
+  }
+  if (notationId === 'infrastructure') return [];
+  return [...(notation.symbols ?? [])];
+}
+
+/** Edition-aware approved type-word -> symbolId mapping for a notation (defaults to '0.2.17'). */
+export function getNotationTypeWordMap0221(
+  notationId: string,
+  edition = '0.2.17',
+): Readonly<Record<string, string>> {
+  if (!notationMap.has(notationId)) return {};
+  if (!editionAdmits0214(edition)) {
+    if (notationId === 'infrastructure') return {};
+    return { ...(approvedTypeWords[notationId] ?? {}) };
+  }
+  const base = notationId === 'erd'
+    ? (approvedTypeWords0214Extra.erd ?? {})
+    : { ...(approvedTypeWords[notationId] ?? {}), ...(approvedTypeWords0214Extra[notationId] ?? {}) };
+  if (!editionAdmits0217(edition)) return base;
+  return { ...base, ...(approvedTypeWords0217Extra[notationId] ?? {}) };
+}
+
+/** Unified catalog symbol resolution (respects document catalogs and `local.` safety). */
+export function resolveCatalogSymbol0221(
+  symbolId: string | undefined,
+  catalog?: CatalogSnapshot028,
+): SymbolDefinition | undefined {
+  if (!symbolId) return undefined;
+  return catalogSymbol029(symbolId, catalog);
+}
+
 function snapshotFor(notation: NotationDefinition): CatalogSnapshot028 {
   // infrastructure was introduced in edition 0.2.14 (no 0.2.8 digest exists).
   if (notation.id === 'infrastructure') return snapshotFor0214(notation);
@@ -196,7 +290,7 @@ function snapshotFor(notation: NotationDefinition): CatalogSnapshot028 {
   const glyphs = glyphRegistry.getAll().filter((g) => !g.addedInEdition);
   const baselineSymbolIds = new Set(symbols.map((s) => s.id));
   const baselineNotationSymbols = notation.symbols.filter((id) => baselineSymbolIds.has(id));
-  const { symbols0214: _omit0214, symbols0217: _omit0217, edgeStyles0217: _omitEdge0217, ...baselineNotation } = notation;
+  const { symbols0214: _omit0214, symbols0217: _omit0217, edgeStyles0217: _omitEdge0217, ...baselineNotation } = stripEdition0221Fields(notation);
   void [_omit0214, _omit0217, _omitEdge0217];
   const typeSymbols = new Map(baselineNotationSymbols.map((id) => [id, id]));
   for (const [word, symbolId] of Object.entries(approvedTypeWords[notation.id] ?? {})) {
@@ -231,7 +325,7 @@ function snapshotFor0214(notation: NotationDefinition): CatalogSnapshot028 {
   const shapes = shapeRegistry.getAll().filter(in0214);
   const glyphs = glyphRegistry.getAll().filter(in0214);
   const allNotationSymbols = [...notation.symbols, ...(notation.symbols0214 ?? [])];
-  const { symbols0217: _omit0217, edgeStyles0217: _omitEdge0217, ...notation0214 } = notation;
+  const { symbols0217: _omit0217, edgeStyles0217: _omitEdge0217, ...notation0214 } = stripEdition0221Fields(notation);
   void [_omit0217, _omitEdge0217];
   const typeSymbols = new Map(allNotationSymbols.map((id) => [id, id]));
   const words0214 = notation.id === 'erd'
@@ -261,11 +355,14 @@ function snapshotFor0217(notation: NotationDefinition): CatalogSnapshot028 {
   if (!UPGRADED_IN_0217.has(notation.id)) return snapshotFor0214(notation);
   const prior = installed ? catalogSnapshots0217.get(notation.id) : undefined;
   if (prior) return prior;
-  const symbols = symbolRegistry.getAll();
-  const shapes = shapeRegistry.getAll();
-  const glyphs = glyphRegistry.getAll();
+  // Isolate 0.2.17 items so 0.2.21+ additions never mutate frozen 0.2.17 digests.
+  const in0217 = (item: { addedInEdition?: string }) =>
+    !item.addedInEdition || !editionAdmits0221(item.addedInEdition);
+  const symbols = symbolRegistry.getAll().filter(in0217);
+  const shapes = shapeRegistry.getAll().filter(in0217);
+  const glyphs = glyphRegistry.getAll().filter(in0217);
   const allNotationSymbols = [...notation.symbols, ...(notation.symbols0214 ?? []), ...(notation.symbols0217 ?? [])];
-  const { symbols0214: _o14, symbols0217: _o17, edgeStyles0217: _e17, ...baseNotation } = notation;
+  const { symbols0214: _o14, symbols0217: _o17, edgeStyles0217: _e17, ...baseNotation } = stripEdition0221Fields(notation);
   void [_o14, _o17, _e17];
   const mergedEdgeStyles = notation.edgeStyles0217
     ? { ...notation.edgeStyles, ...notation.edgeStyles0217 } : notation.edgeStyles;

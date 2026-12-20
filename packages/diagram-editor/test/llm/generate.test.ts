@@ -68,7 +68,7 @@ describe('generate - success cases', () => {
     mockFetch.mockResolvedValueOnce(anthropicResponse('@diagram flowchart\na process as "A"'));
     const result = await generate({
       prompt: 'Add an attribute', config, notationId: 'erd',
-      existingDsl: '@diagram erd\ncustomer entity as "Customer"',
+      existingDsl: '@diagram erd\n@coralVersion "0.2.8"\ncustomer entity as "Customer"',
     });
     expect(result).toMatchObject({
       success: false,
@@ -127,7 +127,7 @@ describe('generate - success cases', () => {
   });
 
   it('retains explicit saved catalog and conformance pins in an AI candidate', async () => {
-    const source = '@diagram architecture\n@catalogVersion "1.0.0"\n' +
+    const source = '@diagram architecture\n@coralVersion "0.2.8"\n@catalogVersion "1.0.0"\n' +
       '@conformanceLevel typical\napi service';
     mockFetch.mockResolvedValueOnce(anthropicResponse('@diagram architecture\napi service'));
 
@@ -137,6 +137,19 @@ describe('generate - success cases', () => {
       code: 'header.edition.mismatch', attempt: 0, format: 'coral',
     }));
     expect(result.dsl).toBeUndefined();
+  });
+
+  it('refuses an unpinned saved source whose explicit catalog pin fails header resolution (P2-7)', async () => {
+    const source = '@diagram architecture\n@catalogVersion "1.0.0"\napi service';
+    mockFetch.mockResolvedValueOnce(anthropicResponse('@diagram architecture\napi service'));
+
+    const result = await generate({ prompt: 'Rename the API', config, existingDsl: source });
+
+    expect(result.success).toBe(false);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: expect.stringMatching(/^header\./), format: 'coral' }),
+    ]);
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('retains an explicit typical conformance declaration even when its value is the default', async () => {

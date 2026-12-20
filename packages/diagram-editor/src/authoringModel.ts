@@ -1,7 +1,7 @@
 import type { ConnectionValidation, EdgeWaypoint } from '@coral-viz/viz';
 import { symbolRegistry } from '@coral-viz/viz';
 import {
-  catalogShape029, documentCatalog029, resolveNotationNode028, searchSymbols, symbolCatalogEntries, type CatalogSnapshot028,
+  catalogShape029, documentCatalog029, resolveCatalogSymbol0221, resolveNotationNode028, searchSymbols, symbolCatalogEntries, type CatalogSnapshot028,
   type ResolvedUserSymbol029, type ShapeDefinition, type SuccessorUserSymbol029, type SymbolCatalogEntry,
   type SymbolDefinition,
 } from '@coral-viz/render';
@@ -130,6 +130,8 @@ export interface SymbolPaletteEntry029 {
   name: string;
   /** Bundled: the type word the entry writes. */
   typeWord?: string;
+  /** Rendering/lookup symbol ID for bundled entries (leaves `symbol` placement contract untouched). */
+  symbolId?: string;
   /** Document and library: the `local.` ID the entry writes. */
   symbol?: string;
   /** Library only (C6): the definition placement adds when the document lacks it. */
@@ -317,7 +319,7 @@ export function getSourceSymbolPaletteEntries029(
         kind: 'bundled',
         name: item.name,
         typeWord: item.typeWord,
-        ...(item.symbol ? { symbol: item.symbol.id } : {}),
+        ...(item.symbol ? { symbol: item.symbol.id, symbolId: item.symbol.id } : {}),
         ...(item.shape ? { shape: item.shape } : {}),
         ...(item.symbol?.defaults ? { symbolDefaults: item.symbol.defaults } : {}),
         defaultSize: resolveDefaultSize(item.symbol, item.shape),
@@ -345,6 +347,7 @@ export function getSourceSymbolPaletteEntries029(
             kind: 'bundled',
             name: symbol.name,
             typeWord: word,
+            symbolId: symbol.id,
             ...(shape ? { shape } : {}),
             ...(symbol.defaults ? { symbolDefaults: symbol.defaults } : {}),
             defaultSize: resolveDefaultSize(symbol, shape),
@@ -380,7 +383,7 @@ export function getAuthoringParentOptions(
   notation: NotationType,
 ): AuthoringNodeOption[] {
   return flattenAuthoringNodes(graph).flatMap((node) => {
-    const symbol = symbolRegistry.get(effectiveSymbolId(node, notation));
+    const symbol = resolveCatalogSymbol0221(effectiveSymbolId(node, notation));
     return symbol?.isContainer
       ? [{ id: node.id, label: node.label ?? node.id }]
       : [];
@@ -502,7 +505,7 @@ export function createAuthoringNode(
   if (input.parentId && !parent) {
     return { ok: false, error: 'The selected parent is no longer available.' };
   }
-  if (parent && !symbolRegistry.get(effectiveSymbolId(parent, notation))?.isContainer) {
+  if (parent && !resolveCatalogSymbol0221(effectiveSymbolId(parent, notation))?.isContainer) {
     return { ok: false, error: 'The selected parent is no longer a container.' };
   }
 

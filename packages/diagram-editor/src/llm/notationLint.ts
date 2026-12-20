@@ -7,10 +7,12 @@
  * - Edge connection rules (are edges between these types allowed?)
  */
 
-import { getNotation } from '@coral-viz/viz';
+import { getEditionSymbols0221, getNotation } from '@coral-viz/render';
 import { getValidTypesForNotation } from './notationRef';
 import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol } from '../notationSemantics';
 import type { GraphNode, GraphEdge } from '../parsers';
+
+const DEFAULT_EDITION = '0.2.17';
 
 export interface LintResult {
   code: 'notation.node.unsupported-type' | 'notation.node.unsupported-symbol' | 'notation.edge.atypical';
@@ -34,14 +36,16 @@ export function lintAgainstNotation(
   nodes: GraphNode[],
   edges: GraphEdge[],
   notationId: string,
+  edition = DEFAULT_EDITION,
 ): LintResult[] {
   const results: LintResult[] = [];
 
   const notation = getNotation(notationId);
   if (!notation) return results; // no notation = no lint
 
+  const admittedSymbols = getEditionSymbols0221(notationId, edition);
   // 1. Node type validity
-  const validTypes = getValidTypesForNotation(notationId);
+  const validTypes = getValidTypesForNotation(notationId, edition);
   for (const node of nodes) {
     if (!validTypes.has(node.type)) {
       results.push({
@@ -53,8 +57,8 @@ export function lintAgainstNotation(
       });
     }
     if (node.symbol !== undefined) {
-      const expectedType = notation.symbols.includes(node.symbol)
-        ? semanticTypeForSymbol(node.symbol, notationId)
+      const expectedType = admittedSymbols.includes(node.symbol)
+        ? semanticTypeForSymbol(node.symbol, notationId, edition)
         : undefined;
       if (expectedType === undefined || expectedType !== node.type) {
         results.push({
@@ -82,7 +86,7 @@ export function lintAgainstNotation(
     }
 
     // Build a lookup: for each DSL source type, what DSL target types are allowed?
-    const allowedConnections = buildConnectionLookup(notationId);
+    const allowedConnections = buildConnectionLookup(notationId, edition);
 
     for (const edge of edges) {
       const sourceType = nodeTypeMap.get(edge.source);
@@ -115,7 +119,7 @@ export function lintAgainstNotation(
  * Build a lookup map from DSL source type → Set<allowed DSL target types>.
  * Returns null if the notation has no connection rules or no reverse mapping.
  */
-export function buildConnectionLookup(notationId: string): Map<string, Set<string>> | null {
+export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDITION): Map<string, Set<string>> | null {
   const notation = getNotation(notationId);
   if (!notation || !notation.connectionRules) return null;
 
@@ -123,7 +127,7 @@ export function buildConnectionLookup(notationId: string): Map<string, Set<strin
   const lookup = new Map<string, Set<string>>();
 
   for (const rule of notation.connectionRules) {
-    const fromDsl = advertisedSemanticTypeForSymbol(rule.from, notationId);
+    const fromDsl = advertisedSemanticTypeForSymbol(rule.from, notationId, edition);
     if (!fromDsl) continue;
 
     if (!lookup.has(fromDsl)) {
@@ -131,7 +135,7 @@ export function buildConnectionLookup(notationId: string): Map<string, Set<strin
     }
 
     for (const toSymbol of rule.to) {
-      const toDsl = advertisedSemanticTypeForSymbol(toSymbol, notationId);
+      const toDsl = advertisedSemanticTypeForSymbol(toSymbol, notationId, edition);
       if (toDsl) {
         lookup.get(fromDsl)!.add(toDsl);
       }

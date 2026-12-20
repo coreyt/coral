@@ -144,7 +144,9 @@ import {
   getAvailableNotations028,
   getAvailableNotations0214,
   getAvailableNotations0217,
+  isContainerNode028,
   effectiveGraphNotationId028,
+  resolveCatalogSymbol0221,
   resolveNotationNode028,
   fontData,
   getPortableFont,
@@ -929,7 +931,7 @@ export function symbolProvidedPorts(doc: Pick<CoralDocument, 'settings'>): PortR
     const interpretation = resolveNotationNode028(node, notation);
     if (interpretation.status === 'unknown-symbol' || interpretation.status === 'unknown-variant') return [];
     const symbol = interpretation.effectiveSymbolId
-      ? symbolRegistry.get(interpretation.effectiveSymbolId) : undefined;
+      ? resolveCatalogSymbol0221(interpretation.effectiveSymbolId) : undefined;
     const ports = (node.variant ? symbol?.variants?.[node.variant]?.ports : undefined) ?? symbol?.ports;
     return ports?.map((port) => ({
       id: port.id,
@@ -7632,11 +7634,23 @@ export function useEditorController() {
     { id: 'format-mermaid', label: 'Switch to Mermaid', category: 'Editor', action: () => handleDslTypeChange('mermaid'), disabled: authoredMutationLocked || dslType === 'mermaid' },
     { id: 'format-coral', label: 'Switch to Coral DSL', category: 'Editor', action: () => handleDslTypeChange('coral'), disabled: authoredMutationLocked || dslType === 'coral' },
     { id: 'convert-mermaid-to-coral', label: 'Convert to Editable Coral', category: 'Editor', action: () => handleConvertMermaidToCoral(), disabled: dslType !== 'mermaid' || historyMutationLocked },
-    { id: 'notation-flowchart', label: 'Notation: Flowchart', category: 'View', action: () => handleNotationChange('flowchart'), disabled: historyMutationLocked || notation === 'flowchart' },
-    { id: 'notation-arch', label: 'Notation: Architecture', category: 'View', action: () => handleNotationChange('architecture'), disabled: historyMutationLocked || notation === 'architecture' },
-    { id: 'notation-bpmn', label: 'Notation: BPMN', category: 'View', action: () => handleNotationChange('bpmn'), disabled: historyMutationLocked || notation === 'bpmn' },
-    { id: 'notation-code', label: 'Notation: Code', category: 'View', action: () => handleNotationChange('code'), disabled: historyMutationLocked || notation === 'code' },
-    { id: 'notation-block', label: 'Notation: Block', category: 'View', action: () => handleNotationChange('block'), disabled: historyMutationLocked || notation === 'block' },
+    ...getAvailableNotations0217().map((item) => {
+      const overrides: Readonly<Record<string, { id?: string; label?: string }>> = {
+        flowchart: { label: 'Notation: Flowchart' },
+        architecture: { id: 'notation-arch', label: 'Notation: Architecture' },
+        bpmn: { label: 'Notation: BPMN' },
+        code: { label: 'Notation: Code' },
+        block: { label: 'Notation: Block' },
+      };
+      const override = overrides[item.id];
+      return {
+        id: override?.id ?? `notation-${item.id}`,
+        label: override?.label ?? `Notation: ${item.name}`,
+        category: 'View' as const,
+        action: () => handleNotationChange(item.id as NotationType),
+        disabled: historyMutationLocked || notation === item.id,
+      };
+    }),
     {
       id: 'toggle-source',
       label: 'Toggle Source Pane',
@@ -7874,7 +7888,7 @@ export function useEditorController() {
   const placeStencilFromPalette = useCallback((
     entryKey: string,
     position?: { x: number; y: number },
-    options?: { pinned?: boolean },
+    options?: { pinned?: boolean; parentId?: string; parentOffset?: { x: number; y: number } },
   ): { ok: true; nodeId: string } | { ok: false; error: string } => {
     if (stencilReadOnlyReason) {
       setGuidanceAnnouncement(stencilReadOnlyReason);
@@ -7916,6 +7930,7 @@ export function useEditorController() {
         }
       }
 
+      const effectiveParentId = isSequence ? undefined : options?.parentId;
       const existingIds = collectSuccessorNodeIds029(projected.graph.nodes);
       const rawBase = entry.kind === 'bundled'
         ? (entry.symbol ? entry.symbol.replace(/^[a-z]+-/, '') : entry.typeWord ?? 'node')
@@ -7923,7 +7938,9 @@ export function useEditorController() {
       const sanitized = rawBase.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
       const baseId = /^[A-Za-z_]/.test(sanitized) ? sanitized : `n_${sanitized || 'node'}`;
       let suffix = 1;
-      while (existingIds.has(`${baseId}${suffix}`)) suffix += 1;
+      const candidateTaken = (id: string) =>
+        existingIds.has(id) || (effectiveParentId !== undefined && existingIds.has(`${effectiveParentId}.${id}`));
+      while (candidateTaken(`${baseId}${suffix}`)) suffix += 1;
       const nodeId = `${baseId}${suffix}`;
 
       const header = parseInstalledDocument028(source).header;
@@ -7989,20 +8006,34 @@ export function useEditorController() {
         targetPosition = candidate;
       }
 
-      placedId = nodeId;
       placedIsSequence = isSequence;
+      const positionOptions = !isSequence && (options?.pinned !== undefined || options?.parentOffset !== undefined)
+        ? {
+          ...(options.pinned !== undefined ? { pinned: options.pinned } : {}),
+          ...(options.parentOffset !== undefined ? { parentOffset: options.parentOffset } : {}),
+        }
+        : undefined;
       committedText = appendSourceOwnedNodeAtPosition0220(
         source,
         {
           id: nodeId,
           type: placementType,
           label: entry.name,
+          ...(effectiveParentId ? { parentId: effectiveParentId } : {}),
           ...(symbolAttr !== undefined ? { symbol: symbolAttr } : {}),
           ...(entry.kind === 'library' && entry.definition ? { definition: entry.definition } : {}),
         },
         isSequence ? undefined : targetPosition,
-        isSequence ? undefined : options,
+        positionOptions,
       );
+      if (effectiveParentId) {
+        const after = projectInstalledSourceToSuccessor028(committedText);
+        const qualifiedId = `${effectiveParentId}.${nodeId}`;
+        placedId = after.graph && collectSuccessorNodeIds029(after.graph.nodes).has(qualifiedId)
+          ? qualifiedId : nodeId;
+      } else {
+        placedId = nodeId;
+      }
       return committedText;
     });
 
@@ -8651,7 +8682,7 @@ export function useEditorController() {
         : getAuthoringNodeOptions(notation),
       ...(symbolEntries029 ? { symbolEntries029 } : {}),
       parentOptions: authoringSession.sourceText028 !== undefined
-        ? flattenAuthoringNodes(authoringGraph).filter((node) => node.type === 'group')
+        ? flattenAuthoringNodes(authoringGraph).filter((node) => isContainerNode028(node, notation))
           .map((node) => ({ id: node.id, label: node.label ?? node.id }))
         : getAuthoringParentOptions(authoringGraph, notation),
       endpoints: authoringEndpoints,

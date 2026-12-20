@@ -1,5 +1,5 @@
 import type { GraphEdge, GraphNode } from '@graph-ir/core';
-import { effectiveClassifierPresentation0214 } from '../scene.js';
+import { resolveTabularCompartmentPresentation0221 } from '../scene.js';
 import type { Settings } from './format.js';
 import type { NodeContent } from './textScene.js';
 
@@ -68,7 +68,7 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
     const cues: Record<string, string> = { cloud: '(~)', decision: '<>', note: '[note]', step: '[step]' };
     cue = cues[node.type] ?? '[' + node.type + ']';
   }
-  const tabular = effectiveClassifierPresentation0214(node);
+  const tabular = resolveTabularCompartmentPresentation0221(node);
   if (tabular) {
     const stereotype = tabular.stereotype?.replace('«', '<<').replace('»', '>>');
     title = [stereotype, tabular.abstract && '{abstract}', tabular.static && '{static}', label].filter(Boolean).join(' ');

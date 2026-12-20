@@ -138,12 +138,15 @@ function StencilTile({
           entry.shape && (
             <ShapeRenderer
               shape={entry.shape}
+              symbolId={entry.symbolId}
               width={Math.max(8, Math.round(defaultWidth * scale))}
               height={Math.max(8, Math.round(defaultHeight * scale))}
               fill={fill}
               stroke={stroke}
               strokeWidth={strokeWidth}
               strokeDasharray={strokeDasharray}
+              renderStyle028="hifi"
+              paper="#ffffff"
             />
           )
         )}

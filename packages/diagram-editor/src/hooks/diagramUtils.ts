@@ -23,20 +23,18 @@ import {
 import {
   containerAutomaticPadding028,
   containerLayoutOptions028,
-  computeNodeSize,
-  bpmnEventMinimumSize028,
+  bpmnEventLabelLayout028,
   isBpmnEventSymbol028,
-  bpmnGatewayMinimumSize028,
   bpmnGatewayLabelLayout028,
   isBpmnGatewaySymbol028,
   isStateMarkerSymbol0217,
   isUnlabeledStateChoice0217,
-  stateMarkerSize0217,
-  classifierMinimumSize,
+  deriveCatalogEdition0221,
   fitClassifierFrame028,
-  fitPlainRectangleInk028,
   layoutNodeLabel,
   markerId,
+  measureSvgNode,
+  nodeDisplayText0214,
   resolveEdgeAppearance,
   resolveSymbolIndex,
   resolveDiagramFont,
@@ -55,6 +53,7 @@ import {
   type SpatialSidecar028,
   mergeAuthoredLayoutOptions028,
 } from '@coral-viz/render';
+import { editionAdmits0214 } from '@coral-viz/language';
 import type {
   LayoutNode as SharedLayoutNode,
   LayoutPort,
@@ -349,55 +348,31 @@ export function projectDiagramNodes(
     const shapeId = frame ? 'rectangle'
       : symbolId ? catalogSymbol029(symbolId, catalog)?.shape ?? 'rectangle' : 'rectangle';
     const font = resolveDiagramFont(layoutFonts, symbolId, node.type);
-    const hifiFont = legacyDefault ? resolveDiagramFont(hifiFonts, symbolId, node.type) : font;
-    const classifierSize = classifierMinimumSize(node.classifier, {
-      fontSize: font.size,
-      fontFamily: font.cssFamily,
-      fontWeight: font.weight,
-      lineHeight: font.lineHeight,
+    const lowfiSize = measureSvgNode(node, {
+      notation,
+      documentCatalog029: catalog,
+      layoutDirection,
+      sizingMode,
+      style: 'lowfi',
+      fontSettings: layoutFonts,
     });
-    const hifiClassifierSize = legacyDefault ? classifierMinimumSize(node.classifier, {
-      fontSize: hifiFont.size,
-      fontFamily: hifiFont.cssFamily,
-      fontWeight: hifiFont.weight,
-      lineHeight: hifiFont.lineHeight,
-    }) : classifierSize;
-    const measure = (measuredFont: typeof font, minimum = classifierSize) =>
-      isStateMarkerSymbol0217(symbolId)
-        ? stateMarkerSize0217(symbolId, layoutDirection)
-        : isUnlabeledStateChoice0217(node, symbolId)
-          ? { width: 38, height: 38 }
-          : isBpmnEventSymbol028(symbolId)
-        ? bpmnEventMinimumSize028(node.label ?? node.id, measuredFont, layoutDirection)
-        : isBpmnGatewaySymbol028(symbolId)
-          ? bpmnGatewayMinimumSize028(node.label ?? node.id, measuredFont,
-            layoutDirection)
-        : computeNodeSize({
-          text: node.label ?? node.id,
-          shapeId,
-          sizingMode: sizingMode === 'uniform' ? 'adaptive' : sizingMode,
-          fontFamily: measuredFont.cssFamily,
-          fontSize: measuredFont.size,
-          fontWeight: measuredFont.weight,
-          lineHeight: measuredFont.lineHeight,
-          minWidth: minimum?.width,
-          minHeight: minimum?.height,
-          notationId: notation,
-          symbolId,
-          layoutDirection,
-        });
-    const lowfiSize = measure(font);
     const hifiSize = legacyDefault
-      ? measure(hifiFont, hifiClassifierSize)
+      ? measureSvgNode(node, {
+        notation,
+        documentCatalog029: catalog,
+        layoutDirection,
+        sizingMode,
+        style: 'hifi',
+        fontSettings: hifiFonts,
+      })
       : lowfiSize;
     // Style switches repaint the current layout without moving authored nodes.
     // Reserve enough room for either production font before ELK resolves it.
     const derived = node.dimensions ?? (frame ? { width: frame.width, height: frame.height }
-      : fitPlainRectangleInk028(node.classifier, shapeId,
-        fitClassifierFrame028(node.classifier, shapeId, {
-          width: Math.max(lowfiSize.width, hifiSize.width),
-          height: Math.max(lowfiSize.height, hifiSize.height),
-        })));
+      : {
+        width: Math.max(lowfiSize.width, hifiSize.width),
+        height: Math.max(lowfiSize.height, hifiSize.height),
+      });
     return {
       node,
       symbolId,
@@ -434,19 +409,26 @@ export function projectDiagramNodes(
       : item.dimensions;
     const dimensions = item.authored ? candidateDimensions
       : fitClassifierFrame028(node.classifier, shapeId, candidateDimensions);
-    const labelLayout = isBpmnGatewaySymbol028(symbolId)
-      ? bpmnGatewayLabelLayout028(node.label ?? node.id, font,
-        dimensions.width, dimensions.height, layoutDirection)
-      : layoutNodeLabel({
-      text: node.label ?? node.id,
-      shapeId,
-      sizingMode,
-      dimensions,
-      fontFamily: font.cssFamily,
-      fontSize: font.size,
-      fontWeight: font.weight,
-      lineHeight: font.lineHeight,
-    });
+    const displayText = nodeDisplayText0214(node, notation, catalog);
+    const hideLabel = isStateMarkerSymbol0217(symbolId) || isUnlabeledStateChoice0217(node, symbolId);
+    const labelLayout = hideLabel
+      ? undefined
+      : isBpmnEventSymbol028(symbolId)
+        ? bpmnEventLabelLayout028(displayText, font,
+          dimensions.width, dimensions.height, layoutDirection)
+        : isBpmnGatewaySymbol028(symbolId)
+          ? bpmnGatewayLabelLayout028(displayText, font,
+            dimensions.width, dimensions.height, layoutDirection)
+          : layoutNodeLabel({
+            text: displayText,
+            shapeId,
+            sizingMode,
+            dimensions,
+            fontFamily: font.cssFamily,
+            fontSize: font.size,
+            fontWeight: font.weight,
+            lineHeight: font.lineHeight,
+          });
     const portPolicy = layoutPortsForNode(node, notation, layoutDirection,
       semanticInterpretations);
     const previewAttachments = portPolicy.ports.map((port) => ({
@@ -483,8 +465,10 @@ export function projectDiagramNodes(
         [CORAL_NODE_VIEW_METADATA]: {
           dimensionSource: item.authored ? 'graph' : 'editor-font',
           font,
-          lines: labelLayout.lines,
-          lineHeightPx: labelLayout.lineHeightPx,
+          ...(labelLayout ? {
+            lines: labelLayout.lines,
+            lineHeightPx: labelLayout.lineHeightPx,
+          } : {}),
         },
       },
     };
@@ -523,16 +507,19 @@ function documentCatalogFor029(notation: NotationType,
   if (!semanticInterpretations) return undefined;
   let edition: string | undefined;
   for (const item of semanticInterpretations.values()) {
-    if (item.catalogIdentity.id === 'uml-state' && item.catalogIdentity.version === '1.1.0') {
-      edition = '0.2.17';
+    const derived = deriveCatalogEdition0221({ catalogIdentity: item.catalogIdentity });
+    if (derived === '0.2.21') {
+      edition = '0.2.21';
       break;
     }
-    if (item.catalogIdentity.version === '1.1.0' || item.catalogIdentity.id === 'infrastructure') {
+    if (derived === '0.2.17') {
+      edition = '0.2.17';
+    } else if (derived === '0.2.14' && edition === undefined) {
       edition = '0.2.14';
     }
   }
   const catalog = catalogForInterpretations029(notation, semanticInterpretations, edition);
-  return catalog.userSymbols.size > 0 || ((edition === '0.2.14' || edition === '0.2.17') && catalog.allowedSymbolIds.size > 0)
+  return catalog.userSymbols.size > 0 || (edition !== undefined && editionAdmits0214(edition) && catalog.allowedSymbolIds.size > 0)
     ? catalog : undefined;
 }
 

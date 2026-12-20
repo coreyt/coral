@@ -210,9 +210,55 @@ export function erdEntityPresentation0214(node: GraphNode): ClassifierPresentati
   };
 }
 
+/** Unified tabular compartment adapter across UML classifiers and Crow's Foot ERD entities. */
+export interface TabularCompartmentPresentation {
+  readonly kind: 'uml-classifier' | 'erd-table';
+  readonly stereotype?: string;
+  readonly name: string;
+  readonly abstract: boolean;
+  readonly static: boolean;
+  readonly compartments: Array<{ id: string; kind: 'attributes' | 'operations' | 'literals'; rows: string[] }>;
+  readonly accessibleName: string;
+  /** Exact legacy presentation object retained for backward-compatible consumers. */
+  readonly presentation: ClassifierPresentation;
+}
+
+/** Resolve tabular compartment presentation for UML classifiers or Crow's Foot ERD entities. */
+export function resolveTabularCompartmentPresentation0221(
+  node: Pick<GraphNode, 'id' | 'type' | 'label' | 'classifier' | 'properties'>,
+): TabularCompartmentPresentation | undefined {
+  const uml = classifierPresentation(node.classifier);
+  if (uml) {
+    return {
+      kind: 'uml-classifier',
+      ...(uml.stereotype ? { stereotype: uml.stereotype } : {}),
+      name: uml.name,
+      abstract: uml.abstract,
+      static: uml.static,
+      compartments: uml.compartments,
+      accessibleName: uml.accessibleName,
+      presentation: uml,
+    };
+  }
+  const erd = erdEntityPresentation0214(node as GraphNode);
+  if (erd) {
+    return {
+      kind: 'erd-table',
+      ...(erd.stereotype ? { stereotype: erd.stereotype } : {}),
+      name: erd.name,
+      abstract: false,
+      static: false,
+      compartments: erd.compartments,
+      accessibleName: erd.accessibleName,
+      presentation: erd,
+    };
+  }
+  return undefined;
+}
+
 /** Unified tabular presentation for UML classifiers and Crow's Foot ERD entities. */
 export function effectiveClassifierPresentation0214(node: GraphNode): ClassifierPresentation | undefined {
-  return classifierPresentation(node.classifier) ?? erdEntityPresentation0214(node);
+  return resolveTabularCompartmentPresentation0221(node)?.presentation;
 }
 
 /** Deterministic minimum bounds for a precomputed ClassifierPresentation (UML or ERD). */
@@ -283,7 +329,11 @@ export function fitPlainRectangleInk028(
 }
 
 /** Edition 0.2.14 display label combining title with optional technology and description. */
-export function nodeDisplayText0214(node: GraphNode): string {
+export function nodeDisplayText0214(
+  node: GraphNode,
+  notationId?: string,
+  catalog?: CatalogSnapshot028,
+): string {
   const base = node.label ?? node.id;
   if (node.classifier) return base;
   const tech = typeof node.properties?.technology === 'string' && node.properties.technology.length
@@ -291,7 +341,7 @@ export function nodeDisplayText0214(node: GraphNode): string {
   const desc = typeof node.description === 'string' && node.description.length
     ? node.description : undefined;
   if (!tech && !desc) return base;
-  if (node.children?.length || isContainerNode028(node)) return tech ? `${base} [${tech}]` : base;
+  if (node.children?.length || isContainerNode028(node, notationId, catalog)) return tech ? `${base} [${tech}]` : base;
   return [base, ...(tech ? [`[${tech}]`] : []), ...(desc ? [desc] : [])].join('\n');
 }
 
@@ -796,7 +846,7 @@ export function resolveRenderScene(
     const defaults = resolveSymbolDefaults(symbol, node.variant);
     const geometry = options.nodeGeometry?.get(node.id);
     const x = geometry?.x ?? ox + (node.position?.x ?? 0); const y = geometry?.y ?? oy + (node.position?.y ?? 0);
-    const classifier = effectiveClassifierPresentation0214(node);
+    const classifier = resolveTabularCompartmentPresentation0221(node)?.presentation;
     const classifierSize = node.classifier
       ? classifierMinimumSize(node.classifier)
       : classifierPresentationMinimumSize0214(classifier);
@@ -808,7 +858,7 @@ export function resolveRenderScene(
       ...(classifier ? { classifier } : {}),
       ...((options.nodeParentIds?.get(node.id) ?? node.parent ?? parentId) ?
         { parentId: options.nodeParentIds?.get(node.id) ?? node.parent ?? parentId } : {}),
-      ...(isContainerNode028(node) || options.containerNodeIds?.has(node.id) ? { container: true } : {}) });
+      ...(isContainerNode028(node, notationId, catalog) || options.containerNodeIds?.has(node.id) ? { container: true } : {}) });
     symbols.set(node.id, { id: appearance.symbolId, variant: node.variant, type: node.type });
     walk(node.children ?? [], x, y, node.id);
   });

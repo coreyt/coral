@@ -1752,7 +1752,7 @@ function portPoint(rect: MutableRect, port: Port, record?: NodeRecord): Point {
     const shapeId = derived.stencilShapeId ?? derived.freeStencil?.shapeId;
     const shape = layoutPortShape029(derived);
     if (shapeId && !shape) throw new StencilAnchorGeometryCapabilityError(shapeId);
-    const elastic = Boolean(record && isContainerNode028(record.node)) || isStateSyncBarSymbol0217(portSymbolId);
+    const elastic = Boolean(record && isContainerNode028(record.node, record.notationId, record.catalog)) || isStateSyncBarSymbol0217(portSymbolId);
     const fittedShape = shape && containerStencilShape028(shape, rect.width, rect.height, elastic);
     const point = fittedShape
       ? frameFitPoint029(fittedShape, outline, rect.width, rect.height,
@@ -2022,7 +2022,7 @@ function boundaryPoint(
     { fill: '#fff', stroke: '#000', text: '#000', edge: '#000' }, record.notationId, record.catalog);
   return resolveContourContact028({ ...appearance, id: rect.id,
     x: rect.absolutePosition.x, y: rect.absolutePosition.y, width: rect.width, height: rect.height,
-    container: isContainerNode028(record.node) },
+    container: isContainerNode028(record.node, record.notationId, record.catalog) },
     toward, fallback, { layoutDirection: record.direction });
 }
 
@@ -2043,7 +2043,7 @@ function laneAxisPoint029(rect: MutableRect, next: Point, axis: 'x' | 'y', portI
     { fill: '#fff', stroke: '#000', text: '#000', edge: '#000' }, record.notationId, record.catalog);
   return laneContourContact029({ ...appearance, id: rect.id,
     x: rect.absolutePosition.x, y: rect.absolutePosition.y, width: rect.width, height: rect.height,
-    container: isContainerNode028(record.node) }, next, axis, { layoutDirection: record.direction }, margin);
+    container: isContainerNode028(record.node, record.notationId, record.catalog) }, next, axis, { layoutDirection: record.direction }, margin);
 }
 
 function oppositeCoincidentSide(side: number): number {
@@ -2329,7 +2329,7 @@ function fallbackSelfLoopRoute0220(
       && (record?.portIncidence?.get(portId) ?? 0) === 1));
   const srcMovable = movable(srcPortId, srcPort);
   const tgtMovable = movable(tgtPortId, tgtPort);
-  const ownCaption = isContainerNode028(record?.node ?? { id: '', type: '' })
+  const ownCaption = isContainerNode028(record?.node ?? { id: '', type: '' }, record?.notationId, record?.catalog)
     ? undefined : nodeCaptionBox028(rect, records);
   const hasOwnCaption = Boolean(ownCaption && ownCaption.width > 0 && ownCaption.height > 0);
   const paddedBoxes = [
@@ -2915,7 +2915,7 @@ function nodeCaptionBox028(rect: MutableRect, records: Map<string, NodeRecord>) 
   if (icon?.node.labelPlacement && icon.authoredLabelSize) return authoredNodeLabelBox028({
     ...rect.absolutePosition, width: rect.width, height: rect.height }, icon.node.labelPlacement,
     icon.authoredLabelSize.width, icon.authoredLabelSize.height);
-  if (icon?.containerTitleOptions && isContainerNode028(icon.node) && !icon.node.labelPlacement) {
+  if (icon?.containerTitleOptions && isContainerNode028(icon.node, icon.notationId, icon.catalog) && !icon.node.labelPlacement) {
     const title = containerTitleBox028(icon.node, rect.width, icon.containerTitleOptions);
     return { ...title, x: rect.absolutePosition.x + title.x, y: rect.absolutePosition.y + title.y };
   }
@@ -4407,7 +4407,8 @@ function repairGeneratedRoute028(edge: GraphEdge, route: ResolvedEdgeRoute, grap
 /** Ancestor interiors are open routing space; their painted titles are not. */
 function finalRouteObstacles028(edge: GraphEdge, rects: Map<string, MutableRect>, records: Map<string, NodeRecord>) {
   return [...rects.values()].flatMap(rect => {
-    const container = isContainerNode028(records.get(rect.id)!.node);
+    const rec = records.get(rect.id)!;
+    const container = isContainerNode028(rec.node, rec.notationId, rec.catalog);
     if (rect.id === edge.source || rect.id === edge.target ||
       isAncestor(rect.id, edge.source, records) || isAncestor(rect.id, edge.target, records)) {
       const caption = container ? nodeCaptionBox028(rect, records) : undefined;
@@ -4470,7 +4471,7 @@ function parallelCrossSpan028(rect: MutableRect, records: Map<string, NodeRecord
     { fill: '#fff', stroke: '#000', text: '#000', edge: '#000' }, record.notationId, record.catalog);
   if (isStateCircleSymbol0217(appearance.symbolId)) return 2 * stateCircleRadius0217(rect.width, rect.height);
   if (isStateSyncBarSymbol0217(appearance.symbolId)) return horizontal ? rect.height : rect.width;
-  const shape = containerStencilShape028(sceneNodeShape029(appearance)!, rect.width, rect.height, isContainerNode028(record.node));
+  const shape = containerStencilShape028(sceneNodeShape029(appearance)!, rect.width, rect.height, isContainerNode028(record.node, record.notationId, record.catalog));
   // A user outline is frame geometry and spans the whole box.
   if (isUserOutlineShape029(shape)) return horizontal ? rect.height : rect.width;
   const fit = stencilFit028(shape, rect.width, rect.height, { notationId: record.notationId, symbolId: appearance.symbolId, layoutDirection: record.direction });
@@ -5231,7 +5232,8 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
     const overlapsOther = (moved: MutableRect): boolean => {
       for (const other of allRects) {
         if (other.id === moved.id) continue;
-        if (records.get(other.id)?.node.children?.length || isContainerNode028(records.get(other.id)!.node)) continue;
+        const otherRec = records.get(other.id)!;
+        if (otherRec.node.children?.length || isContainerNode028(otherRec.node, otherRec.notationId, otherRec.catalog)) continue;
         if (Math.min(moved.absolutePosition.x + moved.width, other.absolutePosition.x + other.width) -
             Math.max(moved.absolutePosition.x, other.absolutePosition.x) > TOLERANCE &&
           Math.min(moved.absolutePosition.y + moved.height, other.absolutePosition.y + other.height) -
@@ -5553,7 +5555,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       const rect = rects.get(id);
       const rec = records.get(id);
       if (!rect || !rec) return undefined;
-      const isContainer = Boolean(rec.node.children?.length || isContainerNode028(rec.node));
+      const isContainer = Boolean(rec.node.children?.length || isContainerNode028(rec.node, rec.notationId, rec.catalog));
       const symbolId = renderSymbolId(rec.node, rec.notationId, rec.catalog);
       const isGateway = isBpmnGatewaySymbol028(symbolId);
       const isEvent = isBpmnEventSymbol028(symbolId);
