@@ -559,12 +559,13 @@ Verification Acceptance Criteria (`VerAC`).
     scope, Coral adopts the coordinated additive RFC recorded in
     [independent-symbol-caption.md](specs/independent-symbol-caption.md) across
     `graph-ir`, `graph-ir-tools`, and Coral with migration and round-trip tests.
-  - **VerAC-E3.3 (`Target 0.2.21` Spike S2 Sequence & State IR Decision):**
-    UML `enum` `literals`, modifiers, generic/array types, and unlabeled
-    `lost`/`found` validate directly against `@graph-ir/core@0.2.4`; labeled
-    `lost`/`found` sequence edges and typed `uml-state` behavior compartments
-    follow the HITL Gate 1 choice between `@graph-ir/core@0.2.4` property
-    storage/refusal and a coordinated `@graph-ir/core@0.2.5` schema update.
+  - **VerAC-E3.3 (`Target 0.2.21` Spike S2 Sequence & State IR Decision —
+    Approved `2026-12-20`):**
+    HITL Gate 1 selected **Option B**: coordinated `@graph-ir/core@0.2.5`
+    adding optional non-whitespace `label?: string` on `lost`/`found` messages,
+    opt-in `interactionCapabilities: ['missing-end']`, optional ordered
+    `GraphNode.stateBehaviors` (`GraphNodeSuccessor` in TypeScript), and strict
+    ancestor container boundary scopes (GraphIR `2.0.0`/`3.0.0` unchanged).
 
 ## Domain F: Embedding, Browser, MCP, Publishing and Syntax Tooling
 

@@ -137,7 +137,7 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
   }
 
   const hasExplicitPin = outputFormat === 'coral' && existingDsl
-    ? /^[ \t]*@(?:catalogVersion|profileVersion|conformanceLevel)\b/m.test(existingDsl) : false;
+    ? /^[ \t]*@(?:coralVersion|catalogVersion|catalogDigest|profileVersion|conformanceLevel)\b/m.test(existingDsl) : false;
   if (outputFormat === 'coral' && intent !== 'help' && sourceProfile && !sourceHeader && hasExplicitPin) {
     const diag = parsedSourceHeader?.diagnostics[0];
     const code = diag?.code ?? 'header.edition.mismatch';

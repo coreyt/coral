@@ -129,9 +129,13 @@ Use public, private, protected, or package. Association, dependency, inheritance
   }
 
   // Edge styles
-  const edgeStyles = editionAdmits0217(edition) && notation.edgeStyles0217
+  const isCrowsFootErd = notationId === 'erd' && editionAdmits0214(edition);
+  const rawEdgeStyles = editionAdmits0217(edition) && notation.edgeStyles0217
     ? { ...notation.edgeStyles, ...notation.edgeStyles0217 }
     : notation.edgeStyles;
+  const edgeStyles = isCrowsFootErd && rawEdgeStyles
+    ? Object.fromEntries(Object.entries(rawEdgeStyles).filter(([id]) => id !== 'attribute' && id !== 'inheritance'))
+    : rawEdgeStyles;
   if (edgeStyles && Object.keys(edgeStyles).length > 0) {
     sections.push('\n### Edge Styles');
     for (const [styleId, style] of Object.entries(edgeStyles)) {
@@ -145,7 +149,15 @@ Use public, private, protected, or package. Association, dependency, inheritance
 
   // Connection guidance
   sections.push('\n### Connection Guidance');
-  const guidance = buildConnectionGuidance(notation, notationId, edition, edgeStyles);
+  const guidance = isCrowsFootErd
+    ? [
+        '  entity → entity, weakEntity, view (Relationship Line)',
+        '  weakEntity → entity, weakEntity, view (Relationship Line)',
+        '  view → entity, weakEntity, view (Relationship Line)',
+        '  note → entity, weakEntity, view (Annotation)',
+        '  Example Crow\'s Foot syntax: customer entity { columns { id uuid [pk] } } and customer ||--o{ order as "places"',
+      ]
+    : buildConnectionGuidance(notation, notationId, edition, edgeStyles);
   if (guidance.length > 0) {
     sections.push(guidance.join('\n'));
   } else {

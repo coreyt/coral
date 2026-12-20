@@ -3,6 +3,11 @@ import type { LayoutDirection } from '../layout/types.js';
 import type { Settings } from './format.js';
 import type { TextScene } from './types.js';
 
+/** Resolve the arrowhead glyph for a terminal segment direction. */
+export function terminalSegmentGlyph(dx: number, dy: number, glyph: Settings['glyph']): string {
+  return dx > 0 ? glyph.right : dx < 0 ? glyph.left : dy < 0 ? glyph.up : glyph.down;
+}
+
 /** Try a single horizontal picture for compact comments. If a caption or
  * orthogonal section would overwrite another mark, use vertical bands. */
 export async function compactLayout(scene: TextScene, cfg: Settings, direction?: LayoutDirection): Promise<TextScene> {
@@ -44,16 +49,21 @@ export async function compactLayout(scene: TextScene, cfg: Settings, direction?:
       const dist = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
       const shiftedLeftStart = i === 1 && dx < 0 && Boolean(grid[a.y]?.[a.x]);
       const startX = shiftedLeftStart ? a.x - 1 : a.x;
+      const extendedLeftEnd = i === points.length - 1 && dx < 0 && !shiftedLeftStart && !grid[b.y]?.[b.x];
       // Leave the bend corner cell free for segment i + 1's '+' when shifted left.
-      const steps = shiftedLeftStart && i < points.length - 1 ? Math.max(0, dist - 1) : dist;
+      const steps = shiftedLeftStart && i < points.length - 1
+        ? Math.max(0, dist - 1)
+        : extendedLeftEnd
+          ? dist + 1
+          : dist;
       if (caption && dx && dist >= caption.length + 2) {
         const left = Math.min(a.x, b.x) + (dx < 0 ? 0 : 1);
         if (![...caption].every((c, j) => put(left + j, a.y - 1, c))) return scene;
         caption = '';
       }
       for (let j = 0; j < steps; j++) {
-        const last = i === points.length - 1 && j === dist - 1;
-        const ch = last ? (edge.marker || (dx > 0 ? cfg.glyph.right : dx < 0 ? cfg.glyph.left : cfg.glyph.down)) :
+        const last = i === points.length - 1 && j === steps - 1;
+        const ch = last ? (edge.marker || terminalSegmentGlyph(dx, dy, cfg.glyph)) :
           i > 1 && j === 0 ? '+' : dx ? cfg.glyph.h : cfg.glyph.v;
         if (ch.length !== 1 || !put(startX + j * dx, a.y + j * dy, ch)) return scene;
       }

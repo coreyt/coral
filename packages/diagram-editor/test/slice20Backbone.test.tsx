@@ -25,6 +25,7 @@ import {
 } from '../src/sourceOwnedEdits028';
 import { composeNotationReference, getValidTypesForNotation } from '../src/llm/notationRef';
 import { lintAgainstNotation } from '../src/llm/notationLint';
+import { generate } from '../src/llm/generate';
 import { lightTheme } from '../src/theme';
 
 const screenToFlowPositionMock = vi.fn(({ x, y }: { x: number; y: number }) => ({ x, y }));
@@ -145,6 +146,42 @@ describe('Slice 20 diagram-editor backbone', () => {
       expect(erdRef).not.toContain(retired);
       const lint = lintAgainstNotation([{ id: 'r', type: 'entity', label: 'R', symbol: retired }], [], 'erd');
       expect(lint.some((item) => item.code === 'notation.node.unsupported-symbol')).toBe(true);
+    }
+    expect(erdRef).not.toContain('Attribute Line');
+    expect(erdRef).not.toContain('Inheritance Line');
+    expect(erdRef).toContain('entity → entity, weakEntity, view');
+    const erdEdgeLint = lintAgainstNotation(
+      [
+        { id: 'u', type: 'entity', label: 'Users' },
+        { id: 'o', type: 'weakEntity', label: 'OrderItems' },
+      ],
+      [{ id: 'e1', source: 'u', target: 'o', label: 'has' }],
+      'erd',
+    );
+    expect(erdEdgeLint.filter((item) => item.code === 'notation.edge.atypical')).toEqual([]);
+  });
+
+  it('refuses unverified @coralVersion and @catalogDigest pins in existingDsl before calling the LLM provider', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+      throw new Error('provider fetch must not be called');
+    });
+    try {
+      for (const existingDsl of [
+        '@diagram erd\n@coralVersion "9.9.9"\nusers entity as "Users"\n',
+        '@diagram erd\n@catalogDigest "sha256-0000000000000000000000000000000000000000000000000000000000000000"\nusers entity as "Users"\n',
+      ]) {
+        const result = await generate({
+          prompt: 'add orders',
+          existingDsl,
+          notationId: 'erd',
+          intent: 'modify',
+          config: { provider: 'openai', model: 'gpt-test', apiKey: 'test-key' },
+        });
+        expect(result.success).toBe(false);
+        expect(fetchSpy).not.toHaveBeenCalled();
+      }
+    } finally {
+      fetchSpy.mockRestore();
     }
   });
 

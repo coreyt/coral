@@ -12,7 +12,7 @@ and
 
 Agent reviews do **not** satisfy `ENG-06`. Every item below uses additive
 edition gating under `@coralVersion "0.2.21"` (with Language Specification
-`1.3.0 -> 1.4.0` if Item 6 is approved) so saved `0.2.8`, `0.2.9`, `0.2.14`,
+`1.3.0 -> 1.4.0` approved for Item 6) so saved `0.2.8`, `0.2.9`, `0.2.14`,
 and `0.2.17` files retain byte-identical acceptance, diagnostics, and catalog
 digests.
 
@@ -134,9 +134,8 @@ digests.
     delimiter tokens only inside UML type spans without perturbing connector
     tokens (`<-`, `->`, `<>`, `#|>`), so operator scanning remains unambiguous.
   - **Enum compartments:** `enum { literals { ... } }` maps to `Classifier`
-    `kind: 'enum'` (`literals` required; empty `literals {}` emits an empty
-    compartment error or accepts empty array only if approved — **proposed:**
-    accept `literals {}` with `items: []`, matching `attributes {}`);
+    `kind: 'enum'` (`literals` required; empty `literals {}` accepted with
+    `items: []`, matching `attributes {}`);
     `attributes { ... }` inside `enum` is rejected with a located error
     (`graph-ir-4.0.candidate.schema.json:1556–1570`); optional `operations {}`
     is allowed.
@@ -232,8 +231,9 @@ digests.
     `entryPoint`, `exitPoint`, `terminate`, `region`, `abstract`, `static`,
     `readonly`, `derived`, and `note` to `identifier` rescue
     (`grammar.js:275–290`).
-- **Canonical Printed Output:** Emits `behaviors { ... }` in order `entry`,
-  `do`, `exit` (preserving multiples in authored order), `region` blocks inside
+- **Canonical Printed Output:** Preserves `behaviors { ... }` entries in
+  authored order (matching GraphIR `0.2.5`'s index-ordered `stateBehaviors`
+  contract to avoid spurious diffs on format/round-trip), `region` blocks inside
   `composite`, and pseudostate kinds `history`, `deepHistory`, `entryPoint`,
   `exitPoint`, `terminate`.
 - **Diagnostics:** `0.2.8`–`0.2.17` unchanged (`uml-state@1.1.0` digest stays
@@ -401,8 +401,7 @@ digests.
   emits a located syntax error.
 - **Specification Scope:** Bumping `CORAL_LANGUAGE_VERSION` from `'1.3.0'` to
   `'1.4.0'` in `packages/language/src/spellings.ts:24`, `SPEC.md` §1.1, and
-  `check:language-spec` is scoped explicitly in Slice 40 (or deferred if the
-  owner prefers holding Item 6 out of `0.2.21`).
+  `check:language-spec` is approved for Slice 40.
 - **6-Principle & Collision Check:** Aligns Graph-Interchange with saved-source
   `@diagram` `:port`; backward-compatible with `data {"sourcePort":...}`.
 

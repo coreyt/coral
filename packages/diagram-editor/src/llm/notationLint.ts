@@ -8,6 +8,7 @@
  */
 
 import { getEditionSymbols0221, getNotation } from '@coral-viz/render';
+import { editionAdmits0214 } from '@coral-viz/language';
 import { getValidTypesForNotation } from './notationRef';
 import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol } from '../notationSemantics';
 import type { GraphNode, GraphEdge } from '../parsers';
@@ -123,6 +124,18 @@ export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDIT
   const notation = getNotation(notationId);
   if (!notation || !notation.connectionRules) return null;
 
+  // Crow's Foot ERD (0.2.14+) connects entity, weakEntity, and view directly;
+  // baseline erd.connectionRules retains frozen 0.2.8 Chen rules for catalog digests.
+  if (notationId === 'erd' && editionAdmits0214(edition)) {
+    const targets = ['entity', 'weakEntity', 'view'];
+    return new Map<string, Set<string>>([
+      ['entity', new Set(targets)],
+      ['weakEntity', new Set(targets)],
+      ['view', new Set(targets)],
+      ['note', new Set(targets)],
+    ]);
+  }
+
   // Build reverse mapping from symbol ID to DSL type
   const lookup = new Map<string, Set<string>>();
 
@@ -130,15 +143,17 @@ export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDIT
     const fromDsl = advertisedSemanticTypeForSymbol(rule.from, notationId, edition);
     if (!fromDsl) continue;
 
+    const toTargets = rule.to
+      .map((toSymbol) => advertisedSemanticTypeForSymbol(toSymbol, notationId, edition))
+      .filter((toDsl): toDsl is string => Boolean(toDsl));
+    if (toTargets.length === 0) continue;
+
     if (!lookup.has(fromDsl)) {
       lookup.set(fromDsl, new Set());
     }
 
-    for (const toSymbol of rule.to) {
-      const toDsl = advertisedSemanticTypeForSymbol(toSymbol, notationId, edition);
-      if (toDsl) {
-        lookup.get(fromDsl)!.add(toDsl);
-      }
+    for (const toDsl of toTargets) {
+      lookup.get(fromDsl)!.add(toDsl);
     }
   }
 

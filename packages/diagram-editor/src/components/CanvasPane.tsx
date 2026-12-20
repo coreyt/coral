@@ -883,6 +883,36 @@ export function CanvasPane({
     output: CanvasPaneProps['edges'][number];
   };
   const sceneEdgeCache028 = useRef(new Map<string, SceneEdgeCacheEntry028>());
+  const latestEdgesRef0221 = useRef(edges);
+  latestEdgesRef0221.current = edges;
+  const latestNodesRef0221 = useRef(nodes);
+  latestNodesRef0221.current = nodes;
+  const latestOnEdgesChangeRef0221 = useRef(onEdgesChange);
+  latestOnEdgesChangeRef0221.current = onEdgesChange;
+  const latestOnNodesChangeRef0221 = useRef(onNodesChange);
+  latestOnNodesChangeRef0221.current = onNodesChange;
+  const latestHandleEdgeDoubleClickRef0221 = useRef<
+    ((event: React.MouseEvent, edge: CanvasPaneProps['edges'][number]) => void) | undefined
+  >(undefined);
+  const handleDeferredEdgeLabelSelect0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
+    const multi = event.shiftKey || event.metaKey || event.ctrlKey;
+    if (!multi) {
+      const nodeDeselect = latestNodesRef0221.current
+        .filter((node) => node.selected)
+        .map((node) => ({ id: node.id, type: 'select' as const, selected: false }));
+      if (nodeDeselect.length) latestOnNodesChangeRef0221.current(nodeDeselect);
+    }
+    const edgeChanges = latestEdgesRef0221.current.map((edge) => ({
+      id: edge.id,
+      type: 'select' as const,
+      selected: edge.id === edgeId ? true : multi ? Boolean(edge.selected) : false,
+    }));
+    if (edgeChanges.length) latestOnEdgesChangeRef0221.current(edgeChanges);
+  }, []);
+  const handleDeferredEdgeLabelDoubleClick0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
+    const current = latestEdgesRef0221.current.find((candidate) => candidate.id === edgeId);
+    if (current) latestHandleEdgeDoubleClickRef0221.current?.(event, current);
+  }, []);
   const scopedEdges = useMemo(() => {
     const previous = sceneEdgeCache028.current;
     const next = new Map<string, SceneEdgeCacheEntry028>();
@@ -901,6 +931,8 @@ export function CanvasPane({
       }
       const output = { ...edge, data: { ...edge.data, markerNamespace028,
         sceneTransient028: transient,
+        onEdgeLabelSelect0221: handleDeferredEdgeLabelSelect0221,
+        onEdgeLabelDoubleClick0221: handleDeferredEdgeLabelDoubleClick0221,
         ...(parts !== undefined ? { sceneParts028: parts, sceneShift028: { x: shiftX, y: shiftY } } : {}) } };
       next.set(edge.id, { source: edge, parts, shiftX, shiftY,
         namespace: markerNamespace028, transient, output });
@@ -911,7 +943,8 @@ export function CanvasPane({
     sceneEdgeCache028.current = next;
     return projected;
   }, [edges, markerNamespace028, scene028, sceneError028,
-    sceneTransient028, liveSceneDrag, movingNodeIds, scenePartsByOwner]);
+    sceneTransient028, liveSceneDrag, movingNodeIds, scenePartsByOwner,
+    handleDeferredEdgeLabelSelect0221, handleDeferredEdgeLabelDoubleClick0221]);
   const canvasRootRef = useRef<HTMLElement>(null);
   const [editingEdge, setEditingEdge] = useState<{
     id: string; original: string; draft: string; revision?: string; x: number; y: number;
@@ -930,6 +963,7 @@ export function CanvasPane({
       x: Math.max(8, Math.min(event.clientX - (bounds?.left ?? 0), (bounds?.width ?? 240) - 220)),
       y: Math.max(8, Math.min(event.clientY - (bounds?.top ?? 0), (bounds?.height ?? 56) - 48)) });
   }, [edgeLabelEditable, onEdgeLabelEdit, edges, edgeLabelSourceRevision]);
+  latestHandleEdgeDoubleClickRef0221.current = handleEdgeDoubleClick;
   useEffect(() => {
     if (!editingEdge) return;
     const current = edges.find((edge) => edge.id === editingEdge.id);

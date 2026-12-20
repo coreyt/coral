@@ -28,7 +28,7 @@ import * as renderApi from '../src/index.js';
 import { layoutGraphForSvg } from '../src/svg/layout.js';
 import { evaluatePreparedSceneQuality0214 } from '../src/quality/diagramQuality0214.js';
 import { svgPathContour028 } from '../src/svgPathContour028.js';
-import { compactLayout } from '../src/textRenderer/cellLayout.js';
+import { compactLayout, terminalSegmentGlyph } from '../src/textRenderer/cellLayout.js';
 import { settings } from '../src/textRenderer/format.js';
 import { makeScene } from '../src/textRenderer/textScene.js';
 import { notationEdge, notationNode } from '../src/textRenderer/notations.js';
@@ -307,7 +307,7 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
         ).toBeGreaterThanOrEqual(3.0);
       }
 
-      // Light k8s accent ink & all 11 dark accent borders
+      // Light k8s accent ink & all 11 light + 11 dark accent borders
       const k8sNode = ANEMONE_MODEL_0214.resolveNode!({
         id: 'k8s-c', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container',
         container: false, nestingDepth: 0, theme: 'light',
@@ -316,44 +316,55 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       expect(contrastRatio(k8sNode!.pillTextColor!, '#f1f5f9')).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(k8sNode!.pillTextColor!, '#eef2ff')).toBeGreaterThanOrEqual(4.5);
 
-      const darkBorderProbes: Array<[string, Parameters<NonNullable<typeof ANEMONE_MODEL_0214.resolveNode>>[0]]> = [
-        ['coral', { id: 'p1', notationId: 'architecture', type: 'person', symbolId: 'arch-person', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p1', type: 'person', label: 'User' } }],
-        ['indigo', { id: 'p2', notationId: 'architecture', type: 'system', symbolId: 'arch-system', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p2', type: 'system', label: 'Sys' } }],
-        ['teal', { id: 'p3', notationId: 'architecture', type: 'service', symbolId: 'arch-service', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p3', type: 'service', label: 'Svc' } }],
-        ['sky', { id: 'p4', notationId: 'architecture', type: 'gateway', symbolId: 'arch-gateway', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p4', type: 'gateway', label: 'GW' } }],
-        ['amber', { id: 'p5', notationId: 'architecture', type: 'database', symbolId: 'arch-database', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p5', type: 'database', label: 'DB' } }],
-        ['violet', { id: 'p6', notationId: 'architecture', type: 'queue', symbolId: 'arch-queue', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p6', type: 'queue', label: 'Q' } }],
-        ['emerald', { id: 'p7', notationId: 'infrastructure', type: 'waf', symbolId: 'infra-waf', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p7', type: 'waf', label: 'WAF' } }],
-        ['slate', { id: 'p8', notationId: 'infrastructure', type: 'boundary', symbolId: 'infra-boundary', container: true, nestingDepth: 0, theme: 'dark', node: { id: 'p8', type: 'boundary', label: 'Net' } }],
-        ['aws', { id: 'p9', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p9', type: 'container', label: 'ECS', properties: { provider: 'aws' } } }],
-        ['gcp', { id: 'p10', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p10', type: 'container', label: 'Run', properties: { provider: 'gcp' } } }],
-        ['k8s', { id: 'p11', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'p11', type: 'container', label: 'Pod', properties: { provider: 'k8s' } } }],
-        ['block', { id: 'b1', notationId: 'block', type: 'block', symbolId: 'block-box', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'b1', type: 'block', label: 'Unit' } }],
-        ['external', { id: 'e1', notationId: 'architecture', type: 'externalSystem', symbolId: 'arch-external', container: false, nestingDepth: 0, theme: 'dark', node: { id: 'e1', type: 'externalSystem', label: 'Ext' } }],
+      const accentContexts = (t: 'light' | 'dark'): Array<[string, Parameters<NonNullable<typeof ANEMONE_MODEL_0214.resolveNode>>[0]]> => [
+        ['coral', { id: 'p1', notationId: 'architecture', type: 'person', symbolId: 'arch-person', container: false, nestingDepth: 0, theme: t, node: { id: 'p1', type: 'person', label: 'User' } }],
+        ['indigo', { id: 'p2', notationId: 'architecture', type: 'system', symbolId: 'arch-system', container: false, nestingDepth: 0, theme: t, node: { id: 'p2', type: 'system', label: 'Sys' } }],
+        ['teal', { id: 'p3', notationId: 'architecture', type: 'service', symbolId: 'arch-service', container: false, nestingDepth: 0, theme: t, node: { id: 'p3', type: 'service', label: 'Svc' } }],
+        ['sky', { id: 'p4', notationId: 'architecture', type: 'gateway', symbolId: 'arch-gateway', container: false, nestingDepth: 0, theme: t, node: { id: 'p4', type: 'gateway', label: 'GW' } }],
+        ['amber', { id: 'p5', notationId: 'architecture', type: 'database', symbolId: 'arch-database', container: false, nestingDepth: 0, theme: t, node: { id: 'p5', type: 'database', label: 'DB' } }],
+        ['violet', { id: 'p6', notationId: 'architecture', type: 'queue', symbolId: 'arch-queue', container: false, nestingDepth: 0, theme: t, node: { id: 'p6', type: 'queue', label: 'Q' } }],
+        ['emerald', { id: 'p7', notationId: 'infrastructure', type: 'waf', symbolId: 'infra-waf', container: false, nestingDepth: 0, theme: t, node: { id: 'p7', type: 'waf', label: 'WAF' } }],
+        ['slate', { id: 'p8', notationId: 'infrastructure', type: 'boundary', symbolId: 'infra-boundary', container: true, nestingDepth: 0, theme: t, node: { id: 'p8', type: 'boundary', label: 'Net' } }],
+        ['aws', { id: 'p9', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: t, node: { id: 'p9', type: 'container', label: 'ECS', properties: { provider: 'aws' } } }],
+        ['gcp', { id: 'p10', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: t, node: { id: 'p10', type: 'container', label: 'Run', properties: { provider: 'gcp' } } }],
+        ['k8s', { id: 'p11', notationId: 'infrastructure', type: 'container', symbolId: 'infra-container', container: false, nestingDepth: 0, theme: t, node: { id: 'p11', type: 'container', label: 'Pod', properties: { provider: 'k8s' } } }],
+        ['block', { id: 'b1', notationId: 'block', type: 'block', symbolId: 'block-box', container: false, nestingDepth: 0, theme: t, node: { id: 'b1', type: 'block', label: 'Unit' } }],
+        ['external', { id: 'e1', notationId: 'architecture', type: 'externalSystem', symbolId: 'arch-external', container: false, nestingDepth: 0, theme: t, node: { id: 'e1', type: 'externalSystem', label: 'Ext' } }],
       ];
-      for (const [name, ctx] of darkBorderProbes) {
+      for (const [name, ctx] of accentContexts('dark')) {
         const style = ANEMONE_MODEL_0214.resolveNode!(ctx);
         const bg = name === 'slate' ? '#151d2b' : name === 'external' ? '#121928' : '#192235';
         expect(contrastRatio(style!.stroke!, '#0b101b'), `${name} dark border vs canvas`).toBeGreaterThanOrEqual(3.0);
         expect(contrastRatio(style!.stroke!, bg), `${name} dark border vs fill`).toBeGreaterThanOrEqual(3.0);
       }
-      // Light block & external borders
-      const lightBlock = ANEMONE_MODEL_0214.resolveNode!({
-        id: 'bl', notationId: 'block', type: 'block', symbolId: 'block-box', container: false, nestingDepth: 0, theme: 'light',
-        node: { id: 'bl', type: 'block', label: 'Unit' },
+      for (const [name, ctx] of accentContexts('light')) {
+        const style = ANEMONE_MODEL_0214.resolveNode!(ctx);
+        for (const bg of ['#ffffff', '#f8fafc', '#f1f5f9']) {
+          expect(contrastRatio(style!.stroke!, bg), `${name} light border ${style!.stroke} vs ${bg}`).toBeGreaterThanOrEqual(3.0);
+        }
+      }
+      const lightStateContainer = ANEMONE_MODEL_0214.resolveNode!({
+        id: 'st-c', notationId: 'uml-state', type: 'composite', symbolId: 'uml-state-composite',
+        container: true, nestingDepth: 0, theme: 'light', node: { id: 'st-c', type: 'composite', label: 'Active' },
       });
-      expect(contrastRatio(lightBlock!.stroke!, '#f1f5f9')).toBeGreaterThanOrEqual(3.0);
-      expect(contrastRatio(lightBlock!.stroke!, '#f8fafc')).toBeGreaterThanOrEqual(3.0);
-      const lightExt = ANEMONE_MODEL_0214.resolveNode!({
-        id: 'ex', notationId: 'architecture', type: 'externalSystem', symbolId: 'arch-external', container: false, nestingDepth: 0, theme: 'light',
-        node: { id: 'ex', type: 'externalSystem', label: 'Ext' },
-      });
-      expect(contrastRatio(lightExt!.stroke!, '#f8fafc')).toBeGreaterThanOrEqual(3.0);
-
-      // Dark sketch containerStroke
+      for (const bg of ['#f8fafc', '#f1f5f9']) {
+        expect(contrastRatio(lightStateContainer!.stroke!, bg), `light uml-state container stroke vs ${bg}`).toBeGreaterThanOrEqual(3.0);
+      }
+      // Edge label strokes & sketch container/edge label strokes
+      expect(contrastRatio(ANEMONE_LIGHT_PALETTE_0214.edgeLabelStroke!, '#f8fafc')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(ANEMONE_LIGHT_PALETTE_0214.edgeLabelStroke!, '#ffffff')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(ANEMONE_DARK_PALETTE_0214.edgeLabelStroke!, '#0b101b')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(ANEMONE_DARK_PALETTE_0214.edgeLabelStroke!, '#192235')).toBeGreaterThanOrEqual(3.0);
+      const lightSketchPal = ANEMONE_MODEL_0214.resolvePalette!({ notationId: 'sketch', theme: 'light' });
+      expect(contrastRatio(lightSketchPal.containerLabelStroke!, '#faf8f4')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(lightSketchPal.edgeLabelStroke!, '#faf8f4')).toBeGreaterThanOrEqual(3.0);
+      // Dark sketch containerStroke & label strokes
       const darkSketchPal = ANEMONE_MODEL_0214.resolvePalette!({ notationId: 'sketch', theme: 'dark' });
       expect(contrastRatio(darkSketchPal.containerStroke!, '#161513')).toBeGreaterThanOrEqual(3.0);
       expect(contrastRatio(darkSketchPal.containerStroke!, '#1d1b18')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(darkSketchPal.containerLabelStroke!, '#161513')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(darkSketchPal.containerLabelStroke!, '#22201d')).toBeGreaterThanOrEqual(3.0);
+      expect(contrastRatio(darkSketchPal.edgeLabelStroke!, '#161513')).toBeGreaterThanOrEqual(3.0);
 
       // Full light & dark Anemone sequence strokes
       const seqLight = resolveParrotfishSequenceTheme0215('anemone', 'light');
@@ -872,7 +883,7 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       const compacted = await compactLayout(scene, cfg, 'LEFT');
       expect(compacted.bands[0]!.rows.some((r) => r.includes('Dst') && r.includes('Src'))).toBe(true);
 
-      // LEFT 1-to-2 fanout compacts horizontally without corner collision (multi-row hub separates ELK ports)
+      // LEFT 1-to-2 fanout compacts horizontally with zero gap adjacent to both Out1 and Out2 right borders
       const fanoutGraph: GraphIR = {
         version: '3.0.0', id: 'left-fanout', metadata: { notation: 'flowchart' },
         layoutOptions: { direction: 'LEFT' },
@@ -888,6 +899,172 @@ describe('Slice 30 Visual Craft, Live-Canvas Parity, WCAG Contrast & Plain-Text 
       const hubRow = fanoutLines.find((l) => l.includes('Hub') && (l.includes('Out1') || l.includes('Out2')));
       expect(hubRow).toBeDefined();
       expect(hubRow!.indexOf(hubRow!.includes('Out1') ? 'Out1' : 'Out2')).toBeLessThan(hubRow!.indexOf('Hub'));
+      const out1Row = fanoutLines.find((l) => l.includes('Out1'))!;
+      const out2Row = fanoutLines.find((l) => l.includes('Out2'))!;
+      expect(out1Row).toMatch(/Out1\s*│←/);
+      expect(out2Row).toMatch(/Out2\s*│←/);
+
+      // Upward terminal arrow segment renders ↑ (utf8-box) / ^ (ascii) instead of ↓/v
+      const utf8Cfg = settings({ profile: 'comment', charset: 'utf8-box' }, []);
+      const asciiCfg = settings({ profile: 'comment', charset: 'ascii' }, []);
+      expect(terminalSegmentGlyph(0, -1, utf8Cfg.glyph)).toBe('↑');
+      expect(terminalSegmentGlyph(0, -1, asciiCfg.glyph)).toBe('^');
+      expect(terminalSegmentGlyph(0, 1, utf8Cfg.glyph)).toBe('↓');
+      expect(terminalSegmentGlyph(-1, 0, utf8Cfg.glyph)).toBe('←');
+      expect(terminalSegmentGlyph(1, 0, utf8Cfg.glyph)).toBe('→');
+    });
+
+    it('escapes untrusted Parrotfish and theme color strings in SVG XML attributes', () => {
+      const graph: GraphIR = {
+        version: '3.0.0', id: 'xss', metadata: { notation: 'flowchart' },
+        nodes: [
+          { id: 'a', type: 'process', symbol: 'flowchart-process', label: 'A', position: { x: 20, y: 20 }, dimensions: { width: 100, height: 50 } },
+          { id: 'b', type: 'process', symbol: 'flowchart-process', label: 'B', position: { x: 220, y: 20 }, dimensions: { width: 100, height: 50 } },
+        ],
+        edges: [{ id: 'e1', source: 'a', target: 'b', targetEnd: { marker: { kind: 'arrow', fill: 'open' } } }],
+      };
+      const svg = renderSvg(graph, {
+        renderStyle: 'anemone',
+        parrotfish: {
+          name: 'untrusted',
+          extends: 'anemone',
+          light: { background: '#fff" onload="alert(1)' },
+          resolveEdge: () => ({ markerColor: '#000" data-injected="1' }),
+        },
+      });
+      expect(svg).not.toContain('onload="alert(1)"');
+      expect(svg).not.toContain('data-injected="1"');
+      expect(svg).toContain('&quot; onload=&quot;alert(1)');
+      expect(svg).toContain('&quot; data-injected=&quot;1');
+    });
+
+    it('splits UML class members on first depth-0 single colon, preserving :: qualified types and URLs', () => {
+      const cls: GraphIR = {
+        version: '3.0.0', id: 'uml-colons', metadata: { notation: 'uml-class' },
+        nodes: [{
+          id: 'c1', type: 'class', symbol: 'uml-class', label: 'Socket',
+          position: { x: 20, y: 20 },
+          classifier: {
+            kind: 'class', name: 'Socket',
+            compartments: [
+              { id: 'attrs', kind: 'attributes', items: [
+                { id: 'a1', kind: 'attribute', visibility: 'private', name: 'buf', type: 'std::string' },
+                { id: 'a2', kind: 'attribute', name: 'endpoint', type: 'string = "https://example.com"' },
+                { id: 'a3', kind: 'attribute', name: 'std::vector<int> items' },
+              ] },
+              { id: 'ops', kind: 'operations', items: [
+                { id: 'o1', kind: 'operation', visibility: 'public', name: 'connect', parameters: [{ name: 'url', type: 'std::string' }], returnType: 'Result::Ok' },
+              ] },
+            ],
+          },
+        }],
+        edges: [],
+      };
+      const svg = renderSvg(cls, { renderStyle: 'anemone', theme: 'light' });
+      expect(svg).toMatch(/data-coral-part-id="c1:attrs:row:1"[^>]*>buf</);
+      expect(svg).toMatch(/data-coral-part-id="c1:anemone-type:attrs:0"[^>]*>std::string</);
+      expect(svg).toMatch(/data-coral-part-id="c1:attrs:row:2"[^>]*>endpoint</);
+      expect(svg).toMatch(/data-coral-part-id="c1:anemone-type:attrs:1"[^>]*>string = &quot;https:\/\/example\.com&quot;</);
+      expect(svg).toMatch(/data-coral-part-id="c1:attrs:row:3"[^>]*>std::vector&lt;int&gt; items</);
+      expect(svg).toMatch(/data-coral-part-id="c1:ops:row:1"[^>]*>connect\(url: std::string\)</);
+      expect(svg).toMatch(/data-coral-part-id="c1:anemone-type:ops:0"[^>]*>Result::Ok</);
+    });
+
+    it('keeps nested sequence frames contiguous, formats flat GraphIR 3 else cleanly, preserves recursiveFragments028 notes/activations, and forwards catalogIdentity', async () => {
+      const nestedSeq: SequenceGraph = {
+        id: 'nested-opt-act',
+        metadata: { notation: 'uml-sequence' },
+        nodes: [{ id: 'a', type: 'participant', label: 'Client' }, { id: 'b', type: 'participant', label: 'Server' }],
+        edges: [
+          { id: 'e1', source: 'a', target: 'b', label: 'login' },
+          { id: 'e2', source: 'a', target: 'b', label: 'query' },
+          { id: 'e3', source: 'b', target: 'a', label: 'done' },
+        ],
+        interaction: {
+          participants: [{ id: 'a', nodeId: 'a' }, { id: 'b', nodeId: 'b' }],
+          participantOrder: ['a', 'b'],
+          messages: [
+            { id: 'm1', edgeId: 'e1', kind: 'synchronous', sourceParticipantId: 'a', targetParticipantId: 'b' },
+            { id: 'm2', edgeId: 'e2', kind: 'synchronous', sourceParticipantId: 'a', targetParticipantId: 'b' },
+            { id: 'm3', edgeId: 'e3', kind: 'return', sourceParticipantId: 'b', targetParticipantId: 'a' },
+          ],
+          messageOrder: ['m1', 'm2', 'm3'],
+        },
+        sourceTimeline028: {
+          participants: [{ id: 'a', nodeId: 'a' }, { id: 'b', nodeId: 'b' }],
+          participantOrder: ['a', 'b'],
+          messages: [
+            { id: 'm1', edgeId: 'e1', kind: 'synchronous', senderParticipantId: 'a', receiverParticipantId: 'b' },
+            { id: 'm2', edgeId: 'e2', kind: 'synchronous', senderParticipantId: 'a', receiverParticipantId: 'b' },
+            { id: 'm3', edgeId: 'e3', kind: 'return', senderParticipantId: 'b', receiverParticipantId: 'a' },
+          ],
+          activations: [{ id: 'act1', participantId: 'b' }],
+          fragments: [{
+            id: 'f1', kind: 'opt', operands: [{
+              id: 'op1', guard: { id: 'g1', text: 'authorized' },
+              items: [
+                { kind: 'message', id: 'm1' },
+                { kind: 'activation-start', id: 'act1' },
+                { kind: 'message', id: 'm2' },
+                { kind: 'activation-end', id: 'act1' },
+                { kind: 'message', id: 'm3' },
+              ],
+            }],
+          }],
+          items: [{ kind: 'fragment', id: 'f1' }],
+        },
+      };
+      const nestedOut = await renderTextGraph(nestedSeq);
+      expect(nestedOut.text.match(/opt \[authorized\]/g)).toHaveLength(1);
+      expect(nestedOut.text.indexOf('opt [authorized]')).toBeLessThan(nestedOut.text.indexOf('activate b'));
+
+      const flatElse: GraphIR = {
+        version: '3.0.0', id: 'flat-else', metadata: { notation: 'uml-sequence' },
+        nodes: [{ id: 'a', type: 'participant', label: 'A' }, { id: 'b', type: 'participant', label: 'B' }],
+        edges: [{ id: 'e1', source: 'a', target: 'b', label: 'ok' }, { id: 'e2', source: 'a', target: 'b', label: 'fallback' }],
+        interaction: {
+          participants: [{ id: 'a', nodeId: 'a' }, { id: 'b', nodeId: 'b' }],
+          participantOrder: ['a', 'b'],
+          messages: [
+            { id: 'm1', edgeId: 'e1', kind: 'synchronous', sourceParticipantId: 'a', targetParticipantId: 'b' },
+            { id: 'm2', edgeId: 'e2', kind: 'synchronous', sourceParticipantId: 'a', targetParticipantId: 'b' },
+          ],
+          messageOrder: ['m1', 'm2'],
+          fragments: [{ id: 'f1', kind: 'alt', operands: [
+            { id: 'o1', guard: { text: 'valid' }, messageIds: ['m1'] },
+            { id: 'o2', messageIds: ['m2'] },
+          ] }],
+        },
+      };
+      const flatElseOut = await renderTextGraph(flatElse);
+      expect(flatElseOut.text).toContain('else');
+      expect(flatElseOut.text).not.toContain('alt []');
+
+      const recSeq: SequenceGraph = {
+        ...flatElse,
+        interaction: {
+          ...flatElse.interaction!,
+          activations: [{ id: 'act1', participantId: 'b', startMessageId: 'm1', endMessageId: 'm2' }],
+          notes: [{ id: 'n1', text: 'Important note', messageIds: ['m1'] }],
+        },
+        recursiveFragments028: {
+          fragments: [{ id: 'f1', kind: 'opt', operands: [{ id: 'o1', guard: 'ok', items: [{ kind: 'message', id: 'm1' }] }] }],
+          items: [{ kind: 'fragment', id: 'f1' }, { kind: 'message', id: 'm2' }],
+        },
+      };
+      const recOut = await renderTextGraph(recSeq);
+      expect(recOut.text).toContain('activate b');
+      expect(recOut.text).toContain('Important note');
+
+      const g4State = {
+        version: '4.0.0', id: 'g4-state-text',
+        catalog: { id: 'uml-state', version: '1.1.0', digest: 'exact' },
+        metadata: { notation: 'uml-state' },
+        nodes: [{ id: 's0', type: 'state', symbol: 'uml-state-initial', label: 'Start' }],
+        edges: [],
+      } as unknown as GraphIR;
+      const g4Out = await renderTextGraph(g4State, { profile: 'document' });
+      expect(g4Out.text).toContain('(*)');
     });
 
     it('compacts @ (x, y)-only nodes in comment mode while preserving text.geometry.ignored diagnostic', async () => {

@@ -63,6 +63,7 @@ export function settings(options: RenderTextOptions, diagnostics: TextDiagnostic
     right: charset === 'monotrue-v1' ? getEndpointGlyph029('arrow_open', 1, 0) : ascii ? '>' : '→',
     left: charset === 'monotrue-v1' ? getEndpointGlyph029('arrow_open', -1, 0) : ascii ? '<' : '←',
     down: charset === 'monotrue-v1' ? getEndpointGlyph029('arrow_open', 0, 1) : ascii ? 'v' : '↓',
+    up: charset === 'monotrue-v1' ? getEndpointGlyph029('arrow_open', 0, -1) : ascii ? '^' : '↑',
   };
   return { profile, charset, columns, width, height, glyph, prefix, style, forbidden, neutralize, encode,
     density: options.density ?? (comment ? 'compact' : 'standard'), header: options.header ?? !comment,

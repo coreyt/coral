@@ -20,7 +20,7 @@ import {
 } from '@xyflow/react';
 
 import { SymbolNode } from '../components/SymbolNode.js';
-import { SequenceDiagram } from '../components/SequenceDiagram.js';
+import { SequenceDiagram, type SequenceSelection } from '../components/SequenceDiagram.js';
 import { SpatialSceneArtworkDefs029, SpatialSceneEffectDefs0221, SpatialSceneMarkerDefs028 } from '../components/SpatialSceneSvg028.js';
 import { CompatibilityEdge } from '../compatibility/CompatibilityEdge.js';
 import { convertGraphToFlow, convertFlowToGraphNodes, convertFlowToGraphEdges } from './converter.js';
@@ -30,7 +30,9 @@ import {
   embeddedFontCssFor,
   isSequenceRenderGraph,
   prepareSpatialScene028,
+  resolveParrotfishSequenceTheme0215,
   stableSvgId,
+  visualStyle028,
   type ParrotfishModelInput,
   type RenderStyle028,
   type RenderStyleInput0214,
@@ -82,6 +84,64 @@ const defaultConfig: EditorConfig = {
   fitViewOnLoad: true,
 };
 
+const isParrotfishStyle0221 = (value: unknown): value is ParrotfishModelInput =>
+  value === 'anemone' || value === 'ane' || value === 'monochrome' || value === 'parrotfish' || value === 'pf';
+
+const CoralSequenceEditorContent: React.FC<CoralEditorProps> = ({
+  graph,
+  renderStyle,
+  renderStyle028 = 'lowfi',
+  theme = 'light',
+  parrotfish,
+  callbacks,
+  className,
+  style,
+}) => {
+  const requested = renderStyle ?? renderStyle028;
+  const baseStyle = baseRenderStyle028(requested);
+  const [selected, setSelected] = useState<SequenceSelection | null>(null);
+  const surfaceBg = parrotfish !== undefined
+    ? resolveParrotfishSequenceTheme0215(parrotfish, theme).background
+    : isParrotfishStyle0221(requested)
+      ? resolveParrotfishSequenceTheme0215(requested, theme).background
+      : visualStyle028(baseStyle, theme).paper;
+  const handleSelect = useCallback((selection: SequenceSelection) => {
+    setSelected(selection);
+    if (selection.kind === 'participant') {
+      callbacks?.onNodeSelect?.([selection.id]);
+      callbacks?.onEdgeSelect?.([]);
+    } else if (selection.kind === 'message') {
+      callbacks?.onNodeSelect?.([]);
+      callbacks?.onEdgeSelect?.([selection.id]);
+    } else {
+      callbacks?.onNodeSelect?.([]);
+      callbacks?.onEdgeSelect?.([]);
+    }
+  }, [callbacks]);
+  return (
+    <div
+      className={`coral-editor ${className || ''}`}
+      style={{
+        width: '100%',
+        height: '100%',
+        minHeight: '400px',
+        background: surfaceBg,
+        ...style,
+      }}
+    >
+      <SequenceDiagram
+        graph={graph as unknown as SequenceGraph}
+        renderStyle028={baseStyle}
+        renderStyle0214={requested}
+        themeMode={theme}
+        parrotfish={parrotfish}
+        selected={selected}
+        onSelect={handleSelect}
+      />
+    </div>
+  );
+};
+
 /**
  * Main Coral Editor component
  */
@@ -93,27 +153,7 @@ export const CoralEditor: React.FC<CoralEditorProps> = (props) => {
     revision.current += 1;
   }
   if (isSequenceRenderGraph(props.graph as unknown as SequenceGraph)) {
-    const requested = props.renderStyle ?? props.renderStyle028 ?? 'lowfi';
-    const baseStyle = baseRenderStyle028(requested);
-    return (
-      <div
-        className={`coral-editor ${props.className || ''}`}
-        style={{
-          width: '100%',
-          height: '100%',
-          minHeight: '400px',
-          ...props.style,
-        }}
-      >
-        <SequenceDiagram
-          graph={props.graph as unknown as SequenceGraph}
-          renderStyle028={baseStyle}
-          renderStyle0214={requested}
-          themeMode={props.theme ?? 'light'}
-          parrotfish={props.parrotfish}
-        />
-      </div>
-    );
+    return <CoralSequenceEditorContent key={revision.current} {...props} />;
   }
   // A replacement graph must never be projected with the prior graph's Flow
   // state for a frame. Remounting this state owner is an atomic replacement.
@@ -217,14 +257,25 @@ const CoralEditorContent: React.FC<CoralEditorProps> = ({
       scenePortContacts028: scene?.portContacts[node.id],
     },
   })), [nodes, graph, markerNamespace028, baseStyle, theme, ownedParts, sceneOrigins, scene]);
+  const handleDeferredEdgeLabelSelect0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
+    const multi = event.shiftKey || event.metaKey || event.ctrlKey;
+    setNodes((current) => multi ? current : current.map((n) => (n.selected ? { ...n, selected: false } : n)));
+    setEdges((current) => current.map((e) => ({
+      ...e,
+      selected: e.id === edgeId ? true : multi ? Boolean(e.selected) : false,
+    })));
+    callbacks?.onNodeSelect?.([]);
+    callbacks?.onEdgeSelect?.([edgeId]);
+  }, [setNodes, setEdges, callbacks]);
   const renderEdges = useMemo(() => edges.map((edge) => ({ ...edge,
     data: { ...edge.data, markerNamespace028, renderStyle028: baseStyle, renderTheme028: theme,
       sceneTransient028: transientScene028 &&
         (movingNodeIds028.has(edge.source) || movingNodeIds028.has(edge.target)),
       sceneParts028: ownedParts.get(`edge:${edge.id}`) ?? [],
       sceneShift028: { x: scene?.viewport.shiftX ?? 0, y: scene?.viewport.shiftY ?? 0 },
+      onEdgeLabelSelect0221: handleDeferredEdgeLabelSelect0221,
     } })), [edges, markerNamespace028, baseStyle, theme, transientScene028, movingNodeIds028,
-      ownedParts, scene]);
+      ownedParts, scene, handleDeferredEdgeLabelSelect0221]);
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const [selectedEdges, setSelectedEdges] = useState<string[]>([]);
 

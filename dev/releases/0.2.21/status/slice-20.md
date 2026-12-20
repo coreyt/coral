@@ -108,5 +108,10 @@ All five protected paths remained `0 B` diff.
 - Hardcoded `20`/`40` interior padding constants in `sourceOwnedEdits028.ts`
   can be derived from `containerLayoutOptions028` if multi-line container
   headers are added later.
+- Non-`group` container boundary constraints (`vpc`, `subnet`, `composite`,
+  `systemBoundary`) accepted by Slice 20's parser require GraphIR `0.2.5`'s
+  relaxed strict ancestor container boundary scope contract (adopted in Slice
+  40 once `@graph-ir/core@0.2.5` is published; under `@graph-ir/core@0.2.4`
+  `verifyPortableSuccessorSource028` still rejects non-`group` scopes).
 - Proceeding directly to **Slice 30** (`Visual Craft, Live-Canvas Parity,
   WCAG Contrast & Plain-Text Fidelity`).

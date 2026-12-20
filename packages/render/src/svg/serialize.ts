@@ -1278,21 +1278,22 @@ export function serializePreparedSpatialScene028(
     markerDefinitions.set(markerId(marker, stroke), { marker, stroke });
   }
   const markerSvg = [...markerDefinitions.entries()].map(([id, definition]) => {
+    const stroke = escapeXml(definition.stroke);
     const paths = markerPrimitives(definition.marker).map((primitive) =>
-      `<path d="${primitive.d}" fill="${primitive.filled ? definition.stroke : 'none'}" stroke="${definition.stroke}" stroke-width="1.5"/>`).join('');
+      `<path d="${primitive.d}" fill="${primitive.filled ? stroke : 'none'}" stroke="${stroke}" stroke-width="1.5"/>`).join('');
     return `<marker id="${domNamespace}-${id}" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="${markerSize028(definition.marker)}" markerHeight="${markerSize028(definition.marker)}" orient="auto-start-reverse" markerUnits="strokeWidth">${paths}</marker>`;
   }).join('');
   const artworkSvg = prepared.artwork029 ? sceneArtworkDefinitions029(prepared.artwork029, domNamespace) : '';
   const effectDefs = spatialSceneEffectDefs0221(prepared);
   const shadowDefs = effectDefs.filters.map((filter) =>
     `<filter id="${domNamespace}-${filter.id}" x="${filter.x}" y="${filter.y}" width="${filter.width}" height="${filter.height}">${
-      filter.shadows.map((s) => `<feDropShadow dx="${s.dx}" dy="${s.dy}" stdDeviation="${s.stdDeviation}" flood-color="${s.floodColor}" flood-opacity="${s.floodOpacity}"/>`).join('')
+      filter.shadows.map((s) => `<feDropShadow dx="${s.dx}" dy="${s.dy}" stdDeviation="${s.stdDeviation}" flood-color="${escapeXml(s.floodColor)}" flood-opacity="${escapeXml(String(s.floodOpacity))}"/>`).join('')
     }</filter>`).join('')
     + (effectDefs.pattern
       ? `<pattern id="${domNamespace}-${effectDefs.pattern.id}" width="${effectDefs.pattern.width}" height="${effectDefs.pattern.height}" patternUnits="userSpaceOnUse"><circle cx="${effectDefs.pattern.cx}" cy="${effectDefs.pattern.cy}" r="${effectDefs.pattern.r}" fill="${escapeXml(effectDefs.pattern.fill)}" opacity="${effectDefs.pattern.opacity}"/></pattern>`
       : '');
   parts.push(`<defs><style>${fontCss}</style>${shadowDefs}${markerSvg}${artworkSvg}</defs>`);
-  parts.push(`<rect width="${width}" height="${height}" fill="${prepared.background0214 ?? theme.background}"/>`);
+  parts.push(`<rect width="${width}" height="${height}" fill="${escapeXml(prepared.background0214 ?? theme.background)}"/>`);
   if (prepared.canvasPattern0216) {
     parts.push(`<rect width="${width}" height="${height}" fill="url(#${domNamespace}-anemone-dots)" aria-hidden="true"/>`);
   }

@@ -452,6 +452,7 @@ interaction fixes.
 | — | Primary `.coral` Save, CLI `.coral.json` diagnostics & executable website samples | 0.2.20 released | `Ctrl/Cmd+S` saves raw `.coral` (FS Access + Blob fallback; `Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from `@coral-viz/render@^0.2.20`, and comparison/loss copy is verified accurate. |
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
+| — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 active | Full Track 1 anti-forking backbone & visual craft (Slices 20–30 completed) plus additive `@coralVersion "0.2.21"` edition (HITL Gate 1 approved `2026-12-20`; `@graph-ir/core@0.2.5` pending publish). |
 | 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
 | — | Zero-friction AI / LLM harness adoption & agent-native tooling | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI entry, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl` helper, Mermaid-in -> Anemone-out wedge with editor deep link, and standalone Coral front door alongside optional `tectra + coral` governed workflows. |
 | 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
@@ -697,15 +698,16 @@ remains the latest published baseline):
   `@diagram` source, `SPEC.md`/`grammar-028.ebnf`/`tree-sitter-coral` sync,
   `routeCorpus0210` 12-notation expansion, and Mermaid `--to json` / MCP tool
   parity.
-- **Full Track 2 (Additive `@coralVersion "0.2.21"` Edition, pending HITL Gate
-  1):** `provider: "k8s"`, UML `enum` `literals` + modifiers + generic/optional
-  types + `uml-note`, `uml-state@1.2.0` (`entry`/`do`/`exit` behaviors,
-  `(H)`/`(H*)`, entry/exit points, terminate `×`, orthogonal `region`),
-  `lost`/`found` sequence syntax & rendering (Spike S2 `@graph-ir/core`
-  choice), optional ERD column comments, Graph-Interchange `:port` shorthand, reconciled
+- **Full Track 2 (Additive `@coralVersion "0.2.21"` Edition — HITL Gate 1
+  approved `2026-12-20`):** `provider: "k8s"`, UML `enum` `literals` + bracketed
+  modifiers + generic/optional types + `uml-note`, `uml-state@1.2.0`
+  (`behaviors { entry / do / exit }`, `(H)`/`(H*)`, entry/exit points, terminate
+  `×`, orthogonal `region`), inferred `lost`/`found` sequence syntax & rendering
+  (Spike S2 Option B: coordinated `@graph-ir/core@0.2.5`), optional ERD column
+  comments, Graph-Interchange bare `:port` shorthand, reconciled
   `POLYLINE`/`SPLINES` defaults, catalog `validation.rules` execution + Crow's
-  Foot `erd` strict U2 rule card + `connectionRules0221`, and Spike S4
-  clipart-to-card modernization + pre-layout 3-tier `architecture` card sizing.
+  Foot `erd` strict U2 rule card + `connectionRules0221`, and Spike S4 Option B
+  icon-badged catalog cards + pre-layout 3-tier `architecture` card sizing.
 - **Official MCP Registry metadata (`registry.modelcontextprotocol.io`):** Add
   `"mcpName": "io.github.coreyt/coral"` to
   `packages/mcp-server/package.json` and a companion `server.json` manifest so

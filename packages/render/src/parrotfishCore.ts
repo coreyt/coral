@@ -140,10 +140,10 @@ const mkPal = (s: string, edgeLabelRadius?: number): ParrotfishPalette => {
   });
 };
 
-export const ANEMONE_LIGHT_PALETTE_0214 = mkPal('f8fafc|ffffff|0f172a|475569|64748b|f1f5f9|e8eff7|708095|6 4|0f172a|ffffff|708095|ffffff|dde4ee|e2e8f0', 6);
-export const ANEMONE_DARK_PALETTE_0214 = mkPal('0b101b|192235|f1f5f9|94a3b8|7c8da6|111827|162033|5a6f91|6 4|f1f5f9|192235|64748b|192235|2a3750|263249', 6);
-const ANEMONE_SKETCH_LIGHT = mkPal('faf8f4|fffdf9|1e293b|57534e|1e293b|ffffff|f6f2ea|78716c|8 6|44403c|faf8f4|d6cfc2|faf8f4|e7e0d2|d6cfc2', 6);
-const ANEMONE_SKETCH_DARK = mkPal('161513|22201d|f3f0e8|a8a29e|e7e2d8|1d1b18|24211d|78716c|8 6|e7e2d8|22201d|44403c|161513|3a3630|3a3630', 6);
+export const ANEMONE_LIGHT_PALETTE_0214 = mkPal('f8fafc|ffffff|0f172a|475569|64748b|f1f5f9|e8eff7|708095|6 4|0f172a|ffffff|708095|ffffff|708095|e2e8f0', 6);
+export const ANEMONE_DARK_PALETTE_0214 = mkPal('0b101b|192235|f1f5f9|94a3b8|7c8da6|111827|162033|5a6f91|6 4|f1f5f9|192235|64748b|192235|64748b|263249', 6);
+const ANEMONE_SKETCH_LIGHT = mkPal('faf8f4|fffdf9|1e293b|57534e|1e293b|ffffff|f6f2ea|78716c|8 6|44403c|faf8f4|78716c|faf8f4|78716c|d6cfc2', 6);
+const ANEMONE_SKETCH_DARK = mkPal('161513|22201d|f3f0e8|a8a29e|e7e2d8|1d1b18|24211d|78716c|8 6|e7e2d8|22201d|8c857d|161513|8c857d|3a3630', 6);
 const MONO_LIGHT = mkPal('ffffff|ffffff|22272b|57606a|22272b|none|none|22272b||22272b|||ffffff||');
 const MONO_DARK = mkPal('1e1e1e|1e1e1e|f1f5f9|a9bfdc|f1f5f9|none|none|f1f5f9||f1f5f9|||1e1e1e||');
 
@@ -158,17 +158,17 @@ interface AnemoneAccentRamp {
 
 const ACCENT_RAW: Readonly<Record<'light' | 'dark', Readonly<Record<AnemoneAccentKey, string>>>> = {
   light: {
-    coral: 'ffe4e6|be123c|fda4af|fff5f6|fff1f2',
-    indigo: 'eef2ff|4338ca|c7d2fe|f5f7ff',
-    teal: 'ecfeff|0e7490|a5f3fc|f2fcfd',
-    sky: 'e0f2fe|0369a1|bae6fd|f4faff',
-    amber: 'fef3c7|b45309|fde68a|fffdf5|fffbeb',
-    violet: 'f3e8ff|7e22ce|e9d5ff|faf5ff|f5f3ff',
-    emerald: 'd1fae5|047857|a7f3d0|f3fdf8|ecfdf5',
-    slate: 'f1f5f9|475569|cbd5e1|f8fafc',
-    aws: 'fff7ed|c2410c|fdba74|fffbf5',
-    gcp: 'eff6ff|1d4ed8|93c5fd|f5f9ff',
-    k8s: 'eef2ff|2553c4|a5b4fc|f5f7ff',
+    coral: 'ffe4e6|be123c|e04f6d|fff5f6|fff1f2',
+    indigo: 'eef2ff|4338ca|6b73e8|f5f7ff',
+    teal: 'ecfeff|0e7490|158f99|f2fcfd',
+    sky: 'e0f2fe|0369a1|1f87c2|f4faff',
+    amber: 'fef3c7|b45309|bd7411|fffdf5|fffbeb',
+    violet: 'f3e8ff|7e22ce|8c5be0|faf5ff|f5f3ff',
+    emerald: 'd1fae5|047857|189469|f3fdf8|ecfdf5',
+    slate: 'f1f5f9|475569|6e7f96|f8fafc',
+    aws: 'fff7ed|c2410c|cc5d1a|fffbf5',
+    gcp: 'eff6ff|1d4ed8|3d7be6|f5f9ff',
+    k8s: 'eef2ff|2553c4|5a6ee0|f5f7ff',
   },
   dark: {
     coral: '3b1522|fb7185|c94068|241019',
@@ -433,7 +433,7 @@ function elevatedCard(
     iconBadgeFill: a.badge,
     iconBadgeBorder: a.border,
     pillFill: dark ? '#222e44' : '#f1f5f9',
-    pillBorder: dark ? '#334155' : '#e2e8f0',
+    pillBorder: dark ? '#64748b' : '#708095',
     pillTextColor: a.ink,
     ...(symbolGlyph ? { symbolGlyph } : {}),
   };
@@ -467,7 +467,7 @@ function resolveAnemoneContainer0220(ctx: ParrotfishNodeContext): ParrotfishNode
   const tech = String(props?.technology ?? '').trim().toLowerCase();
 
   if (notation === 'uml-state' || sym === 'uml-state-composite') {
-    return { strokeDasharray: '', stroke: dark ? '#64748b' : '#94a3b8' };
+    return { strokeDasharray: '', stroke: '#64748b' };
   }
   if (notation === 'sketch' || sym === 'sketch-group') {
     return {
@@ -1385,13 +1385,36 @@ export function applyParrotfishToScene0214(
             ));
             nameX += vw + 5;
           }
-          let depth = 0;
+          let parenDepth = 0;
+          let angleDepth = 0;
+          let bracketDepth = 0;
+          let quote: "'" | '"' | undefined;
           let splitAt = -1;
-          for (let i = bodyText.length - 1; i >= 0; i -= 1) {
+          for (let i = 0; i < bodyText.length; i += 1) {
             const ch = bodyText[i];
-            if (ch === ')') depth += 1;
-            else if (ch === '(') depth = Math.max(0, depth - 1);
-            else if (ch === ':' && depth === 0) { splitAt = i; break; }
+            if (quote) {
+              if (ch === '\\') { i += 1; continue; }
+              if (ch === quote) quote = undefined;
+              continue;
+            }
+            if (ch === '"' || ch === "'") quote = ch;
+            else if (ch === '(') parenDepth += 1;
+            else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+            else if (ch === '<') angleDepth += 1;
+            else if (ch === '>') angleDepth = Math.max(0, angleDepth - 1);
+            else if (ch === '[') bracketDepth += 1;
+            else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+            else if (
+              ch === ':' &&
+              parenDepth === 0 &&
+              angleDepth === 0 &&
+              bracketDepth === 0 &&
+              bodyText[i - 1] !== ':' &&
+              bodyText[i + 1] !== ':'
+            ) {
+              splitAt = i;
+              break;
+            }
           }
           if (splitAt > 0) {
             const lhs = bodyText.slice(0, splitAt).trimEnd();

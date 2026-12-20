@@ -5,7 +5,8 @@
  * for edge compatibility status (incompatible, warning, compatible).
  */
 
-import { memo, useState, useCallback, useRef, useEffect, type CSSProperties } from 'react';
+import { memo, useState, useCallback, useRef, useEffect, useLayoutEffect, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -146,6 +147,10 @@ export interface CompatibilityEdgeData {
   onWaypointDragCancel?: (edgeId: string, waypointId: string, epoch?: number) => void;
   /** Owning editor's epoch, used to release stale local pointer capture. */
   waypointGestureEpoch?: number;
+  /** Selection callback when an elevated edge-label pill is clicked. */
+  onEdgeLabelSelect0221?: (edgeId: string, event: React.MouseEvent) => void;
+  /** Double-click callback when an elevated edge-label pill is double-clicked. */
+  onEdgeLabelDoubleClick0221?: (edgeId: string, event: React.MouseEvent) => void;
   /** Custom properties */
   [key: string]: unknown;
 }
@@ -211,6 +216,12 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
   screenToFlowPosition,
 }: CompatibilityEdgeProps) {
   const [showTooltip, setShowTooltip] = useState(false);
+  const edgeGroupRef = useRef<SVGGElement>(null);
+  const [portalTarget, setPortalTarget] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const target = edgeGroupRef.current?.closest('.react-flow__viewport')?.querySelector('.react-flow__viewport-portal') ?? null;
+    setPortalTarget((current) => (current === target ? current : target));
+  });
 
   const status = data?.compatibilityStatus;
   const validation = data?.validation;
@@ -414,6 +425,54 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
     (status === 'incompatible' ? ', not allowed by this notation'
       : status === 'warning' ? ', has a warning' : '');
 
+  const sceneShiftTransform = `translate(${-(data?.sceneShift028?.x ?? 0)},${-(data?.sceneShift028?.y ?? 0)})`;
+  const isDeferredSceneLabel = (part: ScenePartRecord028) =>
+    part.role === 'edge-label' || part.role === 'endpoint-label';
+  const primarySceneParts = sceneParts?.filter((part) => !isDeferredSceneLabel(part));
+  const deferredLabelParts = sceneParts?.filter(isDeferredSceneLabel);
+  const handleDeferredLabelClick = useCallback((event: React.MouseEvent) => {
+    event.stopPropagation();
+    data?.onEdgeLabelSelect0221?.(id, event);
+  }, [data, id]);
+  const handleDeferredLabelDoubleClick = useCallback((event: React.MouseEvent) => {
+    if (data?.onEdgeLabelDoubleClick0221) {
+      event.stopPropagation();
+      data.onEdgeLabelDoubleClick0221(id, event);
+    }
+  }, [data, id]);
+  const deferredLabelGroup = useSceneInk && deferredLabelParts && deferredLabelParts.length > 0 ? (
+    <g
+      data-coral-edge-layer={portalTarget ? undefined : 'labels'}
+      data-coral-edge-label-owner={portalTarget ? undefined : id}
+      data-coral-scene-edge-labels={id}
+      pointerEvents="none"
+      aria-hidden="true"
+      transform={sceneShiftTransform}
+    >
+      {deferredLabelParts.map((part) => (
+        <SpatialScenePart028 key={part.id} part={part} namespace={sceneNamespace} />
+      ))}
+      {deferredLabelParts.filter((part) => part.role === 'edge-label').map((part) => (
+        <rect
+          key={`${part.id}:hit`}
+          data-coral-edge-label-hit={id}
+          x={part.bounds.x}
+          y={part.bounds.y}
+          width={part.bounds.width}
+          height={part.bounds.height}
+          fill="transparent"
+          pointerEvents="all"
+          aria-hidden="true"
+          style={{ cursor: 'pointer' }}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onClick={handleDeferredLabelClick}
+          onDoubleClick={handleDeferredLabelDoubleClick}
+        />
+      ))}
+    </g>
+  ) : null;
+
   return (
     <>
       {/* Invisible wider path for easier hover detection + double-click to add waypoint */}
@@ -423,8 +482,7 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
         aria-label={useSceneInk ? connectionName : undefined}
         aria-hidden={hasSceneParts && !useSceneInk ? true : undefined}
         d={useSceneInk && sceneRoute?.geometry.kind === 'route' ? sceneRoute.geometry.d : edgePath}
-        transform={useSceneInk && sceneRoute
-          ? `translate(${-(data?.sceneShift028?.x ?? 0)},${-(data?.sceneShift028?.y ?? 0)})` : undefined}
+        transform={useSceneInk && sceneRoute ? sceneShiftTransform : undefined}
         fill="none"
         strokeWidth={useSceneInk && sceneRoute?.geometry.kind === 'route'
           ? sceneRoute.geometry.hitStrokeWidth : 20}
@@ -442,19 +500,34 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
         <g data-coral-endpoint="target" data-coral-navigability={data.targetEndpoint.navigability} />
       )}
 
-      {/* Visible edge. Edges carried no ARIA, so the connection a diagram is
-          mostly made of was invisible to a screen reader (R-014). */}
-      {useSceneInk && <g data-coral-scene-edge={id} pointerEvents="none" aria-hidden="true"
-        transform={`translate(${-(data.sceneShift028?.x ?? 0)},${-(data.sceneShift028?.y ?? 0)})`}>
-        {sceneParts?.map((part) => <SpatialScenePart028 key={part.id} part={part} namespace={sceneNamespace} />)}
+      {/* Visible edge shafts/markers stay beneath non-container nodes; label pills
+          mount into React Flow's viewport portal above nodes for 4-layer parity. */}
+      {useSceneInk && <g ref={edgeGroupRef} data-coral-scene-edge={id} pointerEvents="none" aria-hidden="true"
+        transform={sceneShiftTransform}>
+        {primarySceneParts?.map((part) => <SpatialScenePart028 key={part.id} part={part} namespace={sceneNamespace} />)}
       </g>}
-      {useSceneInk && sceneParts?.filter((part) => part.role === 'edge-label').map((part) => (
-        <rect key={`${part.id}:hit`} data-coral-edge-label-hit={id}
-          x={part.bounds.x} y={part.bounds.y} width={part.bounds.width} height={part.bounds.height}
-          transform={`translate(${-(data?.sceneShift028?.x ?? 0)},${-(data?.sceneShift028?.y ?? 0)})`}
-          fill="transparent" pointerEvents="all" aria-hidden="true" style={{ cursor: 'pointer' }}
-          onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} />
-      ))}
+      {deferredLabelGroup && (portalTarget
+        ? createPortal(
+          <svg
+            data-coral-edge-layer="labels"
+            data-coral-edge-label-owner={id}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: 1,
+              height: 1,
+              overflow: 'visible',
+              pointerEvents: 'none',
+              zIndex: 2000,
+            }}
+          >
+            {deferredLabelGroup}
+          </svg>,
+          portalTarget,
+        )
+        : deferredLabelGroup)}
       {showBaseInk && <BaseEdge
         onDoubleClick={handleDoubleClick}
         id={id}

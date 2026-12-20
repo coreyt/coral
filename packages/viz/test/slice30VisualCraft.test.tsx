@@ -1,9 +1,11 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Position } from '@xyflow/react';
 import { markerSize028, prepareSpatialScene028, type GraphEdge, type GraphNode, type SequenceGraph } from '@coral-viz/render';
 import * as SpatialSceneMod from '../src/components/SpatialSceneSvg028.js';
+import { CompatibilityEdge } from '../src/compatibility/CompatibilityEdge.js';
 import { EndpointMarkerDefinitions } from '../src/compatibility/EndpointMarkerDefinitions.js';
 import { convertEdge } from '../src/editor/converter.js';
 import { CoralEditor } from '../src/editor/CoralEditor.js';
@@ -117,15 +119,86 @@ describe('Slice 30 viz live-canvas parity & CoralEditor modernization', () => {
         messageOrder: ['m1'],
       },
     };
+    const onNodeSelect = vi.fn();
+    const onEdgeSelect = vi.fn();
     const { container: seqC } = render(
-      <CoralEditor graph={seqGraph as never} renderStyle="anemone" theme="dark" parrotfish="anemone" />,
+      <CoralEditor
+        graph={seqGraph as never}
+        renderStyle="anemone"
+        theme="dark"
+        parrotfish="anemone"
+        callbacks={{ onNodeSelect, onEdgeSelect }}
+      />,
     );
     expect(seqC.querySelector('svg.coral-sequence-diagram')).not.toBeNull();
     expect(seqC.innerHTML).toContain('#0b101b');
+    const wrapper = seqC.querySelector('.coral-editor') as HTMLElement;
+    expect(wrapper.style.background).toBe('rgb(11, 16, 27)');
+    const participantHit = seqC.querySelector('[data-coral-sequence-participant="a"]') as Element;
+    fireEvent.click(participantHit);
+    expect(onNodeSelect).toHaveBeenCalledWith(['a']);
+    const messageHit = seqC.querySelector('[data-coral-sequence-message="m1"]') as Element;
+    fireEvent.click(messageHit);
+    expect(onEdgeSelect).toHaveBeenCalledWith(['m1']);
 
     const { container: directSeq } = render(
       <SequenceDiagram graph={seqGraph} themeMode="light" parrotfish="anemone" />,
     );
     expect(directSeq.innerHTML).toContain('rx="7"');
+  });
+
+  it('portals CompatibilityEdge edge-label and endpoint-label parts into .react-flow__viewport-portal at zIndex 2000', () => {
+    const graph = {
+      id: 'edge-portal',
+      metadata: { notation: 'flowchart' },
+      nodes: [
+        { id: 'a', type: 'process', symbol: 'flowchart-process', label: 'A', position: { x: 20, y: 20 }, dimensions: { width: 100, height: 50 } },
+        { id: 'b', type: 'process', symbol: 'flowchart-process', label: 'B', position: { x: 260, y: 20 }, dimensions: { width: 100, height: 50 } },
+      ],
+      edges: [{ id: 'e1', source: 'a', target: 'b', label: 'Send' }],
+    };
+    const scene = prepareSpatialScene028(graph, { renderStyle: 'anemone', theme: 'light' });
+    const edgeParts = scene.parts.filter((part) => part.owner.kind === 'edge' && part.owner.id === 'e1');
+    const onEdgeLabelSelect0221 = vi.fn();
+    const onEdgeLabelDoubleClick0221 = vi.fn();
+    const { container } = render(
+      <div className="react-flow__viewport">
+        <div className="react-flow__edges">
+          <svg>
+            <CompatibilityEdge
+              id="e1"
+              source="a"
+              target="b"
+              sourceX={120}
+              sourceY={45}
+              targetX={260}
+              targetY={45}
+              sourcePosition={Position.Right}
+              targetPosition={Position.Left}
+              data={{
+                label: 'Send',
+                sceneParts028: edgeParts,
+                sceneShift028: { x: scene.viewport.shiftX, y: scene.viewport.shiftY },
+                onEdgeLabelSelect0221,
+                onEdgeLabelDoubleClick0221,
+              }}
+            />
+          </svg>
+        </div>
+        <div className="react-flow__nodes" />
+        <div className="react-flow__viewport-portal" />
+      </div>,
+    );
+    const primary = container.querySelector('[data-coral-scene-edge="e1"]')!;
+    expect(primary.querySelector('[data-coral-label-background]')).toBeNull();
+    const portal = container.querySelector('.react-flow__viewport-portal')!;
+    const layer = portal.querySelector('svg[data-coral-edge-layer="labels"][data-coral-edge-label-owner="e1"]') as SVGElement | null;
+    expect(layer).not.toBeNull();
+    expect(layer!.style.zIndex).toBe('2000');
+    const hit = layer!.querySelector('[data-coral-edge-label-hit="e1"]')!;
+    fireEvent.click(hit);
+    expect(onEdgeLabelSelect0221).toHaveBeenCalledWith('e1', expect.anything());
+    fireEvent.doubleClick(hit);
+    expect(onEdgeLabelDoubleClick0221).toHaveBeenCalledWith('e1', expect.anything());
   });
 });

@@ -52,6 +52,7 @@ async function render(graph: GraphIR, options: RenderTextOptions, diagnostics: T
   const rawEdition = (graph.metadata as { custom?: { coralEdition?: unknown } } | undefined)?.custom?.coralEdition;
   const derivedEdition = deriveCatalogEdition0221({
     coralEdition: typeof rawEdition === 'string' ? rawEdition : doc?.header.header?.effectiveCoralVersion,
+    catalogIdentity: (graph as { catalog?: { id: string; version: string } }).catalog,
   });
   const catalog = derivedEdition !== undefined && editionAdmits0214(derivedEdition)
     ? documentCatalog029(notation, [], derivedEdition) : undefined;

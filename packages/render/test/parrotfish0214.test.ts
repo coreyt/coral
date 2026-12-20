@@ -99,9 +99,9 @@ describe('0.2.14 Anemone peer output style & Parrotfish modeled renderer', () =>
     expect(aneFull).toContain('anemone-shadow-sm');
     expect(aneFull).toContain('anemone-dots');
     expect(aneFull).toContain('#be123c');
-    expect(aneFull).toContain('#a5f3fc');
-    expect(aneFull).toContain('#fde68a');
-    expect(aneFull).toContain('#e9d5ff');
+    expect(aneFull).toContain('#158f99');
+    expect(aneFull).toContain('#bd7411');
+    expect(aneFull).toContain('#8c5be0');
     expect(aneFull).toContain('#f1f5f9');
   });
 
@@ -635,7 +635,7 @@ eks -> gke
       edgeRoutes: laid.edgeRoutes,
     });
     expect(light).toContain('#2553c4');
-    expect(light).toContain('#a5b4fc');
+    expect(light).toContain('#5a6ee0');
     expect(dark).toContain('#527ce0');
     expect(dark).toContain('#60a5fa');
 
@@ -653,7 +653,7 @@ eks -> gke
     const directLight = renderSvg(k8sDirect, { renderStyle: 'anemone', notation: 'architecture', theme: 'light' });
     const directDark = renderSvg(k8sDirect, { renderStyle: 'anemone', notation: 'architecture', theme: 'dark' });
     expect(directLight).toContain('#2553c4');
-    expect(directLight).toContain('#a5b4fc');
+    expect(directLight).toContain('#5a6ee0');
     expect(directDark).toContain('#172554');
     expect(directDark).toContain('#60a5fa');
   });
