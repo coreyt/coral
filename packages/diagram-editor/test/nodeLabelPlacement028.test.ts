@@ -34,8 +34,12 @@ describe('editor worker authored label geometry', () => {
       expect(caption.bounds.y).toBeCloseTo(api.y + scene.viewport.shiftY + api.height + 12);
       expect(shaft.geometry.kind).toBe('route');
       if (shaft.geometry.kind !== 'route') throw new Error('Expected generated connector geometry');
-      expect(label.bounds).toEqual(authoredEdgeLabelBox028(shaft.geometry.points,
-        { side: 'above', at: .25, offset: 8 }, label.bounds.width, label.bounds.height));
+      const expectedLabelBounds = authoredEdgeLabelBox028(shaft.geometry.points,
+        { side: 'above', at: .25, offset: 8 }, label.bounds.width, label.bounds.height);
+      expect(label.bounds.x).toBeCloseTo(expectedLabelBounds.x, 10);
+      expect(label.bounds.y).toBeCloseTo(expectedLabelBounds.y, 10);
+      expect(label.bounds.width).toBeCloseTo(expectedLabelBounds.width, 10);
+      expect(label.bounds.height).toBeCloseTo(expectedLabelBounds.height, 10);
       expect(label.geometry).toMatchObject({ kind: 'text',
         labelPlacement: { side: 'above', at: .25, offset: 8 } });
       const apiBody = { x: api.x + scene.viewport.shiftX, y: api.y + scene.viewport.shiftY,

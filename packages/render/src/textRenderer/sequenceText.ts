@@ -1,6 +1,7 @@
 import type { GraphIR } from '@graph-ir/core';
 import type { CandidateSequenceItemSyntax } from '@coral-viz/language';
 import type { InstalledDocument028 } from '../installedDocument028.js';
+import type { SequenceGraph } from '../sequence.js';
 import { getEndpointGlyph029 } from '../characterEndpoint029.js';
 import { box, key, wrap, type Settings } from './format.js';
 import { TextRenderError, unfit, type Band, type Frame, type TextScene } from './types.js';
@@ -8,9 +9,85 @@ import { TextRenderError, unfit, type Band, type Frame, type TextScene } from '.
 interface Event { id: string; frames: Frame[]; note?: string }
 function sequenceEvents(graph: GraphIR, cfg: Settings, doc?: InstalledDocument028): Event[] {
   const interaction = graph.interaction!;
+  const seqGraph = graph as SequenceGraph;
+  if (!doc && seqGraph.sourceTimeline028) {
+    const tl = seqGraph.sourceTimeline028;
+    const fragmentsById = new Map((tl.fragments ?? []).map(f => [f.id, f]));
+    const regionsById = new Map((tl.regions ?? []).map(r => [r.id, r]));
+    const notesById = new Map((tl.notes ?? []).map(n => [n.id, n]));
+    const activationsById = new Map((tl.activations ?? []).map(a => [a.id, a]));
+    const events: Event[] = [];
+    const activeFrames: Frame[] = [];
+    const walk = (items: typeof tl.items, baseFrames: Frame[]) => {
+      for (const item of items) {
+        const frames = [...activeFrames, ...baseFrames];
+        if (item.kind === 'message') {
+          events.push({ id: item.id, frames });
+        } else if (item.kind === 'note') {
+          const note = notesById.get(item.id);
+          if (note) {
+            const targets = note.participantIds?.length ? ` (${note.participantIds.join(', ')})` : '';
+            events.push({ id: note.id, frames, note: cfg.encode(`Note${targets}: ${note.text}`) });
+          }
+        } else if (item.kind === 'activation-start') {
+          const act = activationsById.get(item.id);
+          if (act) activeFrames.push({ id: `act-${act.id}`, title: cfg.encode(`activate ${act.participantId}`) });
+        } else if (item.kind === 'activation-end') {
+          let idx = -1;
+          for (let k = activeFrames.length - 1; k >= 0; k -= 1) {
+            if (activeFrames[k]!.id === `act-${item.id}`) { idx = k; break; }
+          }
+          if (idx >= 0) activeFrames.splice(idx, 1);
+        } else if (item.kind === 'region') {
+          const region = regionsById.get(item.id);
+          if (region) walk(region.items, [...baseFrames, { id: `reg-${region.id}`, title: cfg.encode(region.label ?? 'region') }]);
+        } else if (item.kind === 'fragment') {
+          const frag = fragmentsById.get(item.id);
+          if (frag) frag.operands.forEach((op, i) => {
+            const title = cfg.encode((i ? 'else' : frag.kind) + (op.guard?.text ? ` [${op.guard.text}]` : ''));
+            walk(op.items, [...baseFrames, { id: op.id, title }]);
+          });
+        }
+      }
+    };
+    walk(tl.items, []);
+    return events;
+  }
+  if (!doc && seqGraph.recursiveFragments028) {
+    const tree = seqGraph.recursiveFragments028;
+    const fragmentsById = new Map(tree.fragments.map(f => [f.id, f]));
+    const events: Event[] = [];
+    const walkTree = (items: typeof tree.items, frames: Frame[]) => {
+      for (const item of items) {
+        if (item.kind === 'message') {
+          events.push({ id: item.id, frames });
+        } else {
+          const frag = fragmentsById.get(item.id);
+          if (frag) frag.operands.forEach((op, i) => {
+            const title = cfg.encode((i ? 'else' : frag.kind) + (op.guard ? ` [${op.guard}]` : ''));
+            walkTree(op.items, [...frames, { id: op.id, title }]);
+          });
+        }
+      }
+    };
+    walkTree(tree.items, []);
+    return events;
+  }
   if (!doc) {
-    const events: Event[] = interaction.messageOrder.map(id => ({ id, frames: (interaction.fragments ?? []).flatMap(f =>
-      f.operands.filter(o => o.messageIds.includes(id)).map(o => ({ id: o.id, title: cfg.encode(f.kind + ' [' + (o.guard?.text ?? '') + ']') }))) }));
+    const msgPos = new Map(interaction.messageOrder.map((id, i) => [id, i]));
+    const activationSpans = (interaction.activations ?? []).map(a => {
+      const s = msgPos.get(a.startMessageId) ?? -1;
+      const e = msgPos.get(a.endMessageId) ?? -1;
+      return { id: a.id, title: cfg.encode(`activate ${a.participantId}`), start: Math.min(s, e), end: Math.max(s, e) };
+    }).filter(a => a.start >= 0 && a.end >= 0);
+    const events: Event[] = interaction.messageOrder.map((id, index) => ({
+      id,
+      frames: [
+        ...(interaction.fragments ?? []).flatMap(f =>
+          f.operands.filter(o => o.messageIds.includes(id)).map(o => ({ id: o.id, title: cfg.encode(f.kind + ' [' + (o.guard?.text ?? '') + ']') }))),
+        ...activationSpans.filter(a => index >= a.start && index <= a.end).map(a => ({ id: a.id, title: a.title })),
+      ],
+    }));
     for (const note of interaction.notes ?? []) {
       const anchor = events.findIndex(e => note.messageIds?.includes(e.id));
       events.splice(anchor < 0 ? events.length : anchor + 1, 0, { id: note.id, frames: [], note: cfg.encode(note.text) });

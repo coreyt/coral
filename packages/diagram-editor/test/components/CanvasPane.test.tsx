@@ -47,6 +47,7 @@ vi.mock('@coral-viz/viz', async (importOriginal) => ({
   SymbolNode: () => null,
   CompatibilityEdge: () => null,
   EndpointMarkerDefinitions: endpointMarkerDefinitions,
+  SpatialSceneEffectDefs0221: () => null,
   SpatialSceneMarkerDefs028: sceneMarkerDefinitions,
   SpatialSceneArtworkDefs029: () => null,
   EditProvider: ({ children }: any) => <div>{children}</div>,

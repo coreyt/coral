@@ -7,7 +7,7 @@ import type { TextScene } from './types.js';
  * orthogonal section would overwrite another mark, use vertical bands. */
 export async function compactLayout(scene: TextScene, cfg: Settings, direction?: LayoutDirection): Promise<TextScene> {
   if (cfg.profile !== 'comment' || cfg.density !== 'compact' ||
-      (direction !== undefined && direction !== 'RIGHT') ||
+      (direction !== undefined && direction !== 'RIGHT' && direction !== 'LEFT') ||
       scene.bands.length < 2 ||
       scene.bands.some(b => b.frames.length) || scene.repeated.length || !scene.edges.length) return scene;
   const nodes = scene.bands.map(b => ({ id: b.id, width: Math.max(...b.rows.map(r => r.length)), height: b.rows.length }));
@@ -15,7 +15,7 @@ export async function compactLayout(scene: TextScene, cfg: Settings, direction?:
   const gap = Math.max(3, ...scene.edges.map(e => e.label.length + e.marker.length + 3));
   if (gap + Math.max(...nodes.map(n => n.width)) > cfg.width) return scene;
   const layout = await computeElkLayout({ id: 'text', nodes, edges: scene.edges,
-    defaults: { algorithm: 'layered', direction: 'RIGHT', edgeRouting: 'ORTHOGONAL',
+    defaults: { algorithm: 'layered', direction: direction ?? 'RIGHT', edgeRouting: 'ORTHOGONAL',
       spacing: { nodeNode: 2, nodeEdge: 1, edgeEdge: 1, layerSpacing: gap },
       elkOptions: { 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES' } } });
   const x0 = Math.min(...layout.nodes.map(n => n.absolutePosition.x)), y0 = Math.min(...layout.nodes.map(n => n.absolutePosition.y));
@@ -42,16 +42,20 @@ export async function compactLayout(scene: TextScene, cfg: Settings, direction?:
       const a = points[i - 1], b = points[i], dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
       if (dx && dy) return scene;
       const dist = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+      const shiftedLeftStart = i === 1 && dx < 0 && Boolean(grid[a.y]?.[a.x]);
+      const startX = shiftedLeftStart ? a.x - 1 : a.x;
+      // Leave the bend corner cell free for segment i + 1's '+' when shifted left.
+      const steps = shiftedLeftStart && i < points.length - 1 ? Math.max(0, dist - 1) : dist;
       if (caption && dx && dist >= caption.length + 2) {
-        const left = Math.min(a.x, b.x) + 1;
+        const left = Math.min(a.x, b.x) + (dx < 0 ? 0 : 1);
         if (![...caption].every((c, j) => put(left + j, a.y - 1, c))) return scene;
         caption = '';
       }
-      for (let j = 0; j < dist; j++) {
+      for (let j = 0; j < steps; j++) {
         const last = i === points.length - 1 && j === dist - 1;
         const ch = last ? (edge.marker || (dx > 0 ? cfg.glyph.right : dx < 0 ? cfg.glyph.left : cfg.glyph.down)) :
           i > 1 && j === 0 ? '+' : dx ? cfg.glyph.h : cfg.glyph.v;
-        if (ch.length !== 1 || !put(a.x + j * dx, a.y + j * dy, ch)) return scene;
+        if (ch.length !== 1 || !put(startX + j * dx, a.y + j * dy, ch)) return scene;
       }
     }
     if (caption) return scene;

@@ -30,6 +30,7 @@ import {
   ANEMONE_DARK_PALETTE_0214,
   ANEMONE_LIGHT_PALETTE_0214,
   applyParrotfishToScene0214,
+  resolveParrotfishModel,
   resolveParrotfishSequenceTheme0215,
   type ParrotfishModelInput,
 } from '../parrotfishCore.js';
@@ -972,6 +973,86 @@ function sourceIdlePortContacts028(
   return contacts;
 }
 
+export interface SpatialSceneShadowFilterDef0221 {
+  readonly id: 'anemone-shadow-sm' | 'anemone-shadow-md';
+  readonly x: '-16%';
+  readonly y: '-18%';
+  readonly width: '132%';
+  readonly height: '144%';
+  readonly shadows: readonly {
+    readonly dx: number;
+    readonly dy: number;
+    readonly stdDeviation: number;
+    readonly floodColor: string;
+    readonly floodOpacity: string;
+  }[];
+}
+
+export interface SpatialSceneDotPatternDef0221 {
+  readonly id: 'anemone-dots';
+  readonly width: number;
+  readonly height: number;
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+  readonly fill: string;
+  readonly opacity: number;
+}
+
+export interface SpatialSceneEffectDefs0221 {
+  readonly filters: readonly SpatialSceneShadowFilterDef0221[];
+  readonly pattern?: SpatialSceneDotPatternDef0221;
+}
+
+/** Shared `<filter>` and dot `<pattern>` descriptors for SVG export and live React canvases. */
+export function spatialSceneEffectDefs0221(scene: PreparedSpatialScene028): SpatialSceneEffectDefs0221 {
+  const shadowDark = scene.elevationTheme0216 === 'dark';
+  const floodColor = shadowDark ? '#000000' : '#0f172a';
+  const filters: SpatialSceneShadowFilterDef0221[] = [];
+  for (const [id, m] of [['anemone-shadow-sm', 1], ['anemone-shadow-md', 2]] as const) {
+    if (!scene.parts.some((p) => p.geometry.kind === 'stencil-path' && p.geometry.filterId === id)) continue;
+    filters.push({
+      id,
+      x: '-16%',
+      y: '-18%',
+      width: '132%',
+      height: '144%',
+      shadows: [
+        {
+          dx: 0,
+          dy: m,
+          stdDeviation: 1.4 * m,
+          floodColor,
+          floodOpacity: shadowDark ? (m > 1 ? '0.34' : '0.26') : (m > 1 ? '0.07' : '0.055'),
+        },
+        {
+          dx: 0,
+          dy: 4 * m,
+          stdDeviation: 5.5 * m,
+          floodColor,
+          floodOpacity: shadowDark ? (m > 1 ? '0.26' : '0.20') : (m > 1 ? '0.075' : '0.05'),
+        },
+      ],
+    });
+  }
+  const pat = scene.canvasPattern0216;
+  return {
+    filters,
+    ...(pat ? {
+      pattern: {
+        id: 'anemone-dots',
+        width: pat.pitch,
+        height: pat.pitch,
+        cx: pat.pitch / 2,
+        cy: pat.pitch / 2,
+        r: 1,
+        fill: pat.color,
+        opacity: pat.opacity,
+      },
+    } : {}),
+  };
+}
+
 /** Resolve all spatial geometry and text rows before either consumer paints. */
 export function prepareSpatialScene028(
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; metadata?: { notation?: string };
@@ -1031,6 +1112,10 @@ export function prepareSpatialScene028(
       message: 'render.capability.semantic-manifest: source direction sidecar differs from successor source',
     }]);
   }
+  const sketchUsesAnemone = requestedStyle === 'anemone'
+    || (options.parrotfish !== undefined && resolveParrotfishModel(options.parrotfish).name === 'anemone');
+  const contourStyle: RenderStyle028 = sketchUsesAnemone && (notationId ?? '').toLowerCase() === 'sketch'
+    ? 'lowfi' : baseStyle;
   const scene = resolveRenderScene({
     ...graph,
     metadata: { ...graph.metadata, ...(effectiveOptions.notation ? { notation: effectiveOptions.notation } : {}) },
@@ -1041,7 +1126,7 @@ export function prepareSpatialScene028(
     sourceDirections, containerNodeIds: containerIds,
     nodeParentIds: containerParentIds028(options.semanticGraph?.nodes ?? graph.nodes),
     visibleContour: (shapeId, parameters, containerFrame) => visualContour028(shapeId,
-      baseStyle, parameters, containerFrame),
+      contourStyle, parameters, containerFrame),
     nodeGeometry: new Map(placed.map((node) => [node.node.id, node])),
     layoutDirection: options.layoutDirection ?? 'RIGHT',
     ...(catalog ? { documentCatalog029: catalog } : {}),
@@ -1051,6 +1136,7 @@ export function prepareSpatialScene028(
   const partFont = defaultFont ?? resolveFont({ family: visualStyle.fontFamily,
     size: visualStyle.labelSize, weight: baseStyle === 'hifi' ? 600 : 500 });
   const partOptions = { style: baseStyle,
+    contourStyle,
     theme: themeMode,
     defaultFont: partFont, layoutDirection: options.layoutDirection ?? 'RIGHT',
     labelBounds028: options.labelBounds028 ?? (graph as SpatialSidecar028).labelBounds028 };
@@ -1089,11 +1175,7 @@ export function prepareSpatialScene028(
   const height = Math.ceil(maxY - minY + padding * 2);
   const shiftX = padding - minX;
   const shiftY = padding - minY;
-  const parts = [...shiftSpatialParts028(unshifted, shiftX, shiftY, partOptions.style)];
-  // Filled containers form the back layer on every shared-scene surface.
-  const containerPart = (part: ScenePartRecord028) =>
-    part.owner.kind === 'node' && containerIds.has(part.owner.id);
-  parts.sort((a, b) => Number(containerPart(b)) - Number(containerPart(a)));
+  const parts = [...shiftSpatialParts028(unshifted, shiftX, shiftY, contourStyle)];
 
 
   const partIndex = Object.fromEntries(parts.map((part, index) => [part.id, index]));
@@ -1201,15 +1283,13 @@ export function serializePreparedSpatialScene028(
     return `<marker id="${domNamespace}-${id}" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="${markerSize028(definition.marker)}" markerHeight="${markerSize028(definition.marker)}" orient="auto-start-reverse" markerUnits="strokeWidth">${paths}</marker>`;
   }).join('');
   const artworkSvg = prepared.artwork029 ? sceneArtworkDefinitions029(prepared.artwork029, domNamespace) : '';
-  const shadowDark = prepared.elevationTheme0216 === 'dark';
-  const shadowColor = shadowDark ? '#000000' : '#0f172a';
-  const dropShadow = (id: 'anemone-shadow-sm' | 'anemone-shadow-md', m: number) =>
-    prepared.parts.some((p) => p.geometry.kind === 'stencil-path' && p.geometry.filterId === id)
-      ? `<filter id="${domNamespace}-${id}" x="-16%" y="-18%" width="132%" height="144%"><feDropShadow dx="0" dy="${m}" stdDeviation="${1.4 * m}" flood-color="${shadowColor}" flood-opacity="${shadowDark ? (m > 1 ? '0.34' : '0.26') : (m > 1 ? '0.07' : '0.055')}"/><feDropShadow dx="0" dy="${4 * m}" stdDeviation="${5.5 * m}" flood-color="${shadowColor}" flood-opacity="${shadowDark ? (m > 1 ? '0.26' : '0.20') : (m > 1 ? '0.075' : '0.05')}"/></filter>`
-      : '';
-  const shadowDefs = dropShadow('anemone-shadow-sm', 1) + dropShadow('anemone-shadow-md', 2)
-    + (prepared.canvasPattern0216
-      ? `<pattern id="${domNamespace}-anemone-dots" width="${prepared.canvasPattern0216.pitch}" height="${prepared.canvasPattern0216.pitch}" patternUnits="userSpaceOnUse"><circle cx="${prepared.canvasPattern0216.pitch / 2}" cy="${prepared.canvasPattern0216.pitch / 2}" r="1" fill="${escapeXml(prepared.canvasPattern0216.color)}" opacity="${prepared.canvasPattern0216.opacity}"/></pattern>`
+  const effectDefs = spatialSceneEffectDefs0221(prepared);
+  const shadowDefs = effectDefs.filters.map((filter) =>
+    `<filter id="${domNamespace}-${filter.id}" x="${filter.x}" y="${filter.y}" width="${filter.width}" height="${filter.height}">${
+      filter.shadows.map((s) => `<feDropShadow dx="${s.dx}" dy="${s.dy}" stdDeviation="${s.stdDeviation}" flood-color="${s.floodColor}" flood-opacity="${s.floodOpacity}"/>`).join('')
+    }</filter>`).join('')
+    + (effectDefs.pattern
+      ? `<pattern id="${domNamespace}-${effectDefs.pattern.id}" width="${effectDefs.pattern.width}" height="${effectDefs.pattern.height}" patternUnits="userSpaceOnUse"><circle cx="${effectDefs.pattern.cx}" cy="${effectDefs.pattern.cy}" r="${effectDefs.pattern.r}" fill="${escapeXml(effectDefs.pattern.fill)}" opacity="${effectDefs.pattern.opacity}"/></pattern>`
       : '');
   parts.push(`<defs><style>${fontCss}</style>${shadowDefs}${markerSvg}${artworkSvg}</defs>`);
   parts.push(`<rect width="${width}" height="${height}" fill="${prepared.background0214 ?? theme.background}"/>`);
@@ -1231,6 +1311,8 @@ export function serializePreparedSpatialScene028(
     for (const part of byOwner.get(`node:${node.id}`) ?? []) parts.push(serializeScenePart028(part, domNamespace));
     parts.push('</g>');
   }
+  const isDeferredEdgeLabel = (part: ScenePartRecord028) =>
+    part.role === 'edge-label' || part.role === 'endpoint-label';
   for (const edge of scene.edges) {
     parts.push(`<g data-coral-edge="${escapeXml(edge.id)}">`);
     for (const [kind, end] of [['source', edge.source], ['target', edge.target]] as const) {
@@ -1240,7 +1322,9 @@ export function serializePreparedSpatialScene028(
         ...(end.multiplicity ? [`multiplicity ${end.multiplicity}`] : [])].join(', '));
       parts.push(`<g data-coral-endpoint="${kind}" data-coral-navigability="${end.navigability}" aria-label="${name}"><title>${name}</title></g>`);
     }
-    for (const part of byOwner.get(`edge:${edge.id}`) ?? []) parts.push(serializeScenePart028(part, domNamespace));
+    for (const part of byOwner.get(`edge:${edge.id}`) ?? []) {
+      if (!isDeferredEdgeLabel(part)) parts.push(serializeScenePart028(part, domNamespace));
+    }
     parts.push('</g>');
   }
   for (const node of scene.nodes) {
@@ -1262,6 +1346,13 @@ export function serializePreparedSpatialScene028(
     }
     if (glyphOpen) parts.push('</g>');
     if (node.classifier) parts.push(`<title>${escapeXml(node.classifier.accessibleName)}</title>`);
+    parts.push('</g>');
+  }
+  for (const edge of scene.edges) {
+    const deferred = (byOwner.get(`edge:${edge.id}`) ?? []).filter(isDeferredEdgeLabel);
+    if (!deferred.length) continue;
+    parts.push(`<g data-coral-edge="${escapeXml(edge.id)}" data-coral-edge-layer="labels">`);
+    for (const part of deferred) parts.push(serializeScenePart028(part, domNamespace));
     parts.push('</g>');
   }
 

@@ -461,7 +461,7 @@ vpc.pub.web -> vpc.priv.api
     expect(fillOf(k8sAne, 'c1')).toBe('#f5f7ff');
     expect(fillOf(k8sAne, 'c1.c2')).toBe('#eef2ff');
     expect(evaluatePreparedSceneQuality0214(k8sAne).grokability.nestedGroupsDistinguished).toBe(true);
-    expect(strokeOf(k8sAne, 'c1')).toBe('#326ce5');
+    expect(strokeOf(k8sAne, 'c1')).toBe('#2553c4');
 
     // Architecture systemBoundary / containerBoundary
     const ARCH_BOUNDARIES = `@diagram architecture
@@ -634,9 +634,9 @@ eks -> gke
       theme: 'dark',
       edgeRoutes: laid.edgeRoutes,
     });
-    expect(light).toContain('#326ce5');
+    expect(light).toContain('#2553c4');
     expect(light).toContain('#a5b4fc');
-    expect(dark).toContain('#1d4ed8');
+    expect(dark).toContain('#527ce0');
     expect(dark).toContain('#60a5fa');
 
     // Explicit provider: 'k8s' and 'kubernetes' in GraphIR also map to k8s ramp (including #172554 icon badge fill in dark mode)
@@ -652,7 +652,7 @@ eks -> gke
     };
     const directLight = renderSvg(k8sDirect, { renderStyle: 'anemone', notation: 'architecture', theme: 'light' });
     const directDark = renderSvg(k8sDirect, { renderStyle: 'anemone', notation: 'architecture', theme: 'dark' });
-    expect(directLight).toContain('#326ce5');
+    expect(directLight).toContain('#2553c4');
     expect(directLight).toContain('#a5b4fc');
     expect(directDark).toContain('#172554');
     expect(directDark).toContain('#60a5fa');

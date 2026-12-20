@@ -29,7 +29,7 @@ describe('Slice 50 plain-text layout direction & craft', () => {
     await expect(renderText(src, { strict: true })).rejects.toHaveProperty('code', 'text.geometry.ignored');
   });
 
-  it('compacts horizontally in comment mode only for RIGHT or omitted direction, keeping DOWN/UP/LEFT vertical', async () => {
+  it('compacts horizontally in comment mode for RIGHT, LEFT, or omitted direction, keeping DOWN/UP vertical', async () => {
     const base = 'a process as "One"\nb process as "Two"\na -> b';
     const rightRes = await renderText(`@diagram flowchart\nlayout [direction: RIGHT]\n${base}`, { profile: 'comment' });
     const rightLines = rightRes.text.split('\n');
@@ -37,7 +37,12 @@ describe('Slice 50 plain-text layout direction & craft', () => {
     expect(rightLines.length).toBeLessThanOrEqual(4);
     expect(rightLines.some((line) => line.includes('One') && line.includes('Two'))).toBe(true);
 
-    for (const dir of ['DOWN', 'UP', 'LEFT'] as const) {
+    const leftRes = await renderText(`@diagram flowchart\nlayout [direction: LEFT]\n${base}`, { profile: 'comment', strict: true });
+    const leftLines = leftRes.text.split('\n');
+    expect(leftLines.length).toBeLessThanOrEqual(4);
+    expect(leftLines.some((line) => line.includes('Two') && line.includes('One'))).toBe(true);
+
+    for (const dir of ['DOWN', 'UP'] as const) {
       const res = await renderText(`@diagram flowchart\nlayout [direction: ${dir}]\n${base}`, { profile: 'comment', strict: true });
       const lines = res.text.split('\n');
       expect(lines.some((line) => line.includes('One') && line.includes('Two'))).toBe(false);

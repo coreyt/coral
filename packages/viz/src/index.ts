@@ -60,6 +60,7 @@ export {
   SymbolNode,
   SpatialSceneSvg028,
   SpatialScenePart028,
+  SpatialSceneEffectDefs0221,
   SpatialSceneMarkerDefs028,
   SpatialSceneArtworkDefs029,
   UserSymbolArtwork029,

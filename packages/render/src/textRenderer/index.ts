@@ -1,6 +1,9 @@
 import type { GraphIR } from '@graph-ir/core';
+import { editionAdmits0214 } from '@coral-viz/language';
 import type { LayoutDirection } from '../layout/types.js';
+import { documentCatalog029 } from '../documentCatalog029.js';
 import { effectiveGraphNotationId028 } from '../graphNotation028.js';
+import { deriveCatalogEdition0221 } from '../notations/index.js';
 import { notationEdge, notationNode, textNotations } from './notations.js';
 import { sequenceScene } from './sequenceText.js';
 import { parseInstalledDocument028, type InstalledDocument028 } from '../installedDocument028.js';
@@ -22,17 +25,40 @@ function resolveGraphDirection(graph: GraphIR, doc?: InstalledDocument028, direc
     ?? graph.layoutOptions?.direction;
 }
 
+function hasHardNodeGeometry(nodes: GraphIR['nodes']): boolean {
+  for (const node of nodes) {
+    if (node.dimensions || node.pinned || node.labelPlacement) return true;
+    if (node.children?.length && hasHardNodeGeometry(node.children)) return true;
+  }
+  return false;
+}
+
+function hasNonDirectionLayout(options: GraphIR['layoutOptions'] | undefined): boolean {
+  if (!options) return false;
+  return Boolean(
+    options.algorithm ||
+    options.edgeRouting ||
+    (options.spacing && Object.keys(options.spacing).length > 0),
+  );
+}
+
 async function render(graph: GraphIR, options: RenderTextOptions, diagnostics: TextDiagnostic[],
-  doc?: InstalledDocument028, direction?: LayoutDirection): Promise<RenderTextResult> {
+  doc?: InstalledDocument028, direction?: LayoutDirection, skipCompactLayout = false): Promise<RenderTextResult> {
   const cfg = settings(options, diagnostics);
   const notation = effectiveGraphNotationId028(graph) ?? '';
   if (!textNotations.includes(notation))
     throw new TextRenderError('text.notation.unsupported', `No text adapter for ${notation || 'unspecified notation'}.`);
   const effectiveDirection = resolveGraphDirection(graph, doc, direction);
+  const rawEdition = (graph.metadata as { custom?: { coralEdition?: unknown } } | undefined)?.custom?.coralEdition;
+  const derivedEdition = deriveCatalogEdition0221({
+    coralEdition: typeof rawEdition === 'string' ? rawEdition : doc?.header.header?.effectiveCoralVersion,
+  });
+  const catalog = derivedEdition !== undefined && editionAdmits0214(derivedEdition)
+    ? documentCatalog029(notation, [], derivedEdition) : undefined;
   const scene = notation === 'uml-sequence' ? sequenceScene(graph, cfg, doc) :
-    makeScene(graph, cfg, diagnostics, (node, label) => notationNode(notation, node, label, cfg), notationEdge, effectiveDirection);
+    makeScene(graph, cfg, diagnostics, (node, label) => notationNode(notation, node, label, cfg, catalog), notationEdge, effectiveDirection);
   const { rows, links } = paginate(
-    diagnostics.some(d => d.code === 'text.geometry.ignored') ? scene : await compactLayout(scene, cfg, effectiveDirection),
+    skipCompactLayout ? scene : await compactLayout(scene, cfg, effectiveDirection),
     cfg,
   );
   if (options.strict && diagnostics.length) throw new TextRenderError(diagnostics[0].code, diagnostics[0].message, diagnostics[0].path);
@@ -41,7 +67,13 @@ async function render(graph: GraphIR, options: RenderTextOptions, diagnostics: T
 }
 
 export async function renderTextGraph(graph: GraphIR, options: RenderTextOptions = {}): Promise<RenderTextResult> {
-  return render(graph, options, [], undefined, resolveGraphDirection(graph));
+  const lo028 = (graph as { layoutOptions028?: GraphIR['layoutOptions'] }).layoutOptions028;
+  const skipCompactLayout = hasHardNodeGeometry(graph.nodes)
+    || hasNonDirectionLayout(graph.layoutOptions)
+    || hasNonDirectionLayout(lo028)
+    || Boolean(graph.constraints?.length)
+    || graph.edges.some(e => Boolean(e.routeIntent || e.labelPlacement || (e as { waypoints?: readonly unknown[] }).waypoints?.length));
+  return render(graph, options, [], undefined, resolveGraphDirection(graph), skipCompactLayout);
 }
 
 export async function renderText(source: string, options: RenderTextOptions = {}): Promise<RenderTextResult> {
@@ -51,22 +83,21 @@ export async function renderText(source: string, options: RenderTextOptions = {}
   if (error || !document.header.header) throw new TextRenderError(error?.code ?? 'text.source.invalid', error?.message ?? 'Invalid source header.');
   const diagnostics: TextDiagnostic[] = issues.map(d => ({ code: d.code, message: d.message, severity: 'warning' }));
   if (document.definitions?.length) diagnostics.push({ code: 'text.artwork.ignored', severity: 'info', message: 'Custom symbols use labelled boxes.' });
+  let skipCompactLayout = hasHardNodeGeometry(document.syntax.graph.nodes);
   for (const s of document.syntax.statements) {
     if ((s.kind === 'node' || s.kind === 'edge') && s.style) diagnostics.push({ code: 'text.style.ignored', severity: 'info',
       message: 'Omitted authored visual style.', path: s.qualifiedId });
     if (s.kind === 'layout') {
-      const hasNonDirectionOption = Boolean(
-        s.options.algorithm ||
-        s.options.edgeRouting ||
-        (s.options.spacing && Object.keys(s.options.spacing).length > 0),
-      );
+      const hasNonDirectionOption = hasNonDirectionLayout(s.options as GraphIR['layoutOptions']);
       if (hasNonDirectionOption) {
+        skipCompactLayout = true;
         diagnostics.push({ code: 'text.geometry.ignored', severity: 'info', message: 'Omitted authored pixel layout.' });
       }
     } else if (s.kind === 'route' || s.kind === 'constraint' || s.kind === 'arrangement') {
+      skipCompactLayout = true;
       diagnostics.push({ code: 'text.geometry.ignored', severity: 'info', message: 'Omitted authored pixel layout.' });
     }
   }
   const direction = document.syntax.layoutOptions028?.direction ?? document.syntax.graph.layoutOptions?.direction;
-  return render(document.syntax.graph, options, diagnostics, document, direction);
+  return render(document.syntax.graph, options, diagnostics, document, direction, skipCompactLayout);
 }

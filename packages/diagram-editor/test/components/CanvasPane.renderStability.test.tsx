@@ -26,6 +26,7 @@ vi.mock('@coral-viz/viz', async (importOriginal) => {
       return <path data-testid={`edge-${props.id}`}
         d={`M${props.sourceX},${props.sourceY} L${props.targetX},${props.targetY}`} />;
     }),
+    SpatialSceneEffectDefs0221: () => null,
     SpatialSceneMarkerDefs028: () => null,
     SpatialSceneArtworkDefs029: () => null,
     EditProvider: ({ children }: { children: React.ReactNode }) => children,

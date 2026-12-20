@@ -331,6 +331,8 @@ export interface SpatialPartLayout028 {
 export interface SpatialPartManifestOptions028 {
   readonly labelBounds028?: Record<string, SceneBounds028>;
   readonly style: RenderStyle028;
+  /** Optional contour/edge ink override decoupled from font metrics and sizing. */
+  readonly contourStyle?: RenderStyle028;
   readonly theme?: 'light' | 'dark';
   readonly shiftX: number;
   readonly shiftY: number;
@@ -632,7 +634,7 @@ export function spatialPartManifest028(
         const node = scene.nodes.find((candidate) => candidate.id === layout.node.id)!;
         const shape = containerStencilShape028(sceneNodeShape029(node)!, layout.width, layout.height, node.container);
         const fit = stencilFit028(shape, layout.width, layout.height);
-        const stencil = stencilPathPrimitives028({ ownerId: node.id, style: options.style,
+        const stencil = stencilPathPrimitives028({ ownerId: node.id, style: options.contourStyle ?? options.style,
           shapeId: node.shapeId, parameters: node.shapeParameters, fill: 'none',
           stroke: visual.ink, strokeWidth: visual.strokeWidth, scale: fit.scale,
           doubleOutline: node.style.doubleOutline,
@@ -705,18 +707,19 @@ export function spatialPartManifest028(
     authoredLabels.set(edge.id, { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height, bounds });
     labelIndices!.labelIndex.insert(bounds, bounds);
   }
+  const edgeStyle0221 = options.contourStyle ?? options.style;
   for (const edge of scene.edges) {
     const points = edge.points.map((point) => ({ x: point.x + options.shiftX, y: point.y + options.shiftY }));
-    const cornerRadii = options.style === 'hifi' && edge.generatedRoute
+    const cornerRadii = edgeStyle0221 === 'hifi' && edge.generatedRoute
       ? routeCornerRadii028(points, scene.nodes.map((node) => box(
         node.x + options.shiftX, node.y + options.shiftY, node.width, node.height)))
       : undefined;
     add({ id: `${edge.id}:shaft`, owner: { kind: 'edge', id: edge.id }, role: 'edge-shaft',
       bounds: pointBounds(points), geometry: { kind: 'route', points,
-        d: inkRoutePath028(points, options.style, cornerRadii),
+        d: inkRoutePath028(points, edgeStyle0221, cornerRadii),
         ...(cornerRadii ? { cornerRadii } : {}),
         stroke: visual.ink, strokeWidth: visual.strokeWidth, hitStrokeWidth: 20,
-        dash: visualDashPattern028(edge.id, options.style, edge.style.lineStyle),
+        dash: visualDashPattern028(edge.id, edgeStyle0221, edge.style.lineStyle),
         ...(edge.source.marker && edge.source.marker.kind !== 'none'
           ? { markerStart: markerId(edge.source.marker, visual.ink) } : {}),
         ...(edge.target.marker && edge.target.marker.kind !== 'none'
@@ -824,7 +827,7 @@ export function spatialPartManifest028(
       : stateMarker
         ? stateMarkerPathPrimitives0217(node.id, node.symbolId!, options.style,
           layout.width, layout.height, authoredNodeStyle?.fillColor ?? nodeStroke, nodeStroke, visual.paper)
-        : stencilPathPrimitives028({ ownerId: node.id, style: options.style,
+        : stencilPathPrimitives028({ ownerId: node.id, style: options.contourStyle ?? options.style,
           shapeId: node.shapeId, parameters: node.shapeParameters,
           fill: nodeFill,
           stroke: nodeStroke, strokeWidth: nodeStrokeWidth,
@@ -1020,5 +1023,14 @@ export function spatialPartManifest028(
       part.owner);
     ids.add(part.id);
   }
+  // Paint order: containers (0) -> edge shafts/markers (1) -> non-container
+  // nodes (2) -> edge/endpoint labels (3) so labels stay legible above cards.
+  const containerIds = new Set(scene.nodes.filter((node) => node.container).map((node) => node.id));
+  const layerRank = (part: ScenePartRecord028) =>
+    part.owner.kind === 'node' && containerIds.has(part.owner.id) ? 0
+      : part.role === 'edge-label' || part.role === 'endpoint-label' ? 3
+        : part.owner.kind === 'edge' ? 1
+          : 2;
+  parts.sort((a, b) => layerRank(a) - layerRank(b));
   return parts;
 }

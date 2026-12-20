@@ -29,7 +29,7 @@ import {
   type EdgeProps,
 } from '@xyflow/react';
 import { SymbolNode, EditProvider, CompatibilityEdge, useAxisConstrain,
-  SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
+  SpatialSceneArtworkDefs029, SpatialSceneEffectDefs0221, SpatialSceneMarkerDefs028 } from '@coral-viz/viz';
 import { caveatFontCss028, embeddedFontCssFor, isContainerNode028, stableSvgId, type RenderStyle0214, type RenderStyleInput0214,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
@@ -1236,17 +1236,24 @@ export function CanvasPane({
               edgeTypes={edgeTypes}
               defaultViewport={DEFAULT_VIEWPORT}
               defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
-              style={{ background: theme.canvasBg }}
+              style={{ background: scene028?.background0214 ?? theme.canvasBg }}
             >
-              {scene028 && <svg aria-hidden="true" width="0" height="0"><SpatialSceneMarkerDefs028
-                scene={scene028} namespace={stableSvgId('coral-instance', markerNamespace028)} />
+              {scene028 && <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
+                <SpatialSceneEffectDefs0221 scene={scene028}
+                  namespace={stableSvgId('coral-instance', markerNamespace028)} />
+                <SpatialSceneMarkerDefs028
+                  scene={scene028} namespace={stableSvgId('coral-instance', markerNamespace028)} />
                 <SpatialSceneArtworkDefs029 scene={scene028}
                   namespace={stableSvgId('coral-instance', markerNamespace028)} /></svg>}
               {nodeLabelPlacementEditable && onNodeLabelPlacementEdit && nodeLabelPlacementRevision && scene028 &&
                 nodes.filter((node) => node.selected).length === 1 && !edges.some((edge) => edge.selected) &&
                 <NodeLabelPlacementHandle028 key={nodes.find((node) => node.selected)!.id} scene={scene028} node={nodes.find((node) => node.selected)!}
                   basis={nodeLabelPlacementRevision} onCommit={onNodeLabelPlacementEdit} />}
-              <Background color={theme.gridColor} gap={20} />
+              <Background
+                color={scene028?.canvasPattern0216?.color ?? theme.gridColor}
+                gap={scene028?.canvasPattern0216?.pitch ?? 20}
+                {...(scene028?.canvasPattern0216 ? { style: { opacity: scene028.canvasPattern0216.opacity } } : {})}
+              />
               {showMinimap && nodes.length > 0 && (
                 <MiniMap
                   style={{ background: theme.miniMapBg,

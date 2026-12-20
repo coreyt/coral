@@ -2,6 +2,7 @@
  * This component must not choose a stencil, measure text, or route an edge. */
 import React, { useId, useMemo } from 'react';
 import { embeddedFontCssFor, markerId, markerPrimitives, markerSize028, sceneArtworkDefinitions029,
+  spatialSceneEffectDefs0221,
   type PreparedSpatialScene028, type ScenePartRecord028 } from '@coral-viz/render';
 
 export interface SpatialSceneSvg028Props {
@@ -47,6 +48,34 @@ export function SpatialSceneArtworkDefs029({ scene, namespace }: {
   const html = useMemo(() => definitions ? sceneArtworkDefinitions029(definitions, namespace) : '',
     [definitions, namespace]);
   return html ? <defs data-coral-artwork-definitions="" dangerouslySetInnerHTML={{ __html: html }} /> : null;
+}
+
+export function SpatialSceneEffectDefs0221({ scene, namespace }: {
+  scene: PreparedSpatialScene028;
+  namespace: string;
+}): React.ReactElement | null {
+  const { filters, pattern } = spatialSceneEffectDefs0221(scene);
+  if (!filters.length && !pattern) return null;
+  return <defs>
+    {filters.map((filter) => (
+      <filter key={filter.id} id={`${namespace}-${filter.id}`}
+        x={filter.x} y={filter.y} width={filter.width} height={filter.height}>
+        {filter.shadows.map((shadow, index) => (
+          <feDropShadow key={index} dx={shadow.dx} dy={shadow.dy}
+            stdDeviation={shadow.stdDeviation} floodColor={shadow.floodColor}
+            floodOpacity={shadow.floodOpacity} />
+        ))}
+      </filter>
+    ))}
+    {pattern && (
+      <pattern id={`${namespace}-${pattern.id}`}
+        width={pattern.width} height={pattern.height}
+        patternUnits="userSpaceOnUse">
+        <circle cx={pattern.cx} cy={pattern.cy} r={pattern.r}
+          fill={pattern.fill} opacity={pattern.opacity} />
+      </pattern>
+    )}
+  </defs>;
 }
 
 /** Paint one typed part. Its coordinates and paint order come from the scene. */
@@ -149,33 +178,8 @@ export function SpatialSceneSvg028({ scene, namespace, className, style,
     {!decorative && description && <desc id={descriptionId}>{description}</desc>}
     <defs>
       <style dangerouslySetInnerHTML={{ __html: embeddedFontCssFor(scene.fontFaces) }} />
-      {scene.elevationTheme0216 && <>
-        <filter id={`${domNamespace}-anemone-shadow-sm`} x="-14%" y="-16%" width="128%" height="140%">
-          <feDropShadow dx="0" dy="1" stdDeviation="1.4"
-            floodColor={scene.elevationTheme0216 === 'dark' ? '#000000' : '#0f172a'}
-            floodOpacity={scene.elevationTheme0216 === 'dark' ? 0.26 : 0.055} />
-          <feDropShadow dx="0" dy="4" stdDeviation="5.5"
-            floodColor={scene.elevationTheme0216 === 'dark' ? '#000000' : '#0f172a'}
-            floodOpacity={scene.elevationTheme0216 === 'dark' ? 0.2 : 0.05} />
-        </filter>
-        <filter id={`${domNamespace}-anemone-shadow-md`} x="-16%" y="-18%" width="132%" height="144%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2.5"
-            floodColor={scene.elevationTheme0216 === 'dark' ? '#000000' : '#0f172a'}
-            floodOpacity={scene.elevationTheme0216 === 'dark' ? 0.34 : 0.07} />
-          <feDropShadow dx="0" dy="8" stdDeviation="11"
-            floodColor={scene.elevationTheme0216 === 'dark' ? '#000000' : '#0f172a'}
-            floodOpacity={scene.elevationTheme0216 === 'dark' ? 0.26 : 0.075} />
-        </filter>
-      </>}
-      {scene.canvasPattern0216 && (
-        <pattern id={`${domNamespace}-anemone-dots`}
-          width={scene.canvasPattern0216.pitch} height={scene.canvasPattern0216.pitch}
-          patternUnits="userSpaceOnUse">
-          <circle cx={scene.canvasPattern0216.pitch / 2} cy={scene.canvasPattern0216.pitch / 2}
-            r="1" fill={scene.canvasPattern0216.color} opacity={scene.canvasPattern0216.opacity} />
-        </pattern>
-      )}
     </defs>
+    <SpatialSceneEffectDefs0221 scene={scene} namespace={domNamespace} />
     <SpatialSceneMarkerDefs028 scene={scene} namespace={domNamespace} />
     <SpatialSceneArtworkDefs029 scene={scene} namespace={domNamespace} />
     {scene.background0214 && <rect width={scene.viewport.width} height={scene.viewport.height} fill={scene.background0214} />}

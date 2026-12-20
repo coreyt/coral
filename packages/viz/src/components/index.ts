@@ -16,7 +16,7 @@ export {
 export { ShapeRenderer, type ShapeRendererProps } from './ShapeRenderer.js';
 export { SymbolNode, type SymbolNodeData } from './SymbolNode.js';
 export { UserSymbolArtwork029, type UserSymbolArtwork029Props } from './UserSymbolArtwork029.js';
-export { SpatialSceneSvg028, SpatialScenePart028, SpatialSceneMarkerDefs028, SpatialSceneArtworkDefs029,
+export { SpatialSceneSvg028, SpatialScenePart028, SpatialSceneEffectDefs0221, SpatialSceneMarkerDefs028, SpatialSceneArtworkDefs029,
   type SpatialSceneSvg028Props } from './SpatialSceneSvg028.js';
 export {
   SequenceDiagram,

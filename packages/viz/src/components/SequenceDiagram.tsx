@@ -13,6 +13,7 @@ import {
   type SequenceGraph,
   type SequencePrimitive,
   type SequenceTheme,
+  type ParrotfishModelInput,
   visualStyle028,
   type RenderStyle028,
   type RenderStyleInput0214,
@@ -25,6 +26,7 @@ export interface SequenceSelection { kind: SequenceSelectionKind; id: string; }
 export interface SequenceDiagramProps {
   renderStyle028?: RenderStyle028;
   renderStyle0214?: RenderStyleInput0214;
+  parrotfish?: ParrotfishModelInput;
   graph: SequenceGraph;
   theme?: SequenceTheme;
   themeMode?: 'light' | 'dark';
@@ -44,7 +46,7 @@ function reactName(name: string): string {
 }
 
 export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSettings, fontSize, fontFamily,
-  renderStyle028 = 'lowfi', renderStyle0214, selected, onSelect }: SequenceDiagramProps) {
+  renderStyle028 = 'lowfi', renderStyle0214, parrotfish, selected, onSelect }: SequenceDiagramProps) {
   const baseStyle = baseRenderStyle028(renderStyle0214 ?? renderStyle028);
   const visual = visualStyle028(baseStyle, themeMode);
   const layout = useMemo(() => {
@@ -52,6 +54,7 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
       return { prepared: prepareSequenceScene028(graph, {
         style: baseStyle,
         ...(renderStyle0214 ? { renderStyle: renderStyle0214 } : {}),
+        ...(parrotfish !== undefined ? { parrotfish } : {}),
         theme: themeMode,
         fontSize: fontSize ?? (fontSettings ? undefined : visual.labelSize),
         fontFamily: fontFamily ?? (fontSettings ? undefined : visual.fontFamily),
@@ -61,7 +64,7 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }
-  }, [graph, fontSettings, fontSize, fontFamily, baseStyle, renderStyle0214, themeMode, theme, visual]);
+  }, [graph, fontSettings, fontSize, fontFamily, baseStyle, renderStyle0214, parrotfish, themeMode, theme, visual]);
 
   if (!layout.prepared) {
     return <div role="alert" className="coral-sequence-error">{layout.error}</div>;

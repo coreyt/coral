@@ -20,11 +20,23 @@ import {
 } from '@xyflow/react';
 
 import { SymbolNode } from '../components/SymbolNode.js';
-import { SpatialSceneArtworkDefs029, SpatialSceneMarkerDefs028 } from '../components/SpatialSceneSvg028.js';
+import { SequenceDiagram } from '../components/SequenceDiagram.js';
+import { SpatialSceneArtworkDefs029, SpatialSceneEffectDefs0221, SpatialSceneMarkerDefs028 } from '../components/SpatialSceneSvg028.js';
 import { CompatibilityEdge } from '../compatibility/CompatibilityEdge.js';
 import { convertGraphToFlow, convertFlowToGraphNodes, convertFlowToGraphEdges } from './converter.js';
-import { effectiveGraphNotationId028, embeddedFontCssFor, prepareSpatialScene028, stableSvgId,
-  type RenderStyle028, type ScenePartRecord028 } from '@coral-viz/render';
+import {
+  baseRenderStyle028,
+  effectiveGraphNotationId028,
+  embeddedFontCssFor,
+  isSequenceRenderGraph,
+  prepareSpatialScene028,
+  stableSvgId,
+  type ParrotfishModelInput,
+  type RenderStyle028,
+  type RenderStyleInput0214,
+  type ScenePartRecord028,
+  type SequenceGraph,
+} from '@coral-viz/render';
 import type {
   GraphIR,
   GraphNode,
@@ -40,6 +52,12 @@ export interface CoralEditorProps {
   graph: GraphIR;
   /** Approved visual style used by the shared scene. */
   renderStyle028?: RenderStyle028;
+  /** Edition 0.2.14+ render style, including `'anemone'` / `'ane'`. */
+  renderStyle?: RenderStyleInput0214;
+  /** Light or dark color theme for the shared scene. */
+  theme?: 'light' | 'dark';
+  /** Optional Parrotfish modeled presentation preset or model. */
+  parrotfish?: ParrotfishModelInput;
   /** Editor configuration */
   config?: EditorConfig;
   /** Callbacks for editor events */
@@ -74,6 +92,29 @@ export const CoralEditor: React.FC<CoralEditorProps> = (props) => {
     previousGraph.current = props.graph;
     revision.current += 1;
   }
+  if (isSequenceRenderGraph(props.graph as unknown as SequenceGraph)) {
+    const requested = props.renderStyle ?? props.renderStyle028 ?? 'lowfi';
+    const baseStyle = baseRenderStyle028(requested);
+    return (
+      <div
+        className={`coral-editor ${props.className || ''}`}
+        style={{
+          width: '100%',
+          height: '100%',
+          minHeight: '400px',
+          ...props.style,
+        }}
+      >
+        <SequenceDiagram
+          graph={props.graph as unknown as SequenceGraph}
+          renderStyle028={baseStyle}
+          renderStyle0214={requested}
+          themeMode={props.theme ?? 'light'}
+          parrotfish={props.parrotfish}
+        />
+      </div>
+    );
+  }
   // A replacement graph must never be projected with the prior graph's Flow
   // state for a frame. Remounting this state owner is an atomic replacement.
   return <CoralEditorContent key={revision.current} {...props} />;
@@ -82,11 +123,16 @@ export const CoralEditor: React.FC<CoralEditorProps> = (props) => {
 const CoralEditorContent: React.FC<CoralEditorProps> = ({
   graph,
   renderStyle028 = 'lowfi',
+  renderStyle,
+  theme = 'light',
+  parrotfish,
   config: userConfig,
   callbacks,
   className,
   style,
 }) => {
+  const effectiveStyle = renderStyle ?? renderStyle028;
+  const baseStyle = baseRenderStyle028(effectiveStyle);
   const config = useMemo(() => ({ ...defaultConfig, ...userConfig }), [userConfig]);
 
   // Convert Graph-IR to React Flow format
@@ -111,25 +157,42 @@ const CoralEditorContent: React.FC<CoralEditorProps> = ({
     }
     return moving;
   }, [nodes]);
-  const settledScene028 = useRef<{ graph: GraphIR; style: RenderStyle028;
-    result: { scene?: ReturnType<typeof prepareSpatialScene028>; error?: string } } | null>(null);
+  const settledScene028 = useRef<{
+    graph: GraphIR;
+    style: RenderStyle028;
+    renderStyle: RenderStyleInput0214;
+    theme: 'light' | 'dark';
+    parrotfish: ParrotfishModelInput | undefined;
+    result: { scene?: ReturnType<typeof prepareSpatialScene028>; error?: string };
+  } | null>(null);
   const sceneResult = useMemo(() => {
     if (transientScene028 && settledScene028.current?.graph === graph &&
-      settledScene028.current.style === renderStyle028 &&
+      settledScene028.current.style === baseStyle &&
+      settledScene028.current.renderStyle === effectiveStyle &&
+      settledScene028.current.theme === theme &&
+      settledScene028.current.parrotfish === parrotfish &&
       settledScene028.current.result.scene) return settledScene028.current.result;
     try {
       const drawing = { ...graph,
         nodes: convertFlowToGraphNodes(nodes, graph.nodes),
         edges: convertFlowToGraphEdges(edges, graph.edges) };
-      return { scene: prepareSpatialScene028(drawing, { style: renderStyle028 }) };
+      return {
+        scene: prepareSpatialScene028(drawing, {
+          style: baseStyle,
+          renderStyle: effectiveStyle,
+          theme,
+          ...(parrotfish !== undefined ? { parrotfish } : {}),
+        }),
+      };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }
-  }, [graph, nodes, edges, renderStyle028, transientScene028]);
+  }, [graph, nodes, edges, baseStyle, effectiveStyle, theme, parrotfish, transientScene028]);
   useEffect(() => {
-    if (!transientScene028) settledScene028.current = { graph, style: renderStyle028,
-      result: sceneResult };
-  }, [graph, renderStyle028, sceneResult, transientScene028]);
+    if (!transientScene028) settledScene028.current = {
+      graph, style: baseStyle, renderStyle: effectiveStyle, theme, parrotfish, result: sceneResult,
+    };
+  }, [graph, baseStyle, effectiveStyle, theme, parrotfish, sceneResult, transientScene028]);
   const scene = sceneResult.scene;
   const ownedParts = useMemo(() => {
     const byOwner = new Map<string, readonly ScenePartRecord028[]>();
@@ -146,21 +209,21 @@ const CoralEditorContent: React.FC<CoralEditorProps> = ({
   ])), [scene]);
   const renderNodes = useMemo(() => nodes.map((node) => ({ ...node,
     type: 'symbol', data: { ...node.data, markerNamespace028,
-      notationId: effectiveGraphNotationId028(graph), renderStyle028,
+      notationId: effectiveGraphNotationId028(graph), renderStyle028: baseStyle, renderTheme028: theme,
       width: typeof node.style?.width === 'number' ? node.style.width : undefined,
       height: typeof node.style?.height === 'number' ? node.style.height : undefined,
       sceneParts028: ownedParts.get(`node:${node.id}`) ?? [],
       sceneOrigin028: sceneOrigins.get(node.id),
       scenePortContacts028: scene?.portContacts[node.id],
     },
-  })), [nodes, graph, markerNamespace028, renderStyle028, ownedParts, sceneOrigins, scene]);
+  })), [nodes, graph, markerNamespace028, baseStyle, theme, ownedParts, sceneOrigins, scene]);
   const renderEdges = useMemo(() => edges.map((edge) => ({ ...edge,
-    data: { ...edge.data, markerNamespace028, renderStyle028,
+    data: { ...edge.data, markerNamespace028, renderStyle028: baseStyle, renderTheme028: theme,
       sceneTransient028: transientScene028 &&
         (movingNodeIds028.has(edge.source) || movingNodeIds028.has(edge.target)),
       sceneParts028: ownedParts.get(`edge:${edge.id}`) ?? [],
       sceneShift028: { x: scene?.viewport.shiftX ?? 0, y: scene?.viewport.shiftY ?? 0 },
-    } })), [edges, markerNamespace028, renderStyle028, transientScene028, movingNodeIds028,
+    } })), [edges, markerNamespace028, baseStyle, theme, transientScene028, movingNodeIds028,
       ownedParts, scene]);
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const [selectedEdges, setSelectedEdges] = useState<string[]>([]);
@@ -270,14 +333,24 @@ const CoralEditorContent: React.FC<CoralEditorProps> = ({
           type: 'compatibility',
           animated: false,
         }}
+        style={scene?.background0214 ? { background: scene.background0214 } : undefined}
       >
-        {scene && <svg aria-hidden="true" width="0" height="0">
+        {scene && <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
+          <SpatialSceneEffectDefs0221 scene={scene}
+            namespace={stableSvgId('coral-instance', markerNamespace028)} />
           <SpatialSceneMarkerDefs028 scene={scene}
             namespace={stableSvgId('coral-instance', markerNamespace028)} />
           <SpatialSceneArtworkDefs029 scene={scene}
             namespace={stableSvgId('coral-instance', markerNamespace028)} />
         </svg>}
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={scene?.canvasPattern0216?.pitch ?? 20}
+          size={1}
+          {...(scene?.canvasPattern0216
+            ? { color: scene.canvasPattern0216.color, style: { opacity: scene.canvasPattern0216.opacity } }
+            : {})}
+        />
 
         {config.showControls && <Controls />}
 

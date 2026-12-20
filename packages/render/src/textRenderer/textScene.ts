@@ -22,12 +22,15 @@ export function makeScene(graph: GraphIR, cfg: Settings, diagnostics: TextDiagno
   const entries: { node: GraphNode; parents: GraphNode[] }[] = [];
   const labels = new Map<string, number>();
   function collect(nodes: GraphNode[], parents: GraphNode[]) {
-    const horizontal = effectiveDirection === 'RIGHT';
+    const horizontal = effectiveDirection === 'RIGHT' || effectiveDirection === 'LEFT';
     const first = horizontal ? 'x' : 'y', second = horizontal ? 'y' : 'x';
+    const invert = effectiveDirection === 'LEFT' || effectiveDirection === 'UP';
     // Only reorder the slots occupied by positioned siblings. Unpositioned
     // declarations retain their model order, including within nested groups.
-    const positioned = nodes.filter(n => n.position).sort((a, b) =>
-      a.position![first] - b.position![first] || a.position![second] - b.position![second]);
+    const positioned = nodes.filter(n => n.position).sort((a, b) => {
+      const primary = invert ? b.position![first] - a.position![first] : a.position![first] - b.position![first];
+      return primary || a.position![second] - b.position![second];
+    });
     let slot = 0;
     for (const original of nodes) {
       const node = original.position ? positioned[slot++] : original;

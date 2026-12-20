@@ -1,5 +1,6 @@
 import type { GraphEdge, GraphNode } from '@graph-ir/core';
-import { resolveTabularCompartmentPresentation0221 } from '../scene.js';
+import type { CatalogSnapshot028 } from '../interpretation028.js';
+import { renderSymbolId, resolveTabularCompartmentPresentation0221 } from '../scene.js';
 import type { Settings } from './format.js';
 import type { NodeContent } from './textScene.js';
 
@@ -31,14 +32,76 @@ function appendProps(secondary: string[], props: Record<string, unknown> | undef
   }
 }
 
-export function notationNode(notation: string, node: GraphNode, label: string, cfg: Settings): NodeContent {
+const SYMBOL_TYPE_OVERRIDES: Readonly<Record<string, string>> = {
+  'flowchart-terminal': 'terminal',
+  'flowchart-process': 'process',
+  'flowchart-decision': 'decision',
+  'flowchart-io': 'io',
+  'flowchart-document': 'document',
+  'flowchart-predefined': 'predefined',
+  'flowchart-connector': 'connector',
+  'flowchart-annotation': 'annotation',
+  'bpmn-start-event': 'startEvent',
+  'bpmn-end-event': 'endEvent',
+  'bpmn-intermediate-event': 'intermediateEvent',
+  'bpmn-gateway-exclusive': 'exclusiveGateway',
+  'bpmn-gateway-parallel': 'parallelGateway',
+  'bpmn-gateway-inclusive': 'inclusiveGateway',
+  'bpmn-gateway-event': 'eventBasedGateway',
+  'bpmn-data-object': 'dataObject',
+  'bpmn-data-store': 'dataStore',
+  'bpmn-annotation': 'annotation',
+  'sketch-cloud': 'cloud',
+  'sketch-decision': 'decision',
+  'sketch-step': 'step',
+  'sketch-box': 'box',
+  'sketch-circle': 'circle',
+  'sketch-label': 'label',
+  'uml-state-initial': 'initial',
+  'uml-state-final': 'final',
+  'uml-state-choice': 'choice',
+  'uml-state-fork': 'fork',
+  'uml-state-join': 'join',
+  'uml-state-note': 'note',
+  'arch-actor': 'person',
+  'arch-external-system': 'externalSystem',
+};
+
+const NOTATION_SYMBOL_PREFIXES: Readonly<Record<string, string>> = {
+  'data-engineering': 'data-',
+  architecture: 'arch-',
+  infrastructure: 'infra-',
+};
+
+function effectiveNodeType(notation: string, node: GraphNode, catalog?: CatalogSnapshot028): string {
+  const symbolId = renderSymbolId(node, notation, catalog);
+  if (!symbolId || symbolId.startsWith('local.')) return node.type;
+  if (SYMBOL_TYPE_OVERRIDES[symbolId]) return SYMBOL_TYPE_OVERRIDES[symbolId]!;
+  if (notation === 'block') {
+    if (symbolId.startsWith('block-')) {
+      const candidate = symbolId.slice(6);
+      if (BLOCK_SHAPES[candidate]) return candidate;
+    }
+    return node.type;
+  }
+  // Explicit non-default symbol overrides (e.g. [symbol: "flowchart-decision"]) take precedence over raw node.type.
+  const prefix = NOTATION_SYMBOL_PREFIXES[notation] ?? `${notation}-`;
+  if (node.symbol && symbolId.startsWith(prefix)) return symbolId.slice(prefix.length);
+  return node.type;
+}
+
+export function notationNode(
+  notation: string, node: GraphNode, label: string, cfg: Settings, catalog?: CatalogSnapshot028,
+): NodeContent {
   const secondary: string[] = [];
   const props = node.properties;
   if (props?.technology) secondary.push(`[${props.technology}]`);
   if (node.description) secondary.push(node.description);
+  const symbolId = renderSymbolId(node, notation, catalog);
+  const resolvedType = effectiveNodeType(notation, node, catalog);
   let title = label, cue: string | undefined;
   if (['block', 'aiml', 'data-engineering', 'code'].includes(notation)) {
-    const cueType = notation === 'aiml' ? (AIML_CUE_ALIASES[node.type] ?? node.type) : node.type;
+    const cueType = notation === 'aiml' ? (AIML_CUE_ALIASES[resolvedType] ?? resolvedType) : resolvedType;
     cue = '[' + cueType + (node.variant ? ':' + node.variant : '') + ']';
   }
   if (notation === 'aiml') appendProps(secondary, props, ['model', 'framework', 'metric']);
@@ -49,7 +112,7 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
     else appendProps(secondary, props, ['language']);
   }
   const blockKind = notation === 'block'
-    ? ((node.type === 'block' || node.type === 'box') && node.symbol?.startsWith('block-') ? node.symbol.slice(6) : node.type)
+    ? ((node.type === 'block' || node.type === 'box') && symbolId?.startsWith('block-') ? symbolId.slice(6) : resolvedType)
     : undefined;
   if (blockKind) {
     const shape = BLOCK_SHAPES[blockKind];
@@ -62,11 +125,11 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
     const cues: Record<string, string> = { startEvent: '(o)', endEvent: '((o))', intermediateEvent: '(O)',
       exclusiveGateway: '<X>', parallelGateway: '<+>', inclusiveGateway: '<O>', eventBasedGateway: '<*>',
       gateway: '<X>', boundaryEvent: '(boundary)', message: '[message]', dataObject: '[data]' };
-    cue = cues[node.type] ?? '[' + node.type + ']';
+    cue = cues[resolvedType] ?? '[' + resolvedType + ']';
   }
   if (notation === 'sketch') {
     const cues: Record<string, string> = { cloud: '(~)', decision: '<>', note: '[note]', step: '[step]' };
-    cue = cues[node.type] ?? '[' + node.type + ']';
+    cue = cues[resolvedType] ?? '[' + resolvedType + ']';
   }
   const tabular = resolveTabularCompartmentPresentation0221(node);
   if (tabular) {
@@ -79,16 +142,16 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
   if (notation === 'flowchart') {
     const shapes: Record<string, [string, string]> = { terminal: ['( ', ' )'], decision: ['< ', ' >'],
       io: ['[/ ', ' /]'], database: ['[(', ')]'] };
-    const shape = shapes[node.type];
-    if (shape && !(node.type === 'decision' && cfg.density === 'standard')) title = shape[0] + label + shape[1];
+    const shape = shapes[resolvedType];
+    if (shape && !(resolvedType === 'decision' && cfg.density === 'standard')) title = shape[0] + label + shape[1];
   }
   if (notation === 'uml-state') {
     const cues: Record<string, string> = { initial: '(*)', final: '((o))', choice: '<>', fork: '====', join: '====', note: '[note]' };
-    cue = cues[node.type];
-    if (cfg.charset !== 'ascii') cue = ({ initial: '●', final: '◉', choice: '◇' } as Record<string, string>)[node.type] ?? cue;
+    cue = cues[resolvedType];
+    if (cfg.charset !== 'ascii') cue = ({ initial: '●', final: '◉', choice: '◇' } as Record<string, string>)[resolvedType] ?? cue;
   }
-  if (notation === 'architecture' && ['person', 'actor', 'externalSystem'].includes(node.type))
-    title = (node.type === 'externalSystem' ? '(ext) ' : '(actor) ') + label;
+  if (notation === 'architecture' && ['person', 'actor', 'externalSystem'].includes(resolvedType))
+    title = (resolvedType === 'externalSystem' ? '(ext) ' : '(actor) ') + label;
   if (props?.provider) {
     const provider = String(props.provider);
     const names: Record<string, string> = { aws: 'AWS', azure: 'Azure', gcp: 'GCP', k8s: 'K8s' };
@@ -98,7 +161,7 @@ export function notationNode(notation: string, node: GraphNode, label: string, c
     title,
     secondary,
     cue,
-    decision: (['flowchart', 'sketch'].includes(notation) && node.type === 'decision') || blockKind === 'diamond',
+    decision: (['flowchart', 'sketch'].includes(notation) && resolvedType === 'decision') || blockKind === 'diamond',
   };
 }
 

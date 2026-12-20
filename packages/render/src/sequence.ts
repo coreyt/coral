@@ -1043,6 +1043,34 @@ function headPrimitive(message: SequenceSceneMessage, color: string, strokeWidth
     : { tag: 'path', attrs: { d, fill: 'none', stroke: color, 'stroke-width': strokeWidth } };
 }
 
+function relativeLuminance(color: string): number | undefined {
+  const s = color.trim().toLowerCase();
+  let r: number; let g: number; let b: number;
+  const hex3 = /^#([0-9a-f]{3})$/.exec(s);
+  const hex6 = /^#([0-9a-f]{6})$/.exec(s);
+  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/.exec(s);
+  if (hex3) {
+    r = parseInt(hex3[1][0] + hex3[1][0], 16);
+    g = parseInt(hex3[1][1] + hex3[1][1], 16);
+    b = parseInt(hex3[1][2] + hex3[1][2], 16);
+  } else if (hex6) {
+    r = parseInt(hex6[1].slice(0, 2), 16);
+    g = parseInt(hex6[1].slice(2, 4), 16);
+    b = parseInt(hex6[1].slice(4, 6), 16);
+  } else if (rgb) {
+    r = Math.min(255, Math.max(0, Number(rgb[1])));
+    g = Math.min(255, Math.max(0, Number(rgb[2])));
+    b = Math.min(255, Math.max(0, Number(rgb[3])));
+  } else {
+    return undefined;
+  }
+  const lin = (v: number) => {
+    const n = v / 255;
+    return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
 /** The element tree for a sequence scene, in paint order. */
 export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
   style: RenderStyle028 = 'lowfi', groupStyleOverride?: SequenceGroupStyle): SequencePrimitive[] {
@@ -1050,7 +1078,9 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
   const { font } = scene;
   const groupStyle: SequenceGroupStyle = groupStyleOverride ?? scene.groupStyle ?? 'shaded';
   const shaded = groupStyle === 'shaded';
-  const isDark = theme.background.toLowerCase().startsWith('#1') || theme.background.toLowerCase().startsWith('#0') || theme.background.toLowerCase().startsWith('#2');
+  const lum = relativeLuminance(theme.background);
+  const isDark = lum !== undefined && lum < 0.179;
+  const polished = theme.participantHeaderFill !== undefined;
   const groupFill = theme.groupFill ?? (isDark ? '#1e293b' : '#edf2f7');
   const groupBorder = theme.groupStroke ?? (isDark ? '#475569' : '#cbd5e1');
   const regionTints = theme.regionTints?.length ? theme.regionTints : (isDark ? ['#1e293b', '#172554'] : ['#f1f5f9', '#eaf1f8']);
@@ -1089,18 +1119,18 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
       const badgeY = region.label ? region.label.y - font.size - badgePadY + 1 : region.y + 4;
       return { bounds: region, part: group('region', region.id, region.accessibleName, [
         { tag: 'rect', attrs: {
-          x: region.x, y: region.y, width: region.width, height: region.height, rx: shaded ? 4 : 0,
+          x: region.x, y: region.y, width: region.width, height: region.height, rx: shaded ? (polished ? 8 : 4) : 0,
           fill: shaded ? regionTints[rIdx % regionTints.length]! : 'none',
           ...(shaded ? { 'fill-opacity': 0.85 } : {}),
           stroke: shaded ? groupBorder : theme.stroke,
-          'stroke-width': shaded ? 1 : strokeWidth,
+          'stroke-width': shaded ? (polished ? 1.2 : 1) : strokeWidth,
         } },
         ...(region.label ? [
           { tag: 'rect' as const, attrs: {
-            x: badgeX, y: badgeY, width: badgeW, height: badgeH, rx: 3,
+            x: badgeX, y: badgeY, width: badgeW, height: badgeH, rx: polished ? 5 : 3,
             fill: shaded ? regionBadgeFill : theme.background,
             stroke: shaded ? regionBadgeBorder : theme.stroke,
-            'stroke-width': 1,
+            'stroke-width': polished ? 1.1 : 1,
           } },
           textPrimitive(region.label, font, theme.text, { 'font-weight': 600 }),
         ] : []),
@@ -1111,13 +1141,14 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
         'aria-label': `Select ${fragment.accessibleName}` }, children: [
         { tag: 'rect', attrs: {
           x: fragment.x, y: fragment.y, width: fragment.width, height: fragment.height,
+          ...(polished ? { rx: 6 } : {}),
           fill: shaded ? fragmentFill : 'none',
-          ...(shaded ? { 'fill-opacity': 0.45 } : {}),
-          stroke: fragmentStroke, 'stroke-width': strokeWidth,
+          ...(shaded ? { 'fill-opacity': polished ? 0.5 : 0.45 } : {}),
+          stroke: fragmentStroke, 'stroke-width': polished ? 1.35 : strokeWidth,
         } },
         { tag: 'path', attrs: {
           d: `M ${fragment.tab.x} ${fragment.tab.y} H ${fragment.tab.x + fragment.tab.width} V ${fragment.tab.y + fragment.tab.height - 6} L ${fragment.tab.x + fragment.tab.width - 6} ${fragment.tab.y + fragment.tab.height} H ${fragment.tab.x} Z`,
-          fill: shaded ? fragmentTabFill : 'none', stroke: fragmentStroke, 'stroke-width': strokeWidth,
+          fill: shaded ? fragmentTabFill : 'none', stroke: fragmentStroke, 'stroke-width': polished ? 1.35 : strokeWidth,
         } },
         textPrimitive(fragment.tab.text, font, theme.text, { 'font-weight': font.weight === undefined ? 600 : 700 }),
       ] },
@@ -1125,7 +1156,7 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
         `Operand ${index + 1} of ${fragment.kind} fragment ${fragment.id}`, [
         ...(operand.separatorY !== undefined ? [{ tag: 'line' as const, attrs: {
           x1: fragment.x, y1: operand.separatorY, x2: fragment.x + fragment.width, y2: operand.separatorY,
-          stroke: fragmentStroke, 'stroke-width': strokeWidth, 'stroke-dasharray': '4 3',
+          stroke: fragmentStroke, 'stroke-width': polished ? 1.2 : strokeWidth, 'stroke-dasharray': polished ? '5 4' : '4 3',
         } }] : []),
         ...(operand.guard ? [textPrimitive(operand.guard, font, theme.text, { 'data-coral-sequence-guard': operand.id })] : []),
       ])),
@@ -1151,10 +1182,10 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
             y: entry.y,
             width: span.x2 - span.x1 + 20,
             height: Math.max(entry.height, maxLifelineY2 + 12 - entry.y),
-            rx: shaded ? 4 : 3,
+            rx: shaded ? (polished ? 8 : 4) : 3,
             fill: shaded ? groupFill : 'none',
             stroke: shaded ? groupBorder : (theme.groupStroke ?? theme.stroke),
-            'stroke-width': shaded ? 1 : strokeWidth,
+            'stroke-width': shaded ? (polished ? 1.2 : 1) : strokeWidth,
           },
         })) : []),
         ...(centeredLabel ? [textPrimitive(centeredLabel, font, theme.text, { 'font-weight': 600 })] : []),
@@ -1175,21 +1206,21 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
     ...scene.participants.map((participant) => group('participant', participant.id, participant.accessibleName, [
       { tag: 'line', attrs: {
         x1: participant.lifeline.x, y1: participant.lifeline.y1, x2: participant.lifeline.x, y2: participant.lifeline.y2,
-        stroke: lifelineStroke, 'stroke-width': strokeWidth, 'stroke-dasharray': '5 4',
+        stroke: lifelineStroke, 'stroke-width': polished ? 1.25 : strokeWidth, 'stroke-dasharray': polished ? '4 4' : '5 4',
       } },
       ...(participant.kind === 'actor' ? actorFigure(participant, participantStroke) : []),
       { tag: 'rect', attrs: {
         x: participant.header.x, y: participant.header.y + (participant.kind === 'actor' ? 30 : 0),
         width: participant.header.width, height: participant.header.height - (participant.kind === 'actor' ? 30 : 0),
-        rx: participant.kind === 'actor' ? 0 : 3,
+        rx: participant.kind === 'actor' ? 0 : (polished ? 7 : 3),
         fill: participant.kind === 'actor' ? 'none' : participantHeaderFill,
-        stroke: participant.kind === 'actor' ? 'none' : participantStroke, 'stroke-width': strokeWidth,
+        stroke: participant.kind === 'actor' ? 'none' : participantStroke, 'stroke-width': polished ? 1.5 : strokeWidth,
       } },
       // Legacy text keeps its bold header; a document font keeps its own weight.
       textPrimitive(participant.label, participant.font, theme.text, participant.font.weight === undefined ? { 'font-weight': 600 } : {}),
     ])),
     ...scene.activations.map((activation) => group('activation', activation.id, activation.accessibleName, [
-      { tag: 'rect', attrs: { x: activation.x, y: activation.y, width: activation.width, height: activation.height, fill: activationFill, stroke: activationStroke, 'stroke-width': strokeWidth } },
+      { tag: 'rect', attrs: { x: activation.x, y: activation.y, width: activation.width, height: activation.height, ...(polished ? { rx: 4 } : {}), fill: activationFill, stroke: activationStroke, 'stroke-width': polished ? 1.35 : strokeWidth } },
     ])),
     ...scene.messages.map((message) => group('message', message.id, message.accessibleName, [
       { tag: 'path', attrs: {
@@ -1224,7 +1255,7 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
           p.lifeline.x >= boxX - 2 && p.lifeline.x <= boxX + boxW + 2
           && boxY + boxH >= p.lifeline.y1 && boxY <= p.lifeline.y2);
         return crossesLifeline
-          ? [{ tag: 'rect' as const, attrs: { x: boxX, y: boxY, width: boxW, height: boxH, rx: 2, fill: theme.background } }]
+          ? [{ tag: 'rect' as const, attrs: { x: boxX, y: boxY, width: boxW, height: boxH, rx: polished ? 4 : 2, fill: theme.background } }]
           : [];
       })() : []),
       ...(message.label ? [textPrimitive(message.label, scene.messageFont, theme.text)] : []),
@@ -1232,7 +1263,7 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
     ...scene.notes.map((note) => group('note', note.id, note.accessibleName, [
       { tag: 'path', attrs: {
         d: `M ${note.x} ${note.y} H ${note.x + note.width - 8} L ${note.x + note.width} ${note.y + 8} V ${note.y + note.height} H ${note.x} Z`,
-        fill: theme.noteFill, stroke: noteStroke, 'stroke-width': strokeWidth,
+        fill: theme.noteFill, stroke: noteStroke, 'stroke-width': polished ? 1.35 : strokeWidth,
       } },
       textPrimitive(note.text, font, theme.text),
     ])),

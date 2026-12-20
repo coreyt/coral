@@ -264,17 +264,25 @@ describe('R-023: SVG export', () => {
   });
 
   it('renders finite BPMN marker geometry and shared rounded rectangles', () => {
-    const svg = renderSvg({
+    const graph = {
       nodes: [
         { id: 'event', type: 'gateway', symbol: 'bpmn-gateway-event', label: 'Event', position: { x: 0, y: 0 } },
         { id: 'service', type: 'service', symbol: 'arch-service', label: 'Service', position: { x: 100, y: 0 } },
       ] as GraphNode[],
       edges: [],
-    });
-    expect(svg).toContain('data-coral-symbol-marker="pentagon"');
-    expect(svg).not.toContain('>pentagon<');
-    expect(svg).toContain('M8 2 L14 6.5 L11.7 14');
-    expect(svg).toContain('M 8,0 L 92,0 Q 100,0 100,8');
+    };
+    const hifiSvg = renderSvg(graph, { style: 'hifi' });
+    const lowfiSvg = renderSvg(graph);
+    expect(hifiSvg).toContain('data-coral-symbol-marker="pentagon"');
+    expect(hifiSvg).not.toContain('>pentagon<');
+    expect(hifiSvg).toContain('M8 2 L14 6.5 L11.7 14');
+    expect(hifiSvg).toContain('M 8,0 L 92,0 Q 100,0 100,8');
+    expect(lowfiSvg).toContain('data-coral-symbol-marker="pentagon"');
+    expect(lowfiSvg).not.toContain('M 8,0 L 92,0 Q 100,0 100,8');
+    const outlineMatch = /data-coral-part-id="service:outline"[^>]*d="([^"]+)"/.exec(lowfiSvg);
+    expect(outlineMatch?.[1]).toBeTruthy();
+    expect(outlineMatch?.[1]).toContain('Q');
+    expect(outlineMatch?.[1]).not.toMatch(/NaN|Infinity/);
   });
 
   it.each([
