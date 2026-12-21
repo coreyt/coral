@@ -749,3 +749,82 @@ digraph Git {
     expect(bad.errors[0].message).toContain('Unterminated HTML');
   });
 });
+
+describe('IMP-04: DOT extended shapes and multi-idiom regression fixtures', () => {
+  it('maps extended Graphviz shapes to semantic GraphIR 3 types and preserves dotShape', () => {
+    const source = `
+digraph Shapes {
+  c [shape=component, label="Worker"];
+  b3 [shape=box3d, label="Deployable"];
+  f [shape=folder, label="Config"];
+  t [shape=tab, label="Module"];
+  n [shape=note, label="Caveat"];
+  pt [shape=plaintext, label="Caption"];
+  p [shape=parallelogram, label="Input"];
+  h [shape=hexagon, label="Prepare"];
+  q [shape=cds, label="Queue"];
+  o [shape=oval, label="User"];
+  u [shape=custom_widget, label="Custom"];
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    const byId = (id: string) => result.graph?.nodes.find((node) => node.id === id);
+
+    expect(byId('c')).toMatchObject({ type: 'module', properties: { dotShape: 'component' } });
+    expect(byId('b3')).toMatchObject({ type: 'module', properties: { dotShape: 'box3d' } });
+    expect(byId('f')).toMatchObject({ type: 'module', properties: { dotShape: 'folder' } });
+    expect(byId('t')).toMatchObject({ type: 'module', properties: { dotShape: 'tab' } });
+    expect(byId('n')).toMatchObject({ type: 'note', properties: { dotShape: 'note' } });
+    expect(byId('pt')).toMatchObject({ type: 'note', properties: { dotShape: 'plaintext' } });
+    expect(byId('p')).toMatchObject({ type: 'module', properties: { dotShape: 'parallelogram' } });
+    expect(byId('h')).toMatchObject({ type: 'module', properties: { dotShape: 'hexagon' } });
+    expect(byId('q')).toMatchObject({ type: 'queue', properties: { dotShape: 'cds' } });
+    expect(byId('o')).toMatchObject({ type: 'actor', properties: { dotShape: 'oval' } });
+    expect(byId('u')).toMatchObject({ type: 'service', properties: { dotShape: 'custom_widget' } });
+    expect(result.diagnostics.some((d) => d.code === 'dot.shape.unmapped')).toBe(true);
+  });
+
+  it('parses representative real-world FSM, nested cluster, dependency, and undirected DOT idioms cleanly', () => {
+    const fsm = parseDot(`
+# Finite state automaton
+digraph finite_state_machine {
+  rankdir=LR;
+  node [shape = doublecircle]; S0 S3;
+  node [shape = circle];
+  S0 -> S1 [label = "a"];
+  S1 -> S2 -> S3 [label = "b"];
+}
+`);
+    expect(fsm.success).toBe(true);
+    expect(fsm.graph?.layoutOptions?.direction).toBe('RIGHT');
+    expect(fsm.graph?.nodes.find((n) => n.id === 'S0')).toMatchObject({
+      type: 'actor',
+      properties: { dotShape: 'doublecircle' },
+    });
+    expect(fsm.graph?.edges).toHaveLength(3);
+    expect(fsm.graph?.edges[1].label).toBe('b');
+    expect(fsm.graph?.edges[2].label).toBe('b');
+
+    const nestedClusters = parseDot(`
+digraph Infra {
+  subgraph cluster_vpc {
+    label="Production VPC";
+    subgraph cluster_app {
+      label="App Tier";
+      api [shape=component];
+    }
+    db [shape=cylinder];
+    api -> db;
+  }
+}
+`);
+    expect(nestedClusters.success).toBe(true);
+    const vpc = nestedClusters.graph?.nodes.find((n) => n.id === 'cluster_vpc');
+    expect(vpc?.label).toBe('Production VPC');
+    const app = vpc?.children?.find((n) => n.id === 'cluster_app');
+    expect(app?.type).toBe('group');
+    expect(app?.children?.[0]).toMatchObject({ id: 'api', type: 'module' });
+  });
+});

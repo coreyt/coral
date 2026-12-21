@@ -1205,13 +1205,21 @@ function ensureNode(
     : (!existing && defaults.nodeHtmlKeys.has('label'));
 
   const applyLabelAndShape = (node: GraphNode) => {
-    if (attrs.shape) {
-      node.type = shapeToType(attrs.shape);
-      if (isRecordShape) {
-        node.properties = { ...(node.properties ?? {}), dotShape: attrs.shape };
+    const shapeToApply = attrs.shape ?? (!existing ? effectiveShape : undefined);
+    if (shapeToApply) {
+      const resolved = resolveDotShape(shapeToApply);
+      node.type = resolved.type;
+      node.properties = { ...(node.properties ?? {}), dotShape: shapeToApply };
+      if (!resolved.known) {
+        ctx.diagnostics.push(
+          parseDiagnostic({
+            severity: 'info',
+            code: 'dot.shape.unmapped',
+            message: `Unmapped DOT shape '${shapeToApply}' on '${id}' defaulted to '${resolved.type}'`,
+            position,
+          })
+        );
       }
-    } else if (!existing && effectiveShape && isRecordShape) {
-      node.properties = { ...(node.properties ?? {}), dotShape: effectiveShape };
     }
 
     if (rawLabel !== undefined && rawLabel !== '\\N') {
@@ -1295,26 +1303,86 @@ function ensureNode(
   applyLabelAndShape(node);
 }
 
+const DOT_SHAPE_TYPE_MAP: Readonly<Record<string, string>> = {
+  // Storage / databases
+  cylinder: 'database',
+  mcylinder: 'database',
+  // Actors / states / terminals
+  ellipse: 'actor',
+  oval: 'actor',
+  circle: 'actor',
+  doublecircle: 'actor',
+  mcircle: 'actor',
+  point: 'actor',
+  egg: 'actor',
+  // Modules / components / structured / decisions / polygons
+  diamond: 'module',
+  mdiamond: 'module',
+  record: 'module',
+  mrecord: 'module',
+  component: 'module',
+  box3d: 'module',
+  folder: 'module',
+  tab: 'module',
+  hexagon: 'module',
+  octagon: 'module',
+  doubleoctagon: 'module',
+  tripleoctagon: 'module',
+  pentagon: 'module',
+  septagon: 'module',
+  polygon: 'module',
+  parallelogram: 'module',
+  trapezium: 'module',
+  invtrapezium: 'module',
+  triangle: 'module',
+  invtriangle: 'module',
+  house: 'module',
+  invhouse: 'module',
+  star: 'module',
+  // Notes / plain text annotations
+  note: 'note',
+  signature: 'note',
+  plain: 'note',
+  plaintext: 'note',
+  none: 'note',
+  // Queues / directional buffers
+  cds: 'queue',
+  rarrow: 'queue',
+  larrow: 'queue',
+  rpromoter: 'queue',
+  lpromoter: 'queue',
+  underline: 'queue',
+  // Services / boxes / default blocks
+  box: 'service',
+  rect: 'service',
+  rectangle: 'service',
+  square: 'service',
+  msquare: 'service',
+  assembly: 'service',
+  proteinstab: 'service',
+  promoter: 'service',
+  insulator: 'service',
+  ribosite: 'service',
+  rnastab: 'service',
+  proteasesite: 'service',
+  terminator: 'service',
+  utr: 'service',
+  primersite: 'service',
+  restrictionsite: 'service',
+  fivepoverhang: 'service',
+  threepoverhang: 'service',
+  noverhang: 'service',
+};
+
+function resolveDotShape(shape?: string): { type: string; known: boolean } {
+  if (!shape) return { type: 'service', known: true };
+  const mapped = DOT_SHAPE_TYPE_MAP[shape.toLowerCase()];
+  if (mapped) return { type: mapped, known: true };
+  return { type: 'service', known: false };
+}
+
 function shapeToType(shape?: string): string {
-  switch (shape?.toLowerCase()) {
-    case 'cylinder':
-    case 'mcylinder':
-      return 'database';
-    case 'ellipse':
-    case 'circle':
-    case 'doublecircle':
-      return 'actor';
-    case 'diamond':
-    case 'record':
-    case 'mrecord':
-      return 'module';
-    case 'box':
-    case 'rect':
-    case 'rectangle':
-    case 'square':
-    default:
-      return 'service';
-  }
+  return resolveDotShape(shape).type;
 }
 
 function decodeHtmlEntities(input: string): string {

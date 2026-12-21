@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-03` Graphviz DOT records & HTML labels)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-04` Graphviz DOT extended shapes)
 
 ---
 
@@ -75,7 +75,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | `strict` mode, chained edges, & scoped defaults | Supported (`IMP-01`) | `strict digraph`/`strict graph` (parallel-edge dedup + `dot.strict.duplicate-edge`), `#` comments, `A -> B -> C [attrs]`, subgraph edge endpoints (`A -> { B C }`), scoped `graph`/`node`/`edge` defaults, string `+` concatenation, `O(N)` tokenizer |
 | Compass & named ports | Supported (`IMP-02`) | `node:ne`, `node:port:sw`, `tailport`/`headport` -> GraphIR `sourcePort`/`targetPort` + node `ports[]` + diagonal/center diagnostics |
 | HTML `<table>` labels & `record` shapes | Supported (`IMP-03`) | Balanced `<...>` HTML tables/labels (`PORT`, entities, `dotHtmlRows`) and `record`/`Mrecord` `<port>` fields (`dotRecordFields`) with styling/layout loss diagnostics |
-| Extended shape mappings | Queued (`IMP-04`) | `box3d`, `component`, `folder`, `note`, `tab`, `parallelogram`, `hexagon` |
+| Extended shape mappings | Supported (`IMP-04`) | `box3d`, `component`, `folder`, `note`, `plaintext`, `tab`, `parallelogram`, `hexagon`, `octagon`, `cds`, `oval`, etc. (`dotShape` preserved + `dot.shape.unmapped` diagnostic for custom shapes) |
 
 ---
 
@@ -132,3 +132,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-01`: DOT `strict` mode, `#` comments, chained edge attrs, subgraph edge endpoints, scoped `graph`/`node`/`edge` defaults, `O(N)` tokenizer (`150/152` black-box corpus pass) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-02`: DOT compass/named ports (`node:port:compass`, `tailport`/`headport`) lowered to GraphIR `ports[]` & `sourcePort`/`targetPort` (`86` corpus port edges) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-03`: DOT `record`/`Mrecord` shapes and HTML-like `<table>` labels (`151/152` corpus pass, `457` HTML nodes, `147` record nodes) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-04`: DOT extended shape mapping (`dotShape` preservation, `dot.shape.unmapped` diagnostic, multi-idiom regression fixtures; all Lane A DOT items complete) |
