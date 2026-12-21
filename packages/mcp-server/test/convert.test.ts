@@ -940,14 +940,22 @@ describe('coral_convert', () => {
         expect(JSON.parse(directJsonText).version, sample.name).toBe('4.0.0');
       }
 
-      // Non-Top-5 Mermaid still falls back to parseMermaid
+      // Non-Top-5 Mermaid with a matching Coral notation falls back to parseMermaid (GraphIR 3)
+      const arch = await handleConvert({
+        content: 'architecture-beta\n  service api(server)[API]\n  service db(database)[DB]\n  api:R --> L:db',
+        from: 'mermaid',
+        to: 'json',
+      });
+      expect(arch.isError).toBeFalsy();
+      expect(textOf(arch)).toContain('"version": "3.0.0"');
+
+      // Mermaid types without a matching native Coral notation are refused cleanly
       const timeline = await handleConvert({
         content: 'timeline\n  title Roadmap\n  2026 : Launch',
         from: 'mermaid',
         to: 'json',
       });
-      expect(timeline.isError).toBeFalsy();
-      expect(textOf(timeline)).toContain('"version": "3.0.0"');
+      expect(timeline.isError).toBe(true);
     });
   });
 });
