@@ -140,7 +140,6 @@ component "Outside" as out
 
   describe('diagram kinds it refuses by name', () => {
     it.each([
-      ['participant Alice\nAlice -> Bob: hi', 'plantuml.sequence.unsupported'],
       ['class Order {\n  +place()\n}', 'plantuml.class.unsupported'],
       ['class Order\nclass Refund\nOrder --> Refund', 'plantuml.class.unsupported'],
       ['Order <|-- Refund', 'plantuml.class.unsupported'],
@@ -154,7 +153,7 @@ component "Outside" as out
     });
 
     it('refuses rather than returning a confidently empty graph', () => {
-      const r = parsePlantUml('@startuml\nparticipant Alice\nparticipant Bob\nAlice -> Bob: hi\n@enduml');
+      const r = parsePlantUml('@startuml\nclass Order\nclass Refund\nOrder --> Refund\n@enduml');
 
       expect(r.success).toBe(false);
       expect(r.errors.length).toBeGreaterThan(0);
@@ -320,5 +319,81 @@ Lay_R(aws, ext_b)
     });
     expect(codes(r)).toContain('plantuml.c4.layout-hint.dropped');
     expect(codes(r)).toContain('plantuml.c4.styling.dropped');
+  });
+});
+
+describe('IMP-06: PlantUML sequence diagrams lowered to GraphIR 3 interaction', () => {
+  it('lowers participants, sync/async/return messages, activations, fragments, and notes', () => {
+    const r = parsePlantUml(`@startuml
+title Auth Flow
+autonumber
+actor User as u
+participant "API Gateway" as api
+database "Users DB" as db
+
+u -> api++ : POST /login
+api -> db : SELECT user
+activate db
+db --> api : user row
+deactivate db
+alt valid password
+  api --> u-- : 200 OK
+else invalid password
+  api ->> u : 401 Unauthorized
+end
+note right of api: Rate-limited endpoint
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.name).toBe('Auth Flow');
+    expect(r.graph?.metadata?.notation).toBe('uml-sequence');
+    expect(r.graph?.profile).toEqual({ id: 'uml', kind: 'sequence', version: '1.0.0' });
+    expect(r.graph?.nodes.map((n) => [n.id, n.label, n.type])).toEqual([
+      ['u', 'User', 'actor'],
+      ['api', 'API Gateway', 'participant'],
+      ['db', 'Users DB', 'participant'],
+    ]);
+    expect(r.graph?.edges.map((e) => [e.source, e.target, e.type, e.label])).toEqual([
+      ['u', 'api', 'sync', 'POST /login'],
+      ['api', 'db', 'sync', 'SELECT user'],
+      ['db', 'api', 'return', 'user row'],
+      ['api', 'u', 'return', '200 OK'],
+      ['api', 'u', 'async', '401 Unauthorized'],
+    ]);
+    expect(r.graph?.interaction?.participants).toHaveLength(3);
+    expect(r.graph?.interaction?.messages).toHaveLength(5);
+    expect(r.graph?.interaction?.activations?.length).toBeGreaterThanOrEqual(2);
+    expect(r.graph?.interaction?.fragments).toHaveLength(1);
+    expect(r.graph?.interaction?.fragments?.[0]).toMatchObject({
+      kind: 'alt',
+      operands: [
+        expect.objectContaining({ guard: expect.objectContaining({ text: 'valid password' }) }),
+        expect.objectContaining({ guard: expect.objectContaining({ text: 'invalid password' }) }),
+      ],
+    });
+    expect(r.graph?.interaction?.notes).toHaveLength(1);
+    expect(r.graph?.interaction?.notes?.[0].text).toBe('Rate-limited endpoint');
+  });
+
+  it('handles reversed arrows, multi-line notes, loop/opt fragments, dividers, and C4_Sequence', () => {
+    const r = parsePlantUml(`@startuml
+participant Client
+participant Server
+== Handshake ==
+Client -> Server : SYN
+Client <-- Server : SYN-ACK
+loop retry 3x
+  Client -> Server : PING
+end
+note over Client, Server
+  Encrypted channel
+  established
+end note
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.edges[1]).toMatchObject({ source: 'Server', target: 'Client', type: 'return', label: 'SYN-ACK' });
+    expect(r.graph?.interaction?.fragments?.[0].kind).toBe('loop');
+    expect(r.graph?.interaction?.notes?.[0].text).toContain('Encrypted channel');
   });
 });

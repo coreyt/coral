@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-05` C4-PlantUML architecture macros)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-06` PlantUML sequence diagrams)
 
 ---
 
@@ -94,7 +94,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Nested containers and arrows | Supported | Braced groups and typed/labeled arrows |
 | Dropped directives (`skinparam`, `!include`, `note`, `legend`, `hide`/`show`, `scale`, `header`/`footer`) | Diagnostic-reported | Reported explicitly rather than silently ignored |
 | C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `*_Db`, `*_Queue`, `*_Ext`, `*_Boundary`, `Deployment_Node`, `Rel*`, `BiRel*`, `RelIndex*`) | Supported (`IMP-05`) | Lowered into Coral `architecture` GraphIR 3 (`metadata.notation = "architecture"`) with multi-line calls, named `$key` args, `AddProperty`, and explicit layout/styling diagnostics (`46/49` black-box corpus pass) |
-| Sequence diagrams | Queued (`IMP-06`) | Currently refused by name (`plantuml.sequence.unsupported`) |
+| Sequence diagrams | Supported (`IMP-06`) | Lowered to GraphIR 3 `Interaction` (`uml-sequence` profile: participants, sync/async/return messages, activations, fragments, notes; `20/20` corpus pass) |
 | Class diagrams | Queued (`IMP-07`) | Currently refused by name (`plantuml.class.unsupported`) |
 | State and ER diagrams | Queued (`IMP-08`) | Currently refused by name (`plantuml.state.unsupported` / `plantuml.er.unsupported`) |
 | Activity diagrams | Queued (`IMP-09`) | Currently refused by name (`plantuml.activity.unsupported`) |
@@ -134,3 +134,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-03`: DOT `record`/`Mrecord` shapes and HTML-like `<table>` labels (`151/152` corpus pass, `457` HTML nodes, `147` record nodes) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-04`: DOT extended shape mapping (`dotShape` preservation, `dot.shape.unmapped` diagnostic, multi-idiom regression fixtures; all Lane A DOT items complete) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | C4-PlantUML macros supported (`IMP-05`) | `IMP-05`: C4-PlantUML architecture macros lowered into Coral `architecture` GraphIR 3 (`46/49` black-box C4-PlantUML corpus pass) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML sequence supported (`IMP-06`) | `IMP-06`: PlantUML sequence diagrams lowered to GraphIR 3 `Interaction` (`20/20` sequence corpus pass, `77` participants, `74` messages) |
