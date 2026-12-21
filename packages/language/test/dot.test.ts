@@ -323,3 +323,225 @@ describe('R-009 AC-8: DOT recovery and positions', () => {
     expect(stray!.position.line).toBe(4);
   });
 });
+
+describe('IMP-01: strict mode, chained edges, subgraphs, and default attributes', () => {
+  describe('strict digraph and strict graph', () => {
+    it('parses strict digraph and deduplicates parallel directed edges with diagnostic', () => {
+      const source = `
+strict digraph ServiceMap {
+  A -> B [label="first"];
+  A -> B [style=dashed];
+  B -> A [label="reverse"];
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.id).toBe('ServiceMap');
+      expect(result.graph?.nodes.map((n) => n.id)).toEqual(['A', 'B']);
+      expect(result.graph?.edges).toHaveLength(2);
+      expect(result.graph?.edges[0]).toMatchObject({
+        source: 'A',
+        target: 'B',
+        label: 'first',
+        style: { lineStyle: 'dashed' },
+      });
+      expect(result.graph?.edges[1]).toMatchObject({
+        source: 'B',
+        target: 'A',
+        label: 'reverse',
+      });
+      const dupDiag = result.diagnostics.find((d) => d.code === 'dot.strict.duplicate-edge');
+      expect(dupDiag).toBeDefined();
+      expect(dupDiag?.severity).toBe('info');
+    });
+
+    it('parses anonymous strict graph and treats reversed undirected endpoints as duplicates', () => {
+      const source = `
+strict graph {
+  1 -- 2 [label="link"];
+  2 -- 1;
+  2 -- 3;
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.nodes).toHaveLength(3);
+      expect(result.graph?.edges).toHaveLength(2);
+      expect(result.diagnostics.some((d) => d.code === 'dot.strict.duplicate-edge')).toBe(true);
+    });
+
+    it('accepts case-insensitive DOT keywords (STRICT DIGRAPH / SUBGRAPH)', () => {
+      const source = `
+STRICT DIGRAPH G {
+  SUBGRAPH cluster_api {
+    NODE [shape=cylinder];
+    db;
+  }
+  api -> db;
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      const cluster = result.graph?.nodes.find((n) => n.id === 'cluster_api');
+      expect(cluster?.children?.[0]).toMatchObject({ id: 'db', type: 'database' });
+    });
+
+    it('keeps parallel edges in non-strict graphs', () => {
+      const result = parseDot('digraph G { A -> B [label="1"]; A -> B [label="2"]; }');
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.edges).toHaveLength(2);
+      expect(result.diagnostics.some((d) => d.code === 'dot.strict.duplicate-edge')).toBe(false);
+    });
+  });
+
+  describe('hash preprocessor comments', () => {
+    it('ignores leading and inline # line comments while preserving line positions and quoted #', () => {
+      const source = `## Official gallery header comment
+# Second comment line
+digraph G {
+  # Indented comment
+  A [label="Issue #42"];
+  ;
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.nodes.find((n) => n.id === 'A')?.label).toBe('Issue #42');
+      const stray = result.diagnostics.find((d) => d.code === 'dot.token.unparsed');
+      expect(stray?.position.line).toBe(6);
+    });
+  });
+
+  describe('chained edges and subgraph edge endpoints', () => {
+    it('applies trailing attributes to every edge in a chain', () => {
+      const source = `
+digraph G {
+  A -> B -> C -> D [label="pipeline", style=dashed];
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.edges).toHaveLength(3);
+      for (const edge of result.graph!.edges) {
+        expect(edge.label).toBe('pipeline');
+        expect(edge.style?.lineStyle).toBe('dashed');
+      }
+    });
+
+    it('expands subgraph endpoints on either side of an edge chain without creating brace nodes', () => {
+      const source = `
+digraph G {
+  { rank=same; B; C; }
+  A -> { B C } [label="fanout"];
+  { B C } -> D [style=dotted];
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      const ids = result.graph!.nodes.map((n) => n.id);
+      expect(ids).toEqual(['B', 'C', 'A', 'D']);
+      expect(ids).not.toContain('{');
+      expect(ids).not.toContain('}');
+      expect(result.graph?.edges).toHaveLength(4);
+      expect(result.graph?.edges.slice(0, 2)).toEqual([
+        expect.objectContaining({ source: 'A', target: 'B', label: 'fanout' }),
+        expect.objectContaining({ source: 'A', target: 'C', label: 'fanout' }),
+      ]);
+      expect(result.graph?.edges.slice(2, 4)).toEqual([
+        expect.objectContaining({ source: 'B', target: 'D', style: { lineStyle: 'dotted' } }),
+        expect.objectContaining({ source: 'C', target: 'D', style: { lineStyle: 'dotted' } }),
+      ]);
+    });
+  });
+
+  describe('scoped default node, edge, and graph attribute statements', () => {
+    it('applies scoped node and edge defaults and isolates subgraph overrides', () => {
+      const source = `
+digraph G {
+  graph [rankdir=LR; label="Main System"];
+  node [shape=cylinder];
+  edge [style=dashed];
+  db1 -> db2;
+  subgraph cluster_actors {
+    node [shape=ellipse];
+    edge [style=dotted, label="calls"];
+    user1 -> user2;
+  }
+  db3 [shape=diamond];
+  db1 -> db3 [style=solid];
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.layoutOptions?.direction).toBe('RIGHT');
+      expect(result.graph?.name).toBe('Main System');
+
+      const db1 = result.graph?.nodes.find((n) => n.id === 'db1');
+      const db2 = result.graph?.nodes.find((n) => n.id === 'db2');
+      const db3 = result.graph?.nodes.find((n) => n.id === 'db3');
+      const cluster = result.graph?.nodes.find((n) => n.id === 'cluster_actors');
+      expect(db1?.type).toBe('database');
+      expect(db2?.type).toBe('database');
+      expect(db3?.type).toBe('module');
+      expect(cluster?.children?.map((c) => [c.id, c.type])).toEqual([
+        ['user1', 'actor'],
+        ['user2', 'actor'],
+      ]);
+
+      const e1 = result.graph?.edges.find((e) => e.source === 'db1' && e.target === 'db2');
+      const e2 = result.graph?.edges.find((e) => e.source === 'user1' && e.target === 'user2');
+      const e3 = result.graph?.edges.find((e) => e.source === 'db1' && e.target === 'db3');
+      expect(e1?.style?.lineStyle).toBe('dashed');
+      expect(e2?.style?.lineStyle).toBe('dotted');
+      expect(e2?.label).toBe('calls');
+      expect(e3?.style).toBeUndefined();
+    });
+
+    it('supports chained attribute lists, semicolon/whitespace separators, and string concatenation', () => {
+      const source = `
+digraph G {
+  node [shape=cylinder][color=blue];
+  A [label="Primary " + "Store"; fontname="Inter"];
+  A -> B [style=dashed label="sync"];
+}
+`;
+      const result = parseDot(source);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.nodes.find((n) => n.id === 'A')).toMatchObject({
+        type: 'database',
+        label: 'Primary Store',
+      });
+      expect(result.graph?.edges[0]).toMatchObject({
+        label: 'sync',
+        style: { lineStyle: 'dashed' },
+      });
+      expect(result.diagnostics.some((d) => d.code === 'dot.attribute.unrepresented')).toBe(true);
+    });
+  });
+
+  describe('large graph tokenization scaling', () => {
+    it('parses a 2,000-edge DOT graph in linear time', () => {
+      const lines = ['digraph Big {'];
+      for (let i = 0; i < 2000; i++) {
+        lines.push(`  n${i} -> n${i + 1};`);
+      }
+      lines.push('}');
+      const start = performance.now();
+      const result = parseDot(lines.join('\n'));
+      const elapsedMs = performance.now() - start;
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.edges).toHaveLength(2000);
+      expect(elapsedMs).toBeLessThan(2000);
+    });
+  });
+});

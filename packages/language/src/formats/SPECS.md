@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-20 (`0.2.20` baseline / `dev/0.2.21` @ `6afbf1cf`)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-01` Graphviz DOT strict/chains/defaults)
 
 ---
 
@@ -72,7 +72,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Basic shapes | Supported | `box`, `rect`, `rectangle`, `square`, `ellipse`, `circle`, `doublecircle`, `diamond`, `cylinder`, `Mcylinder` |
 | Edge styles (`dashed`, `dotted`) | Supported | Mapped to GraphIR `lineStyle` |
 | `rankdir` | Supported | `TB`, `BT`, `LR`, `RL` |
-| `strict` mode & chained edges | Queued (`IMP-01`) | `strict digraph`, `A -> B -> C`, default `node`/`edge` attributes |
+| `strict` mode, chained edges, & scoped defaults | Supported (`IMP-01`) | `strict digraph`/`strict graph` (parallel-edge dedup + `dot.strict.duplicate-edge`), `#` comments, `A -> B -> C [attrs]`, subgraph edge endpoints (`A -> { B C }`), scoped `graph`/`node`/`edge` defaults, string `+` concatenation, `O(N)` tokenizer |
 | Compass ports | Queued (`IMP-02`) | `node:ne`, `node:port:sw` |
 | HTML `<table>` labels & `record` shapes | Queued (`IMP-03`) | Structured cell lowering with explicit loss diagnostics |
 | Extended shape mappings | Queued (`IMP-04`) | `box3d`, `component`, `folder`, `note`, `tab`, `parallelogram`, `hexagon` |
@@ -129,3 +129,4 @@ When landing an importer increment on `chore/importers`:
 | --- | --- | --- | --- | --- |
 | 2026-01-31 | 11.12.2 | 14.1.2 | — | Initial tracking, 10 Mermaid diagram types |
 | 2026-12-20 | 11.12.2 | 14.1.2 | PlantUML bounded subset + external architecture DSLs tracked | Refreshed to `0.2.20` / `dev/0.2.21` baseline; added `transpile/mermaid/`, PlantUML, and `chore/importers` queue mapping |
+| 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-01`: DOT `strict` mode, `#` comments, chained edge attrs, subgraph edge endpoints, scoped `graph`/`node`/`edge` defaults, `O(N)` tokenizer (`150/152` black-box corpus pass) |
