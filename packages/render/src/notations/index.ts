@@ -6,6 +6,7 @@
  */
 
 import type {
+  ConnectionRule,
   NotationDefinition,
   NotationRegistry,
   SymbolDefinition,
@@ -63,6 +64,7 @@ function contentFingerprint(value: unknown): string {
 const catalogSnapshots = new Map<string, CatalogSnapshot028>();
 const catalogSnapshots0214 = new Map<string, CatalogSnapshot028>();
 const catalogSnapshots0217 = new Map<string, CatalogSnapshot028>();
+const catalogSnapshots0221 = new Map<string, CatalogSnapshot028>();
 const approvedTypeWords: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   block: { block: 'block-unit' },
   architecture: {
@@ -165,6 +167,35 @@ const approvedTypeWords0217Extra: Readonly<Record<string, Readonly<Record<string
   },
 };
 const UPGRADED_IN_0217 = new Set(['uml-state']);
+/** Edition 0.2.21 additive type-word mappings (UML State pseudostates/region + UML Class note). */
+const approvedTypeWords0221Extra: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'uml-state': {
+    history: 'uml-state-history',
+    deepHistory: 'uml-state-deep-history',
+    entryPoint: 'uml-state-entry-point',
+    exitPoint: 'uml-state-exit-point',
+    terminate: 'uml-state-terminate',
+    region: 'uml-state-region',
+  },
+  'uml-class': {
+    note: 'uml-note',
+  },
+};
+const UPGRADED_IN_0221_VERSIONS: Readonly<Record<string, string>> = {
+  'uml-state': '1.2.0',
+  'uml-class': '1.1.0',
+  aiml: '1.2.0',
+  'data-engineering': '1.2.0',
+  infrastructure: '1.1.0',
+  erd: '1.2.0',
+  block: '1.2.0',
+  architecture: '1.2.0',
+};
+const CLIPART_CARD_NOTATIONS_0221 = new Set(['aiml', 'data-engineering', 'infrastructure']);
+const CLIPART_CARD_SHAPES_0221 = new Set([
+  'brain', 'cube', 'neural-net', 'chip', 'chat-bubble', 'shield',
+  'gear', 'funnel', 'warehouse', 'lake', 'wave', 'dashboard',
+]);
 /** Author-facing implicit type words approved for this profile edition. */
 export function approvedNotationTypeWords028(notationId: string): readonly string[] {
   if (notationId === 'infrastructure') return Object.keys(approvedTypeWords0214Extra.infrastructure ?? {});
@@ -185,6 +216,18 @@ export function approvedNotationTypeWords0217(notationId: string): readonly stri
     ? (approvedTypeWords0214Extra.erd ?? {})
     : { ...(approvedTypeWords[notationId] ?? {}), ...(approvedTypeWords0214Extra[notationId] ?? {}) };
   return Object.keys({ ...base, ...(approvedTypeWords0217Extra[notationId] ?? {}) });
+}
+/** Author-facing implicit type words approved for edition 0.2.21. */
+export function approvedNotationTypeWords0221(notationId: string): readonly string[] {
+  if (!notationMap.has(notationId)) return [];
+  const base = notationId === 'erd'
+    ? (approvedTypeWords0214Extra.erd ?? {})
+    : { ...(approvedTypeWords[notationId] ?? {}), ...(approvedTypeWords0214Extra[notationId] ?? {}) };
+  return Object.keys({
+    ...base,
+    ...(approvedTypeWords0217Extra[notationId] ?? {}),
+    ...(approvedTypeWords0221Extra[notationId] ?? {}),
+  });
 }
 function stripEdition0221Fields(notation: NotationDefinition): Omit<
   NotationDefinition,
@@ -210,9 +253,30 @@ export function deriveCatalogEdition0221(input: {
   const cat = input.catalogIdentity;
   if (!cat) return undefined;
   if (cat.version === '1.2.0') return '0.2.21';
+  if ((cat.id === 'uml-class' || cat.id === 'infrastructure') && cat.version === '1.1.0') return '0.2.21';
   if (cat.id === 'uml-state' && cat.version === '1.1.0') return '0.2.17';
-  if (cat.version === '1.1.0' || cat.id === 'infrastructure') return '0.2.14';
+  if (cat.version === '1.1.0' || (cat.id === 'infrastructure' && cat.version === '1.0.0')) return '0.2.14';
   return undefined;
+}
+
+/** Edition-aware connection rules (keeps frozen 0.2.8-0.2.17 digests unchanged). */
+export function getEditionConnectionRules0221(
+  notationId: string,
+  edition?: string,
+): readonly ConnectionRule[] {
+  const notation = notationMap.get(notationId);
+  if (!notation) return [];
+  const extra = notation.connectionRules0221;
+  if (!extra?.length || !edition) return notation.connectionRules;
+  if (notationId === 'erd' && editionAdmits0214(edition)) return extra;
+  if (notationId === 'uml-state' && editionAdmits0217(edition)) {
+    return [...notation.connectionRules, ...extra];
+  }
+  if ((notationId === 'block' || notationId === 'architecture') && editionAdmits0214(edition)) {
+    return [...notation.connectionRules, ...extra];
+  }
+  if (editionAdmits0221(edition)) return [...notation.connectionRules, ...extra];
+  return notation.connectionRules;
 }
 
 const RETIRED_CHEN_ERD_SYMBOLS_0214 = new Set([
@@ -266,7 +330,9 @@ export function getNotationTypeWordMap0221(
     ? (approvedTypeWords0214Extra.erd ?? {})
     : { ...(approvedTypeWords[notationId] ?? {}), ...(approvedTypeWords0214Extra[notationId] ?? {}) };
   if (!editionAdmits0217(edition)) return base;
-  return { ...base, ...(approvedTypeWords0217Extra[notationId] ?? {}) };
+  const with0217 = { ...base, ...(approvedTypeWords0217Extra[notationId] ?? {}) };
+  if (!editionAdmits0221(edition)) return with0217;
+  return { ...with0217, ...(approvedTypeWords0221Extra[notationId] ?? {}) };
 }
 
 /** Unified catalog symbol resolution (respects document catalogs and `local.` safety). */
@@ -393,6 +459,95 @@ function snapshotFor0217(notation: NotationDefinition): CatalogSnapshot028 {
   if (installed) catalogSnapshots0217.set(notation.id, snapshot);
   return snapshot;
 }
+function snapshotFor0221(notation: NotationDefinition): CatalogSnapshot028 {
+  const installed = notationMap.get(notation.id) === notation;
+  const version = UPGRADED_IN_0221_VERSIONS[notation.id];
+  if (!version) return snapshotFor0217(notation);
+  const prior = installed ? catalogSnapshots0221.get(notation.id) : undefined;
+  if (prior) return prior;
+  const in0221 = (item: { addedInEdition?: string }) =>
+    !item.addedInEdition || item.addedInEdition === '0.2.14' ||
+    item.addedInEdition === '0.2.17' || editionAdmits0221(item.addedInEdition);
+  const rawSymbols = symbolRegistry.getAll().filter(in0221);
+  const applyOptionBCards = CLIPART_CARD_NOTATIONS_0221.has(notation.id);
+  const symbols = rawSymbols.map((symbol): SymbolDefinition => {
+    if (!applyOptionBCards || !CLIPART_CARD_SHAPES_0221.has(symbol.shape)) return symbol;
+    return {
+      ...symbol,
+      shape: 'rectangle',
+      icon: symbol.shape,
+      defaults: {
+        ...symbol.defaults,
+        cornerRadius: 8,
+        width: typeof symbol.defaults?.width === 'number' ? symbol.defaults.width : 144,
+        height: typeof symbol.defaults?.height === 'number' ? symbol.defaults.height : 60,
+      },
+    };
+  });
+  const shapes = shapeRegistry.getAll().filter(in0221);
+  const glyphs = glyphRegistry.getAll().filter(in0221);
+  const allNotationSymbols = [
+    ...notation.symbols,
+    ...(notation.symbols0214 ?? []),
+    ...(notation.symbols0217 ?? []),
+    ...(notation.symbols0221 ?? []),
+  ];
+  const {
+    symbols0214: _o14,
+    symbols0217: _o17,
+    edgeStyles0217: _e17,
+    ...baseNotation
+  } = stripEdition0221Fields(notation);
+  void [_o14, _o17, _e17];
+  const mergedEdgeStyles = notation.edgeStyles0217 || notation.edgeStyles0221
+    ? { ...notation.edgeStyles, ...notation.edgeStyles0217, ...notation.edgeStyles0221 }
+    : notation.edgeStyles;
+  const mergedConnectionRules = notation.connectionRules0221
+    ? (notation.id === 'erd'
+      ? [...notation.connectionRules0221]
+      : [...notation.connectionRules, ...notation.connectionRules0221])
+    : notation.connectionRules;
+  const mergedValidation = notation.validation0221 ?? notation.validation;
+  const typeSymbols = new Map(allNotationSymbols.map((id) => [id, id]));
+  const words0221 = notation.id === 'erd'
+    ? (approvedTypeWords0214Extra.erd ?? {})
+    : {
+      ...(approvedTypeWords[notation.id] ?? {}),
+      ...(approvedTypeWords0214Extra[notation.id] ?? {}),
+      ...(approvedTypeWords0217Extra[notation.id] ?? {}),
+      ...(approvedTypeWords0221Extra[notation.id] ?? {}),
+    };
+  for (const [word, symbolId] of Object.entries(words0221)) {
+    typeSymbols.set(word, symbolId);
+  }
+  const snapshotNotation = {
+    ...baseNotation,
+    ...(mergedEdgeStyles ? { edgeStyles: mergedEdgeStyles } : {}),
+    connectionRules: mergedConnectionRules,
+    ...(mergedValidation ? { validation: mergedValidation } : {}),
+    symbols: allNotationSymbols,
+    version,
+  };
+  const snapshot: CatalogSnapshot028 = {
+    identity: {
+      id: notation.id,
+      version,
+      digest: contentFingerprint({
+        notation: snapshotNotation,
+        symbols: [...symbols].sort((a, b) => a.id.localeCompare(b.id)),
+        shapes: [...shapes].sort((a, b) => a.id.localeCompare(b.id)),
+        glyphs: [...glyphs].sort((a, b) => a.id.localeCompare(b.id)),
+        typeSymbols: [...typeSymbols].sort(([a], [b]) => a.localeCompare(b)),
+      }),
+    },
+    profileId: notation.id,
+    symbols: new Map(symbols.map((symbol) => [symbol.id, symbol])),
+    allowedSymbolIds: new Set(allNotationSymbols),
+    typeSymbols,
+  };
+  if (installed) catalogSnapshots0221.set(notation.id, snapshot);
+  return snapshot;
+}
 
 /** Exact installed catalog used by the shared 0.2.8 node interpreter. */
 export function notationCatalogIdentity028(notationId: string): CatalogSnapshot028['identity'] | undefined {
@@ -412,9 +567,10 @@ export function notationCatalogIdentity0217(notationId: string): CatalogSnapshot
   return notation ? { ...snapshotFor0217(notation).identity } : undefined;
 }
 
-/** Exact installed catalog identity for edition 0.2.21 (delegates to 0.2.17 until Slice 50 catalogs land). */
+/** Exact installed catalog identity for edition 0.2.21. */
 export function notationCatalogIdentity0221(notationId: string): CatalogSnapshot028['identity'] | undefined {
-  return notationCatalogIdentity0217(notationId);
+  const notation = notationRegistry.get(notationId);
+  return notation ? { ...snapshotFor0221(notation).identity } : undefined;
 }
 
 /** Edition-aware installed catalog identity selector. */
@@ -446,9 +602,11 @@ export function installedCatalogSnapshot0217(notationId: string): CatalogSnapsho
   return snapshotFor0217(notation);
 }
 
-/** The edition 0.2.21 installed snapshot for a notation (delegates to 0.2.17 until Slice 50 catalogs land). */
+/** The frozen edition 0.2.21 installed snapshot for a notation. */
 export function installedCatalogSnapshot0221(notationId: string): CatalogSnapshot028 {
-  return installedCatalogSnapshot0217(notationId);
+  const notation = notationRegistry.get(notationId);
+  if (!notation) throw new Error(`Unknown notation ${notationId}`);
+  return snapshotFor0221(notation);
 }
 
 /** Edition-aware installed snapshot selector (defaults to 0.2.8 when omitted). */
@@ -527,6 +685,15 @@ export function getAvailableNotations0214(): NotationDefinition[] {
 /** Diagram types offered for new visual Coral 0.2.17 documents (includes visual UML State). */
 export function getAvailableNotations0217(): NotationDefinition[] {
   const editions = HEADER_MANIFEST_028['0.2.17'];
+  return allNotations.filter((notation) => {
+    const edition = editions?.[notation.id];
+    return edition !== undefined && edition.enabled !== false;
+  });
+}
+
+/** Diagram types offered for new visual Coral 0.2.21 documents. */
+export function getAvailableNotations0221(): NotationDefinition[] {
+  const editions = HEADER_MANIFEST_028['0.2.21'];
   return allNotations.filter((notation) => {
     const edition = editions?.[notation.id];
     return edition !== undefined && edition.enabled !== false;

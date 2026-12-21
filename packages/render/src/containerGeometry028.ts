@@ -18,6 +18,7 @@ const CONTAINER_TYPES_0214 = new Set([
 const STRUCTURAL_CONTAINER_SYMBOLS_0221 = new Set([
   'infra-boundary',
   'uml-state-composite',
+  'uml-state-region',
   'arch-system-boundary',
   'arch-container-boundary',
 ]);

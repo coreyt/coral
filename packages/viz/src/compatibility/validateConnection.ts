@@ -13,7 +13,7 @@ import type {
   EdgeCompatibilityStatus,
   NodeConnectionInfo,
 } from '../types.js';
-import { getNotation, resolveCatalogSymbol0221 } from '@coral-viz/render';
+import { deriveCatalogEdition0221, getEditionConnectionRules0221, getNotation, resolveCatalogSymbol0221 } from '@coral-viz/render';
 import type { ConnectionRule, NotationDefinition, SymbolPort } from '../types.js';
 import { effectiveSymbolPorts } from './effectivePorts.js';
 
@@ -111,19 +111,29 @@ export function checkMaxConnections(
 // Symbol Connection Rules
 // ============================================================================
 
+function resolveEffectiveEdition(context: ConnectionValidationContext): string | undefined {
+  if (context.coralEdition !== undefined) return context.coralEdition;
+  for (const info of context.nodeInfo.values()) {
+    const derived = deriveCatalogEdition0221({ catalogIdentity: info.documentCatalog029?.identity });
+    if (derived !== undefined) return derived;
+  }
+  return undefined;
+}
+
 /**
  * Find ALL matching connection rules for source symbol/variant
  */
 function findConnectionRules(
   notation: NotationDefinition,
   sourceSymbolId: string,
-  sourceVariant?: string
+  sourceVariant?: string,
+  edition?: string,
 ): ConnectionRule[] {
-  const rules: ConnectionRule[] = [];
+  const allRules = getEditionConnectionRules0221(notation.id, edition);
 
   // First try to find rules with matching variant
   if (sourceVariant) {
-    const variantRules = notation.connectionRules.filter(
+    const variantRules = allRules.filter(
       (rule) => rule.from === sourceSymbolId && rule.fromVariant === sourceVariant
     );
     if (variantRules.length > 0) {
@@ -132,7 +142,7 @@ function findConnectionRules(
   }
 
   // Fall back to rules without variant
-  return notation.connectionRules.filter(
+  return allRules.filter(
     (rule) => rule.from === sourceSymbolId && !rule.fromVariant
   );
 }
@@ -143,9 +153,10 @@ function findConnectionRules(
 function findConnectionRule(
   notation: NotationDefinition,
   sourceSymbolId: string,
-  sourceVariant?: string
+  sourceVariant?: string,
+  edition?: string,
 ): ConnectionRule | undefined {
-  const rules = findConnectionRules(notation, sourceSymbolId, sourceVariant);
+  const rules = findConnectionRules(notation, sourceSymbolId, sourceVariant, edition);
   return rules[0];
 }
 
@@ -156,9 +167,10 @@ function checkSymbolConnection(
   notation: NotationDefinition,
   sourceInfo: NodeConnectionInfo,
   targetInfo: NodeConnectionInfo,
-  existingEdges: ConnectionValidationContext['existingEdges']
+  existingEdges: ConnectionValidationContext['existingEdges'],
+  edition?: string,
 ): ConnectionValidation {
-  const rules = findConnectionRules(notation, sourceInfo.symbolId, sourceInfo.variant);
+  const rules = findConnectionRules(notation, sourceInfo.symbolId, sourceInfo.variant, edition);
 
   // No rules found for source - warn but allow
   if (rules.length === 0) {
@@ -221,7 +233,7 @@ function checkSymbolConnection(
   }
 
   // Check if target symbol has maxIncoming constraint
-  const targetRule = findConnectionRule(notation, targetInfo.symbolId, targetInfo.variant);
+  const targetRule = findConnectionRule(notation, targetInfo.symbolId, targetInfo.variant, edition);
   if (targetRule?.constraints?.maxIncoming !== undefined) {
     const maxIncoming = targetRule.constraints.maxIncoming;
     const incomingCount = existingEdges.filter(
@@ -458,8 +470,10 @@ export function validateConnection(
   }
 
   // Check symbol-level rules, except in a document that is not conformance-checked.
+  const effectiveEdition = resolveEffectiveEdition(context);
   const symbolCheck: ConnectionValidation = connectionConformanceLevel029(context) === 'none'
-    ? { valid: true, hasWarning: false } : checkSymbolConnection(notation, sourceInfo, targetInfo, existingEdges);
+    ? { valid: true, hasWarning: false }
+    : checkSymbolConnection(notation, sourceInfo, targetInfo, existingEdges, effectiveEdition);
   if (!symbolCheck.valid) {
     return symbolCheck;
   }

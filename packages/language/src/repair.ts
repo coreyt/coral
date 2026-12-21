@@ -152,15 +152,6 @@ function repairSavedDiagnostic(
     const candidate = text.slice(0, startOffset) + ' ' + text.slice(endOffset);
     return tryCandidate(candidate, 'stray-character', 'replaced non-ASCII whitespace with ASCII space');
   }
-  if (diag.code === 'coral.syntax.token.invalid' && startOffset !== undefined && endOffset !== undefined) {
-    const ch = text.slice(startOffset, endOffset);
-    const replacement = ch === '\u201C' || ch === '\u201D' ? '"'
-      : ch === '\u2018' || ch === '\u2019' ? "'" : undefined;
-    if (replacement) {
-      const candidate = text.slice(0, startOffset) + replacement + text.slice(endOffset);
-      return tryCandidate(candidate, 'unicode-lookalike-quote', `replaced curly quote with ${replacement}`);
-    }
-  }
   if (diag.code === 'coral.syntax.spacing.required' && startOffset !== undefined) {
     const candidate = text.slice(0, startOffset) + ' ' + text.slice(startOffset);
     return tryCandidate(candidate, 'missing-space-after-type', 'inserted required horizontal space');
@@ -171,12 +162,7 @@ function repairSavedDiagnostic(
   }
   if (diag.code.endsWith('.comma-required') && startOffset !== undefined) {
     const commaCandidate = text.slice(0, startOffset) + ', ' + text.slice(startOffset);
-    const commaFixed = tryCandidate(commaCandidate, 'missing-comma', 'inserted missing comma');
-    if (commaFixed) return commaFixed;
-    let insertAt = startOffset;
-    while (insertAt > 0 && (text[insertAt - 1] === ' ' || text[insertAt - 1] === '\t')) insertAt--;
-    const closeCandidate = text.slice(0, insertAt) + ']' + text.slice(insertAt);
-    return tryCandidate(closeCandidate, 'unbalanced-bracket', 'inserted missing closing bracket ]');
+    return tryCandidate(commaCandidate, 'missing-comma', 'inserted missing comma');
   }
   if ((diag.code === 'coral.syntax.node.field.invalid' || diag.code === 'coral.syntax.bracket.invalid-field') && diag.position) {
     const lines = text.split('\n');
@@ -199,43 +185,6 @@ function repairSavedDiagnostic(
       const candidate = text.slice(0, startOffset) + camel + text.slice(endOffset);
       return tryCandidate(candidate, 'bare-bracket-attribute', `rewrote hyphenated relation "${raw}" to "${camel}"`);
     }
-  }
-  if (diag.code === 'coral.syntax.string.unclosed' && startOffset !== undefined && diag.position) {
-    const quote = text[startOffset];
-    if (quote === '"' || quote === "'") {
-      const lines = text.split('\n');
-      const idx = diag.position.line - 1;
-      const line = lines[idx];
-      if (line !== undefined) {
-        const hasCr = line.endsWith('\r');
-        const body = hasCr ? line.slice(0, -1) : line;
-        const commentAt = body.indexOf('//', Math.max(0, (diag.position.column ?? 0) + 1));
-        const nextBody = commentAt >= 0
-          ? body.slice(0, commentAt).replace(/[ \t]+$/, '') + quote + ' ' + body.slice(commentAt)
-          : body + quote;
-        const nextLines = lines.slice();
-        nextLines[idx] = nextBody + (hasCr ? '\r' : '');
-        return tryCandidate(nextLines.join('\n'), 'missing-closing-quote', `appended missing closing ${quote} quote`);
-      }
-    }
-  }
-  if (/(?:\.bracket\.unclosed|\.port\.unclosed|\.column\.bracket-unclosed)$/.test(diag.code) && diag.position) {
-    const lines = text.split('\n');
-    const idx = diag.position.line - 1;
-    const line = lines[idx];
-    if (line !== undefined) {
-      const hasCr = line.endsWith('\r');
-      const body = hasCr ? line.slice(0, -1) : line;
-      const tailMatch = /[ \t]+(?:as[ \t]+["']|\{|\/\/)/.exec(body.slice(diag.position.column));
-      const insertAt = tailMatch ? diag.position.column + tailMatch.index : body.length;
-      const nextLines = lines.slice();
-      nextLines[idx] = body.slice(0, insertAt) + ']' + body.slice(insertAt) + (hasCr ? '\r' : '');
-      return tryCandidate(nextLines.join('\n'), 'unbalanced-bracket', 'inserted missing closing bracket ]');
-    }
-  }
-  if (diag.code.endsWith('.unclosed')) {
-    const suffix = text.endsWith('\n') ? '}\n' : '\n}';
-    return tryCandidate(text + suffix, 'missing-closing-brace', 'appended missing closing brace }');
   }
   return null;
 }

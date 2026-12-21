@@ -1,4 +1,5 @@
 import { approvedNotationTypeWords028, approvedNotationTypeWords0214, approvedNotationTypeWords0217,
+  approvedNotationTypeWords0221,
   notationCatalogIdentity028, notationCatalogIdentity0214, notationCatalogIdentity0217, notationCatalogIdentity0221, notationRegistry,
   resolveNotationNode028 } from './notations/index.js';
 import { HEADER_MANIFEST_028 } from '@coral-viz/language';
@@ -126,14 +127,15 @@ export function successorCatalogSnapshot028(graph: SuccessorGraphView028): Succe
     : use0214 ? [...notation.symbols, ...(notation.symbols0214 ?? [])] : [...notation.symbols];
   const typeSymbols: Record<string, string> = {};
   for (const symbolId of allAllowedSymbols) typeSymbols[symbolId] = symbolId;
-  for (const word of use0221 || use0217 ? approvedNotationTypeWords0217(id)
+  for (const word of use0221 ? approvedNotationTypeWords0221(id)
+    : use0217 ? approvedNotationTypeWords0217(id)
     : use0214 ? approvedNotationTypeWords0214(id) : approvedNotationTypeWords028(id)) {
     const symbolId = resolveNotationNode028({ id: 'catalog-probe', type: word }, id, catalogForEdition).effectiveSymbolId;
     if (!symbolId) throw new Error(`Installed type word ${word} has no symbol`);
     typeSymbols[word] = symbolId;
   }
   const symbols: SuccessorCatalogSnapshotView028['symbols'] = {};
-  for (const symbol of symbolRegistry.getAll()) {
+  for (const symbol of (use0221 && catalogForEdition ? [...catalogForEdition.symbols.values()] : symbolRegistry.getAll())) {
     const variants: NonNullable<SuccessorCatalogSnapshotView028['symbols'][string]['variants']> = {};
     for (const [variantId, variant] of Object.entries(symbol.variants ?? {})) {
       variants[variantId] = {

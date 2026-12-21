@@ -77,6 +77,7 @@ import {
   type MermaidTranspileResult,
   editionAdmits0214,
   editionAdmits0217,
+  editionAdmits0221,
   editionAdmitsUserSymbols029,
   isContainerKind028,
 } from '@coral-viz/language';
@@ -142,9 +143,11 @@ import {
   approvedNotationTypeWords028,
   approvedNotationTypeWords0214,
   approvedNotationTypeWords0217,
+  approvedNotationTypeWords0221,
   getAvailableNotations028,
   getAvailableNotations0214,
   getAvailableNotations0217,
+  getAvailableNotations0221,
   isContainerNode028,
   effectiveGraphNotationId028,
   resolveCatalogSymbol0221,
@@ -256,11 +259,13 @@ function isWideStencilViewport(): boolean {
 }
 
 function sourceNodeWordsForEdition029(notationId: string, edition: string | undefined): readonly string[] {
-  const editionWords = edition && editionAdmits0217(edition)
-    ? approvedNotationTypeWords0217(notationId)
-    : edition && editionAdmits0214(edition)
-      ? approvedNotationTypeWords0214(notationId)
-      : approvedNotationTypeWords028(notationId);
+  const editionWords = edition && editionAdmits0221(edition)
+    ? approvedNotationTypeWords0221(notationId)
+    : edition && editionAdmits0217(edition)
+      ? approvedNotationTypeWords0217(notationId)
+      : edition && editionAdmits0214(edition)
+        ? approvedNotationTypeWords0214(notationId)
+        : approvedNotationTypeWords028(notationId);
   return Array.from(new Set([
     ...editionWords,
     ...(notationId === 'uml-sequence' ? [] : ['group']),
@@ -280,6 +285,7 @@ function collectSuccessorNodeIds029(
 }
 
 function availableNotationsForEdition(edition: string | undefined) {
+  if (edition && editionAdmits0221(edition)) return getAvailableNotations0221();
   if (edition === '0.2.17') return getAvailableNotations0217();
   if (edition === '0.2.14') return getAvailableNotations0214();
   return getAvailableNotations028();
@@ -2968,6 +2974,7 @@ export function useEditorController() {
     notationId: notation,
     nodeInfo: nodeConnectionInfo,
     existingEdges: liveCanonicalGraph.edges,
+    coralEdition: activeNotationEdition,
     ...(portLimits029 ? { portLimits029 } : {}),
   });
 

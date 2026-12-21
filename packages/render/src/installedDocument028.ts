@@ -1,7 +1,7 @@
 import type {GraphIR} from '@graph-ir/core';
 import {
   HEADER_MANIFEST_028, parseDocument028, pinHeaderEdition029, prepareHeaderForSave028,
-  type CandidateNodeSyntax, type HeaderRuntime028,
+  type CandidateEdgeSyntax, type CandidateNodeSyntax, type HeaderRuntime028,
 } from '@coral-viz/language';
 import type { AdmittedSvgArtwork029 } from './artwork/svgArtworkModel029.js';
 import { admitSourceArtwork029 } from './artwork/svgArtworkSource029.js';
@@ -75,7 +75,9 @@ export function installedPortReferenceRanges028(
     targetPort?: SourceRange028;
   }>();
   const graph=document.graph??(!document.syntax.diagnostics.some(item=>item.severity==='error')?document.syntax.graph:undefined);
-  const edgeStatements = document.syntax.statements.filter((item) => item.kind === 'edge');
+  const edgeStatements = document.syntax.statements.filter(
+    (item): item is CandidateEdgeSyntax => item.kind === 'edge' && item.source.raw !== '*' && item.target.raw !== '*',
+  );
   if (!graph || edgeStatements.length !== graph.edges.length) return portRanges;
   graph.edges.forEach((edge, index) => {
     const statement = edgeStatements[index]!;
@@ -99,7 +101,9 @@ export function installedWrittenPortReferenceRanges028(
 ): SuccessorWrittenPortRanges028 {
   const ranges = new Map<string, { firstPort?: SourceRange028; secondPort?: SourceRange028 }>();
   const graph=document.graph??(!document.syntax.diagnostics.some(item=>item.severity==='error')?document.syntax.graph:undefined);
-  const statements = document.syntax.statements.filter((item) => item.kind === 'edge');
+  const statements = document.syntax.statements.filter(
+    (item): item is CandidateEdgeSyntax => item.kind === 'edge' && item.source.raw !== '*' && item.target.raw !== '*',
+  );
   if (!graph || statements.length !== graph.edges.length) return ranges;
   graph.edges.forEach((edge, index) => {
     const statement = statements[index]!;
@@ -122,7 +126,9 @@ export function checkInstalledDocumentConformance028(
   const document = parseInstalledDocument028(source);
   const graph=document.graph??verifiedDisplay;
   if (!graph || !document.header.header) return { document };
-  const edgeStatements = document.syntax.statements.filter((item) => item.kind === 'edge');
+  const edgeStatements = document.syntax.statements.filter(
+    (item): item is CandidateEdgeSyntax => item.kind === 'edge' && item.source.raw !== '*' && item.target.raw !== '*',
+  );
   const portRanges = installedPortReferenceRanges028({...document,graph});
   const sourceDirections = edgeStatements.length === graph.edges.length
     ? new Map(graph.edges.map((edge, index) =>
@@ -205,6 +211,25 @@ export function checkInstalledDocumentConformance028(
     const declaration = finding.subject?.kind === 'node'
       ? nodeDeclarations.get(finding.subject.id) : undefined;
     const token = declaration?.nodeKind;
+    const nodeRuleIds0221 = new Set([
+      'CORAL.UML.STATE.TERMINATE.NO_OUTGOING',
+      'CORAL.ERD.CHEN_RETIRED',
+      'CORAL.ERD.ENTITY.PRIMARY_KEY_REQUIRED',
+      'CORAL.ERD.COLUMNS.UNIQUE_NAMES',
+      'no-orphans',
+      'decision-branches',
+      'no-orphan-activities',
+      'actor-entry',
+      'database-internal',
+      'load-balancer-targets',
+      'guardrail-branches',
+      'model-connected',
+      'retriever-connected',
+      'quality-gate-branches',
+      'transform-connected',
+      'source-connected',
+      'no-circular-inheritance',
+    ]);
     const nodeKindMatches = finding.id === 'BPMN.EVENT.CONCRETE_KIND_REQUIRED'
       ? token?.value === 'event'
       : finding.id === 'BPMN.EVENT.TOP_LEVEL.START_INCOMING_SEQUENCE' ||
@@ -224,7 +249,9 @@ export function checkInstalledDocumentConformance028(
       : finding.id === 'CORAL.UML.STATE.CHOICE.BRANCHES'
         ? token?.value === 'choice'
       : finding.id === 'CORAL.UML.STATE.FORK_JOIN.DEGREE'
-        ? token?.value === 'fork' || token?.value === 'join' : false;
+        ? token?.value === 'fork' || token?.value === 'join'
+      : nodeRuleIds0221.has(finding.id)
+        ? Boolean(token ?? declaration?.id) : false;
     const explicitChoice = finding.id === 'CORAL.SYMBOL.OUT_OF_PROFILE' ||
       finding.id === 'coral.symbol.unknown' ? declaration?.symbol
       : finding.id === 'coral.variant.unknown' ? declaration?.variant
@@ -249,12 +276,14 @@ export function checkInstalledDocumentConformance028(
       : !finding.range && (explicitChoice ?? exceptionChoice)
       ? (explicitChoice ?? exceptionChoice)!.range
       : finding.category === 'notation' && !finding.range
-      ? nodeKindMatches ? token?.range
+      ? nodeKindMatches ? (token?.range ?? declaration?.id.range)
         : finding.subject?.kind === 'edge' && (
           finding.id === 'BPMN.SEQUENCE.FLOW_OBJECT_ENDPOINTS' ||
           finding.id === 'BPMN.CONNECTOR.RELATION_UNREGISTERED')
           ? edgeRanges.get(finding.subject.id)
-        : finding.subject?.kind === 'edge' && finding.id === 'BPMN.CONNECTOR.EXPLICIT_RELATION_REQUIRED'
+        : finding.subject?.kind === 'edge' && (
+          finding.id === 'BPMN.CONNECTOR.EXPLICIT_RELATION_REQUIRED' ||
+          finding.id === 'CORAL.ERD.RELATIONSHIP.CARDINALITY_REQUIRED')
           ? edgeOperatorRanges.get(finding.subject.id)
         : finding.subject?.kind === 'edge' && finding.id === 'CORAL.UML.CLASS.INHERITANCE.OPEN_TRIANGLE'
           ? inheritanceEndRanges.get(finding.subject.id)

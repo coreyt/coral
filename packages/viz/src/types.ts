@@ -438,4 +438,6 @@ export interface ConnectionValidationContext {
    * rule, keeping port direction and limits. Omitted, it is `none` when any node
    * in `nodeInfo` selects a `local.` user symbol (author decision 2026-10-30). */
   conformanceLevel029?: 'none';
+  /** Optional Coral source edition used to select additive edition connection rules. */
+  coralEdition?: string;
 }

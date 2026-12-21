@@ -1,6 +1,11 @@
 import type { GraphEdge, GraphIR } from '@graph-ir/core';
+import { editionAdmits0221 } from '@coral-viz/language';
 import type { RulesetDefinition } from '../conformance028.js';
-import { installedCatalogSnapshot0217, resolveNotationNode028 } from '../notations/index.js';
+import {
+  installedCatalogSnapshot0217,
+  installedCatalogSnapshot0221,
+  resolveNotationNode028,
+} from '../notations/index.js';
 import { allGraphNodes028 } from '../graphNodes028.js';
 import type { SourceEdgeDirection028 } from '../sourceDirection028.js';
 
@@ -14,12 +19,18 @@ function reverseFlow(edge: GraphEdge, sourceDirections?: SourceDirections028): b
   return edge.sourceEnd?.marker?.kind === 'arrow' && (farEnd === undefined || farEnd === 'none');
 }
 
-function transitionDegrees(graph: GraphIR, sourceDirections?: SourceDirections028): {
+function transitionDegrees(
+  graph: GraphIR,
+  sourceDirections?: SourceDirections028,
+  edition?: string,
+): {
   symbols: Map<string, string | undefined>;
   incoming: Map<string, number>;
   outgoing: Map<string, number>;
 } {
-  const catalog = installedCatalogSnapshot0217('uml-state');
+  const catalog = edition && editionAdmits0221(edition)
+    ? installedCatalogSnapshot0221('uml-state')
+    : installedCatalogSnapshot0217('uml-state');
   const symbols = new Map<string, string | undefined>();
   const incoming = new Map<string, number>();
   const outgoing = new Map<string, number>();
@@ -39,14 +50,16 @@ function transitionDegrees(graph: GraphIR, sourceDirections?: SourceDirections02
   return { symbols, incoming, outgoing };
 }
 
-/** Bounded Coral edition 0.2.17 UML 2.5 state machine structural ruleset. */
+/** Bounded Coral edition 0.2.17+ UML 2.5 state machine structural ruleset. */
 export function umlStateRulesetWithSourceDirections0217(
   sourceDirections?: SourceDirections028,
+  edition?: string,
 ): RulesetDefinition<GraphIR> {
+  const use0221 = Boolean(edition && editionAdmits0221(edition));
   return {
     id: 'coral-uml-state',
     profileId: 'uml-state',
-    version: '0.2.17-bounded.1',
+    version: use0221 ? '0.2.21-bounded.1' : '0.2.17-bounded.1',
     scope: 'coral-bounded-profile',
     coverage: 'complete',
     obligations: [],
@@ -59,7 +72,7 @@ export function umlStateRulesetWithSourceDirections0217(
         evidenceScope: 'node',
         remediation: 'Remove incoming transitions targeting the initial pseudostate.',
         check: (graph) => {
-          const { symbols, incoming } = transitionDegrees(graph, sourceDirections);
+          const { symbols, incoming } = transitionDegrees(graph, sourceDirections, edition);
           return [...symbols].flatMap(([id, sym]) =>
             sym === 'uml-state-initial' && (incoming.get(id) ?? 0) > 0
               ? [{ message: `Initial pseudostate ${id} cannot have incoming transitions`, subject: { kind: 'node' as const, id } }]
@@ -74,7 +87,7 @@ export function umlStateRulesetWithSourceDirections0217(
         evidenceScope: 'node',
         remediation: 'Give the initial pseudostate exactly one outgoing transition.',
         check: (graph) => {
-          const { symbols, outgoing } = transitionDegrees(graph, sourceDirections);
+          const { symbols, outgoing } = transitionDegrees(graph, sourceDirections, edition);
           return [...symbols].flatMap(([id, sym]) =>
             sym === 'uml-state-initial' && (outgoing.get(id) ?? 0) !== 1
               ? [{ message: `Initial pseudostate ${id} has ${outgoing.get(id) ?? 0} outgoing transitions; expected 1`, subject: { kind: 'node' as const, id } }]
@@ -89,7 +102,7 @@ export function umlStateRulesetWithSourceDirections0217(
         evidenceScope: 'node',
         remediation: 'Remove outgoing transitions leaving the final state.',
         check: (graph) => {
-          const { symbols, outgoing } = transitionDegrees(graph, sourceDirections);
+          const { symbols, outgoing } = transitionDegrees(graph, sourceDirections, edition);
           return [...symbols].flatMap(([id, sym]) =>
             sym === 'uml-state-final' && (outgoing.get(id) ?? 0) > 0
               ? [{ message: `Final state ${id} cannot have outgoing transitions`, subject: { kind: 'node' as const, id } }]
@@ -104,7 +117,7 @@ export function umlStateRulesetWithSourceDirections0217(
         evidenceScope: 'node',
         remediation: 'Give the choice pseudostate at least one incoming and two outgoing transitions.',
         check: (graph) => {
-          const { symbols, incoming, outgoing } = transitionDegrees(graph, sourceDirections);
+          const { symbols, incoming, outgoing } = transitionDegrees(graph, sourceDirections, edition);
           return [...symbols].flatMap(([id, sym]) =>
             sym === 'uml-state-choice' && ((incoming.get(id) ?? 0) < 1 || (outgoing.get(id) ?? 0) < 2)
               ? [{ message: `Choice pseudostate ${id} requires >= 1 incoming and >= 2 outgoing transitions`, subject: { kind: 'node' as const, id } }]
@@ -119,7 +132,7 @@ export function umlStateRulesetWithSourceDirections0217(
         evidenceScope: 'node',
         remediation: 'A fork requires >= 1 incoming and >= 2 outgoing transitions; a join requires >= 2 incoming and >= 1 outgoing transitions.',
         check: (graph) => {
-          const { symbols, incoming, outgoing } = transitionDegrees(graph, sourceDirections);
+          const { symbols, incoming, outgoing } = transitionDegrees(graph, sourceDirections, edition);
           return [...symbols].flatMap(([id, sym]) => {
             const inc = incoming.get(id) ?? 0;
             const out = outgoing.get(id) ?? 0;
@@ -133,6 +146,21 @@ export function umlStateRulesetWithSourceDirections0217(
           });
         },
       },
+      ...(use0221 ? [{
+        id: 'CORAL.UML.STATE.TERMINATE.NO_OUTGOING',
+        minimumLevel: 'strict' as const,
+        severity: 'error' as const,
+        provenance: { kind: 'coral' as const, reference: 'OMG UML 2.5.1 §14.2.3.8 (terminate pseudostate)' },
+        evidenceScope: 'node' as const,
+        remediation: 'Remove outgoing transitions leaving the terminate pseudostate.',
+        check: (graph: GraphIR) => {
+          const { symbols, outgoing } = transitionDegrees(graph, sourceDirections, edition);
+          return [...symbols].flatMap(([id, sym]) =>
+            sym === 'uml-state-terminate' && (outgoing.get(id) ?? 0) > 0
+              ? [{ message: `Terminate pseudostate ${id} cannot have outgoing transitions`, subject: { kind: 'node' as const, id } }]
+              : []);
+        },
+      }] : []),
     ],
   };
 }

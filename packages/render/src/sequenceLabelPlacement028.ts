@@ -50,6 +50,12 @@ export function placeSequenceLabels028(scene: SequenceScene, graph: SequenceGrap
     const back = tip.x - (Math.sign(tip.x - from.x) || 1) * 9;
     fixed.push({ x: Math.min(tip.x, back) - 2, y: tip.y - 7, width: Math.abs(tip.x - back) + 4, height: 14 });
     if (message.kind === 'destroy') fixed.push({ x: tip.x - 10, y: tip.y - 10, width: 20, height: 20 });
+    if (message.missingEnd0221 === 'source') {
+      const first = message.points[0]!;
+      fixed.push({ x: first.x - 12, y: first.y - 7, width: 14, height: 14 });
+    } else if (message.missingEnd0221 === 'target') {
+      fixed.push({ x: tip.x - 2, y: tip.y - 7, width: 14, height: 14 });
+    }
   }
   const frames = new Map(scene.fragments.map((frame) => [frame.id, frame]));
   const regions = new Map((scene.regions ?? []).map((region) => [region.id, region]));

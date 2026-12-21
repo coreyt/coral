@@ -223,15 +223,20 @@ export const SymbolNode = memo(function SymbolNode({ id, data, selected }: Symbo
   // Without scene parts a user symbol draws its own definition; the node's
   // React ID scopes it so two nodes never share an SVG ID.
   const userSymbol = appearance.artwork029 && symbolId ? catalog?.userSymbols.get(symbolId) : undefined;
-  const canonicalExtra = data.canonical as { properties?: GraphNode['properties']; description?: string } | undefined;
+  const canonicalExtra = data.canonical as {
+    properties?: GraphNode['properties'];
+    description?: string;
+    stateBehaviors?: readonly { kind: 'entry' | 'do' | 'exit'; action: string }[];
+  } | undefined;
   const nodeProperties = canonicalExtra?.properties ?? data.properties;
   const nodeDescription = canonicalExtra?.description ?? (data as { description?: string }).description;
-  const nodeForMeasure: GraphNode = {
+  const nodeForMeasure: GraphNode & { stateBehaviors?: readonly { kind: 'entry' | 'do' | 'exit'; action: string }[] } = {
     id,
     type: data.nodeType ?? 'node',
     label: data.label,
     ...(symbolId !== undefined ? { symbol: symbolId } : {}),
     ...(data.canonical?.classifier ? { classifier: data.canonical.classifier } : {}),
+    ...(canonicalExtra?.stateBehaviors ? { stateBehaviors: canonicalExtra.stateBehaviors } : {}),
     ...(nodeProperties ? { properties: nodeProperties } : {}),
     ...(nodeDescription !== undefined ? { description: nodeDescription } : {}),
   };

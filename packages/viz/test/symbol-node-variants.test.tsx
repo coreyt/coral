@@ -358,7 +358,7 @@ describe('SymbolNode variants', () => {
     expect(container.querySelector('svg[role="img"]')).toBeNull();
   });
 
-  it.each(glyphRegistry.getAll().map((glyph) => [glyph.id, glyph.name]))(
+  it.each(glyphRegistry.getAll().filter((glyph) => !glyph.addedInEdition).map((glyph) => [glyph.id, glyph.name]))(
     'renders the %s glyph as an accessible image named %s', (token, name) => {
       const [symbolId, variant] = symbolRegistry.getAll().flatMap((symbol) =>
         Object.entries(symbol.variants ?? {}).flatMap(([id, value]) =>

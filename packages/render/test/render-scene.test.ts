@@ -111,8 +111,11 @@ describe('Slice 40 notation render scene', () => {
   });
 
   it('keeps the approved glyph registry finite, named, and fail-closed', () => {
-    expect(glyphRegistry.getAll().map((glyph) => glyph.id)).toEqual([
+    expect(glyphRegistry.getAll().filter((glyph) => !glyph.addedInEdition).map((glyph) => glyph.id)).toEqual([
       'globe', 'api', 'cog', 'shield', 'user', 'gear', 'code', 'hand',
+    ]);
+    expect(glyphRegistry.getAll().filter((glyph) => glyph.addedInEdition === '0.2.21').map((glyph) => glyph.id)).toEqual([
+      'brain', 'cube', 'neural-net', 'chip', 'chat-bubble', 'funnel', 'warehouse', 'lake', 'wave', 'dashboard',
     ]);
     expect(glyphRegistry.get('globe')?.name).toBe('Web globe');
     expect(() => glyphRegistry.require('missing')).toThrow(/render\.catalog\.unsupported-glyph/);
@@ -225,7 +228,9 @@ describe('Slice 40 notation render scene', () => {
         value.icon ? [{ at: `${notation.id}/${id}/${variant}`, icon: value.icon }] : [])));
     expect(icons.length).toBeGreaterThan(0);
     for (const { at, icon } of icons) expect(glyphRegistry.get(icon), `${at} -> ${icon}`).toBeDefined();
-    expect(new Set(icons.map(({ icon }) => icon))).toEqual(new Set(glyphRegistry.getAll().map((glyph) => glyph.id)));
+    expect(new Set(icons.map(({ icon }) => icon))).toEqual(
+      new Set(glyphRegistry.getAll().filter((glyph) => !glyph.addedInEdition).map((glyph) => glyph.id)),
+    );
   });
 
   it('selects the first matching connection rule before the notation default', () => {

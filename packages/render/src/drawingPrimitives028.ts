@@ -92,6 +92,7 @@ export interface TextRunPrimitive028 {
   readonly fontStyle?: 'italic';
   readonly textDecoration?: 'underline';
   readonly compartmentId?: string;
+  readonly tooltip?: string;
   readonly endpoint?: 'source' | 'target';
   readonly endpointLabelKind?: 'role' | 'multiplicity';
 }
@@ -124,7 +125,7 @@ export function classifierPrimitives028(
   const separators: ClassifierSeparatorPrimitive028[] = [];
   let baseline = 8 + ascent;
   const add = (value: string, id: string, role: TextRunPrimitive028['role'],
-    anchor: 'middle' | 'start', extra: Pick<TextRunPrimitive028, 'fontStyle' | 'textDecoration' | 'compartmentId'> = {}) => {
+    anchor: 'middle' | 'start', extra: Pick<TextRunPrimitive028, 'fontStyle' | 'textDecoration' | 'compartmentId' | 'tooltip'> = {}) => {
     const x = anchor === 'middle' ? width / 2 : 12;
     const measuredWidth = measureText({ text: value, fontFamily: font.cssFamily,
       fontSize: font.size, fontWeight: font.weight, lineHeight: font.lineHeight }).width;
@@ -149,9 +150,11 @@ export function classifierPrimitives028(
       stroke: ink, strokeWidth: 1.3 });
     baseline += 5;
     if (compartment.rows.length === 0) baseline += rowHeight;
-    compartment.rows.forEach((row, index) => add(row,
-      `${ownerId}:${compartment.id}:row:${index + 1}`, 'classifier-row', 'start',
-      { compartmentId: compartment.id }));
+    compartment.rows.forEach((row, index) => {
+      const tooltip = classifier.rowTooltips?.[`${compartment.id}:${index}`];
+      add(row, `${ownerId}:${compartment.id}:row:${index + 1}`, 'classifier-row', 'start',
+        { compartmentId: compartment.id, ...(tooltip ? { tooltip } : {}) });
+    });
   }
   return { text, separators, requiredHeight: Math.ceil(baseline - rowHeight + metrics.descent * font.size + 8) };
 }

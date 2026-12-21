@@ -43,6 +43,7 @@ import {
   notationCatalogIdentity028,
   notationCatalogIdentity0214,
   notationCatalogIdentity0217,
+  notationCatalogIdentity0221,
   semanticLayoutPorts028,
   catalogForInterpretations029,
   catalogSymbol029,
@@ -195,6 +196,7 @@ function interpretationForNode(node: GraphNode, notation: NotationType,
     notationCatalogIdentity028(notation),
     notationCatalogIdentity0214(notation),
     notationCatalogIdentity0217(notation),
+    notationCatalogIdentity0221(notation),
   ].some((installed) => installed
     && interpreted.catalogIdentity.id === installed.id
     && interpreted.catalogIdentity.version === installed.version

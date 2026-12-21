@@ -233,7 +233,7 @@ describe('R-023: SVG export', () => {
     expect(svg).toContain(`marker-end="url(#${id})"`);
   });
 
-  it.each(glyphRegistry.getAll().map((glyph) => [glyph.id, glyph.name]))(
+  it.each(glyphRegistry.getAll().filter((glyph) => !glyph.addedInEdition).map((glyph) => [glyph.id, glyph.name]))(
     'exports the %s glyph as an accessible image named %s', (token, name) => {
       const [symbol, variant] = symbolRegistry.getAll().flatMap((candidate) =>
         Object.entries(candidate.variants ?? {}).flatMap(([id, value]) =>

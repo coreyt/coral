@@ -30,6 +30,8 @@ export interface UseEdgeCompatibilityOptionsNodes {
   notationId: string;
   /** Edition 0.2.9 documents refuse a connection beyond a resolved port limit. */
   portLimits029?: 'refuse';
+  /** Optional Coral source edition used for additive connection rules. */
+  coralEdition?: string;
 }
 
 /**
@@ -45,6 +47,8 @@ export interface UseEdgeCompatibilityOptionsContext {
   existingEdges: Array<{ id: string; source: string; target: string; sourcePort?: string; targetPort?: string }>;
   /** Edition 0.2.9 documents refuse a connection beyond a resolved port limit. */
   portLimits029?: 'refuse';
+  /** Optional Coral source edition used for additive connection rules. */
+  coralEdition?: string;
 }
 
 /**
@@ -146,6 +150,7 @@ function buildContext(
   edges: CoralEdge[],
   notationId: string,
   portLimits029?: 'refuse',
+  coralEdition?: string,
 ): ConnectionValidationContext {
   const nodeInfo = new Map<string, NodeConnectionInfo>();
   nodes.forEach((node) => {
@@ -165,6 +170,7 @@ function buildContext(
     nodeInfo,
     existingEdges,
     ...(portLimits029 ? { portLimits029 } : {}),
+    ...(coralEdition !== undefined ? { coralEdition } : {}),
   };
 }
 
@@ -203,6 +209,7 @@ export function useEdgeCompatibility(
         notationId: options.notationId,
         nodeInfo: options.nodeInfo,
         ...(options.portLimits029 ? { portLimits029: options.portLimits029 } : {}),
+        ...(options.coralEdition !== undefined ? { coralEdition: options.coralEdition } : {}),
         existingEdges: options.existingEdges.map((e) => ({
           id: e.id,
           source: e.source,
@@ -213,7 +220,7 @@ export function useEdgeCompatibility(
       };
     } else {
       // Nodes mode: build context from CoralNode/CoralEdge arrays
-      return buildContext(options.nodes, options.edges, options.notationId, options.portLimits029);
+      return buildContext(options.nodes, options.edges, options.notationId, options.portLimits029, options.coralEdition);
     }
   }, [options]);
 

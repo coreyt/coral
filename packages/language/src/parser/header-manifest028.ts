@@ -137,9 +137,26 @@ edition0217['uml-state'] = {
 };
 manifest['0.2.17'] = edition0217;
 
-/** Edition 0.2.21 starts with the exact 0.2.17 catalog identities in Slice 40
- * (finalized with uml-state@1.2.0, uml-class@1.1.0, and Option B clipart in Slice 50). */
+/** Edition 0.2.21 upgrades uml-state@1.2.0, uml-class@1.1.0, Option B clipart
+ * catalogs (aiml@1.2.0, data-engineering@1.2.0, infrastructure@1.1.0), and
+ * additive connection/validation catalogs (erd@1.2.0, block@1.2.0, architecture@1.2.0). */
 const edition0221 = JSON.parse(JSON.stringify(edition0217)) as HeaderManifest028[string];
+const catalogPins0221: Record<string, [version: string, digest: string]> = {
+  block: ['1.2.0', 'sha256-27c50e4880227caee72935003110ae713733c6a94448f1bb979438591486315c'],
+  erd: ['1.2.0', 'sha256-e29394c6bfba0aaa20f355b4a59a129062f4228da68997d85c2d497410433d57'],
+  architecture: ['1.2.0', 'sha256-6bc6a6ed9f4e6a6c79cbac4ead876318cc0e89050c6e6a324cc538845c2ad8ae'],
+  infrastructure: ['1.1.0', 'sha256-bdbe05ea4a49d88c6c106ebea5e898881dfe34bc7d1a02a7d2f8bc61cf9d683b'],
+  aiml: ['1.2.0', 'sha256-313caebf26b3ab984952b89ec87f4d382c827d50de5e78c1d51b5a13ed34483e'],
+  'data-engineering': ['1.2.0', 'sha256-1bf03cc0e3b5931805a506712afb6b5707edba6f852c98074459d0143e43865a'],
+  'uml-class': ['1.1.0', 'sha256-aa2c4eda5469b402fa27418d64c1b6bfec324c154f07855bb9542ef6ca41a459'],
+  'uml-state': ['1.2.0', 'sha256-14a29f99f949e6f026989b41ae952555fb5281d45403574f522dd85a368d3a30'],
+};
+for (const [id, [version, digest]] of Object.entries(catalogPins0221)) {
+  const entry = edition0221[id]!;
+  entry.catalogs = [{ id, version, digest }];
+  entry.compatible = [['1.0.0', version]];
+  entry.defaults = ['1.0.0', version];
+}
 manifest['0.2.21'] = edition0221;
 
 function freezeDeep(value: unknown): void {

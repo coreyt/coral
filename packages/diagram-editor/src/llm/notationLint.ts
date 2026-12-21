@@ -7,7 +7,7 @@
  * - Edge connection rules (are edges between these types allowed?)
  */
 
-import { getEditionSymbols0221, getNotation } from '@coral-viz/render';
+import { getEditionConnectionRules0221, getEditionSymbols0221, getNotation } from '@coral-viz/render';
 import { editionAdmits0214 } from '@coral-viz/language';
 import { getValidTypesForNotation } from './notationRef';
 import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol, symbolForSemanticType } from '../notationSemantics';
@@ -126,27 +126,13 @@ export function lintAgainstNotation(
  * Returns null if the notation has no connection rules or no reverse mapping.
  */
 export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDITION): Map<string, Set<string>> | null {
-  const notation = getNotation(notationId);
-  if (!notation || !notation.connectionRules) return null;
-
-  // Crow's Foot ERD (0.2.14+) connects entity, weakEntity, table, and view directly
-  // (and attaches notes); baseline erd.connectionRules retains frozen 0.2.8 Chen rules.
-  if (notationId === 'erd' && editionAdmits0214(edition)) {
-    const entityTargets = ['entity', 'weakEntity', 'table', 'view', 'note'];
-    const noteTargets = ['entity', 'weakEntity', 'table', 'view'];
-    return new Map<string, Set<string>>([
-      ['entity', new Set(entityTargets)],
-      ['weakEntity', new Set(entityTargets)],
-      ['table', new Set(entityTargets)],
-      ['view', new Set(entityTargets)],
-      ['note', new Set(noteTargets)],
-    ]);
-  }
+  const rules = getEditionConnectionRules0221(notationId, edition);
+  if (rules.length === 0) return null;
 
   // Build reverse mapping from symbol ID to DSL type
   const lookup = new Map<string, Set<string>>();
 
-  for (const rule of notation.connectionRules) {
+  for (const rule of rules) {
     const fromDsl = advertisedSemanticTypeForSymbol(rule.from, notationId, edition);
     if (!fromDsl) continue;
 
@@ -162,6 +148,25 @@ export function buildConnectionLookup(notationId: string, edition = DEFAULT_EDIT
     for (const toDsl of toTargets) {
       lookup.get(fromDsl)!.add(toDsl);
     }
+  }
+
+  // Crow's Foot ERD (0.2.14+) also accepts the `table` alias for `entity` and
+  // allows symmetric `entity`/`weakEntity`/`table`/`view` → `note` annotations.
+  if (notationId === 'erd' && editionAdmits0214(edition)) {
+    const entityTargets = lookup.get('entity');
+    if (entityTargets) {
+      entityTargets.add('table');
+      entityTargets.add('note');
+      lookup.set('table', new Set(entityTargets));
+    }
+    for (const src of ['weakEntity', 'view']) {
+      const targets = lookup.get(src);
+      if (targets) {
+        targets.add('table');
+        targets.add('note');
+      }
+    }
+    lookup.get('note')?.add('table');
   }
 
   return lookup.size > 0 ? lookup : null;

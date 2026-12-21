@@ -161,6 +161,7 @@ export interface ClassifierPresentation {
   abstract: boolean;
   static: boolean;
   compartments: Array<{ id: string; kind: 'attributes' | 'operations' | 'literals'; rows: string[] }>;
+  rowTooltips?: Readonly<Record<string, string>>;
   accessibleName: string;
 }
 
@@ -190,14 +191,18 @@ export function classifierPresentation(classifier: Classifier | undefined): Clas
 
 /** Edition 0.2.14 Crow's Foot ERD tabular entity presentation from `node.properties.erdColumns0214`. */
 export function erdEntityPresentation0214(node: GraphNode): ClassifierPresentation | undefined {
-  const cols = node.properties?.erdColumns0214 as Array<{ name: string; type: string; flags: string[] }> | undefined;
+  const cols = node.properties?.erdColumns0214 as Array<{ name: string; type: string; flags: string[]; comment?: string }> | undefined;
   if (!Array.isArray(cols) || !cols.length) return undefined;
   const stereotype = node.type === 'weakEntity' ? '«weak»' : node.type === 'view' ? '«view»' : undefined;
   const name = node.label ?? node.id;
-  const rows = cols.map((col) => {
+  const rowTooltips: Record<string, string> = {};
+  const rows = cols.map((col, idx) => {
     const keys = col.flags.filter((f) => f === 'pk' || f === 'fk' || f === 'uk').map((f) => f.toUpperCase());
     const nullable = col.flags.includes('null');
     const badge = keys.length ? `${keys.join(',')} ` : '';
+    if (typeof col.comment === 'string' && col.comment.length > 0) {
+      rowTooltips[`columns:${idx}`] = col.comment;
+    }
     return `${badge}${col.name}: ${col.type}${nullable ? '?' : ''}`;
   });
   return {
@@ -206,13 +211,43 @@ export function erdEntityPresentation0214(node: GraphNode): ClassifierPresentati
     abstract: false,
     static: false,
     compartments: [{ id: 'columns', kind: 'attributes', rows }],
+    ...(Object.keys(rowTooltips).length ? { rowTooltips } : {}),
     accessibleName: [stereotype, name, ...rows].filter(Boolean).join(', '),
   };
 }
 
-/** Unified tabular compartment adapter across UML classifiers and Crow's Foot ERD entities. */
+function readStateBehaviors0221(
+  node: Pick<GraphNode, 'properties'> & { stateBehaviors?: unknown },
+): Array<{ kind: string; text: string }> | undefined {
+  const raw = node.stateBehaviors ?? node.properties?.stateBehaviors0221;
+  if (!Array.isArray(raw) || !raw.length) return undefined;
+  const items = raw.filter((item): item is { kind: string; text: string } =>
+    Boolean(item && typeof item === 'object' && typeof (item as { kind?: unknown }).kind === 'string'
+      && typeof (item as { text?: unknown }).text === 'string'));
+  return items.length ? items : undefined;
+}
+
+/** Edition 0.2.21 UML state behaviors compartment presentation (leaf states only). */
+export function stateBehaviorsPresentation0221(
+  node: Pick<GraphNode, 'id' | 'type' | 'label' | 'symbol' | 'children' | 'classifier' | 'properties'> & { stateBehaviors?: unknown },
+): ClassifierPresentation | undefined {
+  if (node.children?.length || isContainerNode028(node)) return undefined;
+  const items = readStateBehaviors0221(node);
+  if (!items) return undefined;
+  const name = node.label ?? node.id;
+  const rows = items.map((item) => `${item.kind} / ${item.text}`);
+  return {
+    name,
+    abstract: false,
+    static: false,
+    compartments: [{ id: 'behaviors', kind: 'attributes', rows }],
+    accessibleName: [name, ...rows].filter(Boolean).join(', '),
+  };
+}
+
+/** Unified tabular compartment adapter across UML classifiers, Crow's Foot ERD entities, and UML state behaviors. */
 export interface TabularCompartmentPresentation {
-  readonly kind: 'uml-classifier' | 'erd-table';
+  readonly kind: 'uml-classifier' | 'erd-table' | 'uml-state-behaviors';
   readonly stereotype?: string;
   readonly name: string;
   readonly abstract: boolean;
@@ -223,9 +258,13 @@ export interface TabularCompartmentPresentation {
   readonly presentation: ClassifierPresentation;
 }
 
-/** Resolve tabular compartment presentation for UML classifiers or Crow's Foot ERD entities. */
+/** Resolve tabular compartment presentation for UML classifiers, Crow's Foot ERD entities, or UML state behaviors. */
 export function resolveTabularCompartmentPresentation0221(
-  node: Pick<GraphNode, 'id' | 'type' | 'label' | 'classifier' | 'properties'>,
+  node: Pick<GraphNode, 'id' | 'type' | 'label' | 'classifier' | 'properties'> & {
+    children?: GraphNode['children'];
+    symbol?: string;
+    stateBehaviors?: unknown;
+  },
 ): TabularCompartmentPresentation | undefined {
   const uml = classifierPresentation(node.classifier);
   if (uml) {
@@ -251,6 +290,18 @@ export function resolveTabularCompartmentPresentation0221(
       compartments: erd.compartments,
       accessibleName: erd.accessibleName,
       presentation: erd,
+    };
+  }
+  const behaviors = stateBehaviorsPresentation0221(node);
+  if (behaviors) {
+    return {
+      kind: 'uml-state-behaviors',
+      name: behaviors.name,
+      abstract: false,
+      static: false,
+      compartments: behaviors.compartments,
+      accessibleName: behaviors.accessibleName,
+      presentation: behaviors,
     };
   }
   return undefined;
@@ -340,8 +391,18 @@ export function nodeDisplayText0214(
     ? node.properties.technology : undefined;
   const desc = typeof node.description === 'string' && node.description.length
     ? node.description : undefined;
-  if (!tech && !desc) return base;
-  if (node.children?.length || isContainerNode028(node, notationId, catalog)) return tech ? `${base} [${tech}]` : base;
+  if (!tech && !desc) {
+    if (node.children?.length || isContainerNode028(node, notationId, catalog)) {
+      const behaviors = readStateBehaviors0221(node as GraphNode & { stateBehaviors?: unknown });
+      if (behaviors) return [base, ...behaviors.map((b) => `${b.kind} / ${b.text}`)].join('\n');
+    }
+    return base;
+  }
+  if (node.children?.length || isContainerNode028(node, notationId, catalog)) {
+    const head = tech ? `${base} [${tech}]` : base;
+    const behaviors = readStateBehaviors0221(node as GraphNode & { stateBehaviors?: unknown });
+    return behaviors ? [head, ...behaviors.map((b) => `${b.kind} / ${b.text}`)].join('\n') : head;
+  }
   return [base, ...(tech ? [`[${tech}]`] : []), ...(desc ? [desc] : [])].join('\n');
 }
 
@@ -382,7 +443,7 @@ export function resolveNodeAppearance(node: GraphNode, theme: RenderThemeFallbac
     nodeId: node.id, subject: { kind: 'node', id: node.id },
     message: `render.capability.stencil: node ${node.id}: artwork for ${user.definition.symbolId} is unavailable` }]);
   const defaults = resolveSymbolDefaults(symbol, node.variant);
-  const icon = node.variant ? symbol?.variants?.[node.variant]?.icon : undefined;
+  const icon = (node.variant ? symbol?.variants?.[node.variant]?.icon : undefined) ?? symbol?.icon;
   if (symbol?.marker) symbolMarkerPrimitives(symbol.marker);
   return {
     ...(symbolId ? { symbolId } : {}),
@@ -436,16 +497,21 @@ function catalogStyle(edge: GraphEdge, nodes: GraphNode[] | SymbolIndex, notatio
     // an untyped neutral/dashed/data connector stays visibly a draft.
     return relation === undefined ? undefined : styles[relation];
   }
-  if (edge.type && (styles[edge.type] ?? notation.edgeStyles0217?.[edge.type])) {
-    return styles[edge.type] ?? notation.edgeStyles0217?.[edge.type];
+  const lookupStyle = (styleKey: string): NotationEdgeStyle | undefined =>
+    styles[styleKey] ?? notation.edgeStyles0217?.[styleKey] ?? notation.edgeStyles0221?.[styleKey];
+  if (edge.type && lookupStyle(edge.type)) {
+    return lookupStyle(edge.type);
   }
   const source = symbols.get(edge.source);
   const target = symbols.get(edge.target);
-  const rule = notation.connectionRules.find((candidate) => candidate.from === source?.id
+  const allRules = notation.connectionRules0221?.length
+    ? [...notation.connectionRules, ...notation.connectionRules0221]
+    : notation.connectionRules;
+  const rule = allRules.find((candidate) => candidate.from === source?.id
     && (!candidate.fromVariant || candidate.fromVariant === source?.variant)
     && !!target?.id && candidate.to.includes(target.id));
   if (rule?.edgeStyle) {
-    const resolved = styles[rule.edgeStyle];
+    const resolved = lookupStyle(rule.edgeStyle);
     if (!resolved) throw new Error(`render.catalog.invalid: ${notationId}.${rule.edgeStyle}`);
     return resolved;
   }

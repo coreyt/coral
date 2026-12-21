@@ -10,7 +10,7 @@ import {
 import { installedCatalogSnapshotForEdition, notationCatalogIdentityForEdition, notationRegistry, resolveNotationNode028 } from './notations/index.js';
 import { uncertainDecisionFlows028 } from './rulesets/flowchart028.js';
 import { uncertainSequenceFlows028 } from './rulesets/bpmn028.js';
-import { profileRuleCardForEdition0217 } from './rulesets/index028.js';
+import { profileRuleCardForEdition0221 } from './rulesets/index028.js';
 import { allGraphNodes028 } from './graphNodes028.js';
 import { assessGraphPortReferences028, type PortReferenceRanges028 } from './graphPortReferences028.js';
 import { effectiveGraphNotationId028 } from './graphNotation028.js';
@@ -163,7 +163,7 @@ export function checkGraphConformance028(
         causes: [{ kind: 'explicit-symbol' as const, nodeId: node.id, symbol: node.symbol }] }];
     }),
   };
-  const card = profileRuleCardForEdition0217(profileId, edition, options.sourceDirections);
+  const card = profileRuleCardForEdition0221(profileId, edition, options.sourceDirections);
   const ruleset: RulesetDefinition<GraphIR> = { ...card,
     rules: [symbolRule, ...card.rules] };
   const unsupported: RuleFinding[] = nodes.flatMap((node) => {

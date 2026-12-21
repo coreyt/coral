@@ -1,11 +1,14 @@
 import type { GraphIR } from '@graph-ir/core';
 import type { RulesetDefinition } from '../conformance028.js';
-import { editionAdmits0217 } from '@coral-viz/language';
+import { editionAdmits0217, editionAdmits0221 } from '@coral-viz/language';
+import { notationRegistry } from '../notations/index.js';
 import { bpmnRuleset028, bpmnRulesetWithSourceDirections028 } from './bpmn028.js';
+import { erdRuleset0221 } from './erd0221.js';
 import { flowchartRuleset028, flowchartRulesetWithSourceDirections028 } from './flowchart028.js';
 import { umlClassRuleset028 } from './umlClass028.js';
 import { umlSequenceRuleset028 } from './umlSequence028.js';
 import { umlStateRuleset0217, umlStateRulesetWithSourceDirections0217 } from './umlState0217.js';
+import { compileNotationValidationRules0221 } from './validationRules0221.js';
 import type { SourceEdgeDirection028 } from '../sourceDirection028.js';
 
 /** Shared-only inventories explicitly approved in Slice 10. */
@@ -69,6 +72,7 @@ export function profileRuleCard028(profileId: string,
 }
 
 const umlStateCard0217 = freezeCard(umlStateRuleset0217);
+const erdCard0221 = freezeCard(erdRuleset0221);
 
 export function profileRuleCardForEdition0217(
   profileId: string,
@@ -81,4 +85,30 @@ export function profileRuleCardForEdition0217(
       : umlStateCard0217;
   }
   return profileRuleCard028(profileId, sourceDirections);
+}
+
+/** Edition 0.2.21 rule card selector: Crow's Foot ERD strict card, terminate check, and 13 catalog rules. */
+export function profileRuleCardForEdition0221(
+  profileId: string,
+  edition?: string,
+  sourceDirections?: ReadonlyMap<string, SourceEdgeDirection028>,
+): RulesetDefinition<GraphIR> {
+  if (edition === undefined || !editionAdmits0221(edition)) {
+    return profileRuleCardForEdition0217(profileId, edition, sourceDirections);
+  }
+  if (profileId === 'erd') return erdCard0221;
+  if (profileId === 'uml-state') {
+    return freezeCard(umlStateRulesetWithSourceDirections0217(sourceDirections, edition));
+  }
+  const base = profileRuleCard028(profileId, sourceDirections);
+  const notation = notationRegistry.get(profileId);
+  const catalogRules = notation
+    ? compileNotationValidationRules0221(notation, sourceDirections)
+    : [];
+  if (!catalogRules.length) return base;
+  return freezeCard({
+    ...base,
+    version: '0.2.21-bounded.1',
+    rules: [...base.rules, ...catalogRules],
+  });
 }

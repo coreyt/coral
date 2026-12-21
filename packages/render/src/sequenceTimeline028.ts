@@ -1,11 +1,18 @@
 import type { SequenceScene, SequenceSceneActivation, SequenceSceneFragment,
-  SequenceSceneNote, SequenceSceneRegion } from './sequence.js';
-import type { SuccessorSourceInteraction028 } from './successorSourceProjection028.js';
+  SequenceSceneMessage, SequenceSceneNote, SequenceSceneRegion } from './sequence.js';
+import type { SuccessorSourceInteraction028, SuccessorSourceMessage028 } from './successorSourceProjection028.js';
 import { measureText } from './text/metrics.js';
 
 type Item = SuccessorSourceInteraction028['items'][number];
+type LinkedMessage = Extract<SuccessorSourceMessage028, { edgeId: string }>;
+type MissingEndMessage = Extract<SuccessorSourceMessage028, { kind: 'lost' | 'found' }>;
 type Event = Item | { kind: 'open' | 'close' | 'region-open' | 'region-close'; id: string; depth: number } |
   { kind: 'operand'; id: string; index: number } | { kind: 'space'; height: number };
+
+const isMissingEnd = (message: SuccessorSourceMessage028): message is MissingEndMessage =>
+  message.kind === 'lost' || message.kind === 'found';
+const isLinkedMessage = (message: SuccessorSourceMessage028): message is LinkedMessage =>
+  !isMissingEnd(message);
 
 /** Execute the source timeline's event order. The baseline contributes only
  * message/header measurements; the source tree owns frames and decorations. */
@@ -18,17 +25,24 @@ export function layoutSourceTimeline028(base: SequenceScene,
   const activationsById = new Map((interaction.activations ?? []).map((activation) => [activation.id, activation]));
   const participants = new Map(base.participants.map((participant) => [participant.id, participant]));
   const messages = new Map(base.messages.map((message) => [message.id, message]));
+  const linkedMessages = interaction.messages.filter(isLinkedMessage);
+  const missingEndById = new Map(interaction.messages.filter(isMissingEnd).map((message) => [message.id, message]));
   if (fragmentsById.size !== (interaction.fragments?.length ?? 0) ||
     regionsById.size !== (interaction.regions?.length ?? 0) ||
-    notesById.size !== (interaction.notes?.length ?? 0) || activationsById.size !== (interaction.activations?.length ?? 0))
+    notesById.size !== (interaction.notes?.length ?? 0) || activationsById.size !== (interaction.activations?.length ?? 0) ||
+    missingEndById.size !== interaction.messages.length - linkedMessages.length)
     fail('duplicate source timeline identity');
   if (interaction.participantOrder.length !== base.participants.length ||
     interaction.participantOrder.some((id, index) => id !== base.participants[index].id) ||
-    interaction.messages.length !== base.messages.length || interaction.messages.some((message) => {
+    linkedMessages.length !== base.messages.length || linkedMessages.some((message) => {
       const baseline = messages.get(message.id);
       return !baseline || baseline.kind !== message.kind || baseline.sourceId !== message.senderParticipantId ||
         baseline.targetId !== message.receiverParticipantId;
     })) fail('source timeline does not match its measured baseline');
+  for (const missing of missingEndById.values()) {
+    const participantId = missing.kind === 'lost' ? missing.senderParticipantId : missing.receiverParticipantId;
+    if (!participants.has(participantId)) fail('invalid missing-end message participant');
+  }
   const itemIds = [...interaction.messages, ...(interaction.fragments ?? []), ...(interaction.regions ?? []),
     ...(interaction.notes ?? []), ...(interaction.activations ?? [])].map((item) => item.id);
   if (new Set(itemIds).size !== itemIds.length) fail('duplicate source timeline identity');
@@ -52,6 +66,14 @@ export function layoutSourceTimeline028(base: SequenceScene,
         const message = messages.get(item.id);
         if (message) for (const participantId of [message.sourceId, message.targetId])
           uses.push({ participantId, root: rootIndex, messageId: item.id });
+        const missing = missingEndById.get(item.id);
+        if (missing) {
+          uses.push({
+            participantId: missing.kind === 'lost' ? missing.senderParticipantId : missing.receiverParticipantId,
+            root: rootIndex,
+            messageId: item.id,
+          });
+        }
       } else if (item.kind === 'note') {
         for (const participantId of notesById.get(item.id)?.participantIds ?? [])
           uses.push({ participantId, root: rootIndex });
@@ -116,11 +138,16 @@ export function layoutSourceTimeline028(base: SequenceScene,
         (kind === 'create' ? use.root <= root : use.root >= root))) fail('participant used outside its lifetime');
     }
   }
-  const ordered = events.flatMap((event) => event.kind === 'message' ? [event.id] : []);
-  if (ordered.length !== base.messages.length || ordered.some((id, index) => id !== base.messages[index].id))
+  const timelineMessageOrder = events.flatMap((event) => event.kind === 'message' ? [event.id] : []);
+  const ordered = timelineMessageOrder.filter((id) => messages.has(id));
+  const seenMissing = new Set(timelineMessageOrder.filter((id) => missingEndById.has(id)));
+  if (ordered.length !== base.messages.length || ordered.some((id, index) => id !== base.messages[index].id) ||
+    seenMissing.size !== missingEndById.size)
     fail('source timeline changes message order');
   const text = (value: string) => measureText({ text: value, fontSize: base.font.size,
     fontFamily: base.font.cssFamily, fontWeight: base.font.weight });
+  const measureMessage = (value: string) => measureText({ text: value, fontSize: base.messageFont.size,
+    fontFamily: base.messageFont.cssFamily, fontWeight: base.messageFont.weight });
   // Collect the exact set of participating lifelines, notes, and messages inside each fragment/region
   // so frames scope tightly to their involved participants instead of spanning unrelated columns.
   const fragmentScope = new Map<string, { participants: Set<string>; messages: Set<string>; notes: Set<string>; childFragments: Set<string> }>();
@@ -138,6 +165,8 @@ export function layoutSourceTimeline028(base: SequenceScene,
         scope.messages.add(item.id);
         const msg = messages.get(item.id);
         if (msg) { scope.participants.add(msg.sourceId); scope.participants.add(msg.targetId); }
+        const missing = missingEndById.get(item.id);
+        if (missing) scope.participants.add(missing.kind === 'lost' ? missing.senderParticipantId : missing.receiverParticipantId);
       } else if (item.kind === 'note') {
         scope.notes.add(item.id);
         const note = notesById.get(item.id);
@@ -145,6 +174,8 @@ export function layoutSourceTimeline028(base: SequenceScene,
         for (const mid of note?.messageIds ?? []) {
           const msg = messages.get(mid);
           if (msg) { scope.participants.add(msg.sourceId); scope.participants.add(msg.targetId); }
+          const missing = missingEndById.get(mid);
+          if (missing) scope.participants.add(missing.kind === 'lost' ? missing.senderParticipantId : missing.receiverParticipantId);
         }
       } else if (item.kind === 'activation-start' || item.kind === 'activation-end') {
         const act = activationsById.get(item.id);
@@ -207,9 +238,19 @@ export function layoutSourceTimeline028(base: SequenceScene,
   const activeAt = new Map<string, string[]>();
   const notes: SequenceSceneNote[] = [];
   const offsets = new Map<string, number>();
+  const missingEndLayout = new Map<string, {
+    msg: MissingEndMessage;
+    y: number;
+    labelY: number;
+    labelMeasured?: ReturnType<typeof measureText>;
+    active: string[];
+  }>();
+  const emptyLinkedBaseTop = missingEndById.size > 0 && base.messages.length === 0
+    ? Math.max(0, ...base.participants.map((p) => p.lifeline.y1)) + 20
+    : undefined;
   let index = 0;
   let offset = 0;
-  const anchor = () => (rowTops[index] ?? base.height - 24) + offset;
+  const anchor = () => (rowTops[index] ?? emptyLinkedBaseTop ?? base.height - 24) + offset;
   for (const event of events) {
     if (event.kind === 'space') { offset += event.height; continue; }
     if (event.kind === 'region-open') {
@@ -241,6 +282,23 @@ export function layoutSourceTimeline028(base: SequenceScene,
       frames.get(event.id)!.bottom = anchor() + 4;
       offset += 18;
     } else if (event.kind === 'message') {
+      const missing = missingEndById.get(event.id);
+      if (missing) {
+        const topY = anchor();
+        const labelMeasured = missing.label ? measureMessage(missing.label) : undefined;
+        const lines = Math.max(1, labelMeasured?.lines.length ?? 0);
+        const lineY = topY + lines * base.messageFont.lineHeight + 10;
+        const rowH = lines * base.messageFont.lineHeight + 24;
+        missingEndLayout.set(event.id, {
+          msg: missing,
+          y: lineY,
+          labelY: topY + base.messageFont.lineHeight,
+          ...(labelMeasured ? { labelMeasured } : {}),
+          active: [...active],
+        });
+        offset += rowH;
+        continue;
+      }
       offsets.set(event.id, offset);
       activeAt.set(event.id, [...active]);
       index++;
@@ -278,7 +336,10 @@ export function layoutSourceTimeline028(base: SequenceScene,
       const targets = [...(note.participantIds ?? []).map((id) => participants.get(id)),
         ...(note.messageIds ?? []).flatMap((id) => {
           const message = messages.get(id);
-          return message ? [participants.get(message.sourceId), participants.get(message.targetId)] : [undefined];
+          if (message) return [participants.get(message.sourceId), participants.get(message.targetId)];
+          const missing = missingEndById.get(id);
+          if (missing) return [participants.get(missing.kind === 'lost' ? missing.senderParticipantId : missing.receiverParticipantId)];
+          return [undefined];
         })];
       if (targets.some((target) => !target)) fail('unresolved note target');
       const xs = (targets.length ? targets : [...participants.values()]).map((target) => target!.lifeline.x + inset);
@@ -296,13 +357,23 @@ export function layoutSourceTimeline028(base: SequenceScene,
     } else fail('unsupported source timeline item');
   }
   if (active.size) fail('unclosed source activation');
-  const extra = Math.max(0, 16 + depth * 12 - Math.min(Infinity, ...notes.map((note) => note.x)));
-  const dx = inset + extra;
-  const activations = [...bars.values()].map((bar) => ({ ...bar, x: bar.x + extra }));
-  const deepest = (messageId: string, participantId: string) => (activeAt.get(messageId) ?? [])
+  const deepestBar = (activeIds: readonly string[], participantId: string) => activeIds
     .map((id) => bars.get(id)!).filter((bar) => bar.participantId === participantId)
     .sort((a, b) => b.x - a.x)[0];
-  const shiftedMessages = base.messages.map((message) => {
+  let foundMinLeft = Infinity;
+  for (const entry of missingEndLayout.values()) {
+    if (entry.msg.kind !== 'found') continue;
+    const targetParticipant = participants.get(entry.msg.receiverParticipantId)!;
+    const bar = deepestBar(entry.active, entry.msg.receiverParticipantId);
+    const receiverX = bar ? bar.x : targetParticipant.lifeline.x + inset;
+    const span = Math.max(56, (entry.labelMeasured?.width ?? 0) + 28);
+    foundMinLeft = Math.min(foundMinLeft, receiverX - span - 12);
+  }
+  const extra = Math.max(0, 16 + depth * 12 - Math.min(Infinity, ...notes.map((note) => note.x), foundMinLeft));
+  const dx = inset + extra;
+  const activations = [...bars.values()].map((bar) => ({ ...bar, x: bar.x + extra }));
+  const deepest = (messageId: string, participantId: string) => deepestBar(activeAt.get(messageId) ?? [], participantId);
+  const shiftedLinkedMessages = base.messages.map((message) => {
     const dy = offsets.get(message.id)!;
     const points = message.points.map((point) => ({ x: point.x + dx, y: point.y + dy }));
     const sender = deepest(message.id, message.sourceId);
@@ -320,6 +391,57 @@ export function layoutSourceTimeline028(base: SequenceScene,
       x: message.self ? points[0].x + 36 : (points[0].x + points.at(-1)!.x) / 2,
       y: message.label.y + dy } } : {}) };
   });
+  const missingSceneMessages: SequenceSceneMessage[] = [];
+  for (const entry of missingEndLayout.values()) {
+    const { msg, y, labelY, labelMeasured, active: activeIds } = entry;
+    const span = Math.max(56, (labelMeasured?.width ?? 0) + 28);
+    if (msg.kind === 'found') {
+      const target = participants.get(msg.receiverParticipantId)!;
+      const bar = deepestBar(activeIds, msg.receiverParticipantId);
+      const targetX = bar ? bar.x + extra : target.lifeline.x + dx;
+      const dotX = targetX - span;
+      missingSceneMessages.push({
+        id: msg.id,
+        kind: 'asynchronous',
+        sourceId: msg.receiverParticipantId,
+        targetId: msg.receiverParticipantId,
+        self: false,
+        points: [{ x: dotX + 5, y }, { x: targetX, y }],
+        dashed: false,
+        head: 'filled',
+        missingEnd0221: 'source',
+        ...(labelMeasured ? {
+          label: { lines: labelMeasured.lines, x: (dotX + 5 + targetX) / 2, y: labelY, anchor: 'middle' as const },
+        } : {}),
+        accessibleName: `Found message ${msg.id} to ${target.label.lines.join(' ')}${msg.label ? `, "${msg.label}"` : ''}`,
+      });
+    } else {
+      const source = participants.get(msg.senderParticipantId)!;
+      const bar = deepestBar(activeIds, msg.senderParticipantId);
+      const sourceX = bar ? bar.x + extra + bar.width : source.lifeline.x + dx;
+      const dotX = sourceX + span;
+      missingSceneMessages.push({
+        id: msg.id,
+        kind: 'asynchronous',
+        sourceId: msg.senderParticipantId,
+        targetId: msg.senderParticipantId,
+        self: false,
+        points: [{ x: sourceX, y }, { x: dotX - 5, y }],
+        dashed: false,
+        head: 'filled',
+        missingEnd0221: 'target',
+        ...(labelMeasured ? {
+          label: { lines: labelMeasured.lines, x: (sourceX + dotX - 5) / 2, y: labelY, anchor: 'middle' as const },
+        } : {}),
+        accessibleName: `Lost message ${msg.id} from ${source.label.lines.join(' ')}${msg.label ? `, "${msg.label}"` : ''}`,
+      });
+    }
+  }
+  const shiftedById = new Map<string, SequenceSceneMessage>([
+    ...shiftedLinkedMessages.map((m) => [m.id, m] as const),
+    ...missingSceneMessages.map((m) => [m.id, m] as const),
+  ]);
+  const shiftedMessages = timelineMessageOrder.map((id) => shiftedById.get(id)!).filter(Boolean);
   const shiftedNotes = notes.map((note) => ({ ...note, x: note.x + extra,
     text: { ...note.text, x: note.text.x + extra } }));
   const shiftedLifelineX = new Map(base.participants.map((p) => [p.id, p.lifeline.x + dx] as const));
@@ -329,7 +451,7 @@ export function layoutSourceTimeline028(base: SequenceScene,
   const baseRightEdge = Math.max(
     base.width + dx,
     ...shiftedNotes.map((note) => note.x + note.width + 16 + depth * 12),
-    ...shiftedMessages.flatMap((message) => message.points.map((point) => point.x + 24)),
+    ...shiftedMessages.flatMap((message) => message.points.map((point) => point.x + (message.missingEnd0221 === 'target' ? 29 : 24))),
     ...activations.map((bar) => bar.x + bar.width + 24),
     ...shiftedMessages.flatMap((message) => {
       if (!message.label) return [];
@@ -468,7 +590,7 @@ export function layoutSourceTimeline028(base: SequenceScene,
   const destructionOffsets = new Map(base.messages.filter((message) => message.kind === 'destroy')
     .map((message) => [message.targetId, offsets.get(message.id)!]));
   return { ...base, width, height: base.height + offset,
-    description: `${base.description}, ${displayedFrames.length} source fragments, ${activations.length} activations, ${notes.length} notes, ${regions.length} regions`,
+    description: `${base.description.replace(/\d+ message(s?)$/, `${shiftedMessages.length} message${shiftedMessages.length === 1 ? '' : 's'}`)}, ${displayedFrames.length} source fragments, ${activations.length} activations, ${notes.length} notes, ${regions.length} regions`,
     participants: base.participants.map((participant) => {
       const dy = creationOffsets.get(participant.id) ?? 0;
       return { ...participant, header: { ...participant.header, x: participant.header.x + dx, y: participant.header.y + dy },

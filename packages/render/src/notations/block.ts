@@ -1,5 +1,10 @@
 import type { NotationDefinition } from '../types.js';
 
+const leafSymbols0221 = [
+  'block-unit', 'block-rounded', 'block-circle', 'block-oval',
+  'block-triangle', 'block-diamond', 'block-cylinder', 'block-pill', 'block-note',
+];
+
 /** Source-first functional block diagram; canonical rules are still unreviewed. */
 export const blockNotation: NotationDefinition = {
   id: 'block', name: 'Block Diagram',
@@ -22,4 +27,8 @@ export const blockNotation: NotationDefinition = {
   },
   defaultEdgeStyle: 'flow',
   connectionRules: [{ from: 'block-unit', to: ['block-unit'] }],
+  connectionRules0221: [
+    ...leafSymbols0221.map((from) => ({ from, to: leafSymbols0221, edgeStyle: 'flow' })),
+    { from: 'block-group', to: leafSymbols0221, isContainment: true },
+  ],
 };

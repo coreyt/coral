@@ -518,22 +518,31 @@ export function InspectorPane({
                   label?: string;
                   nodeType?: string;
                   properties?: GraphNode['properties'];
-                  canonical?: Partial<GraphNode> & { properties?: GraphNode['properties'] };
+                  canonical?: Partial<GraphNode> & {
+                    properties?: GraphNode['properties'];
+                    stateBehaviors?: readonly { kind: 'entry' | 'do' | 'exit'; action: string }[];
+                  };
                 } | undefined;
                 const canonical = nodeData?.canonical;
                 const properties = nodeData?.properties ?? canonical?.properties;
-                if (!canonical?.classifier && !properties?.erdColumns0214) return null;
+                if (!canonical?.classifier && !properties?.erdColumns0214 && !canonical?.stateBehaviors && !properties?.stateBehaviors0221) return null;
                 const tabular = resolveTabularCompartmentPresentation0221({
                   id: selectedNode.id,
                   type: canonical?.type ?? nodeData?.nodeType ?? 'node',
                   label: canonical?.label ?? nodeData?.label ?? selectedNode.id,
                   ...(canonical?.classifier ? { classifier: canonical.classifier } : {}),
+                  ...(canonical?.stateBehaviors ? { stateBehaviors: canonical.stateBehaviors } : {}),
                   ...(properties ? { properties } : {}),
                 });
                 if (!tabular) return null;
+                const sectionLabel = tabular.kind === 'erd-table'
+                  ? 'Columns'
+                  : tabular.kind === 'uml-state-behaviors'
+                    ? 'State behaviors'
+                    : 'Classifier members';
                 return (
                   <section
-                    aria-label={tabular.kind === 'erd-table' ? 'Columns' : 'Classifier members'}
+                    aria-label={sectionLabel}
                     style={{ marginBottom: '10px', fontSize: '12px', color: theme.inspectorText }}
                   >
                     <div style={{ fontWeight: 600, marginBottom: '4px' }}>
@@ -542,7 +551,11 @@ export function InspectorPane({
                     {tabular.compartments.map((part) => (
                       <div key={part.id} style={{ marginTop: '4px' }}>
                         <div style={{ fontSize: '11px', opacity: 0.75, textTransform: 'capitalize' }}>
-                          {tabular.kind === 'erd-table' || part.id === 'columns' ? 'Columns' : part.kind}
+                          {tabular.kind === 'erd-table' || part.id === 'columns'
+                            ? 'Columns'
+                            : tabular.kind === 'uml-state-behaviors'
+                              ? 'Behaviors'
+                              : part.kind}
                         </div>
                         {part.rows.length > 0 && (
                           <ul style={{ margin: '2px 0 0 14px', padding: 0 }}>

@@ -357,6 +357,61 @@ export function computeNodeSize(options: NodeSizingOptions): NodeDimensions {
   return { width, height, textBox: computeTextBox(width, height, sizing, shapeId) };
 }
 
+/** Deterministic pre-layout bounds for 3-tier architecture cards (Title / [tech] / description). */
+export function measureThreeTierCard0221(
+  node: { id: string; label?: string; description?: string; properties?: Record<string, unknown> },
+  font: { cssFamily?: string; size: number; weight?: string | number; lineHeight?: number },
+): { width: number; height: number } {
+  const family = font.cssFamily ?? DEFAULT_FONT.fontFamily;
+  const lineHeight = font.lineHeight ?? DEFAULT_FONT.lineHeight;
+  const titleWeight = typeof font.weight === 'number' ? Math.max(font.weight, 600) : 600;
+  const titleText = node.label ?? node.id;
+  const title = measureLabel({
+    text: titleText,
+    fontSize: font.size,
+    fontFamily: family,
+    fontWeight: titleWeight,
+    lineHeight,
+    maxWidth: 200,
+  });
+  const techRaw = typeof node.properties?.technology === 'string' && node.properties.technology.length > 0
+    ? `[${node.properties.technology}]`
+    : undefined;
+  const tech = techRaw
+    ? measureLabel({
+      text: techRaw,
+      fontSize: Math.max(9.5, font.size - 1.5),
+      fontFamily: family,
+      fontWeight: 500,
+      lineHeight,
+      maxWidth: 220,
+    })
+    : undefined;
+  const tier2W = tech ? tech.width + 12 : 0;
+  const descRaw = typeof node.description === 'string' && node.description.length > 0
+    ? node.description
+    : undefined;
+  const descWrap = Math.min(220, Math.max(168, title.width, tier2W));
+  const desc = descRaw
+    ? measureLabel({
+      text: descRaw,
+      fontSize: Math.max(9.5, Math.round(font.size * 0.86 * 10) / 10),
+      fontFamily: family,
+      fontWeight: 400,
+      lineHeight,
+      maxWidth: descWrap,
+    })
+    : undefined;
+  const maxW = Math.max(title.width, tier2W, desc?.width ?? 0);
+  const totalH = title.textHeight
+    + (tech ? 6 + tech.textHeight + 2 : 0)
+    + (desc ? 6 + desc.textHeight : 0);
+  return {
+    width: Math.max(160, Math.ceil(maxW + 32)),
+    height: Math.max(68, Math.ceil(totalH + 24)),
+  };
+}
+
 export interface UniformSizingOptions {
   fontSize?: number;
   fontFamily?: string;

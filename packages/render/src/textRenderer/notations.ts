@@ -63,6 +63,13 @@ const SYMBOL_TYPE_OVERRIDES: Readonly<Record<string, string>> = {
   'uml-state-fork': 'fork',
   'uml-state-join': 'join',
   'uml-state-note': 'note',
+  'uml-state-history': 'history',
+  'uml-state-deep-history': 'deepHistory',
+  'uml-state-entry-point': 'entryPoint',
+  'uml-state-exit-point': 'exitPoint',
+  'uml-state-terminate': 'terminate',
+  'uml-state-region': 'region',
+  'uml-note': 'note',
   'arch-actor': 'person',
   'arch-external-system': 'externalSystem',
 };
@@ -137,8 +144,16 @@ export function notationNode(
     title = [stereotype, tabular.abstract && '{abstract}', tabular.static && '{static}', label].filter(Boolean).join(' ');
     const compartments = tabular.compartments.map(c => c.rows);
     const demotableRows = notation === 'erd' ? new Set(compartments.flat().filter(r => !/^(PK|FK)\b/.test(r))) : undefined;
+    if (notation === 'erd' && Array.isArray(props?.erdColumns0214)) {
+      for (const col of props.erdColumns0214 as Array<{ name?: string; comment?: string }>) {
+        if (col && typeof col.name === 'string' && typeof col.comment === 'string' && col.comment.length > 0) {
+          secondary.push(`${col.name}: ${col.comment}`);
+        }
+      }
+    }
     return { title, secondary, compartments, demotableRows };
   }
+  if (notation === 'uml-class' && resolvedType === 'note') cue = '[note]';
   if (notation === 'flowchart') {
     const shapes: Record<string, [string, string]> = { terminal: ['( ', ' )'], decision: ['< ', ' >'],
       io: ['[/ ', ' /]'], database: ['[(', ')]'] };
@@ -146,7 +161,10 @@ export function notationNode(
     if (shape && !(resolvedType === 'decision' && cfg.density === 'standard')) title = shape[0] + label + shape[1];
   }
   if (notation === 'uml-state') {
-    const cues: Record<string, string> = { initial: '(*)', final: '((o))', choice: '<>', fork: '====', join: '====', note: '[note]' };
+    const cues: Record<string, string> = {
+      initial: '(*)', final: '((o))', choice: '<>', fork: '====', join: '====', note: '[note]',
+      history: '(H)', deepHistory: '(H*)', entryPoint: '(>)', exitPoint: '(x)', terminate: 'X', region: '[region]',
+    };
     cue = cues[resolvedType];
     if (cfg.charset !== 'ascii') cue = ({ initial: '●', final: '◉', choice: '◇' } as Record<string, string>)[resolvedType] ?? cue;
   }

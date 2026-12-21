@@ -40,6 +40,37 @@ const glyphs: GlyphDefinition[] = [
   { id: 'hand', name: 'Manual task hand', viewBox: '0 0 24 24', paths: [
     { d: 'M6 12V7a2 2 0 0 1 4 0v3V5a2 2 0 0 1 4 0v5V6a2 2 0 0 1 4 0v6l1-1a2 2 0 0 1 3 3l-6 7H9l-6-6a2 2 0 0 1 3-3z' },
   ] },
+  // Edition 0.2.21 Option B card glyphs (tagged addedInEdition so 0.2.8-0.2.17 digests stay frozen).
+  { id: 'brain', name: 'AI model brain', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M12 5a3 3 0 0 0-6 1.5a3.5 3.5 0 0 0 0 6.5a3.5 3.5 0 0 0 6 5V5ZM12 5a3 3 0 0 1 6 1.5a3.5 3.5 0 0 1 0 6.5a3.5 3.5 0 0 1-6 5' },
+  ] },
+  { id: 'cube', name: 'Container cube', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9' },
+  ] },
+  { id: 'neural-net', name: 'Neural network', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M8 9h2l6 3M8 15h2l6-3M6 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4M6 13a2 2 0 1 0 0 4a2 2 0 1 0 0-4M18 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4' },
+  ] },
+  { id: 'chip', name: 'Compute chip', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4M10 10h4v4h-4z' },
+  ] },
+  { id: 'chat-bubble', name: 'Prompt bubble', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4zM8 9h8M8 12.5h5' },
+  ] },
+  { id: 'funnel', name: 'Transform funnel', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M4 5h16l-6 7v6l-4 2v-8z' },
+  ] },
+  { id: 'warehouse', name: 'Data warehouse', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M4 10l8-5l8 5v9H4zM8 19v-5h8v5M8 11h8' },
+  ] },
+  { id: 'lake', name: 'Data lake', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M4 9c3-2 5 2 8 0s5 2 8 0M4 14c3-2 5 2 8 0s5 2 8 0M4 9v8a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9' },
+  ] },
+  { id: 'wave', name: 'Data stream wave', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M3 10c2.5-4 5.5-4 9 0s6.5 4 9 0M3 15c2.5-4 5.5-4 9 0s6.5 4 9 0' },
+  ] },
+  { id: 'dashboard', name: 'Monitoring dashboard', viewBox: '0 0 24 24', addedInEdition: '0.2.21', paths: [
+    { d: 'M4 5h16v14H4zM8 16v-4M12 16V9M16 16v-6' },
+  ] },
 ];
 
 const byId = new Map<string, GlyphDefinition>();

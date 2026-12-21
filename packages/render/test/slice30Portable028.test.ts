@@ -61,14 +61,18 @@ describe('Slice30 portable successor contracts', () => {
     invalid((candidate) => { candidate.interaction.items.push({ kind: 'message', id: 'lost-message' }); });
   });
 
-  it('refuses reserved lost/found display with an explicit capability error, never endpoint invention', () => {
+  it('displays reserved lost/found messages as missing-end black dots without inventing endpoints', () => {
     const graph = reservedInteraction();
-    expect(() => successorSourceDisplay028(graph)).toThrow(SuccessorDisplayCapabilityError028);
-    try {
-      successorSourceDisplay028(graph);
-    } catch (error) {
-      expect(error).toMatchObject({ code: 'render.capability.sequence-message-kind' });
-    }
+    const display = successorSourceDisplay028(graph);
+    expect(display.interaction?.messages).toEqual([]);
+    const prepared = prepareSequenceScene028(display, { successorSource: graph });
+    expect(prepared.scene.messages.map((m) => ({ id: m.id, missingEnd0221: m.missingEnd0221 }))).toEqual([
+      { id: 'lost-message', missingEnd0221: 'target' },
+      { id: 'found-message', missingEnd0221: 'source' },
+    ]);
+    const svg = renderSvg(display, { style: 'hifi', notation: 'uml-sequence', successorSource: graph });
+    expect(svg).toContain('data-coral-sequence-lost="lost-message"');
+    expect(svg).toContain('data-coral-sequence-found="found-message"');
   });
 
   it('keeps one combined recursive timeline ordered and owned by the shared scene', () => {

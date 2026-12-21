@@ -14,6 +14,9 @@ export const umlSymbols: SymbolLibrary = {
     { id: 'uml-class', name: 'Class', shape: 'rectangle', tags: ['uml', 'class'], defaults: { width: 180, height: 120 }, ports },
     { id: 'uml-interface', name: 'Interface', shape: 'rectangle', tags: ['uml', 'interface'], defaults: { width: 180, height: 120 }, ports },
     { id: 'uml-enum', name: 'Enumeration', shape: 'rectangle', tags: ['uml', 'enum'], defaults: { width: 180, height: 120 }, ports },
+    { id: 'uml-note', name: 'Note', shape: 'note', tags: ['uml', 'class', 'note', 'annotation'],
+      defaults: { fill: '#fffbeb', stroke: '#b45309', strokeWidth: 1.5, width: 140, height: 64 },
+      ports: [{ id: 'link', anchor: 'WEST', direction: 'inout' }], addedInEdition: '0.2.21' },
   ],
 };
 

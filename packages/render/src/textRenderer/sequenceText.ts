@@ -6,7 +6,13 @@ import { getEndpointGlyph029 } from '../characterEndpoint029.js';
 import { box, key, wrap, type Settings } from './format.js';
 import { TextRenderError, unfit, type Band, type Frame, type TextScene } from './types.js';
 
-interface Event { id: string; frames: Frame[]; note?: string; activationMarker?: string }
+interface Event {
+  id: string;
+  frames: Frame[];
+  note?: string;
+  activationMarker?: string;
+  missingEnd?: { kind: 'lost' | 'found'; participantId: string; label?: string };
+}
 function attachFlatActivationsAndNotes(events: Event[], interaction: NonNullable<GraphIR['interaction']>, cfg: Settings): Event[] {
   const msgPos = new Map(interaction.messageOrder.map((id, i) => [id, i]));
   const activationSpans = (interaction.activations ?? []).map(a => {
@@ -153,11 +159,28 @@ function sequenceEvents(graph: GraphIR, cfg: Settings, doc?: InstalledDocument02
   // The saved-source tree also covers nested operands, activations and notes,
   // which are absent from the parser's compatibility interaction projection.
   const events: Event[] = [], visited = new Set<CandidateSequenceItemSyntax>();
-  const edgeIds = new Map(doc.syntax.statements.filter(s => s.kind === 'edge').map((s, i) => [s, graph.edges[i]?.id]));
+  const edgeIds = new Map(
+    doc.syntax.statements
+      .filter(s => s.kind === 'edge' && s.source.raw !== '*' && s.target.raw !== '*')
+      .map((s, i) => [s, graph.edges[i]?.id]),
+  );
   function visit(item: CandidateSequenceItemSyntax, frames: Frame[]) {
     if (visited.has(item)) return;
     visited.add(item);
     if (item.kind === 'edge') {
+      if (item.source.raw === '*' || item.target.raw === '*') {
+        const isFound = item.source.raw === '*';
+        events.push({
+          id: item.id?.value ?? `missing-${item.source.range.start.offset}`,
+          frames,
+          missingEnd: {
+            kind: isFound ? 'found' : 'lost',
+            participantId: isFound ? item.target.value : item.source.value,
+            ...(item.label ? { label: item.label.value } : {}),
+          },
+        });
+        return;
+      }
       const id = edgeIds.get(item);
       if (!id) throw new TextRenderError('text.sequence.invalid', 'Unresolved sequence message.');
       events.push({ id, frames });
@@ -215,13 +238,69 @@ export function sequenceScene(graph: GraphIR, cfg: Settings, doc?: InstalledDocu
   const bands: Band[] = [];
   const edges = new Map(graph.edges.map(e => [e.id, e]));
   const messages = new Map(interaction.messages.flatMap(m => [[m.id, m], [m.edgeId, m]] as const));
+  const seqGraph = graph as SequenceGraph;
+  const missingMessages = new Map(
+    (seqGraph.sourceTimeline028?.messages ?? [])
+      .filter((m): m is Extract<typeof m, { kind: 'lost' | 'found' }> => m.kind === 'lost' || m.kind === 'found')
+      .map((m) => [m.id, m] as const),
+  );
+  const dotGlyph = cfg.charset === 'ascii' ? 'o' : '●';
   let ordinal = 0;
   for (const event of events) {
     const rows: string[] = [], notes: string[] = [];
     const pad = ' '.repeat((depth - event.frames.length) * 2);
+    const missingFromTimeline = missingMessages.get(event.id);
+    const missing = event.missingEnd ?? (missingFromTimeline
+      ? (missingFromTimeline.kind === 'lost'
+        ? { kind: 'lost' as const, participantId: missingFromTimeline.senderParticipantId, ...(missingFromTimeline.label ? { label: missingFromTimeline.label } : {}) }
+        : { kind: 'found' as const, participantId: missingFromTimeline.receiverParticipantId, ...(missingFromTimeline.label ? { label: missingFromTimeline.label } : {}) })
+      : undefined);
     if (event.note !== undefined) rows.push(...box(wrap(event.note, available - 4, event.id), cfg));
     else if (event.activationMarker !== undefined) {
       rows.push(...wrap(event.activationMarker, available, event.id));
+    } else if (missing) {
+      const pIdx = participants.indexOf(missing.participantId);
+      if (pIdx < 0) throw new TextRenderError('text.sequence.invalid', 'Unknown participant.', event.id);
+      const laneX = lane(pIdx);
+      const line = Array<string>(available).fill(' ');
+      participants.forEach((_, i) => { line[lane(i)] = cfg.glyph.v; });
+      if (missing.label) {
+        const label = cfg.encode(missing.label);
+        let labels = wrap(label, available, event.id);
+        if (labels.length > (cfg.density === 'compact' ? 3 : 5)) {
+          if (cfg.legend === 'none') unfit(event.id, label.length, 'message label requires a legend');
+          const ref = `[${++ordinal}]`;
+          notes.push(...wrap(ref + ' ' + label, cfg.width, event.id));
+          labels = [ref];
+        }
+        const anchorLeft = missing.kind === 'found' ? Math.max(0, laneX - 6) : Math.min(available - 1, laneX + 1);
+        for (const text of labels) {
+          const row = [...line];
+          const left = Math.max(0, Math.min(anchorLeft, available - text.length));
+          row.splice(left, text.length, ...text);
+          rows.push(row.join('').trimEnd());
+        }
+      }
+      if (missing.kind === 'found') {
+        const dotX = Math.max(0, laneX - 5);
+        if (laneX > dotX) {
+          line[dotX] = dotGlyph;
+          for (let x = dotX + 1; x < laneX - 1; x += 1) line[x] = cfg.glyph.h;
+          if (laneX - 1 > dotX) line[laneX - 1] = cfg.glyph.right;
+        } else {
+          line[0] = dotGlyph;
+        }
+      } else {
+        const dotX = Math.min(available - 1, laneX + 5);
+        if (dotX > laneX) {
+          for (let x = laneX + 1; x < dotX - 1; x += 1) line[x] = cfg.glyph.h;
+          if (dotX - 1 > laneX) line[dotX - 1] = cfg.glyph.right;
+          line[dotX] = dotGlyph;
+        } else {
+          line[available - 1] = dotGlyph;
+        }
+      }
+      rows.push(line.join('').trimEnd());
     } else {
       const msg = messages.get(event.id), edge = edges.get(msg?.edgeId ?? event.id);
       if (!msg || !edge) throw new TextRenderError('text.sequence.invalid', 'Missing message or edge.', event.id);

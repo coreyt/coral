@@ -3,7 +3,14 @@ import { createHash } from 'node:crypto';
 import { sha256Hex028 } from '../src/catalogDigest028.js';
 import { glyphRegistry } from '../src/glyphs/index.js';
 import { HEADER_MANIFEST_028 } from '../../language/src/parser/header-manifest028.js';
-import { getNotation, notationCatalogIdentity028, notationCatalogIdentity0214, notationRegistry } from '../src/notations/index.js';
+import {
+  getNotation,
+  notationCatalogIdentity028,
+  notationCatalogIdentity0214,
+  notationCatalogIdentity0217,
+  notationCatalogIdentity0221,
+  notationRegistry,
+} from '../src/notations/index.js';
 import { getAllShapes } from '../src/shapes/index.js';
 import { getAllSymbols } from '../src/symbols/index.js';
 import { symbolRegistry } from '../src/symbols/index.js';
@@ -20,6 +27,16 @@ describe('installed 0.2.8 catalog identity', () => {
     for (const [diagramType, edition] of Object.entries(HEADER_MANIFEST_028['0.2.14']!)) {
       const identity = notationCatalogIdentity0214(diagramType);
       expect(identity, `0.2.14:${diagramType}`).toBeDefined();
+      expect(identity).toEqual(edition.catalogs.find((item) => item.version === edition.defaults[1]));
+    }
+    for (const [diagramType, edition] of Object.entries(HEADER_MANIFEST_028['0.2.17']!)) {
+      const identity = notationCatalogIdentity0217(diagramType);
+      expect(identity, `0.2.17:${diagramType}`).toBeDefined();
+      expect(identity).toEqual(edition.catalogs.find((item) => item.version === edition.defaults[1]));
+    }
+    for (const [diagramType, edition] of Object.entries(HEADER_MANIFEST_028['0.2.21']!)) {
+      const identity = notationCatalogIdentity0221(diagramType);
+      expect(identity, `0.2.21:${diagramType}`).toBeDefined();
       expect(identity).toEqual(edition.catalogs.find((item) => item.version === edition.defaults[1]));
     }
     expect(Object.isFrozen(HEADER_MANIFEST_028)).toBe(true);

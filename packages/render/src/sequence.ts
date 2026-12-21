@@ -155,6 +155,8 @@ export interface SequenceSceneMessage {
   head: 'filled' | 'open';
   label?: SequenceText;
   labelBounds?: SequenceBox;
+  /** Set only on Edition 0.2.21 lost (`target`) and found (`source`) messages. */
+  missingEnd0221?: 'source' | 'target';
   accessibleName: string;
 }
 
@@ -331,9 +333,20 @@ export function layoutSequence(graph: SequenceGraph, options: SequenceLayoutOpti
     ? placeSequenceLabels028(withStyle, graph, options.padding ?? 24) : withStyle;
 }
 
-function layoutSequenceUnplaced028(graph: SequenceGraph, options: SequenceLayoutOptions): SequenceScene {
+function layoutSequenceUnplaced028(
+  graph: SequenceGraph,
+  options: SequenceLayoutOptions,
+  missingEndMessages?: NonNullable<SequenceGraph['sourceTimeline028']>['messages'],
+): SequenceScene {
   if (graph.sourceTimeline028) {
-    const base = layoutSequenceUnplaced028({ ...graph, sourceTimeline028: undefined, recursiveFragments028: undefined }, options);
+    const missing = graph.sourceTimeline028.messages.filter(
+      (message) => message.kind === 'lost' || message.kind === 'found',
+    );
+    const base = layoutSequenceUnplaced028(
+      { ...graph, sourceTimeline028: undefined, recursiveFragments028: undefined },
+      options,
+      missing.length ? missing : undefined,
+    );
     return layoutSourceTimeline028(base, graph.sourceTimeline028);
   }
   if (graph.recursiveFragments028) {
@@ -420,6 +433,20 @@ function layoutSequenceUnplaced028(graph: SequenceGraph, options: SequenceLayout
       }
       if (!Number.isFinite(requiredWidth)) invalid('authored message label requires non-finite lane spacing');
       gaps[hi - 1] += Math.max(0, requiredWidth + creationTargetHalfWidth - (x[hi] - x[lo]));
+    }
+  }
+  if (missingEndMessages?.length) {
+    for (const message of missingEndMessages) {
+      const label = 'label' in message && typeof message.label === 'string' ? message.label : undefined;
+      const labelWidth = label ? measureMessage(label).width : 0;
+      const span = Math.max(56, labelWidth + 28) + 28;
+      if (message.kind === 'lost') {
+        const col = column.get(message.senderParticipantId);
+        if (col !== undefined && col < gaps.length) gaps[col] = Math.max(gaps[col], span);
+      } else if (message.kind === 'found') {
+        const col = column.get(message.receiverParticipantId);
+        if (col !== undefined && col > 0) gaps[col - 1] = Math.max(gaps[col - 1], span);
+      }
     }
   }
   const x = centers();
@@ -1224,11 +1251,21 @@ export function sequencePrimitives(scene: SequenceScene, theme: SequenceTheme,
       { tag: 'rect', attrs: { x: activation.x, y: activation.y, width: activation.width, height: activation.height, ...(polished ? { rx: 4 } : {}), fill: activationFill, stroke: activationStroke, 'stroke-width': polished ? 1.35 : strokeWidth } },
     ])),
     ...scene.messages.map((message) => group('message', message.id, message.accessibleName, [
+      ...(message.missingEnd0221 === 'source' ? [{ tag: 'circle' as const, attrs: {
+        'data-coral-sequence-found': message.id,
+        cx: message.points[0]!.x - 5, cy: message.points[0]!.y, r: 5,
+        fill: theme.edge, stroke: theme.edge, 'stroke-width': 1,
+      } }] : []),
       { tag: 'path', attrs: {
         d: inkRoutePath028(message.points, style), fill: 'none', stroke: theme.edge, 'stroke-width': strokeWidth,
         ...(message.dashed ? { 'stroke-dasharray': visualDashPattern028(message.id, style, 'dashed')! } : {}),
       } },
       headPrimitive(message, theme.edge, strokeWidth),
+      ...(message.missingEnd0221 === 'target' ? [{ tag: 'circle' as const, attrs: {
+        'data-coral-sequence-lost': message.id,
+        cx: message.points.at(-1)!.x + 5, cy: message.points.at(-1)!.y, r: 5,
+        fill: theme.edge, stroke: theme.edge, 'stroke-width': 1,
+      } }] : []),
       ...(message.kind === 'destroy' ? [{ tag: 'path' as const, attrs: {
         'data-coral-destruction': message.targetId, 'data-coral-destruction-message': message.id,
         d: (() => { const p = message.points.at(-1)!;

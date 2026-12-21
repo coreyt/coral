@@ -73,6 +73,7 @@ import {
 import {
   computeNodeSize,
   layoutNodeLabel,
+  measureThreeTierCard0221,
   type NodeLabelLayout,
 } from '../text/sizing.js';
 import {
@@ -496,7 +497,17 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
   // A user symbol's frame is exactly its definition size; labels never resize it.
   const user = symbolId ? options.documentCatalog029?.userSymbols?.get(symbolId) : undefined;
   if (user) return { width: user.outline.width, height: user.outline.height };
-  const shapeId = catalogSymbol029(symbolId ?? '', options.documentCatalog029)?.shape ?? 'rectangle';
+  const symbol = catalogSymbol029(symbolId ?? '', options.documentCatalog029);
+  const shapeId = symbol?.shape ?? 'rectangle';
+  const hasCardMeta = (typeof node.properties?.technology === 'string' && node.properties.technology.length > 0)
+    || (typeof node.description === 'string' && node.description.length > 0);
+  const isThreeTierArch0221 = options.notation === 'architecture'
+    && shapeId === 'rectangle'
+    && !node.classifier
+    && !isContainerNode028(node, options.notation, options.documentCatalog029)
+    && options.documentCatalog029?.identity.version === '1.2.0'
+    && hasCardMeta;
+  const isIconCard0221 = shapeId === 'rectangle' && Boolean(symbol?.icon);
   if (isStateMarkerSymbol0217(symbolId)) {
     return stateMarkerSize0217(symbolId, options.layoutDirection ?? 'RIGHT');
   }
@@ -533,6 +544,7 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
     layoutDirection: options.layoutDirection,
   });
   const selectedBase = measure(font);
+  const selectedThreeTier = isThreeTierArch0221 ? measureThreeTierCard0221(node, font) : undefined;
   const erdPres = !node.classifier ? resolveTabularCompartmentPresentation0221(node)?.presentation : undefined;
   const selectedClassifier = node.classifier
     ? classifierMinimumSize(node.classifier, {
@@ -543,8 +555,20 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
       fontSize: font.size, fontFamily: font.cssFamily,
       fontWeight: font.weight, lineHeight: font.lineHeight,
     });
-  const selected = { width: Math.max(selectedBase.width, selectedClassifier?.width ?? 0),
-    height: Math.max(selectedBase.height, selectedClassifier?.height ?? 0) };
+  const selected = {
+    width: Math.max(
+      selectedBase.width,
+      selectedClassifier?.width ?? 0,
+      selectedThreeTier?.width ?? 0,
+      isIconCard0221 ? Math.max(144, selectedBase.width + 44) : 0,
+    ),
+    height: Math.max(
+      selectedBase.height,
+      selectedClassifier?.height ?? 0,
+      selectedThreeTier?.height ?? 0,
+      isIconCard0221 ? 64 : 0,
+    ),
+  };
   const fitDiamond = (size: { width: number; height: number }) =>
     shapeId === 'diamond' && stencilCaptionHeight028(shapeId, { notationId: options.notation, symbolId }) === 0
       ? { width: Math.max(size.width, size.height),
@@ -554,6 +578,7 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
   const otherFont = alternateVisualFont028(node, options);
   if (!otherFont) return fitRectangleInk(fitDiamond(fitClassifierFrame028(node.classifier, shapeId, selected)));
   const otherBase = measure(otherFont);
+  const otherThreeTier = isThreeTierArch0221 ? measureThreeTierCard0221(node, otherFont) : undefined;
   const otherClassifier = node.classifier
     ? classifierMinimumSize(node.classifier, {
       fontSize: otherFont.size, fontFamily: otherFont.cssFamily,
@@ -563,8 +588,20 @@ export function measureSvgNode(node: GraphNode, options: SvgOptions): { width: n
       fontSize: otherFont.size, fontFamily: otherFont.cssFamily,
       fontWeight: otherFont.weight, lineHeight: otherFont.lineHeight,
     });
-  const other = { width: Math.max(otherBase.width, otherClassifier?.width ?? 0),
-    height: Math.max(otherBase.height, otherClassifier?.height ?? 0) };
+  const other = {
+    width: Math.max(
+      otherBase.width,
+      otherClassifier?.width ?? 0,
+      otherThreeTier?.width ?? 0,
+      isIconCard0221 ? Math.max(144, otherBase.width + 44) : 0,
+    ),
+    height: Math.max(
+      otherBase.height,
+      otherClassifier?.height ?? 0,
+      otherThreeTier?.height ?? 0,
+      isIconCard0221 ? 64 : 0,
+    ),
+  };
   return fitRectangleInk(fitDiamond(fitClassifierFrame028(node.classifier, shapeId,
     { width: Math.max(selected.width, other.width),
       height: Math.max(selected.height, other.height) })));

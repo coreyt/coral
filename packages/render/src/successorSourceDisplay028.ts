@@ -100,7 +100,6 @@ function sourceDisplay028(source: SuccessorSourceGraph028, semanticSidecar: bool
   const motionEdge = source.edges.find((edge) => edge.style?.motion !== undefined);
   if (motionEdge) throw new SuccessorDisplayCapabilityError028('render.capability.edge-motion', motionEdge.id,
     `Edge ${motionEdge.id} motion cannot be displayed without loss`);
-  if (source.interaction?.messages.some(message=>(message.kind as string)==='lost'||(message.kind as string)==='found')) throw new SuccessorDisplayCapabilityError028('render.capability.sequence-message-kind','', 'Lost and found message kinds are reserved and cannot be rendered');
   if (source.interaction) {
     if (semanticSidecar) {
       throw new Error('A sequence semantic-port sidecar has no supported display/layout path');

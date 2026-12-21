@@ -110,6 +110,13 @@ export const erdNotation: NotationDefinition = {
     },
   ],
 
+  connectionRules0221: [
+    { from: 'erd-entity', to: ['erd-entity', 'erd-weak-entity', 'erd-view'], edgeStyle: 'relationship' },
+    { from: 'erd-weak-entity', to: ['erd-entity', 'erd-weak-entity', 'erd-view'], edgeStyle: 'relationship' },
+    { from: 'erd-view', to: ['erd-entity', 'erd-weak-entity', 'erd-view'], edgeStyle: 'relationship' },
+    { from: 'erd-note', to: ['erd-entity', 'erd-weak-entity', 'erd-view'], edgeStyle: 'annotation' },
+  ],
+
   validation: {
     rules: [
       {
@@ -125,5 +132,8 @@ export const erdNotation: NotationDefinition = {
         mustBeConnected: true,
       },
     ],
+  },
+  validation0221: {
+    rules: [],
   },
 };

@@ -4,6 +4,16 @@
 
 import type { NotationDefinition } from '../types.js';
 
+const arch0214LeafSymbols = [
+  'arch-system', 'arch-external-system', 'arch-deployable', 'arch-component',
+];
+const archAllConnectable0221 = [
+  'arch-actor', 'arch-service', 'arch-database', 'arch-queue',
+  'arch-external-api', 'arch-load-balancer', 'arch-cdn', 'arch-storage',
+  'arch-function', 'arch-annotation',
+  ...arch0214LeafSymbols,
+];
+
 export const architectureNotation: NotationDefinition = {
   id: 'architecture',
   name: 'Architecture Diagram',
@@ -175,4 +185,18 @@ export const architectureNotation: NotationDefinition = {
       },
     ],
   },
+  connectionRules0221: [
+    ...arch0214LeafSymbols.map((from) => ({ from, to: archAllConnectable0221, edgeStyle: 'sync' })),
+    ...[
+      'arch-actor', 'arch-service', 'arch-database', 'arch-queue',
+      'arch-external-api', 'arch-load-balancer', 'arch-cdn', 'arch-storage',
+      'arch-function', 'arch-annotation',
+    ].map((from) => ({
+      from,
+      to: arch0214LeafSymbols,
+      edgeStyle: from === 'arch-annotation' ? 'annotation' : 'sync',
+    })),
+    { from: 'arch-system-boundary', to: archAllConnectable0221, edgeStyle: 'data', isContainment: true },
+    { from: 'arch-container-boundary', to: archAllConnectable0221, edgeStyle: 'data', isContainment: true },
+  ],
 };

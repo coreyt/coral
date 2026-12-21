@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { getEditionSymbols0221, getNotation, notationRegistry, resolveCatalogSymbol0221, parseInstalledDocument028 } from '@coral-viz/render';
+import { getEditionConnectionRules0221, getEditionSymbols0221, getNotation, notationRegistry, resolveCatalogSymbol0221, parseInstalledDocument028 } from '@coral-viz/render';
 import { HEADER_MANIFEST_028 } from '@coral-viz/language';
 import { composeNotationReference, getValidTypesForNotation } from '../../src/llm/notationRef';
 import { buildConnectionLookup } from '../../src/llm/notationLint';
@@ -189,7 +189,7 @@ describe('advertised symbol/type pairs round-trip through projection', () => {
       const cfSources = new Set(['erd-entity', 'erd-weak-entity', 'erd-view', 'erd-note']);
       return from !== undefined && to !== undefined && cfSources.has(from) && cfTargets.has(to);
     }
-    return getNotation(notationId)!.connectionRules
+    return getEditionConnectionRules0221(notationId, '0.2.17')
       .some((rule) => rule.from === from && to !== undefined && rule.to.includes(to));
   };
 

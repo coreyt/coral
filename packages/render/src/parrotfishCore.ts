@@ -466,6 +466,9 @@ function resolveAnemoneContainer0220(ctx: ParrotfishNodeContext): ParrotfishNode
   const provider = String(props?.provider ?? '').trim().toLowerCase();
   const tech = String(props?.technology ?? '').trim().toLowerCase();
 
+  if (sym === 'uml-state-region' || (notation === 'uml-state' && type === 'region')) {
+    return { strokeDasharray: '6 4', stroke: '#64748b', fill: dark ? '#131d30' : '#f8fafc' };
+  }
   if (notation === 'uml-state' || sym === 'uml-state-composite') {
     return { strokeDasharray: '', stroke: '#64748b' };
   }
@@ -542,8 +545,16 @@ function resolveAnemoneV2Node(ctx: ParrotfishNodeContext): ParrotfishNodeStyle |
     if (ctx.symbolId === 'uml-state-initial') {
       return { fill: dark ? '#34d399' : '#047857', stroke: dark ? '#34d399' : '#047857', accentPosition: 'none' };
     }
-    if (ctx.symbolId === 'uml-state-final') {
+    if (ctx.symbolId === 'uml-state-final' || ctx.symbolId === 'uml-state-terminate') {
       return { stroke: dark ? '#fb7185' : '#be123c', accentPosition: 'none' };
+    }
+    if (ctx.symbolId === 'uml-state-history' || ctx.symbolId === 'uml-state-deep-history'
+      || ctx.symbolId === 'uml-state-entry-point' || ctx.symbolId === 'uml-state-exit-point') {
+      return {
+        fill: dark ? '#192235' : '#ffffff',
+        stroke: dark ? '#cbd5e1' : '#334155',
+        accentPosition: 'none',
+      };
     }
     if (ctx.symbolId === 'uml-state-fork' || ctx.symbolId === 'uml-state-join') {
       return { fill: dark ? '#cbd5e1' : '#334155', stroke: dark ? '#cbd5e1' : '#334155', accentPosition: 'none' };
@@ -555,7 +566,7 @@ function resolveAnemoneV2Node(ctx: ParrotfishNodeContext): ParrotfishNodeStyle |
     if (ctx.symbolId === 'uml-state-note') {
       return elevatedCard(ctx.theme, 'amber', { fill: dark ? '#282012' : '#fffbeb', stroke: dark ? '#b47b19' : '#a16207' });
     }
-    return elevatedCard(ctx.theme, 'teal', { topCap: true });
+    return elevatedCard(ctx.theme, 'teal', { topCap: true, headerBand: true });
   }
   const notation = (ctx.notationId ?? '').toLowerCase();
   const sym = (ctx.symbolId ?? '').toLowerCase();

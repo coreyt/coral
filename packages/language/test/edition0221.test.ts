@@ -32,11 +32,10 @@ const errorCodes = (source: string) => {
 };
 
 describe('Edition 0.2.21 header manifest', () => {
-  it('registers edition 0.2.21 with frozen 0.2.17 catalog identities in Slice 40', () => {
+  it('registers edition 0.2.21 with upgraded 1.2.0 uml-state while keeping 0.2.17 frozen', () => {
     expect(HEADER_MANIFEST_028['0.2.21']).toBeDefined();
-    expect(HEADER_MANIFEST_028['0.2.21']?.['uml-state']?.catalogs[0]).toEqual(
-      HEADER_MANIFEST_028['0.2.17']?.['uml-state']?.catalogs[0],
-    );
+    expect(HEADER_MANIFEST_028['0.2.17']?.['uml-state']?.catalogs[0]?.version).toBe('1.1.0');
+    expect(HEADER_MANIFEST_028['0.2.21']?.['uml-state']?.catalogs[0]?.version).toBe('1.2.0');
     expect(read('@diagram flowchart\n@coralVersion "0.2.21"\na task\n').header.diagnostics).toEqual([]);
   });
 });
@@ -364,22 +363,31 @@ Order -> Status [annotation] as "has"
     const valid = '@diagram architecture\n@coralVersion "0.2.21"\napi service as "API"\n';
     expect(repairCoralDsl(valid)).toEqual({ fixed: valid, appliedFixes: [], unresolved: [] });
 
-    const cases: Array<[string, string]> = [
+    const safeCases: Array<[string, string]> = [
       ['trailing comma', '@diagram architecture\n@coralVersion "0.2.14"\napi service [technology: "Node",]\n'],
       ['missing comma', '@diagram architecture\n@coralVersion "0.2.14"\napi service [technology: "Node" description: "API"]\n'],
       ['equals in bracket', '@diagram architecture\n@coralVersion "0.2.14"\napi service [technology = "Node"]\n'],
       ['hyphenated relation', '@diagram aiml\n@coralVersion "0.2.14"\na agent\nb model\na -> b [data-flow]\n'],
-      ['unclosed string', '@diagram architecture\n@coralVersion "0.2.14"\napi service as "API\n'],
-      ['unclosed bracket', '@diagram architecture\n@coralVersion "0.2.14"\napi service [technology: "Node" as "API"\n'],
-      ['unclosed brace', '@diagram architecture\n@coralVersion "0.2.14"\ng group {\n  api service\n'],
       ['nbsp spacing', '@diagram architecture\n@coralVersion "0.2.14"\napi\u00a0service as "API"\n'],
-      ['smart quotes', '@diagram architecture\n@coralVersion "0.2.14"\napi service as \u201CAPI\u201D\n'],
     ];
-    for (const [name, broken] of cases) {
+    for (const [name, broken] of safeCases) {
       const result = repairCoralDsl(broken);
       expect(result.appliedFixes.length, name).toBeGreaterThan(0);
       expect(result.unresolved, name).toEqual([]);
       expect(errorCodes(result.fixed), name).toEqual([]);
+    }
+
+    const ambiguousCases: Array<[string, string]> = [
+      ['unclosed string', '@diagram architecture\n@coralVersion "0.2.14"\napi service as "API\n'],
+      ['unclosed bracket', '@diagram architecture\n@coralVersion "0.2.14"\napi service [technology: "Node" as "API"\n'],
+      ['unclosed brace', '@diagram architecture\n@coralVersion "0.2.14"\ng group {\n  api service\n'],
+      ['smart quotes', '@diagram architecture\n@coralVersion "0.2.14"\napi service as \u201CAPI\u201D\n'],
+    ];
+    for (const [name, broken] of ambiguousCases) {
+      const result = repairCoralDsl(broken);
+      expect(result.fixed, name).toBe(broken);
+      expect(result.appliedFixes, name).toEqual([]);
+      expect(result.unresolved.length, name).toBeGreaterThan(0);
     }
   });
 });

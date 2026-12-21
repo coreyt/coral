@@ -174,6 +174,8 @@ export interface SymbolDefinition {
   namedAnchors?: NamedSymbolAnchor[];
   marker?: string;
   isContainer?: boolean;
+  /** Optional catalog glyph ID rendered on card-style symbols in newer editions. */
+  icon?: string;
   /** Present only on symbols introduced after the frozen 0.2.8 catalog. */
   addedInEdition?: string;
 }

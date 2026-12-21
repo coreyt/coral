@@ -521,7 +521,7 @@ export function createAuthoringNode(
     label,
     position: parent ? suggestedChildPosition(parent) : suggestedTopLevelPosition(graph),
     ...(parent ? { parent: parent.id } : {}),
-    ...(notation === 'uml-class' ? { classifier: {
+    ...(notation === 'uml-class' && semanticType !== 'note' ? { classifier: {
       kind: semanticType as 'class' | 'interface' | 'enum', name: label,
       compartments: [
         { id: 'name', kind: 'name' as const },

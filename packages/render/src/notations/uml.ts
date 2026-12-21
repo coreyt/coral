@@ -9,6 +9,7 @@ export const umlClassNotation: NotationDefinition = {
     spacing: { nodeNode: 60, edgeNode: 24, layerSpacing: 90 }, edgeRouting: 'ORTHOGONAL',
   },
   symbols: all,
+  symbols0221: ['uml-note'],
   edgeStyles: {
     association: { name: 'Association', targetArrow: 'none', lineStyle: 'solid', stroke: '#475569', strokeWidth: 1.5 },
     dependency: { name: 'Dependency', targetArrow: 'arrow', targetFill: 'open', lineStyle: 'dashed', stroke: '#475569', strokeWidth: 1.5 },
@@ -17,8 +18,14 @@ export const umlClassNotation: NotationDefinition = {
     aggregation: { name: 'Aggregation', sourceArrow: 'diamond', sourceFill: 'open', targetArrow: 'none', lineStyle: 'solid', stroke: '#475569', strokeWidth: 1.5 },
     composition: { name: 'Composition', sourceArrow: 'diamond', sourceFill: 'filled', targetArrow: 'none', lineStyle: 'solid', stroke: '#475569', strokeWidth: 1.5 },
   },
+  edgeStyles0221: {
+    annotation: { name: 'Annotation', targetArrow: 'none', lineStyle: 'dashed', stroke: '#94a3b8', strokeWidth: 1.2 },
+  },
   defaultEdgeStyle: 'association',
   connectionRules: all.map((from) => ({ from, to: all, edgeStyle: 'association' })),
+  connectionRules0221: [
+    { from: 'uml-note', to: ['uml-class', 'uml-interface', 'uml-enum', 'uml-note'], edgeStyle: 'annotation' },
+  ],
 };
 
 const sequenceSymbols = ['uml-participant', 'uml-actor'];

@@ -12,7 +12,7 @@ import { resolveSuccessorGraphNodes028 } from './successorInterpretation028.js';
 import { sequenceSourcePortCapabilityDiagnostics028,
   sourcePortDeclarationDiagnostics028 } from './successorSourcePortDeclarations028.js';
 import { assessInstalledSuccessorSourceIntegrity028 } from './successorSourceIntegrity028.js';
-import { editionAdmitsUserSymbols029, type CandidateFragmentSyntax, type CandidateNodeSyntax,
+import { editionAdmitsUserSymbols029, type CandidateEdgeSyntax, type CandidateFragmentSyntax, type CandidateNodeSyntax,
   type CandidatePortSyntax } from '@coral-viz/language';
 import { assessSuccessorSourcePortLimits029 } from './successorSourcePortReferences028.js';
 import { selectsUserSymbol029 } from './userSymbolNotices029.js';
@@ -145,7 +145,9 @@ function checkSourceConformance028(
     message: cause instanceof Error ? cause.message : 'Sequence display projection failed',
   }] }; }
 
-  const statements = ordinary.document.syntax.statements.filter((item) => item.kind === 'edge');
+  const statements = ordinary.document.syntax.statements.filter(
+    (item): item is CandidateEdgeSyntax => item.kind === 'edge' && item.source.raw !== '*' && item.target.raw !== '*',
+  );
   if (statements.length !== display.edges.length) return { ...ordinary, diagnostics: [{
     code: 'coral.successor.conformance.edge-order',
     message: 'Source edge tokens cannot be paired with successor edges.',
