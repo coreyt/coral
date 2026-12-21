@@ -13,6 +13,8 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LANGUAGE_MERMAID_DIR = resolve(HERE, '../src/transpile/mermaid');
+const MERMAID_C4_FILE = resolve(HERE, '../src/formats/mermaidC4.ts');
+const MERMAID_SEMANTIC_FILE = resolve(HERE, '../src/formats/mermaidSemantic.ts');
 const RENDER_VERIFY_FILE = resolve(HERE, '../../render/src/transpileMermaid0214.ts');
 
 function walkTsFiles(dir: string): string[] {
@@ -26,7 +28,7 @@ function walkTsFiles(dir: string): string[] {
 }
 
 function collectAllEmittedDiagnosticCodes(): string[] {
-  const files = [...walkTsFiles(LANGUAGE_MERMAID_DIR), RENDER_VERIFY_FILE];
+  const files = [...walkTsFiles(LANGUAGE_MERMAID_DIR), MERMAID_C4_FILE, RENDER_VERIFY_FILE];
   const found = new Set<string>();
   const codePropRe = /\bcode\s*:\s*(['"])((?:mermaid|coral)\.[a-z0-9.-]+)\1/g;
   for (const file of files) {
@@ -36,13 +38,23 @@ function collectAllEmittedDiagnosticCodes(): string[] {
       found.add(match[2]!);
     }
   }
+  // Include codes emitted by lowerMermaidArchitectureToCoralIr in mermaidSemantic.ts
+  const archText = readFileSync(MERMAID_SEMANTIC_FILE, 'utf8');
+  const lowerIdx = archText.indexOf('export function lowerMermaidArchitectureToCoralIr');
+  if (lowerIdx >= 0) {
+    let match: RegExpExecArray | null;
+    const slice = archText.slice(lowerIdx, archText.indexOf('export function parseMermaidBlockSemantic', lowerIdx));
+    while ((match = codePropRe.exec(slice)) !== null) {
+      found.add(match[2]!);
+    }
+  }
   return [...found].sort();
 }
 
-describe('Workstream C: Authoritative 90-code Mermaid loss categorization', () => {
-  it('explicitly classifies all 90 emitted Mermaid and verifier diagnostic codes into 60 semantic, 5 layout, 25 cosmetic', () => {
+describe('Workstream C: Authoritative 94-code Mermaid loss categorization (90 base + 4 IMP-11/IMP-13 architecture/C4 codes)', () => {
+  it('explicitly classifies all 94 emitted Mermaid and verifier diagnostic codes into 61 semantic, 7 layout, 26 cosmetic', () => {
     const emittedCodes = collectAllEmittedDiagnosticCodes();
-    expect(emittedCodes).toHaveLength(90);
+    expect(emittedCodes).toHaveLength(94);
     expect(emittedCodes).toContain('mermaid.input.nesting-exceeded');
     expect(emittedCodes).toContain('mermaid.input.nesting.exceeded');
 
@@ -62,9 +74,9 @@ describe('Workstream C: Authoritative 90-code Mermaid loss categorization', () =
     }
 
     expect(counts).toEqual({
-      semantic: 60,
-      layout: 5,
-      cosmetic: 25,
+      semantic: 61,
+      layout: 7,
+      cosmetic: 26,
     });
   });
 
