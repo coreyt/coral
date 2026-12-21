@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-09` postponed pending native Coral `uml-activity`)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-10` Structurizr DSL architecture importer)
 
 ---
 
@@ -106,7 +106,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Format | Status | Target Coral Notation | Notes |
 | --- | --- | --- | --- |
 | C4-PlantUML macros | Supported (`IMP-05`) | `architecture` | Lowered via `formats/plantuml.ts` (`46/49` black-box corpus pass) |
-| Structurizr DSL | Queued (`IMP-10`) | `architecture` | New additive importer `formats/structurizr.ts` |
+| Structurizr DSL | Supported (`IMP-10`) | `architecture` | New additive importer `formats/structurizr.ts` (`workspace`, `model`, flat & hierarchical identifiers, `person`, `softwareSystem`, `container`, `component`, `group`, `deploymentEnvironment`/`deploymentNode`/`infrastructureNode`/instances, `->` & `this`, `views`/`autoLayout`; `38/38` black-box corpus pass) |
 | Mermaid C4 macros | Queued (`IMP-11`) | `architecture` | Gated on `dev/0.2.21` Slice 40/70 rebase |
 
 ---
@@ -138,3 +138,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML class supported (`IMP-07`) | `IMP-07`: PlantUML class diagrams lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`20/20` class corpus pass, `159` classifiers/packages, `22` edges) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML state & ER supported (`IMP-08`) | `IMP-08`: PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML activity postponed (`IMP-09`) | `IMP-09` marked `blocked-on-language-spec` pending native Coral `uml-activity` notation (refused cleanly with `plantuml.activity.unsupported`) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | Structurizr DSL supported (`IMP-10`) | `IMP-10`: Additive `parseStructurizr` importer (`formats/structurizr.ts`) lowering Structurizr DSL workspaces to Coral `architecture` GraphIR 3 (`38/38` corpus pass, `0` warnings) |

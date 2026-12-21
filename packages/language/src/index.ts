@@ -83,6 +83,7 @@ export {
 } from './transpile/mermaid/index.js';
 export { parseDot, type DotParseOptions } from './formats/dot.js';
 export { parsePlantUml, type PlantUmlParseOptions } from './formats/plantuml.js';
+export { parseStructurizr, type StructurizrParseOptions } from './formats/structurizr.js';
 export { detectFormat, OPEN_FILE_ACCEPT, SOURCE_FORMATS, type SourceFormat, type FormatDetection } from './detect.js';
 
 // Diagnostics

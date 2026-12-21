@@ -138,7 +138,7 @@ Statuses: `queued` | `in-progress` | `ready-for-release` | `merged` |
 | `IMP-07` | PlantUML | Lower PlantUML `class` diagrams (`class`, `interface`, `abstract class`, `enum`, fields/methods, inheritance/composition/aggregation/dependency) into GraphIR 3 | `packages/language/src/formats/plantumlClass.ts` | GraphIR 3 (`uml-class`) | `ready-for-release` | `chore/importers` |
 | `IMP-08` | PlantUML | Lower PlantUML `state` (`[*]`, `state`, composite blocks, transitions) and `er` (`entity`, Crow's Foot links, `@startchen`) diagrams into GraphIR 3 | `packages/language/src/formats/plantumlStateEr.ts` | GraphIR 3 (`uml-state` / `erd`) | `ready-for-release` | `chore/importers` |
 | `IMP-09` | PlantUML | Lower PlantUML `activity` diagrams (`start`, `stop`, `:action;`, `if`/`else`/`endif`, `fork`/`end fork`, swimlanes, partitions) into native Coral `uml-activity` | `packages/language/src/formats/plantuml.ts` | Native `uml-activity` (not yet in Coral) | `blocked-on-language-spec` | — |
-| `IMP-10` | External Architecture DSL | Add Structurizr DSL architecture importer (`workspace`, `model`, `person`, `softwareSystem`, `container`, `component`, `->` relationships) lowered into Coral `architecture` GraphIR 3 | `packages/language/src/formats/structurizr.ts` (new, additive export) | GraphIR 3 (`architecture`) | `queued` | — |
+| `IMP-10` | External Architecture DSL | Add Structurizr DSL architecture importer (`workspace`, `model`, `person`, `softwareSystem`, `container`, `component`, `->` relationships) lowered into Coral `architecture` GraphIR 3 | `packages/language/src/formats/structurizr.ts` (new, additive export) | GraphIR 3 (`architecture`) | `ready-for-release` | `chore/importers` |
 
 ### Lane B — Gated on `dev/0.2.21` Rebase (`@graph-ir/core@0.2.5` + Slices 40 & 70)
 
@@ -166,3 +166,4 @@ to cherry-pick into an open `dev/0.2.x` release branch:
 | 2026-12-21 | `IMP-06` | `49bc05ee` | PlantUML sequence diagrams lowered to GraphIR 3 `Interaction` (`20/20` corpus pass, `77` participants, `74` messages) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
 | 2026-12-21 | `IMP-07` | `788fee0c` | PlantUML class diagrams lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`20/20` corpus pass, `159` classifiers/packages, `22` edges) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
 | 2026-12-21 | `IMP-08` | `0eaaed87` | PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
+| 2026-12-21 | `IMP-10` | `chore/importers` (`IMP-10`) | Structurizr DSL architecture importer (`parseStructurizr`, additive export) lowered to Coral `architecture` GraphIR 3 (`38/38` corpus pass, `0` warnings) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
