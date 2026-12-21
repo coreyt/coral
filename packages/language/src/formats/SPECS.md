@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-09` PlantUML activity diagrams)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-09` postponed pending native Coral `uml-activity`)
 
 ---
 
@@ -97,7 +97,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Sequence diagrams | Supported (`IMP-06`) | Lowered to GraphIR 3 `Interaction` (`uml-sequence` profile: participants, sync/async/return messages, activations, fragments, notes; `20/20` corpus pass) |
 | Class diagrams | Supported (`IMP-07`) | Lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`uml-class` profile: classes, abstract classes, interfaces, enums, members, packages, inheritance/realization/composition/aggregation; `20/20` corpus pass) |
 | State and ER diagrams | Supported (`IMP-08`) | Lowered to GraphIR 3 `uml-state` (`[*]`, composite states, pseudostates, history, behaviors, concurrent region diagnostics; `20/20` corpus pass) and `erd` (IE Crow's Foot `sourceEnd`/`targetEnd` markers + `@startchen`; `20/20` corpus pass) |
-| Activity diagrams | Supported (`IMP-09`) | Lowered to GraphIR 3 `flowchart` (`start`/`stop`/`end`/`kill`/`detach`, single/multi-line actions, `if`/`elseif`/`else`, `switch`/`case`, `while`/`repeat`/`break`, `fork`/`split`, `partition`, `|Swimlane|`, `label`/`goto`; `20/20` corpus pass) |
+| Activity diagrams | Postponed (`IMP-09`, `blocked-on-language-spec`) | Refused by name (`plantuml.activity.unsupported`) until Coral has a native `uml-activity` notation (fork/join bars, swimlanes, activity/flow finals) rather than degrading to generic `flowchart` |
 
 ---
 
@@ -137,4 +137,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML sequence supported (`IMP-06`) | `IMP-06`: PlantUML sequence diagrams lowered to GraphIR 3 `Interaction` (`20/20` sequence corpus pass, `77` participants, `74` messages) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML class supported (`IMP-07`) | `IMP-07`: PlantUML class diagrams lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`20/20` class corpus pass, `159` classifiers/packages, `22` edges) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML state & ER supported (`IMP-08`) | `IMP-08`: PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) |
-| 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML activity supported (`IMP-09`) | `IMP-09`: PlantUML `activity` lowered to GraphIR 3 `flowchart` (`20/20` activity corpus pass, `208` nodes, `205` edges) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML activity postponed (`IMP-09`) | `IMP-09` marked `blocked-on-language-spec` pending native Coral `uml-activity` notation (refused cleanly with `plantuml.activity.unsupported`) |

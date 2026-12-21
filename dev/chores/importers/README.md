@@ -114,6 +114,11 @@ prepared in sibling release worktrees:
 8. **Coordinated corpus integrity.** Any change that alters output for existing
    Mermaid/DOT/PlantUML corpus fixtures must update affected tests explicitly
    and note the downstream corpus impact in the commit message.
+9. **Semantic-notation parity before import.** If Coral does not yet have a
+   matching semantic diagram notation (for example `uml-activity`), postpone the
+   importer as `blocked-on-language-spec` and keep the external format cleanly
+   refused by name rather than degrading it into a lowest-common-denominator
+   notation like generic `flowchart`.
 
 ## 4. Prioritized Backlog Ledger
 
@@ -132,7 +137,7 @@ Statuses: `queued` | `in-progress` | `ready-for-release` | `merged` |
 | `IMP-06` | PlantUML | Lower PlantUML `sequence` diagrams (`participant`, `actor`, arrows, `alt`/`opt`/`loop`, `activate`/`deactivate`, `note`) into GraphIR 3 `interaction` | `packages/language/src/formats/plantumlSequence.ts` | GraphIR 3 (`uml-sequence`) | `ready-for-release` | `chore/importers` |
 | `IMP-07` | PlantUML | Lower PlantUML `class` diagrams (`class`, `interface`, `abstract class`, `enum`, fields/methods, inheritance/composition/aggregation/dependency) into GraphIR 3 | `packages/language/src/formats/plantumlClass.ts` | GraphIR 3 (`uml-class`) | `ready-for-release` | `chore/importers` |
 | `IMP-08` | PlantUML | Lower PlantUML `state` (`[*]`, `state`, composite blocks, transitions) and `er` (`entity`, Crow's Foot links, `@startchen`) diagrams into GraphIR 3 | `packages/language/src/formats/plantumlStateEr.ts` | GraphIR 3 (`uml-state` / `erd`) | `ready-for-release` | `chore/importers` |
-| `IMP-09` | PlantUML | Lower PlantUML `activity` diagrams (`start`, `stop`, `:action;`, `if`/`else`/`endif`, `fork`/`end fork`, partitions) into GraphIR 3 flowchart nodes/edges | `packages/language/src/formats/plantumlActivity.ts` | GraphIR 3 (`flowchart`) | `ready-for-release` | `chore/importers` |
+| `IMP-09` | PlantUML | Lower PlantUML `activity` diagrams (`start`, `stop`, `:action;`, `if`/`else`/`endif`, `fork`/`end fork`, swimlanes, partitions) into native Coral `uml-activity` | `packages/language/src/formats/plantuml.ts` | Native `uml-activity` (not yet in Coral) | `blocked-on-language-spec` | — |
 | `IMP-10` | External Architecture DSL | Add Structurizr DSL architecture importer (`workspace`, `model`, `person`, `softwareSystem`, `container`, `component`, `->` relationships) lowered into Coral `architecture` GraphIR 3 | `packages/language/src/formats/structurizr.ts` (new, additive export) | GraphIR 3 (`architecture`) | `queued` | — |
 
 ### Lane B — Gated on `dev/0.2.21` Rebase (`@graph-ir/core@0.2.5` + Slices 40 & 70)
@@ -161,4 +166,3 @@ to cherry-pick into an open `dev/0.2.x` release branch:
 | 2026-12-21 | `IMP-06` | `49bc05ee` | PlantUML sequence diagrams lowered to GraphIR 3 `Interaction` (`20/20` corpus pass, `77` participants, `74` messages) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
 | 2026-12-21 | `IMP-07` | `788fee0c` | PlantUML class diagrams lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`20/20` corpus pass, `159` classifiers/packages, `22` edges) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
 | 2026-12-21 | `IMP-08` | `0eaaed87` | PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
-| 2026-12-21 | `IMP-09` | `chore/importers` (`IMP-09`) | PlantUML `activity` lowered to GraphIR 3 `flowchart` (`20/20` corpus pass, `208` nodes, `205` edges) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |

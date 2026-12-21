@@ -161,6 +161,7 @@ component "Outside" as out
 it.each([
   ['note right of api: private note', 'plantuml.note.dropped', true],
   ['component "API" as api #red', 'plantuml.colour.dropped', true],
+  ['start\n:Process;\nstop', 'plantuml.activity.unsupported', false],
 ] as const)('reports the bounded PlantUML disposition for %s', (body, code, success) => {
   const result = parsePlantUml(`@startuml\ncomponent "API" as api\n${body}\n@enduml`);
   expect(result.success).toBe(success);
@@ -615,83 +616,5 @@ PLACES =1= ORDER
     expect(r.graph?.edges).toHaveLength(2);
     expect(r.graph?.edges[0].targetEnd).toEqual({ marker: { kind: 'one-or-many', fill: 'unspecified' } });
     expect(r.graph?.edges[1]).toMatchObject({ type: 'identifying', targetEnd: { marker: { kind: 'one', fill: 'unspecified' } } });
-  });
-});
-
-describe('IMP-09: PlantUML activity diagrams lowered to GraphIR 3 flowchart', () => {
-  it('lowers start/stop, actions, if/elseif/else, while/repeat loops, fork/join, swimlanes, and partitions', () => {
-    const r = parsePlantUml(`@startuml
-title Order Fulfillment
-|Customer|
-start
-:Place Order;
-|Warehouse|
-partition "Validation" {
-  if (In Stock?) then (yes)
-    :Reserve Items;
-  else (no)
-    :Notify Backorder;
-    stop
-  endif
-}
-fork
-  :Charge Card;
-fork again
-  :Pack Shipment;
-end fork
-repeat
-  :Attempt Delivery;
-repeat while (Delivered?) is (no) not (yes)
-stop
-@enduml`);
-
-    expect(r.success).toBe(true);
-    expect(r.graph?.name).toBe('Order Fulfillment');
-    expect(r.graph?.metadata).toMatchObject({
-      notation: 'flowchart',
-      custom: { sourceDialect: 'plantuml-activity' },
-    });
-
-    const lanes = r.graph?.nodes.filter((n) => n.type === 'group' && n.properties?.swimlane === true);
-    expect(lanes?.map((l) => l.label)).toEqual(['Customer', 'Warehouse']);
-
-    // Flatten all nodes across groups to verify semantics
-    const allNodes: Array<{ id: string; type: string; label?: string }> = [];
-    const walk = (list: typeof r.graph.nodes) => {
-      for (const n of list) {
-        allNodes.push(n);
-        if (n.children) walk(n.children);
-      }
-    };
-    walk(r.graph!.nodes);
-
-    expect(allNodes.some((n) => n.type === 'terminal' && n.label === 'Start')).toBe(true);
-    expect(allNodes.some((n) => n.type === 'decision' && n.label === 'In Stock?')).toBe(true);
-    expect(allNodes.some((n) => n.type === 'group' && n.label === 'Validation')).toBe(true);
-    expect(allNodes.some((n) => n.type === 'decision' && n.label === 'Delivered?')).toBe(true);
-    expect(allNodes.filter((n) => n.type === 'terminal' && n.label === 'Stop')).toHaveLength(2);
-    expect(r.graph!.edges.some((e) => e.label === 'yes')).toBe(true);
-    expect(r.graph!.edges.some((e) => e.label === 'no')).toBe(true);
-  });
-
-  it('supports switch/case, labeled/styled arrows, multi-line actions, break, and goto labels', () => {
-    const r = parsePlantUml(`@startuml
-start
-switch (tier)
-case (gold)
-  -[#blue,dashed]-> Priority;
-  :Expedite
-  shipping;
-case (standard)
-  :Standard shipping;
-endswitch
-stop
-@enduml`);
-
-    expect(r.success).toBe(true);
-    expect(r.graph?.metadata?.notation).toBe('flowchart');
-    expect(r.graph?.edges.some((e) => e.label === 'gold')).toBe(true);
-    expect(r.graph?.edges.some((e) => e.label === 'standard')).toBe(true);
-    expect(r.graph?.nodes.some((n) => n.label === 'Expedite\nshipping')).toBe(true);
   });
 });
