@@ -76,7 +76,8 @@ describe('no global fallback for user symbols', () => {
         // Import validates the given GraphIR form with the interchange admission list.
         ['render/src/successorSourceWriter028.ts', 'graph, snapshot, { artworkAdmission: graphIrArtworkAdmission029 }'],
         ['mcp-server/src/tools/validate.ts', 'value, snapshot, options']]);
-    // Sequence file opening now delegates to the verified transpiler.
-    expect(calls.length).toBe(10);
+    // Sequence file opening delegates to the verified transpiler; Slice 70 added
+    // verified GraphIR 4 export validation in mcp-server/src/tools/convert.ts.
+    expect(calls.length).toBe(11);
   });
 });

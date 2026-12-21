@@ -894,14 +894,18 @@ function boundaryMinimumExtent(
   if (!scope) return required;
   for (const constraint of constraints) {
     if (constraint.kind !== 'boundary' || constraint.scope.kind !== 'node'
-      || constraint.scope.nodeId !== scopeId
-      || (axis === 'x' ? constraint.side !== 'right' : constraint.side !== 'bottom')) continue;
+      || constraint.scope.nodeId !== scopeId) continue;
+    const content = Boolean((constraint as SpatialConstraint & { contentBoundary028?: boolean }).contentBoundary028);
+    const trailingSide = axis === 'x' ? constraint.side === 'right' : constraint.side === 'bottom';
+    if (!content && !trailingSide) continue;
     const subject = rects.get(constraint.subject.nodeId);
     if (!subject) continue;
     if (!isAncestor(scopeId, subject.id, records)) continue;
     const subjectSize = axis === 'x' ? subject.width : subject.height;
     const relativeTrailing = subject.absolutePosition[axis] - scope.absolutePosition[axis] + subjectSize;
-    required = Math.max(required, relativeTrailing + (constraint.inset ?? 0));
+    const pad = content ? records.get(scopeId)?.padding ?? zeroPadding() : zeroPadding();
+    const trailPad = content ? (axis === 'x' ? pad.right : pad.bottom) : 0;
+    required = Math.max(required, relativeTrailing + trailPad + (constraint.inset ?? 0));
   }
   return required;
 }
@@ -978,7 +982,13 @@ function applyJointEqualitySizes(
         const horizontal = constraint.side === 'left' || constraint.side === 'right';
         if ((axis === 'x') !== horizontal) continue;
         if (constraint.scope.kind !== 'node') continue;
+        const content = Boolean((constraint as SpatialConstraint & { contentBoundary028?: boolean }).contentBoundary028);
+        const pad = content ? records.get(constraint.scope.nodeId)?.padding ?? zeroPadding() : zeroPadding();
         const leading = constraint.side === 'left' || constraint.side === 'top';
+        const inset = constraint.inset ?? 0;
+        const offset = (content
+          ? (leading ? (axis === 'x' ? pad.left : pad.top) : (axis === 'x' ? pad.right : pad.bottom))
+          : 0) + inset;
         const terms: Array<{ kind: 'position' | 'size'; id: string; coefficient: number }> = [
           { kind: 'position', id: constraint.subject.nodeId, coefficient: 1 },
           { kind: 'position', id: constraint.scope.nodeId, coefficient: -1 },
@@ -987,7 +997,7 @@ function applyJointEqualitySizes(
           { kind: 'size', id: constraint.subject.nodeId, coefficient: 1 },
           { kind: 'size', id: constraint.scope.nodeId, coefficient: -1 },
         );
-        equation(terms, leading ? (constraint.inset ?? 0) : -(constraint.inset ?? 0));
+        equation(terms, leading ? offset : -offset);
         continue;
       }
       if (constraint.kind === 'relative') {
@@ -1250,8 +1260,27 @@ function applyJointLinearSizes(
     for (const constraint of constraints) {
       if (constraint.kind === 'boundary') {
         if (constraint.scope.kind !== 'node') continue;
+        const content = Boolean((constraint as SpatialConstraint & { contentBoundary028?: boolean }).contentBoundary028);
         const horizontal = constraint.side === 'left' || constraint.side === 'right';
-        if ((axis === 'x') !== horizontal) continue;
+        const relevant = (axis === 'x') === horizontal;
+        if (!content && !relevant) continue;
+        const pad = content ? records.get(constraint.scope.nodeId)?.padding ?? zeroPadding() : zeroPadding();
+        const leadPad = content ? (axis === 'x' ? pad.left : pad.top) : 0;
+        const trailPad = content ? (axis === 'x' ? pad.right : pad.bottom) : 0;
+        const inset = constraint.inset ?? 0;
+        if (content) {
+          inequality([
+            { kind: 'position', id: constraint.scope.nodeId, coefficient: 1 },
+            { kind: 'position', id: constraint.subject.nodeId, coefficient: -1 },
+          ], -(leadPad + inset));
+          inequality([
+            { kind: 'position', id: constraint.subject.nodeId, coefficient: 1 },
+            { kind: 'size', id: constraint.subject.nodeId, coefficient: 1 },
+            { kind: 'position', id: constraint.scope.nodeId, coefficient: -1 },
+            { kind: 'size', id: constraint.scope.nodeId, coefficient: -1 },
+          ], -(trailPad + inset));
+        }
+        if (!relevant) continue;
         const leading = constraint.side === 'left' || constraint.side === 'top';
         const terms: LinearTerm[] = [
           { kind: 'position', id: constraint.subject.nodeId, coefficient: 1 },
@@ -1261,7 +1290,7 @@ function applyJointLinearSizes(
           { kind: 'size', id: constraint.subject.nodeId, coefficient: 1 },
           { kind: 'size', id: constraint.scope.nodeId, coefficient: -1 },
         );
-        equation(terms, leading ? (constraint.inset ?? 0) : -(constraint.inset ?? 0));
+        equation(terms, leading ? leadPad + inset : -(trailPad + inset));
         continue;
       }
       if (constraint.kind === 'relative') {
@@ -3767,7 +3796,7 @@ function repairOverlaps(
     let moved = false;
     for (const [left, right] of overlaps) {
       if (left.fixed && right.fixed) continue;
-      let best: { rects: Map<string, MutableRect>; overlaps: number; separation: MinimumSeparation028 } | undefined;
+      let best: { rects: Map<string, MutableRect>; overlaps: number; contained: boolean; separation: MinimumSeparation028 } | undefined;
       for (const moving of [right, left]) {
         if (moving.fixed) continue;
         const stationary = moving.id === right.id ? left : right;
@@ -3788,7 +3817,10 @@ function repairOverlaps(
                 minimumSeparations: [...repairedSeparations, separation],
                 preserveNonnegativeOrigins: minimumSeparations.length > 0 })) continue;
           const count = overlappingPairs(trial, records).length;
-          if (!best || count < best.overlaps) best = { rects: trial, overlaps: count, separation };
+          const contained = containmentSatisfied(trial, records);
+          if (!best || count < best.overlaps || (count === best.overlaps && contained && !best.contained)) {
+            best = { rects: trial, overlaps: count, contained, separation };
+          }
         }
       }
       if (best) {
@@ -4110,13 +4142,19 @@ function resolveTypedGeometry028(typed: SpatialConstraint028[], graph: GraphIR,
       }
       const all = [...legacyConstraints, ...constraints.map(nodeConstraint028)];
       fitAutoContainersForConstraints(all, rects, indexed, minimumSeparations);
-      if (!differenceFeasible(all, rects, indexed, true, { minimumSeparations })) return undefined;
-      let overlapDiagnostics: SpatialLayoutDiagnostic[];
-      try { overlapDiagnostics = repairOverlaps(rects, indexed, all, minimumSeparations); }
-      catch (error) { if (error instanceof SpatialLayoutError) return undefined; throw error; }
+      const resizeLimit = Math.max(2, indexed.size * 2);
+      let overlapDiagnostics: SpatialLayoutDiagnostic[] = [];
+      for (let resizePass = 0; resizePass < resizeLimit; resizePass += 1) {
+        if (!differenceFeasible(all, rects, indexed, true, { minimumSeparations })) return undefined;
+        try { overlapDiagnostics = repairOverlaps(rects, indexed, all, minimumSeparations); }
+        catch (error) { if (error instanceof SpatialLayoutError) return undefined; throw error; }
+        if (!resizeAutoContainers(rects, indexed, all, false)) break;
+      }
       if (!containmentSatisfied(rects, indexed) || !all.every((c) => constraintSatisfied(c, rects, indexed))) return undefined;
       const movedNodes = [...nodeRects.keys()].some((id) => !close(rects.get(id)!.absolutePosition.x, nodeRects.get(id)!.absolutePosition.x) ||
-        !close(rects.get(id)!.absolutePosition.y, nodeRects.get(id)!.absolutePosition.y));
+        !close(rects.get(id)!.absolutePosition.y, nodeRects.get(id)!.absolutePosition.y) ||
+        !close(rects.get(id)!.width, nodeRects.get(id)!.width) ||
+        !close(rects.get(id)!.height, nodeRects.get(id)!.height));
       for (const id of nodeRects.keys()) nodeRects.set(id, rects.get(id)!);
       labels = {};
       for (const [key, ref] of references) if (ref.kind === 'node-label' || ref.kind === 'edge-label') {

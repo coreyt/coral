@@ -1210,8 +1210,27 @@ export function prepareSpatialScene028(
     }
     for (const part of unshifted) if (part.role === 'node-label' || part.role === 'edge-label')
       rectangles.set(`${part.role}:${part.owner.id}`, part.bounds);
-    const failed = verifySpatialConstraints028({ ...(options.semanticGraph ?? graph),
-      spatialConstraints028 } as GraphIR & SpatialSidecar028, rectangles, spatialConstraints028.filter((c) => c.strength !== 'preferred'));
+    const resolvedPaddingById = new Map<string, NonNullable<NonNullable<GraphNode['layoutOptions']>['padding']>>();
+    const collectPadding = (nodes: readonly GraphNode[]) => {
+      for (const node of nodes) {
+        if (node.layoutOptions?.padding) resolvedPaddingById.set(node.id, node.layoutOptions.padding);
+        if (node.children?.length) collectPadding(node.children);
+      }
+    };
+    collectPadding(graph.nodes);
+    const withResolvedPadding = (nodes: readonly GraphNode[]): GraphNode[] => nodes.map((node) => {
+      const resolvedPadding = node.layoutOptions?.padding ?? resolvedPaddingById.get(node.id);
+      return {
+        ...node,
+        ...(resolvedPadding ? { layoutOptions: { ...node.layoutOptions, padding: resolvedPadding } } : {}),
+        ...(node.children?.length ? { children: withResolvedPadding(node.children) } : {}),
+      };
+    });
+    const verifyGraph = options.semanticGraph
+      ? { ...options.semanticGraph, nodes: withResolvedPadding(options.semanticGraph.nodes), spatialConstraints028 }
+      : { ...graph, spatialConstraints028 };
+    const failed = verifySpatialConstraints028(verifyGraph as GraphIR & SpatialSidecar028, rectangles,
+      spatialConstraints028.filter((c) => c.strength !== 'preferred'));
     if (failed.length) throw new RenderCapabilityError(failed.map((id) => ({ code: 'render.capability.scene-layout' as const,
       subject: { kind: 'graph' as const, id: graph.id ?? '' }, message: `Final scene failed required spatial constraint "${id}"` })));
   }

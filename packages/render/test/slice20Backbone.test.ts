@@ -30,7 +30,10 @@ import { projectInstalledSourceToSuccessor028 } from '../src/successorSourceProj
 import { verifyPortableSuccessorSource028 } from '../src/successorPortableExport028.js';
 import { auditCatalogPortContracts0211 } from '../src/layout/portSlotAllocator0211.js';
 import { normalizePreparedScene0211 } from '../src/quality/diagramQuality0211.js';
-import { prepareSpatialScene028 } from '../src/svg/serialize.js';
+import { prepareSpatialScene028, containerLayoutOptions028 } from '../src/svg/serialize.js';
+import { layoutGraphForSvg } from '../src/svg/layout.js';
+import { runCoralCli, type CoralCliIo } from '../src/cliMain.js';
+import { successorSourceDisplay028 } from '../src/successorSourceDisplay028.js';
 import { notationNode } from '../src/textRenderer/notations.js';
 import { stateCircleRadius0217 } from '../src/stateVisual0217.js';
 
@@ -320,5 +323,123 @@ describe('Slice 20 render backbone', () => {
     ].join('\n');
     const verifiedGroup = verifyPortableSuccessorSource028(groupSrc);
     expect(verifiedGroup.diagnostics.filter((d) => d.code === 'coral.successor.validation.failed')).toEqual([]);
+  });
+
+  const runCliRenderSvg = async (source: string) => {
+    let stdout = '';
+    let stderr = '';
+    const io: CoralCliIo = {
+      readStdin: async () => source,
+      readFileText: async (filePath) => {
+        throw new Error(`ENOENT: ${filePath}`);
+      },
+      writeStdout: (chunk) => {
+        stdout += chunk;
+      },
+      writeStderr: (chunk) => {
+        stderr += chunk;
+      },
+    };
+    const code = await runCoralCli(['render', '--format', 'svg'], io);
+    return { code, stdout, stderr };
+  };
+
+  it.each([
+    { side: 'left', inset: 0 },
+    { side: 'right', inset: 0 },
+    { side: 'top', inset: 0 },
+    { side: 'bottom', inset: 0 },
+    { side: 'left', inset: 24 },
+    { side: 'right', inset: 24 },
+  ] as const)(
+    'renders 0.2.14 plain group boundary constraint on $side (inset: $inset) inside padded content box',
+    async ({ side, inset }) => {
+      const params = inset > 0 ? ` [inset: ${inset}]` : '';
+      const src = [
+        '@diagram architecture',
+        '@coralVersion "0.2.14"',
+        'g group as "G" {',
+        '  a service as "A"',
+        '  b service as "B"',
+        '}',
+        'g.a -> g.b',
+        `constraint b1: node g.a at the ${side} of group g${params}`,
+      ].join('\n');
+
+      const rendered = await runCliRenderSvg(src);
+      expect(rendered.stderr).toBe('');
+      expect(rendered.code).toBe(0);
+      expect(rendered.stdout).toContain('<svg');
+      expect(rendered.stdout).not.toMatch(/\b(?:NaN|Infinity)\b/);
+
+      const projected = projectInstalledSourceToSuccessor028(src);
+      expect(projected.diagnostics).toEqual([]);
+      const display = successorSourceDisplay028(projected.graph!);
+      const svgOptions = { theme: 'light' as const, style: 'hifi' as const, renderStyle: 'hifi' as const, notation: 'architecture', layoutDirection: 'RIGHT' as const };
+      const laidOut = await layoutGraphForSvg(display, { direction: 'RIGHT', svgOptions });
+      expect(laidOut.layoutDiagnostics028 ?? []).toEqual([]);
+
+      const group = laidOut.nodes.find((n) => n.id === 'g')!;
+      const nodeA = laidOut.nodes.find((n) => n.id === 'g.a')!;
+      const pad = containerLayoutOptions028(display.nodes.find((n) => n.id === 'g')!, svgOptions, true)?.padding
+        ?? { top: 0, right: 0, bottom: 0, left: 0 };
+
+      const left = group.position!.x + pad.left + inset;
+      const right = group.position!.x + group.dimensions!.width - pad.right - inset;
+      const top = group.position!.y + pad.top + inset;
+      const bottom = group.position!.y + group.dimensions!.height - pad.bottom - inset;
+      if (side === 'left') expect(nodeA.position!.x).toBeCloseTo(left, 1);
+      if (side === 'right') expect(nodeA.position!.x + nodeA.dimensions!.width).toBeCloseTo(right, 1);
+      if (side === 'top') expect(nodeA.position!.y).toBeCloseTo(top, 1);
+      if (side === 'bottom') expect(nodeA.position!.y + nodeA.dimensions!.height).toBeCloseTo(bottom, 1);
+      expect(nodeA.position!.x).toBeGreaterThanOrEqual(left - 0.5);
+      expect(nodeA.position!.x + nodeA.dimensions!.width).toBeLessThanOrEqual(right + 0.5);
+      expect(nodeA.position!.y).toBeGreaterThanOrEqual(top - 0.5);
+      expect(nodeA.position!.y + nodeA.dimensions!.height).toBeLessThanOrEqual(bottom + 0.5);
+    },
+  );
+
+  it.each(['left', 'right', 'top', 'bottom'] as const)(
+    'renders 0.2.21 infrastructure vpc boundary constraint on %s and nested subnet inset cleanly',
+    async (side) => {
+      const src = [
+        '@diagram infrastructure',
+        '@coralVersion "0.2.21"',
+        'vpc vpc [provider: "k8s", technology: "EKS"] as "Prod Cluster" {',
+        '  sub subnet [provider: "k8s", technology: "Namespace"] as "App NS" {',
+        '    api container [provider: "k8s", technology: "Deployment"] as "Orders API"',
+        '    worker container [provider: "k8s", technology: "Worker"] as "Worker"',
+        '  }',
+        '}',
+        'vpc.sub.api -> vpc.sub.worker [technology: "gRPC"] as "dispatch"',
+        `constraint b1: node vpc.sub at the ${side} of group vpc`,
+        'constraint b2: node vpc.sub.api at the left of group vpc.sub [inset: 12]',
+      ].join('\n');
+
+      const rendered = await runCliRenderSvg(src);
+      expect(rendered.stderr).toBe('');
+      expect(rendered.code).toBe(0);
+      expect(rendered.stdout).toContain('<svg');
+      expect(rendered.stdout).not.toMatch(/\b(?:NaN|Infinity)\b/);
+    },
+  );
+
+  it('renders 0.2.21 uml-state composite boundary constraint cleanly', async () => {
+    const src = [
+      '@diagram uml-state',
+      '@coralVersion "0.2.21"',
+      'Active composite as "Active" {',
+      '  Idle state as "Idle"',
+      '  Run state as "Run"',
+      '}',
+      'Active.Idle -> Active.Run',
+      'constraint b1: node Active.Idle at the top of group Active',
+    ].join('\n');
+
+    const rendered = await runCliRenderSvg(src);
+    expect(rendered.stderr).toBe('');
+    expect(rendered.code).toBe(0);
+    expect(rendered.stdout).toContain('<svg');
+    expect(rendered.stdout).not.toMatch(/\b(?:NaN|Infinity)\b/);
   });
 });

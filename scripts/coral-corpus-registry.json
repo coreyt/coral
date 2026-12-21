@@ -18,6 +18,8 @@
       "packages/language/test/compact-ends.test.ts#6beb8d7e866a20df",
       "packages/language/test/compact-ends.test.ts#c4e79222b6a58433",
       "packages/language/test/compact-ends.test.ts#ff03fce563926db7",
+      "packages/language/test/edition0221.test.ts#d0af4cd818e11cdc",
+      "packages/language/test/edition0221.test.ts#f508eec8c02eb5ab",
       "packages/language/test/geometry.test.ts#0c55c9e8cab897c6",
       "packages/language/test/geometry.test.ts#704becf83cac2d8e",
       "packages/language/test/identity.test.ts#3f0d634d029ef69f",
@@ -155,6 +157,15 @@
         "coral.brace.unparsed",
         "coral.node.data-field.invalid",
         "coral.node.id.invalid"
+      ],
+      "packages/language/test/edition0221.test.ts#173c0ba63c24eaf5": [
+        "coral.edge.port.invalid"
+      ],
+      "packages/language/test/edition0221.test.ts#58362e66ee55b85c": [
+        "coral.edge.port.conflict"
+      ],
+      "packages/language/test/edition0221.test.ts#a504b0dad6d3bbf9": [
+        "coral.edge.port.invalid"
       ],
       "packages/language/test/identity.test.ts#aabd405347439c92": [
         "coral.node.id.invalid"
@@ -299,6 +310,7 @@
       "valid": [
         "packages/diagram-editor/test/diagnosticPropagation.test.ts#c308f278efb4c760",
         "packages/diagram-editor/test/llm/graph-interchange-fixture.test.ts#73aab2b40636311c",
+        "packages/diagram-editor/test/slice20Backbone.test.tsx#ce225fd9a34c8aae",
         "packages/diagram-editor/test/slice35StateVisual028.test.ts#692804f01989830e",
         "packages/diagram-editor/test/acceptance028.test.ts#019f3119d5c7e9fc",
         "packages/diagram-editor/test/acceptance028.test.ts#11b8899189d938ca",
