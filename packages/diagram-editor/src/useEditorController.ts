@@ -78,6 +78,7 @@ import {
   editionAdmits0214,
   editionAdmits0217,
   editionAdmitsUserSymbols029,
+  isContainerKind028,
 } from '@coral-viz/language';
 import {
   buildCliRenderCommand,
@@ -8687,8 +8688,25 @@ export function useEditorController() {
         ),
       ...(symbolEntries029 ? { symbolEntries029 } : {}),
       parentOptions: authoringSession.sourceText028 !== undefined
-        ? flattenAuthoringNodes(authoringGraph).filter((node) => isContainerNode028(node, notation))
-          .map((node) => ({ id: node.id, label: node.label ?? node.id }))
+        ? (() => {
+          const parsed = parseInstalledDocument028(authoringSession.sourceText028);
+          const bracedIds = new Set(
+            parsed.syntax.statements
+              .filter((item): item is typeof item & { kind: 'node'; qualifiedId: string } =>
+                item.kind === 'node' && Boolean(item.blockClose) && item.qualifiedId !== undefined)
+              .map((item) => item.qualifiedId),
+          );
+          const effectiveVersion = parsed.header.header?.effectiveCoralVersion ?? parsed.header.effectiveCoralVersion;
+          const admits0214 = effectiveVersion !== undefined && editionAdmits0214(effectiveVersion);
+          const admits0217 = effectiveVersion !== undefined && editionAdmits0217(effectiveVersion);
+          const profileId = parsed.header.header?.profile.id ?? notation;
+          return flattenAuthoringNodes(authoringGraph)
+            .filter((node) => !node.classifier && (
+              isContainerNode028(node, notation)
+              || (bracedIds.has(node.id) && isContainerKind028(profileId, node.type, admits0214, admits0217))
+            ))
+            .map((node) => ({ id: node.id, label: node.label ?? node.id }));
+        })()
         : getAuthoringParentOptions(authoringGraph, notation),
       endpoints: authoringEndpoints,
       // Only a submit that changed the document makes it confirm-protected

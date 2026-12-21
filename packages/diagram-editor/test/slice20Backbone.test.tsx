@@ -373,4 +373,42 @@ describe('Slice 20 diagram-editor backbone', () => {
     expect(screen.getByRole('region', { name: 'Columns' })).toBeTruthy();
     expect(screen.getByText('Columns')).toBeTruthy();
   });
+
+  it('nests first child inside empty braced infrastructure cloud and namespace while rejecting braceless leaves (CAR-V-2)', () => {
+    const emptyCloud = '@diagram infrastructure\n@coralVersion "0.2.14"\nc1 cloud {}\n';
+    const cloudChild = appendSourceOwnedNode028(emptyCloud, { id: 'vm1', type: 'compute', parentId: 'c1' });
+    expect(cloudChild).toContain('c1 cloud {');
+    expect(cloudChild).toContain('  vm1 compute');
+    const cloudDropped = appendSourceOwnedNodeAtPosition0220(
+      emptyCloud,
+      { id: 'vm1', type: 'compute', parentId: 'c1' },
+      { x: 120, y: 140 },
+      { pinned: false, parentOffset: { x: 20, y: 20 } },
+    );
+    expect(cloudDropped).toMatch(/c1 cloud \{[\s\S]*vm1 compute @ \(100, 120\)/);
+
+    const emptyNs = '@diagram infrastructure\n@coralVersion "0.2.14"\nns1 namespace {}\n';
+    const nsChild = appendSourceOwnedNode028(emptyNs, { id: 'vm1', type: 'compute', parentId: 'ns1' });
+    expect(nsChild).toContain('ns1 namespace {');
+    expect(nsChild).toContain('  vm1 compute');
+    const nsDropped = appendSourceOwnedNodeAtPosition0220(
+      emptyNs,
+      { id: 'vm1', type: 'compute', parentId: 'ns1' },
+      { x: 120, y: 140 },
+      { pinned: false, parentOffset: { x: 20, y: 20 } },
+    );
+    expect(nsDropped).toMatch(/ns1 namespace \{[\s\S]*vm1 compute @ \(100, 120\)/);
+
+    const bracelessCloud = '@diagram infrastructure\n@coralVersion "0.2.14"\nc2 cloud as "Internet"\n';
+    expect(() => appendSourceOwnedNode028(bracelessCloud, { id: 'vm1', type: 'compute', parentId: 'c2' }))
+      .toThrow(/has no addressable closing brace/);
+    const leafFallback = appendSourceOwnedNodeAtPosition0220(
+      bracelessCloud,
+      { id: 'vm1', type: 'compute', parentId: 'c2' },
+      { x: 200, y: 220 },
+      { pinned: false, parentOffset: { x: 100, y: 100 } },
+    );
+    expect(leafFallback).toContain('vm1 compute @ (200, 220)');
+    expect(leafFallback).not.toContain('c2 cloud {');
+  });
 });

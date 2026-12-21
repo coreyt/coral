@@ -803,7 +803,11 @@ export function appendSourceOwnedNode028(original: string, input: SourceOwnedNod
     'coral.editor.source-node.sequence: a flat sequence diagram accepts only top-level participants or actors',
   );
   const parent = input.parentId ? findNode(before.graph.nodes, input.parentId) : undefined;
-  if (input.parentId && (!parent || !isContainerNode028(parent, notationOrProfile))) throw new Error(
+  const canParent = Boolean(parent) && !parent!.classifier && (
+    isContainerNode028(parent!, notationOrProfile)
+    || isContainerKind028(profileId, parent!.type, admits0214, admits0217)
+  );
+  if (input.parentId && !canParent) throw new Error(
     `coral.editor.source-node.parent: ${input.parentId} is not a declared container`,
   );
   const newline = newlineOf029(source);
@@ -871,9 +875,15 @@ export function appendSourceOwnedNodeAtPosition0220(
   let effectiveInput: SourceOwnedNodeDraft028 = input;
   let nested = false;
   if (input.parentId !== undefined) {
-    const before = projectInstalledSourceToSuccessor028(original);
+    const parsedBefore = parseInstalledDocument028(original);
+    const before = projectInstalledSourceToSuccessor028(parsedBefore);
+    const effectiveVersion = parsedBefore.header.header?.effectiveCoralVersion ?? parsedBefore.header.effectiveCoralVersion;
+    const admits0214 = effectiveVersion !== undefined && editionAdmits0214(effectiveVersion);
+    const admits0217 = effectiveVersion !== undefined && editionAdmits0217(effectiveVersion);
+    const profileId = before.graph?.profile.id;
+    const notationOrProfile = before.graph?.catalog.id ?? profileId;
     const parent = before.graph ? findNode(before.graph.nodes, input.parentId) : undefined;
-    const syntax = parseInstalledDocument028(original).syntax.statements.find(
+    const syntax = parsedBefore.syntax.statements.find(
       (item) => item.kind === 'node' && item.qualifiedId === input.parentId,
     );
     const nonInline = syntax?.kind === 'node' && (() => {
@@ -881,7 +891,11 @@ export function appendSourceOwnedNodeAtPosition0220(
       const parentIndent = original.slice(parentLineStart, syntax.id.range.start.offset);
       return /^[ \t]*$/.test(parentIndent);
     })();
-    if (parent && isContainerNode028(parent, before.graph?.catalog.id ?? before.graph?.profile.id) && syntax?.kind === 'node' && Boolean(syntax.blockClose) && nonInline) {
+    const canParent = Boolean(parent) && !parent!.classifier && (
+      isContainerNode028(parent!, notationOrProfile)
+      || isContainerKind028(profileId, parent!.type, admits0214, admits0217)
+    );
+    if (canParent && syntax?.kind === 'node' && Boolean(syntax.blockClose) && nonInline) {
       nested = true;
     } else {
       const { parentId: _omitted, ...topLevel } = input;
