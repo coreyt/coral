@@ -1,6 +1,6 @@
 {
   "name": "coral",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "private": true,
   "description": "General-purpose graph visualization and diagram tooling",
   "workspaces": [
@@ -71,7 +71,8 @@
     "check:graphir-adoption": "node scripts/verify-graphir-adoption.mjs",
     "api-compat": "npm run test:api-compat && npm run test:graphir-adoption && npm run typecheck",
     "smoke:native": "node scripts/native-smoke.mjs",
-    "check:docs": "node scripts/check-docs-structure.mjs && node --test scripts/library-docs.test.mjs scripts/contributor-docs.test.mjs scripts/markdown-corpus.test.mjs scripts/documentation-examples.test.mjs && node scripts/check-markdown-links.mjs",
+    "check:diagrams": "node scripts/check-dogfood-diagrams.mjs",
+    "check:docs": "node scripts/check-docs-structure.mjs && node --test scripts/library-docs.test.mjs scripts/contributor-docs.test.mjs scripts/markdown-corpus.test.mjs scripts/documentation-examples.test.mjs && node scripts/check-markdown-links.mjs && node scripts/check-dogfood-diagrams.mjs",
     "lint:md": "markdownlint-cli2",
     "test:markdownlint": "node --test tools/markdownlint/",
     "test:library-docs": "node --test scripts/library-docs.test.mjs",

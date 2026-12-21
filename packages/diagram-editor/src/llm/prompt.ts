@@ -47,6 +47,7 @@ If a requested feature cannot be written in the approved grammar, explain the li
 ## Example
 ~~~coral
 @diagram flowchart
+@coralVersion "0.2.21"
 start terminal as "Start"
 review process as "Review order"
 done terminal as "Done"

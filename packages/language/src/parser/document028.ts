@@ -4,6 +4,15 @@ import { editionAdmitsUserSymbols029, parseHeader028, type HeaderRuntime028 } fr
 import { parseSymbolDefinitions029, type SymbolDefinitionOptions029,
   type UserSymbolDefinition } from './symbolDefinitions029.js';
 
+function hasMaskedCoralVersionDirective(source: string, body: string): boolean {
+  const srcLines = source.split('\n');
+  const bodyLines = body.split('\n');
+  for (let i = 0; i < srcLines.length; i++) {
+    if (/^[ \t]*@coralVersion\b/.test(srcLines[i]!) && (bodyLines[i] ?? '').trim() === '') return true;
+  }
+  return false;
+}
+
 /** Staged source-document reader; the GraphIR 4 persistence path is a later gate. */
 export function parseDocument028(source: string, runtime: HeaderRuntime028,
   options: SymbolDefinitionOptions029 = {}): {
@@ -14,11 +23,14 @@ export function parseDocument028(source: string, runtime: HeaderRuntime028,
   graph?: GraphIR;
 } {
   const header = parseHeader028(source, runtime);
+  const explicitCoralVersion = header.header?.explicit.coralVersion
+    ?? hasMaskedCoralVersionDirective(header.source, header.body);
   // Preserve independently valid body syntax for editing even if profile
   // identity fails. Never offer a semantic graph without a resolved header.
   const body = parseCandidate028(header.body, {
     ...(header.header ? { profile: header.header.diagramType } : {}),
-    ...(header.effectiveCoralVersion ? { edition: header.effectiveCoralVersion } : {}) });
+    ...(header.effectiveCoralVersion ? { edition: header.effectiveCoralVersion } : {}),
+    explicitCoralVersion });
   const regions = header.definitionRegions;
   // A region the edition refuses is reported once, by the header, and never interpreted.
   const admitted = header.effectiveCoralVersion !== undefined &&

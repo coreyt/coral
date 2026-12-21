@@ -493,4 +493,44 @@ describe('coral_explain: Slice 70 notation, hierarchy, and 0.2.14-0.2.21 coverag
     const focusedDb = textOf(await handleExplain({ content: source, level: 'standard', focus: 'db' }));
     expect(focusedDb).toContain('Incoming Connections');
   });
+
+  it('explains valid profileless GraphIR 4.0.0 spatial and interaction JSON cleanly', async () => {
+    const spatial = {
+      version: '4.0.0',
+      id: 'profileless-spatial',
+      nodes: [
+        { id: 'a', type: 'service', label: 'Alpha' },
+        { id: 'b', type: 'database', label: 'Beta' },
+      ],
+      edges: [
+        { id: 'e1', first: { node: 'a' }, second: { node: 'b' }, direction: 'first-to-second' },
+      ],
+    };
+    const rSpatial = await handleExplain({ content: JSON.stringify(spatial) });
+    expect(rSpatial.isError, textOf(rSpatial)).toBeFalsy();
+    expect(textOf(rSpatial)).toContain('Alpha');
+    expect(textOf(rSpatial)).toContain('Beta');
+
+    const interaction = {
+      version: '4.0.0',
+      id: 'profileless-seq',
+      nodes: [
+        { id: 'c', type: 'participant', label: 'Client' },
+        { id: 's', type: 'participant', label: 'Server' },
+      ],
+      edges: [
+        { id: 'm1', first: { node: 'c' }, second: { node: 's' }, direction: 'first-to-second', label: 'ping' },
+      ],
+      interaction: {
+        participants: [{ id: 'c', nodeId: 'c' }, { id: 's', nodeId: 's' }],
+        participantOrder: ['c', 's'],
+        messages: [{ id: 'm1', edgeId: 'm1', kind: 'synchronous', senderParticipantId: 'c', receiverParticipantId: 's' }],
+        items: [{ kind: 'message', id: 'm1' }],
+      },
+    };
+    const rSeq = await handleExplain({ content: JSON.stringify(interaction) });
+    expect(rSeq.isError, textOf(rSeq)).toBeFalsy();
+    expect(textOf(rSeq)).toContain('Client');
+    expect(textOf(rSeq)).toContain('ping');
+  });
 });

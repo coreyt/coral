@@ -1,6 +1,6 @@
 {
   "name": "@coral-viz/browser",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "Render Coral diagram source to accessible SVG in an ordinary web page, as an ES module or a self-contained script, with no React or editor dependency",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {
@@ -33,6 +33,11 @@
       "import": "./dist/coral-browser.js"
     },
     "./iife": "./dist/coral-browser.iife.js",
+    "./iife-modern": "./dist/coral-browser.modern.iife.js",
+    "./viewer": {
+      "types": "./dist/viewer.d.ts",
+      "import": "./dist/coral-viewer.js"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/coral-browser.iife.js",
@@ -60,8 +65,8 @@
     "@graph-ir/core": "0.2.5"
   },
   "devDependencies": {
-    "@coral-viz/language": "0.2.21",
-    "@coral-viz/render": "0.2.21",
+    "@coral-viz/language": "0.2.22",
+    "@coral-viz/render": "0.2.22",
     "@vitest/coverage-v8": "5.1.0",
     "ajv": "8.20.0",
     "jsdom": "30.1.3",

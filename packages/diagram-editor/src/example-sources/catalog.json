@@ -2,7 +2,7 @@
   "catalogVersion": "1.0.0",
   "languageVersion": "1.4.0",
   "sourceEdition": "0.2.8",
-  "runtimeVersion": "0.2.21",
+  "runtimeVersion": "0.2.22",
   "entries": [
     {
       "id": "block",

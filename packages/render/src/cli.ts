@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Standalone Coral CLI entry point (`bin.coral` on `@coral-viz/render`). */
-import { readFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { runCoralCli, type CoralCliIo } from './cliMain.js';
 
 const io: CoralCliIo = {
@@ -12,6 +12,31 @@ const io: CoralCliIo = {
     return Buffer.concat(chunks).toString('utf8');
   },
   readFileText: (filePath: string) => readFile(filePath, 'utf8'),
+  writeFileText: (filePath: string, content: string) => writeFile(filePath, content, 'utf8'),
+  mkdir: async (dirPath: string, options?: { recursive?: boolean }) => {
+    await mkdir(dirPath, options);
+  },
+  readdir: async (dirPath: string) => {
+    const entries = await readdir(dirPath, { withFileTypes: true });
+    return entries.map((entry) => ({
+      name: entry.name,
+      isDirectory: entry.isDirectory(),
+      isFile: entry.isFile(),
+    }));
+  },
+  stat: async (targetPath: string) => {
+    const info = await stat(targetPath);
+    return { isDirectory: info.isDirectory(), isFile: info.isFile() };
+  },
+  exists: async (targetPath: string) => {
+    try {
+      await access(targetPath);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  cwd: () => process.cwd(),
   writeStdout: (text: string) => {
     process.stdout.write(text);
   },

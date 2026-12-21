@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph ingress["Edge & API"]
+    direction TB
+    web["Web App"]
+    gw["API Gateway"]
+    web -->|"HTTPS"| gw
+  end
+
+  subgraph core["Checkout Core"]
+    orders["Orders Service"]
+    payments["Payments Service"]
+    db[("Orders DB")]
+    orders -->|"charge"| payments
+    orders -->|"write"| db
+  end
+
+  gw -->|"POST /orders"| orders
+  payments -.->|"webhook"| gw
+
+  classDef critical fill:#fee2e2,stroke:#b91c1c,stroke-width:2px
+  class orders,payments critical
+  style gw fill:#e0f2fe,stroke:#0369a1

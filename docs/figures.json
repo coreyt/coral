@@ -10,6 +10,16 @@
       "baselineCommit": "1d242e1",
       "sourceSha256": "d3222404e11d30236a335dd3d04f411e43cfd43ef882217c0d4855698cee19f1",
       "figureSha256": "8a1cafe5676e3078176ee40897185d82cf45f39bae3903782f96e8e61380e40b"
+    },
+    {
+      "path": "figures/publishing-workflow.svg",
+      "class": "reviewed-svg",
+      "source": "docs/figures/publishing-workflow.coral",
+      "producer": "Coral 0.2.21 coral publish --style anemone",
+      "appVersion": "0.2.21",
+      "baselineCommit": "00b9f91",
+      "sourceSha256": "486299ee6c5d23e66c95f76446f6446ae7c5604149301453978b652f38d26424",
+      "figureSha256": "25a40f36a1601c10e825cc592662837d63a84b7a66a6d4fde765e162a8c7f987"
     }
   ]
 }

@@ -194,4 +194,43 @@ describe('coral_layout: successor-only Coral sources and GraphIR 4 JSON', () => 
     });
     expect(badPortRef.isError).toBe(true);
   });
+
+  it('handles valid profileless GraphIR 4.0.0 JSON cleanly without uncaught TypeError', async () => {
+    const profilelessSpatial = {
+      version: '4.0.0',
+      id: 'profileless-spatial',
+      nodes: [
+        { id: 'a', type: 'service', label: 'A' },
+        { id: 'b', type: 'database', label: 'B' },
+      ],
+      edges: [
+        {
+          id: 'e1',
+          first: { node: 'a' },
+          second: { node: 'b' },
+          direction: 'first-to-second',
+          secondEnd: { marker: { kind: 'arrow', fill: 'open' } },
+        },
+      ],
+    };
+    const spatialRes = await handleLayout({ content: JSON.stringify(profilelessSpatial) });
+    expect(spatialRes.isError).toBe(true);
+    expect(JSON.stringify(spatialRes)).toContain('coral.successor.display.unsupported');
+
+    const profilelessInteraction = {
+      version: '4.0.0',
+      id: 'profileless-seq',
+      nodes: [{ id: 'a', type: 'participant', label: 'A' }],
+      edges: [],
+      interaction: {
+        participants: [{ id: 'a', nodeId: 'a' }],
+        participantOrder: ['a'],
+        messages: [],
+        items: [],
+      },
+    };
+    const seqRes = await handleLayout({ content: JSON.stringify(profilelessInteraction) });
+    expect(seqRes.isError).toBe(true);
+    expect(JSON.stringify(seqRes)).toContain('mcp.layout.sequence.unsupported');
+  });
 });

@@ -11,8 +11,8 @@ import { composeNotationReference, getValidTypesForNotation } from '../../src/ll
 import { buildConnectionLookup } from '../../src/llm/notationLint';
 import { effectiveSymbolId, semanticTypeForSymbol } from '../../src/notationSemantics';
 
-const enabledNotations0217 = () => notationRegistry.getAll().filter((notation) => {
-  const installed = HEADER_MANIFEST_028['0.2.17']?.[notation.id];
+const enabledNotations0221 = () => notationRegistry.getAll().filter((notation) => {
+  const installed = HEADER_MANIFEST_028['0.2.21']?.[notation.id];
   return installed !== undefined && installed.enabled !== false;
 });
 
@@ -22,8 +22,8 @@ const enabledNotations028 = () => notationRegistry.getAll().filter((notation) =>
 });
 
 describe('composeNotationReference', () => {
-  it('advertises saved headers for enabled 0.2.17 profiles by default and respects explicit 0.2.8 pins', () => {
-    for (const notation of enabledNotations0217()) {
+  it('advertises saved headers for enabled 0.2.21 profiles by default and respects explicit 0.2.8 pins', () => {
+    for (const notation of enabledNotations0221()) {
       expect(composeNotationReference(notation.id)).toContain(`@diagram ${notation.id}`);
     }
     for (const notation of enabledNotations028()) {
@@ -33,6 +33,10 @@ describe('composeNotationReference', () => {
     expect(getValidTypesForNotation('erd', '0.2.8').size).toBe(0);
     expect(composeNotationReference('infrastructure', '0.2.8')).toBe('');
     expect(composeNotationReference('uml-state', '0.2.8')).toBe('');
+    expect(composeNotationReference('uml-state', '0.2.17')).toContain('@diagram uml-state');
+    expect(composeNotationReference('uml-state', '0.2.17')).not.toContain('history —');
+    expect(composeNotationReference('uml-class', '0.2.17')).toContain('Enums have no literal body in 0.2.17.');
+    expect(composeNotationReference('uml-state', '0.2.21')).toContain('@diagram uml-state');
     expect(composeNotationReference('erd')).toContain('@diagram erd');
     expect(getValidTypesForNotation('erd').has('entity')).toBe(true);
   });
@@ -40,6 +44,7 @@ describe('composeNotationReference', () => {
   it('uses saved-header UML class declarations accepted by the installed reader', () => {
     const ref = composeNotationReference('uml-class');
     expect(ref).toContain('@diagram uml-class');
+    expect(ref).toContain('@coralVersion "0.2.21"');
     expect(ref).not.toContain('@graph ');
     const example = ref.match(/~~~coral\n([\s\S]*?)\n~~~/)?.[1];
     expect(example).toBeDefined();
@@ -49,12 +54,12 @@ describe('composeNotationReference', () => {
   });
 
   it('lists every non-default symbol with its exact keyed spelling and no default symbol', () => {
-    for (const notation of enabledNotations0217()) {
+    for (const notation of enabledNotations0221()) {
       const ref = composeNotationReference(notation.id);
-      for (const symbol of getEditionSymbols0221(notation.id, '0.2.17')) {
-        const type = semanticTypeForSymbol(symbol, notation.id)!;
+      for (const symbol of getEditionSymbols0221(notation.id, '0.2.21')) {
+        const type = semanticTypeForSymbol(symbol, notation.id, '0.2.21')!;
         const spelling = `example ${type} [symbol: "${symbol}"] as "Label"`;
-        if (effectiveSymbolId({ type }, notation.id) === symbol) expect(ref).not.toContain(spelling);
+        if (effectiveSymbolId({ type }, notation.id, undefined, '0.2.21') === symbol) expect(ref).not.toContain(spelling);
         else expect(ref, `${notation.id}.${symbol}`).toContain(spelling);
       }
     }
@@ -182,25 +187,25 @@ describe('getValidTypesForNotation', () => {
 
 describe('advertised symbol/type pairs round-trip through projection', () => {
   const ruleAllows = (notationId: string, fromType: string, toType: string): boolean => {
-    const from = effectiveSymbolId({ type: fromType }, notationId);
-    const to = effectiveSymbolId({ type: toType }, notationId);
+    const from = effectiveSymbolId({ type: fromType }, notationId, undefined, '0.2.21');
+    const to = effectiveSymbolId({ type: toType }, notationId, undefined, '0.2.21');
     if (notationId === 'erd') {
       const cfTargets = new Set(['erd-entity', 'erd-weak-entity', 'erd-view', 'erd-note']);
       const cfSources = new Set(['erd-entity', 'erd-weak-entity', 'erd-view', 'erd-note']);
       return from !== undefined && to !== undefined && cfSources.has(from) && cfTargets.has(to);
     }
-    return getEditionConnectionRules0221(notationId, '0.2.17')
+    return getEditionConnectionRules0221(notationId, '0.2.21')
       .some((rule) => rule.from === from && to !== undefined && rule.to.includes(to));
   };
 
   it('prompt node-type lines describe the symbol each type renders as', () => {
-    for (const notation of enabledNotations0217()) {
+    for (const notation of enabledNotations0221()) {
       const ref = composeNotationReference(notation.id);
       const typeSection = ref.split('### Node Types for This Notation')[1]!.split('\n###')[0]!;
       for (const line of typeSection.split('\n').filter((l) => l.startsWith('  '))) {
         const [type, desc] = line.trim().split(' — ');
         if (desc === '(base type, mapped automatically)') continue;
-        const rendered = effectiveSymbolId({ type: type! }, notation.id);
+        const rendered = effectiveSymbolId({ type: type! }, notation.id, undefined, '0.2.21');
         const symbol = rendered ? resolveCatalogSymbol0221(rendered) : undefined;
         expect(symbol?.description || symbol?.name || rendered, `${notation.id}: ${line}`).toBe(desc);
       }
@@ -208,7 +213,7 @@ describe('advertised symbol/type pairs round-trip through projection', () => {
   });
 
   it('prompt connection guidance only claims rules that hold for rendered symbols', () => {
-    for (const notation of enabledNotations0217()) {
+    for (const notation of enabledNotations0221()) {
       const ref = composeNotationReference(notation.id);
       const guidance = ref.split('### Connection Guidance')[1]!;
       for (const line of guidance.split('\n').filter((l) => l.includes(' → '))) {

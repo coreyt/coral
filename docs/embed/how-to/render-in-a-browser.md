@@ -12,10 +12,10 @@ an element automatically.
 
 ## Install the package
 
-Use the verified 0.2.21 archive with the published Core dependency:
+Use the verified 0.2.22 archive with the published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.21.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.22.tgz
 ```
 
 The archive bundles its Coral language and render implementation. Use local
@@ -60,6 +60,25 @@ you control), then call the helpers explicitly:
 `scan()` processes each `[data-coral]` target once. `defineCustomElement()`
 registers `<coral-diagram>` idempotently. The script adds only the `Coral`
 global. Keep that asset version aligned with the installed package.
+
+## Entry points and payload budgets (updated in 0.2.22)
+
+Starting in Coral `0.2.22` (available once `0.2.22` is published), choose the
+`@coral-viz/browser` entry point that matches your page budget (all ceilings
+measured at gzip level 9):
+
+| Entry point | Scope | Gzip-9 ceiling |
+| --- | --- | --- |
+| `@coral-viz/browser` (`.`) | Split ESM (added in `0.2.22`); lazy-loads ELK, Caveat, and `renderText` chunks | `<= 280 KiB` eager graph |
+| `@coral-viz/browser/iife` (`./iife`) | Full zero-fetch `Coral` script with Caveat and `renderText` (`<= 855 KiB` tightened in `0.2.22`) | `<= 855 KiB` |
+| `@coral-viz/browser/iife-modern` (`./iife-modern`) | Slim zero-fetch `Coral` script (added in `0.2.22`; Inter-only SVG, omits Caveat and `renderText`) | `<= 816 KiB` |
+| `@coral-viz/browser/viewer` (`./viewer`) | Ultra-light viewer for pre-rendered Coral SVGs (added in `0.2.22`; zero ELK/parser/render/fonts) | `<= 15 KiB` |
+
+For pages displaying CI-rendered SVGs (added in `0.2.22`), import
+`mountCoralViewer`, `scanCoralViewers`, or `defineCoralViewerElement` from
+`@coral-viz/browser/viewer`. The viewer mounts light/dark SVG pairs inside
+isolated ShadowRoots, refuses unsafe SVG markup fail-closed, and supports
+optional zoom controls and `.coral` source links without bundling layout code.
 
 Reference owners: [Shared examples and editable
 source](../../use/how-to/start-from-an-example.md), [Language Specification

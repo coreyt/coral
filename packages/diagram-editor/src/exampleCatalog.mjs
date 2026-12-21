@@ -1,4 +1,4 @@
-const versions = { catalogVersion: '1.0.0', languageVersion: '1.4.0', sourceEdition: '0.2.8', runtimeVersion: '0.2.21' };
+const versions = { catalogVersion: '1.0.0', languageVersion: '1.4.0', sourceEdition: '0.2.8', runtimeVersion: '0.2.22' };
 const notations = new Set([
   'block', 'flowchart', 'bpmn', 'code', 'architecture', 'infrastructure',
   'erd', 'aiml', 'data-engineering', 'sketch', 'uml-class', 'uml-sequence', 'uml-state',

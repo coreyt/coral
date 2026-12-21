@@ -1,0 +1,12 @@
+@diagram uml-sequence
+@coralVersion "0.2.21"
+author actor as "Author"
+cli participant as "coral publish"
+action participant as "GitHub Action"
+reader actor as "Docs Reader"
+author -> cli as "edit .coral and publish SVG"
+cli -> author as "write deterministic SVG + manifest"
+author -> action as "open pull request"
+action -> cli as "coral publish --check --diff-base"
+cli -> action as "verify zero drift + anchor diff"
+action -> reader as "publish static SVG + .coral link"

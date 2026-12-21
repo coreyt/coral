@@ -1,0 +1,9 @@
+@diagram architecture
+@coralVersion "0.2.21"
+sources storage as "Coral Sources (.coral)" @ (60, 120) pinned
+cli service as "coral publish CLI" @ (320, 120) pinned
+diff service as "Anchor-Aligned Diff" @ (580, 120) pinned
+docs service as "Docs & PR Summary" @ (840, 120) pinned
+sources -> cli [reads] as "source + manifest"
+cli -> diff [calls] as "before/after SVG"
+diff -> docs [writes] as "SVG + summary"

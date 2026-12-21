@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { handleGenerate, generateTool } from '../src/tools/generate.js';
-import { parseInstalledDocument028 } from '@coral-viz/render';
+import { parseInstalledDocument028, projectInstalledSourceToSuccessor028 } from '@coral-viz/render';
 import { handleRender } from '../src/tools/render.js';
 
 /**
@@ -31,14 +31,21 @@ describe('coral_generate', () => {
     expect(textOf(r).length).toBeGreaterThan(10);
   });
 
-  it('emits reparse-verified 0.2.8 Coral DSL by default', async () => {
+  it('emits reparse-verified 0.2.21 Coral DSL by default and retains explicit 0.2.8 behavior', async () => {
     const r = await handleGenerate({ description: 'A service and a database' });
 
     expect(r.isError).toBeFalsy();
     const source = generatedSource(r);
-    expect(source).toMatch(/^@diagram architecture\n/);
+    expect(source).toMatch(/^@diagram architecture\n@coralVersion "0\.2\.21"\n/);
     expect(source).not.toContain('@graph');
     expect(parseInstalledDocument028(source).graph?.nodes.length).toBeGreaterThan(0);
+
+    const legacy = await handleGenerate({ description: 'A service and a database', edition: '0.2.8' });
+    expect(legacy.isError).toBeFalsy();
+    const legacySource = generatedSource(legacy);
+    expect(legacySource).toMatch(/^@diagram architecture\n/);
+    expect(legacySource).not.toContain('@coralVersion');
+    expect(parseInstalledDocument028(legacySource).header.header?.effectiveCoralVersion).toBe('0.2.8');
   });
 
   it('uses readable camelCase IDs for generated multiword names', async () => {
@@ -59,13 +66,19 @@ describe('coral_generate', () => {
     expect(parseInstalledDocument028(source).syntax.diagnostics).toEqual([]);
   });
 
-  it('emits Graph-IR JSON when asked', async () => {
+  it('emits Graph-IR JSON when asked (4.0.0 by default, 3.0.0 for explicit 0.2.8)', async () => {
     const r = await handleGenerate({ description: 'A service and a database', format: 'json' });
 
     const text = textOf(r);
     const json = JSON.parse(text.slice(text.indexOf('{')));
-    expect(json.version).toBe('3.0.0');
+    expect(json.version).toBe('4.0.0');
     expect(Array.isArray(json.nodes)).toBe(true);
+
+    const legacy = await handleGenerate({ description: 'A service and a database', format: 'json', edition: '0.2.8' });
+    const legacyText = textOf(legacy);
+    const legacyJson = JSON.parse(legacyText.slice(legacyText.indexOf('{')));
+    expect(legacyJson.version).toBe('3.0.0');
+    expect(Array.isArray(legacyJson.nodes)).toBe(true);
   });
 
   it.each([['minimal'], ['detailed']])('supports the %s style', async (style) => {
@@ -79,9 +92,22 @@ describe('coral_generate', () => {
     expect(r.isError).toBeFalsy();
     const json = await handleGenerate({ description: 'A web server and a database', format: 'json' });
     const graph = JSON.parse(textOf(json).slice(textOf(json).indexOf('{')));
-    const reparsed = parseInstalledDocument028(generatedSource(r));
+    const projected = projectInstalledSourceToSuccessor028(generatedSource(r));
+    expect(projected.diagnostics).toEqual([]);
+    expect(graph.version).toBe('4.0.0');
     expect(graph.nodes.length).toBeGreaterThan(0);
-    expect(reparsed.graph).toEqual({ ...graph, id: 'coral-graph' });
+    expect(
+      projected.graph?.nodes.map(({ id, type, label }) => ({ id, type, label })),
+    ).toEqual(
+      graph.nodes.map(({ id, type, label }: { id: string; type: string; label?: string }) => ({ id, type, label })),
+    );
+    expect(
+      projected.graph?.edges.map(({ id, first, second, label }) => ({ id, source: first.node, target: second.node, label })),
+    ).toEqual(
+      graph.edges.map(({ id, first, second, label }: { id: string; first: { node: string }; second: { node: string }; label?: string }) => ({
+        id, source: first.node, target: second.node, label,
+      })),
+    );
     expect((await handleRender({ content: generatedSource(r) })).isError).toBeFalsy();
   });
 
@@ -117,10 +143,29 @@ describe('coral_generate: extraction paths', () => {
     expect(textOf(r).length).toBeGreaterThan(10);
   });
 
-  it('keeps JSON and DSL on the same graph meaning', async () => {
+  it('keeps JSON and DSL on the same graph meaning in both default 0.2.21 and explicit 0.2.8', async () => {
     const description = 'A web server talks to a database';
-    const dsl = await handleGenerate({ description, format: 'dsl' });
-    const json = textOf(await handleGenerate({ description, format: 'json' }));
+
+    // Default 0.2.21 parity
+    const dsl21 = await handleGenerate({ description, format: 'dsl' });
+    const json21 = textOf(await handleGenerate({ description, format: 'json' }));
+    const graph21 = JSON.parse(json21.slice(json21.indexOf('{')));
+    expect(graph21.version).toBe('4.0.0');
+    expect(dsl21.isError).toBeFalsy();
+    const projected21 = projectInstalledSourceToSuccessor028(generatedSource(dsl21));
+    expect(projected21.diagnostics).toEqual([]);
+    expect(projected21.graph?.nodes.map(({ id, type, label }) => ({ id, type, label }))).toEqual(
+      graph21.nodes.map(({ id, type, label }: { id: string; type: string; label?: string }) => ({ id, type, label })),
+    );
+    expect(projected21.graph?.edges.map(({ id, first, second, label }) => ({ id, source: first.node, target: second.node, label }))).toEqual(
+      graph21.edges.map(({ id, first, second, label }: { id: string; first: { node: string }; second: { node: string }; label?: string }) => ({
+        id, source: first.node, target: second.node, label,
+      })),
+    );
+
+    // Explicit 0.2.8 parity
+    const dsl = await handleGenerate({ description, format: 'dsl', edition: '0.2.8' });
+    const json = textOf(await handleGenerate({ description, format: 'json', edition: '0.2.8' }));
 
     const graph = JSON.parse(json.slice(json.indexOf('{')));
     expect(graph.nodes.length).toBeGreaterThan(0);
@@ -140,8 +185,13 @@ describe('coral_generate: extraction paths', () => {
     });
   });
 
-  it('rejects an unapproved architecture kind rather than printing a generic glyph', async () => {
-    const result = await handleGenerate({ description: 'A system with Stripe, database' });
+  it('maps external_api to approved externalSystem in 0.2.21 and rejects it under explicit 0.2.8', async () => {
+    const modern = await handleGenerate({ description: 'A system with Stripe, database' });
+    expect(modern.isError, textOf(modern)).toBeFalsy();
+    expect(generatedSource(modern)).toContain('stripe externalSystem as "Stripe"');
+    expect(parseInstalledDocument028(generatedSource(modern)).syntax.diagnostics).toEqual([]);
+
+    const result = await handleGenerate({ description: 'A system with Stripe, database', edition: '0.2.8' });
     expect(result.isError).toBe(true);
     expect(result.structuredContent.diagnostics).toEqual([
       expect.objectContaining({ code: 'coral.writer028.node.kind.unsupported' }),
@@ -201,15 +251,15 @@ describe('coral_generate: explicit relations and modern notations (Slice 70)', (
   });
 
   it.each([
-    ['infrastructure', '@coralVersion "0.2.14"', 'detailed'],
-    ['erd', '@coralVersion "0.2.14"', 'detailed'],
-    ['uml-state', '@coralVersion "0.2.17"', 'minimal'],
+    ['infrastructure', '@coralVersion "0.2.21"', 'detailed'],
+    ['erd', '@coralVersion "0.2.21"', 'detailed'],
+    ['uml-state', '@coralVersion "0.2.21"', 'minimal'],
     ['uml-class', '@coralVersion "0.2.21"', 'detailed'],
     ['uml-sequence', '@coralVersion "0.2.21"', 'minimal'],
     ['flowchart', '@coralVersion "0.2.21"', 'minimal'],
     ['block', '@coralVersion "0.2.21"', 'minimal'],
-    ['architecture', '@diagram architecture', 'detailed'],
-  ] as const)('selects default edition for %s (%s)', async (notation, marker, style) => {
+    ['architecture', '@coralVersion "0.2.21"', 'detailed'],
+  ] as const)('selects default edition 0.2.21 for %s (%s)', async (notation, marker, style) => {
     const r = await handleGenerate({
       description: 'Client talks to Load Balancer. Load Balancer calls Orders Service. Orders Service queries Orders Database. Events Group sends Payment Event. Check Ready? decision.',
       notation,
@@ -218,6 +268,21 @@ describe('coral_generate: explicit relations and modern notations (Slice 70)', (
     });
     expect(r.isError, textOf(r)).toBeFalsy();
     expect(generatedSource(r)).toContain(marker);
+  });
+
+  it.each([
+    ['infrastructure', '0.2.14'],
+    ['erd', '0.2.14'],
+    ['uml-state', '0.2.17'],
+  ] as const)('honors explicit earlier edition %s -> %s', async (notation, edition) => {
+    const r = await handleGenerate({
+      description: 'Orders Service queries Orders Database.',
+      notation,
+      edition,
+      format: 'dsl',
+    });
+    expect(r.isError, textOf(r)).toBeFalsy();
+    expect(generatedSource(r)).toContain(`@coralVersion "${edition}"`);
   });
 
   it('covers architecture 0.2.21 node and edge variants', async () => {

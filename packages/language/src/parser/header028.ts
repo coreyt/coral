@@ -165,6 +165,39 @@ export function editionAdmits0221(version: string): boolean {
   return major > 0 || minor > 2 || minor === 2 && patch >= 21;
 }
 
+function latestEnabledEditionFor(manifest: HeaderManifest028, diagramType: string): string | undefined {
+  const editions = Object.keys(manifest).sort((a, b) => {
+    const pa = a.split('.').map(Number);
+    const pb = b.split('.').map(Number);
+    for (let i = 0; i < 3; i++) {
+      const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
+  });
+  for (const ed of editions) {
+    const entry = manifest[ed]?.[diagramType];
+    if (entry && entry.enabled !== false) return ed;
+  }
+  return undefined;
+}
+
+/** Single-line fix suggestion for upgrading a document's Coral edition without duplicating @coralVersion. */
+export function editionFixHint0222(
+  targetEdition: string,
+  hasExplicitCoralVersion: boolean,
+  diagramType?: string,
+): string {
+  if (hasExplicitCoralVersion) return `change @coralVersion to "${targetEdition}"`;
+  return diagramType
+    ? `add @coralVersion "${targetEdition}" after @diagram ${diagramType}`
+    : `add @coralVersion "${targetEdition}" after @diagram`;
+}
+
+function capitalizeSentence(text: string): string {
+  return text ? text[0]!.toUpperCase() + text.slice(1) : text;
+}
+
 interface RegionScan {
   region?: SymbolDefinitionRegion029; lines: Line[];
   /** The opening line, from `@symbol` to its last non-space character. */
@@ -441,24 +474,38 @@ export function parseHeader028(source: string, runtime: HeaderRuntime028): Heade
   if (rawLevel && !LEVELS.has(rawLevel.value))
     report('header.level.invalid', 'Expected none, typical, or strict.', rawLevel.line);
   const conformanceLevel = (rawLevel?.value ?? 'typical') as ResolvedHeader028['conformanceLevel'];
+  const hasExplicitCoralVersion = fields.has('coralVersion');
   const versions = runtime.manifest[effectiveCoralVersion];
   if (!versions) report('header.version.unavailable', `Coral ${effectiveCoralVersion} is unavailable.`,
     fields.get('coralVersion')?.line ?? diagramLine);
   else if (!editionAdmitsUserSymbols029(effectiveCoralVersion) && regions.length) {
     diagnostics.splice(0, diagnostics.length, ...diagnostics.filter((item) => !lateFindings.has(item)));
+    const suggested = latestEnabledEditionFor(runtime.manifest, diagramType);
+    const fixHint = suggested && editionAdmitsUserSymbols029(suggested)
+      ? ` or later (${editionFixHint0222(suggested, hasExplicitCoralVersion, diagramType)})`
+      : '';
     for (const region of regions) diagnostics.push({ code: 'coral.symbol.local.edition',
-      message: `Symbol definitions require @coralVersion "0.2.9"; this document is read as Coral ${effectiveCoralVersion}.`,
+      message: `Symbol definitions require @coralVersion "0.2.9"${fixHint}; this document is read as Coral ${effectiveCoralVersion}.`,
       range: { start: region.open.start, end: { ...region.open.start,
         column: region.open.start.column + 7, offset: region.open.start.offset + 7 } } });
   }
   const extra = { ...(versions ? { effectiveCoralVersion } : {}),
     ...(regions.length ? { definitionRegions: regions } : {}) };
   const edition = versions?.[diagramType];
-  if (versions && !edition) report('header.diagram.unsupported',
-    `Unknown diagram type ${diagramType}.`, diagramLine, typeStart, typeStart + diagramType.length);
+  if (versions && !edition) {
+    const suggested = latestEnabledEditionFor(runtime.manifest, diagramType);
+    report('header.diagram.unsupported',
+      suggested
+        ? `Diagram type ${diagramType} is unavailable in Coral ${effectiveCoralVersion}. ${capitalizeSentence(editionFixHint0222(suggested, hasExplicitCoralVersion, diagramType))}.`
+        : `Unknown diagram type ${diagramType}.`,
+      diagramLine, typeStart, typeStart + diagramType.length);
+  }
   if (edition?.enabled === false) {
+    const suggested = latestEnabledEditionFor(runtime.manifest, diagramType);
     report('header.diagram.disabled',
-      `Diagram type ${diagramType} is disabled in Coral ${effectiveCoralVersion}. The source remains saveable as text.`,
+      suggested
+        ? `Diagram type ${diagramType} is disabled in Coral ${effectiveCoralVersion}. ${capitalizeSentence(editionFixHint0222(suggested, hasExplicitCoralVersion, diagramType))}. The source remains saveable as text.`
+        : `Diagram type ${diagramType} is disabled in Coral ${effectiveCoralVersion}. The source remains saveable as text.`,
       diagramLine, typeStart, typeStart + diagramType.length);
     return { source, body: mask(source, masked), diagnostics, diagramTypeRange, ...extra };
   }

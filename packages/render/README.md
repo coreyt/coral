@@ -1,8 +1,8 @@
 # @coral-viz/render
 
-## Coral 0.2.21
+## Coral 0.2.22
 
-Install verified 0.2.21 archives together with the matching published GraphIR
+Install verified 0.2.22 archives together with the matching published GraphIR
 Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
@@ -10,7 +10,7 @@ DOM-free Coral shapes, symbols, notations, text measurement, layout, SVG, and
 standalone HTML rendering.
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.21.tgz ./coral-viz-render-0.2.21.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.22.tgz ./coral-viz-render-0.2.22.tgz
 ```
 
 ```javascript
@@ -48,18 +48,52 @@ The legacy `renderInstalledCharacterPreview028`, `renderCharacterGraph028`,
 deprecated and unsupported. Controlled `monotrue-v1` displays supply the
 MonoTrue v0.2.0 Regular font and its verified roles.
 
-Coral 0.2.21 keeps `lowfi` and `hifi` as basic monochrome black-and-white
+Coral 0.2.22 keeps `lowfi` and `hifi` as basic monochrome black-and-white
 outputs, exports `parrotfish` (`anemone`) for modeled presentation styling
 without changing layout, flow, or routing, adds visual and hierarchical
 `@diagram uml-state` in edition `0.2.17`, exports
-`transpileAndVerifyMermaidToCoral` for verified Top-5 Mermaid transpilation, and
-ships the standalone `coral` CLI (`validate`, `render --format svg|html|txt|ascii`,
-`convert --from ... --to coral|json`):
+`transpileAndVerifyMermaidToCoral` for verified Top-5 Mermaid transpilation,
+and ships the standalone `coral` CLI (`validate`,
+`render --format svg|html|txt|ascii`, `convert --from ... --to coral|json`):
 
 ```sh
 npx -y --package=@coral-viz/render -- coral validate diagram.coral
 npx -y --package=@coral-viz/render -- coral render --format svg diagram.coral > diagram.svg
 ```
+
+### Repository publishing, diffing, and docs plugins (added in 0.2.22)
+
+Added in Coral `0.2.22` (available once `0.2.22` is published and tagged):
+
+```sh
+npx -y --package=@coral-viz/render -- coral render --format svg diagram.coral --out diagram.svg
+npx -y --package=@coral-viz/render -- coral publish diagrams --style anemone --manifest diagrams/coral-manifest.json
+npx -y --package=@coral-viz/render -- coral publish diagrams --style anemone --manifest diagrams/coral-manifest.json --check --prune-check
+npx -y --package=@coral-viz/render -- coral diff before.svg after.svg --overlay-out diff.svg
+```
+
+- `coral render --out FILE` writes rendered UTF-8 output directly to disk
+  (creating parent directories as needed) while keeping stdout streaming when
+  `--out` is omitted.
+- `coral publish` discovers `.coral` files deterministically, writes SVG or
+  plain-text artifacts and a SHA-256 manifest, and in `--check` /
+  `--prune-check` mode verifies committed outputs without mutating the tree.
+- `coral diff` and `@coral-viz/render/diff` (`extractSvgAnchors`,
+  `diffCoralSvg`, `renderAlignedDiffOverlaySvg`, `formatDiffSummaryMarkdown`)
+  compute pure-XML (`saxes`) anchor-aligned PR visual diffs so adding a node
+  above pinned services does not trigger full-frame pixel noise.
+- Build-time Markdown and documentation plugins live under additive subpaths
+  with zero extra dependencies:
+  - `@coral-viz/render/remark` (`remarkCoral`) compiles fenced `coral` blocks
+    into dual-theme accessible SVG `<figure>` HTML.
+  - `@coral-viz/render/vitepress` (`withCoralVitePress`,
+    `coralVitePressVitePlugin`, `coralVitePressPlugin`) compiles fenced `coral`
+    blocks into Vue SFC-safe dual-theme figures with zero client JavaScript.
+  - `@coral-viz/render/astro` (`coralAstroIntegration`) registers `remarkCoral`
+    in Astro's Markdown pipeline.
+- For CI staleness checks and PR visual diff summaries without installing a
+  separate package, use the official root composite GitHub Action
+  (`uses: coreyt/coral@v0.2.22`, defined in the repository's root `action.yml`).
 
 The default SVG path embeds one deterministic Inter face. Portable per-family
 and per-weight font embedding is enabled by font settings, weight, or line

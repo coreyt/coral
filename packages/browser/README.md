@@ -1,15 +1,16 @@
 # @coral-viz/browser
 
-## Coral 0.2.21
+## Coral 0.2.22
 
-Install verified 0.2.21 archives together with the matching published GraphIR
+Install verified 0.2.22 archives together with the matching published GraphIR
 Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
 Render [Coral](https://github.com/coreyt/coral) diagram source to accessible
 SVG in an ordinary web page. The package has no React or editor dependency,
-makes no network request, and never evaluates code. It ships as one ES module
-and one self-contained script that defines a single `Coral` global.
+makes no network request, and never evaluates code. It ships a code-split ES
+module, a full self-contained IIFE, a slim modern IIFE, and an ultra-light
+pre-rendered SVG viewer.
 
 The package accepts Coral source only. Each source document requires its saved
 `@diagram` header. Headerless or retired Coral source is refused with a located
@@ -25,7 +26,7 @@ Install the browser package with its Core type dependency. Language/render
 are bundled into the browser artifacts:
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-browser-0.2.21.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-browser-0.2.22.tgz
 ```
 
 ## Render from an ES module
@@ -62,10 +63,55 @@ Use `await renderText(source, options)` from the ES module (or
 render paginated US Letter or A4 ASCII documents (`profile: 'document'`) or
 compact code comments (`profile: 'comment'`) across all 13 diagram notations.
 
+## Bundle entry points and payload budgets (updated in 0.2.22)
+
+Starting in Coral `0.2.22` (available once `0.2.22` is published), the package
+splits root ESM into lazy chunks, tightens the full `./iife` ceiling to
+`<= 855 KiB`, and adds `./iife-modern` and `./viewer`. Choose the entry point
+that fits your page's runtime and payload budget (all ceilings measured at gzip
+level 9):
+
+| Entry point | Artifact | Runtime scope | Gzip-9 ceiling |
+| --- | --- | --- | --- |
+| `@coral-viz/browser` (`.`) | `dist/coral-browser.js` + lazy `dist/chunks/*.js` | Split ESM (added in `0.2.22`); lazy-loads ELK, Caveat, and `renderText` chunks on demand | `<= 280 KiB` eager graph |
+| `@coral-viz/browser/iife` (`./iife`) | `dist/coral-browser.iife.js` | Full zero-fetch `Coral` global including Caveat and `renderText` (`<= 855 KiB` tightened in `0.2.22`) | `<= 855 KiB` |
+| `@coral-viz/browser/iife-modern` (`./iife-modern`) | `dist/coral-browser.modern.iife.js` | Slim zero-fetch `Coral` global (added in `0.2.22`; Inter-only SVG, omits Caveat and `renderText`) | `<= 816 KiB` |
+| `@coral-viz/browser/viewer` (`./viewer`) | `dist/coral-viewer.js` | Pre-rendered SVG viewer only (added in `0.2.22`); zero ELK, parser, render runtime, or fonts | `<= 15 KiB` |
+
+## Pre-rendered SVG viewer (`@coral-viz/browser/viewer`, added in 0.2.22)
+
+Available once Coral `0.2.22` is published: when SVGs are pre-rendered in CI
+(for example via `coral publish`), mount them with `@coral-viz/browser/viewer`
+instead of shipping layout or parsing code:
+
+```javascript
+import {
+  mountCoralViewer,
+  scanCoralViewers,
+  defineCoralViewerElement,
+} from '@coral-viz/browser/viewer';
+
+mountCoralViewer('#diagram', {
+  lightSvg,
+  darkSvg,
+  theme: 'auto',
+  alt: 'Orders service architecture',
+  sourceHref: './orders.coral',
+  zoom: true,
+});
+defineCoralViewerElement();
+scanCoralViewers();
+```
+
+`mountCoralViewer` isolates host CSS and SVG styles in nested open ShadowRoots,
+sanitizes hostile SVG markup fail-closed, supports `light`/`dark`/`auto` theme
+pairs, and optionally adds zoom/reset controls and a `.coral` source link.
+
 ## Render from a script tag
 
-Copy `dist/coral-browser.iife.js` from the installed package alongside your
-page, then load the local bundle:
+Copy `dist/coral-browser.iife.js` (or `dist/coral-browser.modern.iife.js` when
+you do not need Caveat `lowfi` handwriting or `renderText`) from the installed
+package alongside your page, then load the local bundle:
 
 ```text
 <script src="./coral-browser.iife.js"></script>

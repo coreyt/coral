@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "metadata": {
+    "name": "Order Processing Service",
+    "description": "Sample Coral editor workspace export (.coral.json) for verifying CLI source refusal.",
+    "created": "2026-12-21T00:00:00.000Z",
+    "modified": "2026-12-21T00:00:00.000Z"
+  },
+  "content": {
+    "format": "dsl",
+    "dslType": "coral",
+    "text": "@diagram architecture\n@coralVersion \"0.2.21\"\nlayout [direction: RIGHT]\nclient service as \"Web app\" @ (0, 90) pinned\napi service as \"Orders API\" @ (240, 90) pinned\norders database as \"Orders\" @ (480, 180) pinned\nworker service as \"Order worker\"\nrequest = client -> api [sync] as \"request\"\nsave = api -> orders [data] as \"write\"\nwork = api -> worker [async] as \"dispatch\"\nupdate = worker -> orders [data] as \"update\"\n"
+  },
+  "settings": {
+    "notation": "architecture",
+    "renderStyle028": "hifi",
+    "renderStyle0214": "anemone",
+    "layout": {
+      "algorithm": "layered",
+      "direction": "RIGHT"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+@diagram architecture
+@coralVersion "0.2.21"
+gateway gateway as "API Gateway" @ (80, 120) pinned
+orders service as "Order Service" @ (340, 120) pinned
+ledger database as "Order Ledger" @ (600, 120) pinned
+events queue as "Order Events" @ (340, 290) pinned
+gateway -> orders [calls] as "HTTPS"
+orders -> ledger [writes] as "SQL"
+orders -> events [writes] as "OrderCreated"

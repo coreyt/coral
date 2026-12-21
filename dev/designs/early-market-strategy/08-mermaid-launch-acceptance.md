@@ -173,8 +173,8 @@ These machine-checked gates map directly onto `dev/requirements/system-requireme
 - Verify `#10` offline `coral serve` (`0.2.23`, zero external network
   requests), `#9a` bidirectional `Show in Diagram` / `Show in Source`
   navigation (`0.2.24`), `#9b` visual sequence edits surviving save/reopen
-  (`0.2.26`), and `#8b` Microsoft Edge + keyboard-only (`VAC-12.1`, `VAC-12.2`)
-  + NVDA/VoiceOver assistive-tech sign-off (`0.2.26`).
+  (`0.2.26`), and `#8b` Microsoft Edge, keyboard-only (`VAC-12.1`, `VAC-12.2`),
+  and NVDA/VoiceOver assistive-tech sign-off (`0.2.26`).
 
 ## 6. Post-beta market and adoption research (non-blocking for 0.8.0)
 

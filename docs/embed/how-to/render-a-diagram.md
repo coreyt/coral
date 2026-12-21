@@ -5,11 +5,11 @@ production source reader, checks, layout, and renderer.
 
 ## Before you begin
 
-Use Node.js 24.19.0 or later. Install the verified Coral 0.2.21 browser archive
+Use Node.js 24.19.0 or later. Install the verified Coral 0.2.22 browser archive
 with its exact published GraphIR Core pin:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.21.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.22.tgz
 ```
 
 Use the archive names delivered with your verified packages. The browser
@@ -49,6 +49,67 @@ The lower-level `renderSvg` and `renderHtml` functions in `@coral-viz/render`
 serialize supplied geometry and do not perform layout. This example uses the
 production source-owned convenience path, which performs the required layout
 and keeps semantic ports, connector ends, and source diagnostics paired.
+
+## Publish diagrams in repositories
+
+![Sequence diagram of the Coral publishing workflow showing Author, coral publish, GitHub Action, and Docs Reader.](../../public/figures/publishing-workflow.svg)
+
+Commit `.coral` sources alongside reproducibly rendered SVGs and a manifest so
+readers view static diagrams without installing Coral (authored source:
+`docs/figures/publishing-workflow.coral`).
+
+::: details View `.coral` source
+<<< ../../figures/publishing-workflow.coral
+:::
+
+### CLI publishing and anchor-aligned diffs (added in 0.2.22)
+
+Added in Coral `0.2.22` (available once `0.2.22` is published): use
+`coral publish` to render all `.coral` sources in a directory and record
+SHA-256 digests in a manifest, then run `--check --prune-check` in CI to catch
+stale, missing, invalid, or orphaned SVGs without modifying the tree:
+
+```sh
+npx -y --package=@coral-viz/render -- coral publish diagrams \
+  --style anemone --manifest diagrams/coral-manifest.json
+npx -y --package=@coral-viz/render -- coral publish diagrams \
+  --style anemone --manifest diagrams/coral-manifest.json \
+  --check --prune-check
+```
+
+Also added in `0.2.22`: `coral render --format svg diagram.coral --out
+diagram.svg` writes UTF-8 output directly to disk, and `coral diff before.svg
+after.svg --overlay-out diff.svg` (or `@coral-viz/render/diff`) computes
+pure-XML anchor-aligned visual diffs that avoid full-frame pixel noise when
+nodes shift above pinned elements.
+
+### Official GitHub Action (`coreyt/coral`, added in 0.2.22)
+
+Available once `v0.2.22` is tagged: add the root composite action (`action.yml`
+in `coreyt/coral`) to verify committed SVGs on every push and pull request and
+emit anchor-aligned PR visual diff summaries (degrading gracefully on read-only
+fork PRs):
+
+```yaml
+- uses: coreyt/coral@v0.2.22
+  with:
+    paths: diagrams
+    style: anemone
+    manifest: diagrams/coral-manifest.json
+    mode: check
+    base-ref: ${{ github.event.pull_request.base.sha }}
+    comment: 'true'
+```
+
+### Build-time Markdown and docs plugins (added in 0.2.22)
+
+Added in Coral `0.2.22` (available once `0.2.22` is published): compile fenced
+`coral` code blocks into zero-JS, dual-theme accessible SVG figures during site
+builds using `@coral-viz/render` subpaths:
+
+- **Remark / Unified:** `@coral-viz/render/remark` (`remarkCoral`)
+- **VitePress:** `@coral-viz/render/vitepress` (`withCoralVitePress`)
+- **Astro:** `@coral-viz/render/astro` (`coralAstroIntegration`)
 
 ## Related
 

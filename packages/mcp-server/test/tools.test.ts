@@ -317,6 +317,55 @@ describe('shared graph reader (R-064)', () => {
     ]);
   });
 
+  it('coral_validate handles valid profileless GraphIR 4.0.0 JSON with a structured diagnostic', async () => {
+    const profilelessSpatial = {
+      version: '4.0.0',
+      id: 'profileless-spatial',
+      nodes: [{ id: 'a', type: 'service', label: 'Alpha' }],
+      edges: [],
+    };
+    const spatialRes = await handleValidate({ content: JSON.stringify(profilelessSpatial) });
+    expect(spatialRes.isError).toBe(true);
+    expect(spatialRes.structuredContent.diagnostics).toEqual([
+      expect.objectContaining({ severity: 'error', code: 'coral.validate.successor-catalog.unavailable' }),
+    ]);
+
+    const profilelessInteraction = {
+      version: '4.0.0',
+      id: 'profileless-seq',
+      nodes: [{ id: 'a', type: 'participant', label: 'A' }],
+      edges: [],
+      interaction: {
+        participants: [{ id: 'a', nodeId: 'a' }],
+        participantOrder: ['a'],
+        messages: [],
+        items: [],
+      },
+    };
+    const seqRes = await handleValidate({ content: JSON.stringify(profilelessInteraction) });
+    expect(seqRes.isError).toBe(true);
+    expect(seqRes.structuredContent.diagnostics).toEqual([
+      expect.objectContaining({ severity: 'error', code: 'coral.validate.successor-catalog.unavailable' }),
+    ]);
+  });
+
+  it('coral_validate surfaces single-line @coralVersion "0.2.21" fixes for unpinned modern features', async () => {
+    for (const [label, content] of [
+      ['infrastructure', '@diagram infrastructure\nweb compute as "Web"\n'],
+      ['erd', '@diagram erd\nusers entity\n'],
+      ['node technology', '@diagram architecture\na service [technology: "Go"]\n'],
+      ['uml-state behaviors', '@diagram uml-state\nActive state {\n  behaviors {\n    entry "start()"\n  }\n}\n'],
+    ] as const) {
+      const r = await handleValidate({ content });
+      expect(r.isError, label).toBe(true);
+      expect((r.content[0] as { text: string }).text, label).toContain('@coralVersion "0.2.21"');
+      expect(
+        r.structuredContent.diagnostics.some((d: { message: string }) => d.message.includes('@coralVersion "0.2.21"')),
+        label,
+      ).toBe(true);
+    }
+  });
+
   it('makes GraphIR 2 migration warnings structured and strict', async () => {
     const content = JSON.stringify({
       version: '2.0.0', id: 'lossy', metadata: { notation: 'unknown-legacy' }, nodes: [], edges: [],

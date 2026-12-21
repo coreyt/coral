@@ -139,8 +139,8 @@ function recursiveSequenceTree028(source: SuccessorSourceGraph028): SequenceDisp
 function sequenceView028(source: SuccessorSourceGraph028, messageOrder: string[],
   fragments?: NonNullable<NonNullable<GraphIR['interaction']>['fragments']>,
   recursiveFragments028?: SequenceDisplayTree028, ruleOnly = false): GraphIR {
-  if (source.profile.id !== 'uml' || source.profile.kind !== 'sequence' ||
-    source.profile.version !== '1.0.0' || !source.interaction)
+  if (source.profile?.id !== 'uml' || source.profile?.kind !== 'sequence' ||
+    source.profile?.version !== '1.0.0' || !source.interaction)
     throw new Error('A UML sequence successor graph is required');
   const hasPorts = (nodes: SuccessorSourceGraph028['nodes']): boolean => nodes.some((node) =>
     'ports' in node || 'semanticPorts' in node || (node.children !== undefined && hasPorts(node.children)));

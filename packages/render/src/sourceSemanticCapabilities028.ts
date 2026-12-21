@@ -19,7 +19,7 @@ export function sourceSemanticCapabilityNotices028(
   nodeStatements: readonly CandidateNodeSyntax[] = [],
   edgeStatements: readonly CandidateEdgeSyntax[] = [],
 ): SourceSemanticCapabilityNotice028[] {
-  if (graph.profile.id !== 'erd' && graph.profile.id !== 'bpmn') return [];
+  if (graph.profile?.id !== 'erd' && graph.profile?.id !== 'bpmn') return [];
   const interpretations = resolveSuccessorGraphNodes028(graph);
   const nodeSyntax = new Map(nodeStatements.map((node) => [node.qualifiedId ?? node.id.value, node]));
   const nodes = (items: readonly SuccessorSourceNode028[]): SuccessorSourceNode028[] =>

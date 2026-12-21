@@ -4,6 +4,7 @@
  * 0.2.17 Plain-Text and ASCII Diagram Renderer (`dev/designs/text-renderer-spec.md`).
  */
 import { validateGraphIRSuccessorWithCatalog, type GraphIR } from '@graph-ir/core';
+import { editionAdmits0217 } from '@coral-viz/language';
 import { projectInstalledSourceToSuccessor028, type SuccessorSourceGraph028 } from './successorSourceProjection028.js';
 import { resolveSuccessorGraphNodes028, successorCoreValidationInput029 } from './successorInterpretation028.js';
 import { assessInstalledSuccessorSourceIntegrity028 } from './successorSourceIntegrity028.js';
@@ -202,7 +203,14 @@ function sourceConstructPath028(item: ReturnType<typeof parseInstalledDocument02
   return sourcePath(token?.range);
 }
 
-function validateStateSource028(statements: ReturnType<typeof parseInstalledDocument028>['syntax']['statements']): void {
+function validateStateSource028(
+  statements: ReturnType<typeof parseInstalledDocument028>['syntax']['statements'],
+  effectiveCoralVersion: string,
+): void {
+  const visualStateSupported = editionAdmits0217(effectiveCoralVersion);
+  const nodeKindError = visualStateSupported
+    ? 'Legacy character preview only admits flat initial, simple state, and final declarations.'
+    : 'Only flat initial, simple state and final declarations are admitted in Coral 0.2.8. Add @coralVersion "0.2.21" after @diagram uml-state for visual state diagrams and pseudostates.';
   for (const item of statements) {
     const path = sourceConstructPath028(item);
     if (item.kind === 'node') {
@@ -210,7 +218,7 @@ function validateStateSource028(statements: ReturnType<typeof parseInstalledDocu
           item.description || item.style || item.technology || item.provider ||
           item.conformanceException || item.blockOpen || item.blockClose || item.parentGroup ||
           item.bracketClose && !item.label) {
-        fail('character.state.source-construct', 'Only flat initial, simple state and final declarations are admitted.', path);
+        fail('character.state.source-construct', nodeKindError, path);
       }
     } else if (item.kind === 'edge') {
       if (item.operator.raw !== '->' || item.sourcePort || item.targetPort || item.firstEnd || item.secondEnd ||
@@ -393,7 +401,9 @@ export async function renderInstalledCharacterPreview028(
   }
   const userNodes = characterUserSymbolNodes029(document);
   admitCharacterIntent028(document, userNodes);
-  if (document.header.header.diagramType === 'uml-state') validateStateSource028(document.syntax.statements);
+  if (document.header.header.diagramType === 'uml-state') {
+    validateStateSource028(document.syntax.statements, document.header.header.effectiveCoralVersion);
+  }
   if (document.header.header.diagramType === 'bpmn') validateBpmnSource028(document.syntax.statements);
   let successor: SuccessorSourceGraph028 | undefined;
   if (document.graph || !document.syntax.statements.some(item => item.kind === 'edge' &&

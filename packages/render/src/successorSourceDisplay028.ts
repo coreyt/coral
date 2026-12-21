@@ -111,15 +111,15 @@ function sourceDisplay028(source: SuccessorSourceGraph028, semanticSidecar: bool
     }
     return successorSequenceDisplay028(source);
   }
-  if (source.profile.id === 'uml' && source.profile.kind === 'sequence') {
+  if (source.profile?.id === 'uml' && source.profile?.kind === 'sequence') {
     throw new Error('A UML sequence display requires its interaction timeline');
   }
-  const profile: GraphIR['profile'] | undefined = source.profile.id === 'uml'
+  const profile: GraphIR['profile'] | undefined = source.profile?.id === 'uml'
     ? source.profile.kind === 'class' && source.profile.version === '1.0.0'
       ? { id: 'uml', kind: 'class', version: '1.0.0' }
       : undefined
     : undefined;
-  if (source.profile.id === 'uml' && !profile) {
+  if (source.profile?.id === 'uml' && !profile) {
     throw new Error('The UML profile cannot be displayed without loss');
   }
   // Legacy-representable routes already live on each edge. Keep a sidecar only

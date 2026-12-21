@@ -9,6 +9,10 @@ layout, SVG or standalone HTML serialization, and paginated or comment-ready tex
 | `@coral-viz/render/layout` | `computeElkLayout`, `resolveSpatialLayout`, option normalization, layout diagnostics | Computes and resolves geometry |
 | `@coral-viz/render/svg-layout` | `layoutGraphForSvg` | Lays out a validated graph for `renderSvg`: sequence graphs keep their interaction without ELK; other graphs get ELK positions and routes |
 | `@coral-viz/render/artwork-import` | `prepareSvgIconImport029`, `checkSvgIconBounds029`, `ICON_IMPORT_LIMITS_029` | Bounds SVG normalization and reports import measures; supply a bounds engine before previewing. It does not provide storage or a browser worker. |
+| `@coral-viz/render/diff` | `extractSvgAnchors`, `diffCoralSvg`, `renderAlignedDiffOverlaySvg`, `formatDiffSummaryMarkdown` | Added in `0.2.22`: pure-XML (`saxes`) anchor-aligned visual diffing for Coral SVGs without Chromium or Playwright |
+| `@coral-viz/render/remark` | `remarkCoral`, `CoralMarkdownRenderError` | Added in `0.2.22`: Remark/Unified plugin compiling fenced `coral` blocks into dual-theme accessible SVG figures |
+| `@coral-viz/render/vitepress` | `withCoralVitePress`, `coralVitePressVitePlugin`, `coralVitePressPlugin` | Added in `0.2.22`: VitePress build-time integration emitting Vue SFC-safe dual-theme figures with zero client JavaScript |
+| `@coral-viz/render/astro` | `coralAstroIntegration`, `remarkCoral` | Added in `0.2.22`: Astro integration registering `remarkCoral` in `markdown.remarkPlugins` |
 
 ## Geometry and spatial behavior
 
@@ -126,6 +130,23 @@ The render tarball carries four OFL-1.1 notices under `third_party/fonts/` for
 the sans, serif, monospace, and handwritten assets. Applications that
 redistribute the rendered package or its assets must preserve applicable
 notices.
+
+## Repository publishing and Markdown plugins (added in 0.2.22)
+
+Added in Coral `0.2.22` (available once `0.2.22` is published and tagged): the
+standalone `coral` CLI includes `coral publish` (deterministic directory
+rendering, SHA-256 manifests, and read-only `--check` / `--prune-check`
+staleness verification), `coral diff` (pure-XML anchor-aligned SVG comparison
+and overlay generation via `@coral-viz/render/diff`), and `coral render --out`
+for direct UTF-8 file output.
+
+The repository's root composite GitHub Action (`coreyt/coral`, root
+`action.yml`) runs `coral publish` and `@coral-viz/render/diff` in CI to catch
+stale, missing, invalid, or orphaned diagrams and publish anchor-aligned PR
+diff summaries. For build-time documentation pipelines, use
+`@coral-viz/render/remark`, `@coral-viz/render/vitepress`, or
+`@coral-viz/render/astro` to compile fenced `coral` blocks into dual-theme
+accessible SVG figures with zero client JavaScript.
 
 ## Related
 

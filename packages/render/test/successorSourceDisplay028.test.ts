@@ -3,6 +3,8 @@ import { parseInstalledDocument028 } from '../src/installedDocument028.js';
 import { notationRegistry } from '../src/notations/index.js';
 import { projectInstalledSourceToSuccessor028 } from '../src/successorSourceProjection028.js';
 import { successorSourceDisplay028, successorSourceDisplayWithSemanticPorts028 } from '../src/successorSourceDisplay028.js';
+import { sourceSemanticCapabilityNotices028 } from '../src/sourceSemanticCapabilities028.js';
+import { renderInstalledCharacterPreview028 } from '../src/characterPreview028.js';
 import { layoutGraphForSvg } from '../src/svg/layout.js';
 import { shapeRegistry } from '../src/shapes/index.js';
 import { stencilFitPoint028 } from '../src/stencilAnchorGeometry028.js';
@@ -140,5 +142,47 @@ describe('read-only display of installed successor source meaning', () => {
     source.nodes[0]!.semanticPorts = [{ id: 'send', direction: 'out' }];
     expect(() => successorSourceDisplay028(source)).toThrow(/Sequence semantic ports/);
     expect(() => successorSourceDisplayWithSemanticPorts028(source)).toThrow(/sequence semantic-port sidecar/);
+  });
+
+  it('guards missing profile on GraphIR 4.0.0 spatial and interaction inputs without TypeError', () => {
+    const profilelessSpatial = {
+      version: '4.0.0',
+      id: 'p-spatial',
+      conformanceLevel: 'typical',
+      nodes: [{ id: 'a', type: 'service', label: 'A' }],
+      edges: [],
+    } as unknown as Parameters<typeof successorSourceDisplay028>[0];
+    const display = successorSourceDisplay028(profilelessSpatial);
+    expect(display).toMatchObject({ version: '3.0.0', id: 'p-spatial' });
+
+    const profilelessSeq = {
+      version: '4.0.0',
+      id: 'p-seq',
+      conformanceLevel: 'typical',
+      nodes: [{ id: 'a', type: 'participant', label: 'A' }],
+      edges: [],
+      interaction: {
+        participants: [{ id: 'a', nodeId: 'a' }],
+        participantOrder: ['a'],
+        messages: [],
+        items: [],
+      },
+    } as unknown as Parameters<typeof successorSourceDisplay028>[0];
+    expect(() => successorSourceDisplay028(profilelessSeq)).toThrow('A UML sequence successor graph is required');
+    expect(sourceSemanticCapabilityNotices028(profilelessSpatial)).toEqual([]);
+  });
+
+  it('never suggests adding @coralVersion "0.2.21" to an already-0.2.21 uml-state document in legacy character preview', async () => {
+    const state0221 = '@diagram uml-state\n@coralVersion "0.2.21"\ns initial\nc choice\nf final\ns -> c\nc -> f\n';
+    await expect(renderInstalledCharacterPreview028(state0221, { columns: 120 })).rejects.toMatchObject({
+      code: 'character.state.source-construct',
+      message: expect.not.stringContaining('@coralVersion "0.2.21"'),
+    });
+
+    const unpinned = '@diagram uml-state\ns initial\nc choice\nf final\ns -> c\nc -> f\n';
+    await expect(renderInstalledCharacterPreview028(unpinned, { columns: 120 })).rejects.toMatchObject({
+      code: 'character.state.source-construct',
+      message: expect.stringContaining('@coralVersion "0.2.21"'),
+    });
   });
 });

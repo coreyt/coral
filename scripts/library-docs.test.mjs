@@ -165,7 +165,7 @@ test('Current READMEs provide complete executable installs and durable Embed lin
 test('documented public subpaths and package files match manifests', async () => {
   const expectations = new Map([
     ['@coral-viz/language', ['.', './parser', './sequence', './printer', './formats']],
-    ['@coral-viz/render', ['.', './layout', './svg-layout', './artwork-import']],
+    ['@coral-viz/render', ['.', './layout', './svg-layout', './artwork-import', './diff', './remark', './vitepress', './astro']],
     ['@coral-viz/viz', ['.', './editor', './layout', './text-editor']],
   ]);
   for (const [directory, name] of packages) {
@@ -184,7 +184,7 @@ test('documented public subpaths and package files match manifests', async () =>
   const grammar = await json('packages/tree-sitter-coral/package.json');
   assert.equal(grammar.files.includes('prebuilds/**'), false, 'grammar promises absent prebuilds');
   const browser = await json('packages/browser/package.json');
-  assert.deepEqual(Object.keys(browser.exports), ['.', './iife', './package.json']);
+  assert.deepEqual(Object.keys(browser.exports), ['.', './iife', './iife-modern', './viewer', './package.json']);
   for (const required of ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
     assert.ok(browser.files.includes(required), `@coral-viz/browser does not pack ${required}`);
   }

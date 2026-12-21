@@ -23,7 +23,7 @@ import { extractDslFromResponse, validateOutput, checkStructuralDrift, extractEx
 import { parseCoralDSL, parseMermaidDSL, editorDiagnostic } from '../parsers';
 import { lintAgainstNotation } from './notationLint';
 import { validateAiFormat } from './aiFormatPolicy';
-import { editionAdmits0214, editionAdmits0217, HEADER_MANIFEST_028, parseHeader028, repairCoralDsl } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, HEADER_MANIFEST_028, parseHeader028, repairCoralDsl } from '@coral-viz/language';
 import { parse } from '@coral-viz/language/parser';
 import {
   finalizeSpatialCandidate,
@@ -33,18 +33,19 @@ import {
   type SpatialPlan,
 } from './spatial';
 
+const DEFAULT_EDITION = '0.2.21' as const;
+
 const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8',
   trustedDigests: Object.fromEntries([
     ...Object.values(HEADER_MANIFEST_028['0.2.8']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.14']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.17']!),
+    ...Object.values(HEADER_MANIFEST_028['0.2.21']!),
   ].flatMap(
     (edition) => edition.catalogs.map((catalog) => [`${catalog.id}@${catalog.version}`, catalog.digest]))) };
 
-function requiredGenerationEdition(profile?: string): '0.2.8' | '0.2.14' | '0.2.17' {
-  if (profile === 'uml-state') return '0.2.17';
-  if (profile === 'erd' || profile === 'infrastructure') return '0.2.14';
-  return '0.2.8';
+function requiredGenerationEdition(_profile?: string): '0.2.21' {
+  return DEFAULT_EDITION;
 }
 
 /**
@@ -128,11 +129,12 @@ export async function generate(request: GenerateRequest): Promise<GenerateResult
   const activeEdition = cleanExistingDsl?.trim()
     ? (sourceHeader?.effectiveCoralVersion ?? parsedSourceHeader?.effectiveCoralVersion ?? '0.2.8')
     : requiredGenerationEdition(profile);
-  const editionKey = editionAdmits0217(activeEdition) ? '0.2.17'
+  const editionKey = editionAdmits0221(activeEdition) ? '0.2.21'
+    : editionAdmits0217(activeEdition) ? '0.2.17'
     : editionAdmits0214(activeEdition) ? '0.2.14' : '0.2.8';
   if (outputFormat === 'coral' && intent !== 'help') {
     const installed = profile ? HEADER_MANIFEST_028[editionKey]?.[profile] : undefined;
-    const characterOnlyState = profile === 'uml-state' && editionKey !== '0.2.17';
+    const characterOnlyState = profile === 'uml-state' && !editionAdmits0217(activeEdition);
     const mismatched = sourceProfile !== undefined && notationId !== undefined && sourceProfile !== notationId;
     if (mismatched || (profile && (!installed || installed.enabled === false || characterOnlyState))) {
       const code = mismatched ? 'header.diagram.mismatch'

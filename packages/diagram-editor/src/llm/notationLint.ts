@@ -13,7 +13,7 @@ import { getValidTypesForNotation } from './notationRef';
 import { advertisedSemanticTypeForSymbol, semanticTypeForSymbol, symbolForSemanticType } from '../notationSemantics';
 import type { GraphNode, GraphEdge } from '../parsers';
 
-const DEFAULT_EDITION = '0.2.17';
+const DEFAULT_EDITION = '0.2.21';
 
 export interface LintResult {
   code: 'notation.node.unsupported-type' | 'notation.node.unsupported-symbol' | 'notation.edge.atypical';

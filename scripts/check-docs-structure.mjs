@@ -155,6 +155,9 @@ else {
     if (!existsSync(resolve(root, entry.source))) {
       failures.push(`${manifestPath}: missing figure source ${entry.source}`);
     }
+    if (manifestPaths.has(entry.path)) {
+      failures.push(`${manifestPath}: duplicate figure path ${entry.path}`);
+    }
     manifestPaths.add(entry.path);
     const svg = await text(`docs/public/${entry.path}`);
     if (!/<title(?:\s|>)/.test(svg) || !/<desc(?:\s|>)/.test(svg)) {
@@ -167,7 +170,7 @@ else {
       failures.push(`${manifestPath}: stale figure hash for ${entry.path}`);
     }
   }
-  if ((manifest.figures ?? []).length !== 1) failures.push(`${manifestPath}: expected one reviewed figure`);
+  if ((manifest.figures ?? []).length < 1) failures.push(`${manifestPath}: expected at least one reviewed figure`);
 
   const publishedFigures = [];
   for (const page of requiredPages) {

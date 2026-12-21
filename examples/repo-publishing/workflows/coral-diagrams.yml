@@ -1,0 +1,33 @@
+name: Coral Diagrams
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check-diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check Coral diagrams and render PR diff summary
+        uses: coreyt/coral@v0.2.22
+        with:
+          paths: diagrams
+          style: anemone
+          theme: light
+          mode: check
+          manifest: diagrams/coral-manifest.json
+          coral-version: '0.2.22'
+          base-ref: ${{ github.event.pull_request.base.sha || '' }}
+          diff-out-dir: .coral-diff
+          comment: 'true'

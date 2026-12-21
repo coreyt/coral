@@ -43,9 +43,11 @@ with positions and labeled edges:
 
 | Artifact / Surface | Metric | Budget / Ceiling | Owning REQ / ENG |
 | --- | --- | --- | --- |
-| `@coral-viz/browser` self-contained IIFE | Gzip level 9 size | `<= 900 KiB` | `REQ-F1`, `ENG-03` |
-| `@coral-viz/browser` ESM path | Compressed bytes for equivalent render | `<=` IIFE gzip-9 bytes | `REQ-F1`, `ENG-03` |
-| `@coral-viz/browser` standalone runtime | External runtime chunk/network fetches | `0` fetches | `REQ-F1`, `ENG-03` |
+| `@coral-viz/browser` full IIFE (`./iife`) | Gzip level 9 size (`2` WOFF2 faces) | `<= 855 KiB` | `REQ-F1`, `ENG-03` |
+| `@coral-viz/browser` slim modern IIFE (`./iife-modern`) | Gzip level 9 size (`1` WOFF2 face, no Caveat/`renderText`) | `<= 816 KiB` | `REQ-F1`, `ENG-03` |
+| `@coral-viz/browser` split ESM eager graph (`.`) | Gzip level 9 initial entry + static chunks (no ELK/Caveat/`renderText`) | `<= 280 KiB` | `REQ-F1`, `ENG-03` |
+| `@coral-viz/browser` pre-rendered viewer (`./viewer`) | Gzip level 9 size (zero ELK/parser/render/fonts) | `<= 15 KiB` | `REQ-F1`, `ENG-03` |
+| `@coral-viz/browser` standalone IIFE & viewer runtime | External runtime chunk/network fetches | `0` fetches | `REQ-F1`, `ENG-03` |
 
 ## Visual Sizing and Layout Regression Bounds
 

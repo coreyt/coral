@@ -2,7 +2,7 @@
  * rendering of the active/disabled source matrix, then the production successor
  * binding under a strict no-unsafe-eval CSP, compared with installed Node Core. */
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -17,7 +17,7 @@ import { ACTIVE_RENDERER_SOURCE_CASES_028, DISABLED_RENDERER_SOURCE_CASES_028,
 const root = resolve(import.meta.dirname, '..');
 const CSP = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src 'none'";
 const PAGE = '<!doctype html><meta charset="utf-8"><div id="diagram"></div>';
-const styles = ['lowfi', 'hifi'];
+const styles = ['lowfi', 'hifi', 'anemone'];
 const themes = ['light', 'dark'];
 
 async function installedEntry(consumer, name) {
@@ -49,7 +49,9 @@ async function serve(routes, { csp = false } = {}) {
 const close = (server) => new Promise((done) => server.close(done));
 
 async function publicMatrix(browser, bundles, sources) {
-  const { server, origin } = await serve({ '/browser.js': bundles.esm, '/browser.iife.js': bundles.iife });
+  const { server, origin } = await serve({
+    '/browser.js': bundles.esm, '/browser.iife.js': bundles.iife, ...bundles.chunks,
+  });
   try {
     for (const mode of ['esm', 'iife']) {
       const page = await browser.newPage();
@@ -61,6 +63,13 @@ async function publicMatrix(browser, bundles, sources) {
         else await page.evaluate(async () => { window.Coral = await import('/browser.js'); });
         assert.equal(await page.evaluate(() => typeof window.Coral?.renderTo), 'function',
           `${mode}: installed browser load: ${pageErrors.join('; ')}`);
+        if (mode === 'esm') {
+          const textSample = await page.evaluate(async (source) => {
+            const out = await window.Coral.renderText(source);
+            return { ok: typeof out?.text === 'string' && out.text.length > 0, pageCount: out?.pageCount ?? 0 };
+          }, sources.active[0].source);
+          assert.ok(textSample.ok && textSample.pageCount >= 1, 'esm: installed renderText smoke');
+        }
         for (const { name, source, marks } of sources.active) for (const style of styles) for (const theme of themes) {
           const surface = `${mode}/${name}/${style}/${theme}`;
           const rendered = await page.evaluate(async ({ source, style, theme, marks }) => {
@@ -230,10 +239,42 @@ try {
   if (retired?.code !== 'coral.browser.option.invalid') throw new Error('Retired preview option was accepted');
   window.successorProof = { blocked, records, renders };
 } catch (error) { window.successorError = currentCase + ': ' + String(error.stack ?? error); }`;
+    const additiveRunner = `import { mountCoralViewer } from '/viewer.js';
+try {
+  const Coral = globalThis.Coral;
+  const sample = ${JSON.stringify(publicSources[0].source)};
+  const anemone = await Coral.render(sample, { style: 'anemone' });
+  const hifi = await Coral.render(sample, { style: 'hifi', theme: 'dark' });
+  let lowfiCode = null;
+  try { await Coral.render(sample, { style: 'lowfi' }); } catch (e) { lowfiCode = e?.code ?? null; }
+  let textCode = null;
+  try { await Coral.renderText(sample); } catch (e) { textCode = e?.code ?? null; }
+  const handle = mountCoralViewer('#diagram', {
+    lightSvg: anemone.svg, darkSvg: hifi.svg, theme: 'light', alt: 'Strict CSP viewer', zoom: true,
+  });
+  const stageShadow = handle.shadowRoot.querySelector('.coral-stage')?.shadowRoot;
+  const mountedSvg = Boolean(stageShadow?.querySelector('svg'));
+  handle.setTheme('dark');
+  const darkTheme = handle.getTheme();
+  let hostileCode = null;
+  try {
+    mountCoralViewer(document.createElement('div'), { svg: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' });
+  } catch (e) { hostileCode = e?.code ?? null; }
+  handle.destroy();
+  window.additiveProof = {
+    anemoneSvg: anemone.svg.startsWith('<svg'),
+    hifiSvg: hifi.svg.startsWith('<svg'),
+    lowfiCode, textCode, mountedSvg, darkTheme, hostileCode,
+  };
+} catch (error) { window.additiveError = String(error.stack ?? error); }`;
     ({ server } = await serve({ '/probe.js': probe, '/browser.js': bundles.esm, '/browser.iife.js': bundles.iife,
-      '/runner-esm.js': runner, '/runner-iife.js': runner,
-      page: (path) => PAGE + (path === '/iife' ? '<script src="/browser.iife.js"></script>' : '') +
-        `<script type="module" src="/runner-${path === '/iife' ? 'iife' : 'esm'}.js"></script>` }, { csp: true }));
+      '/browser.modern.iife.js': bundles.modernIife, '/viewer.js': bundles.viewer,
+      ...bundles.chunks, '/runner-esm.js': runner, '/runner-iife.js': runner, '/runner-additive.js': additiveRunner,
+      page: (path) => PAGE + (path === '/iife'
+        ? '<script src="/browser.iife.js"></script><script type="module" src="/runner-iife.js"></script>'
+        : path === '/additive'
+          ? '<script src="/browser.modern.iife.js"></script><script type="module" src="/runner-additive.js"></script>'
+          : '<script type="module" src="/runner-esm.js"></script>') }, { csp: true }));
     const origin = `http://127.0.0.1:${server.address().port}`;
     for (const mode of ['esm', 'iife']) {
       const page = await browser.newPage();
@@ -253,6 +294,22 @@ try {
         }
       } finally { await page.close(); }
     }
+    const additivePage = await browser.newPage();
+    try {
+      await additivePage.goto(`${origin}/additive`);
+      await additivePage.waitForFunction(() => window.additiveProof || window.additiveError, {}, { timeout: 20_000 });
+      const actual = await additivePage.evaluate(() => ({ proof: window.additiveProof, error: window.additiveError }));
+      assert.ok(!actual.error, `additive CSP: ${actual.error}`);
+      assert.deepEqual(actual.proof, {
+        anemoneSvg: true,
+        hifiSvg: true,
+        lowfiCode: 'coral.browser.option.invalid',
+        textCode: 'coral.browser.render.failed',
+        mountedSvg: true,
+        darkTheme: 'dark',
+        hostileCode: 'coral.browser.input.invalid',
+      }, 'strict CSP smoke for ./iife-modern and ./viewer');
+    } finally { await additivePage.close(); }
   } finally {
     if (server) await close(server);
     await rm(temporary, { recursive: true, force: true });
@@ -262,11 +319,26 @@ try {
 /** `browserTarball` is the archive the consumer installed; served bundles must be its exact bytes. */
 export async function verifyInstalledBrowser028({ consumer, browserTarball }) {
   const directory = dirname(await installedEntry(consumer, '@coral-viz/browser'));
-  const bundles = { esm: await readFile(join(directory, 'coral-browser.js')),
-    iife: await readFile(join(directory, 'coral-browser.iife.js')) };
   const packed = new Map(readSafeTarball(await readFile(browserTarball)).map((entry) => [entry.name, entry.data]));
+  const chunkRoutes = {};
+  const chunkFiles = await readdir(join(directory, 'chunks')).catch(() => []);
+  for (const file of chunkFiles) {
+    if (!file.endsWith('.js')) continue;
+    const data = await readFile(join(directory, 'chunks', file));
+    assert.ok(data.equals(packed.get(`package/dist/chunks/${file}`)), `installed ESM chunk ${file} must be the packed bytes`);
+    chunkRoutes[`/chunks/${file}`] = data;
+  }
+  const bundles = { esm: await readFile(join(directory, 'coral-browser.js')),
+    iife: await readFile(join(directory, 'coral-browser.iife.js')),
+    modernIife: await readFile(join(directory, 'coral-browser.modern.iife.js')),
+    viewer: await readFile(join(directory, 'coral-viewer.js')),
+    chunks: chunkRoutes };
   assert.ok(bundles.esm.equals(packed.get('package/dist/coral-browser.js')), 'installed ESM must be the packed bytes');
   assert.ok(bundles.iife.equals(packed.get('package/dist/coral-browser.iife.js')), 'installed IIFE must be the packed bytes');
+  assert.ok(packed.has('package/dist/coral-browser.modern.iife.js'), 'packed tarball must include coral-browser.modern.iife.js');
+  assert.ok(bundles.modernIife.equals(packed.get('package/dist/coral-browser.modern.iife.js')), 'installed modern IIFE must be the packed bytes');
+  assert.ok(packed.has('package/dist/coral-viewer.js'), 'packed tarball must include coral-viewer.js');
+  assert.ok(bundles.viewer.equals(packed.get('package/dist/coral-viewer.js')), 'installed viewer must be the packed bytes');
   const fixture = (name) => readFile(join(root, `packages/browser/test/fixtures/acceptance028/${name}.coral`), 'utf8');
   const sources = {
     active: await Promise.all(ACTIVE_RENDERER_SOURCE_CASES_028.map(async (name) =>

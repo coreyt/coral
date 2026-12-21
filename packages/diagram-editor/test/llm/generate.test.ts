@@ -155,11 +155,11 @@ describe('generate - success cases', () => {
     }
   });
 
-  it('generates valid pinned documents for erd, infrastructure, and uml-state', async () => {
+  it('generates valid pinned 0.2.21 documents for erd, infrastructure, and uml-state', async () => {
     for (const [notationId, edition, dsl] of [
-      ['erd', '0.2.14', '@diagram erd\n@coralVersion "0.2.14"\nusers entity as "Users" {\n  columns {\n    id uuid [pk]\n  }\n}'],
-      ['infrastructure', '0.2.14', '@diagram infrastructure\n@coralVersion "0.2.14"\nweb compute as "Web"'],
-      ['uml-state', '0.2.17', '@diagram uml-state\n@coralVersion "0.2.17"\nidle state as "Idle"'],
+      ['erd', '0.2.21', '@diagram erd\n@coralVersion "0.2.21"\nusers entity as "Users" {\n  columns {\n    id uuid [pk]\n  }\n}'],
+      ['infrastructure', '0.2.21', '@diagram infrastructure\n@coralVersion "0.2.21"\nweb compute as "Web"'],
+      ['uml-state', '0.2.21', '@diagram uml-state\n@coralVersion "0.2.21"\nidle state as "Idle"'],
     ] as const) {
       mockFetch.mockReset();
       mockFetch.mockResolvedValueOnce(anthropicResponse(dsl));

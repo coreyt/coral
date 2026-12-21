@@ -4,18 +4,25 @@ import { validateIR } from '@graph-ir/core/validation';
 import { detectFormat, editionAdmitsUserSymbols029, isSequenceGraph, validateSequenceInteraction } from '@coral-viz/language';
 import { assessGraphPortReferences028, assessSuccessorSourcePortReferences028,
   assessInstalledSuccessorSourceIntegrity028,
+  assertProfileNotationAgreement028,
   baseRenderStyle028,
+  effectiveGraphNotationId028,
   installedPortReferenceRanges028, installedWrittenPortReferenceRanges028,
+  isSequenceRenderGraph,
   normalizeRenderStyle0214,
   parseInstalledDocument028, projectInstalledSourceToSuccessor028,
   renderSvg, sourceSpatialFailureDiagnostics028, sourceLayoutCapabilityNotices028, sourceSemanticCapabilityNotices028, successorSourceDisplay028,
   successorDisplayFailureDiagnostic028, successorSourceDisplayWithSemanticPorts028, sourcePortDeclarationDiagnostics028,
   sourceNodeCatalogChoiceDiagnostics028, resolveSuccessorGraphNodes028,
-  assessSuccessorSourcePortLimits029, userSymbolNotices029 } from '@coral-viz/render';
+  assessSuccessorSourcePortLimits029, userSymbolNotices029,
+  type SequenceDisplayTree028, type SuccessorSourceInteraction028 } from '@coral-viz/render';
 import { sequenceFragmentDisplayDiagnostics028, sequenceSourcePortCapabilityDiagnostics028 } from '@coral-viz/render';
 import type { CandidateFragmentSyntax, CandidateNodeSyntax, CandidatePortSyntax } from '@coral-viz/language';
 import type { SuccessorSourceGraph028 } from '@coral-viz/render';
+import type { SvgLayoutGraph } from '@coral-viz/render/svg-layout';
 import type { CoralMissingEndMessage0221, CoralSourceGraphView028 } from './sourceGraph028.js';
+import { ensureCaveatFontLoaded, MODERN_BUILD_ONLY } from './caveatLoader.js';
+import { layoutSpatialGraphForSvg } from './spatialLayoutLoader.js';
 
 function toBrowserSourceGraph028(
   graph: NonNullable<ReturnType<typeof projectInstalledSourceToSuccessor028>['graph']>,
@@ -35,7 +42,6 @@ function toBrowserSourceGraph028(
     interaction: { ...interaction, messages, missingEndMessages },
   } as unknown as CoralSourceGraphView028;
 }
-import { layoutGraphForSvg } from '@coral-viz/render/svg-layout';
 import { CoralRenderError, type CoralDiagnostic } from './errors.js';
 
 export type CoralTheme = 'light' | 'dark';
@@ -45,7 +51,7 @@ export type CoralStyle = 'lowfi' | 'hifi' | 'anemone' | 'ane';
 export interface CoralRenderOptions {
   /** Default `light`. */
   theme?: CoralTheme;
-  /** Visual style: monochrome `lowfi` or `hifi`, or peer `anemone` (shorthand `ane`). `thx` is reserved. */
+  /** Visual style: monochrome `lowfi` or `hifi`, or peer `anemone` (shorthand `ane`). `thx` is reserved. Defaults to `lowfi` in ESM and `./iife`, or `anemone` in `./iife-modern` (where `lowfi` fails closed). */
   style?: CoralStyle;
   /** Default `RIGHT`, the MCP `coral_render` default. */
   direction?: CoralDirection;
@@ -128,9 +134,12 @@ export function assertAvailableFaces(svg: string): void {
 }
 
 function checkOptions(options: unknown): Required<Pick<CoralRenderOptions, 'theme' | 'direction'>> &
-  Pick<CoralRenderOptions, 'title'> & { style?: 'lowfi' | 'hifi' | 'anemone' } {
+  Pick<CoralRenderOptions, 'title'> & { style: 'lowfi' | 'hifi' | 'anemone' } {
   const invalid = (message: string): CoralRenderError => new CoralRenderError('coral.browser.option.invalid', message);
-  if (options === undefined) return { theme: 'light', direction: 'RIGHT' };
+  const defaultStyle: 'lowfi' | 'anemone' = MODERN_BUILD_ONLY ? 'anemone' : 'lowfi';
+  if (options === undefined) {
+    return { theme: 'light', style: defaultStyle, direction: 'RIGHT' };
+  }
   if (options === null || typeof options !== 'object' || Array.isArray(options)
     || (Object.getPrototypeOf(options) !== Object.prototype && Object.getPrototypeOf(options) !== null)) {
     throw invalid('Render options must be a plain object.');
@@ -140,12 +149,16 @@ function checkOptions(options: unknown): Required<Pick<CoralRenderOptions, 'them
     if (!OPTION_KEYS.has(key) && record[key] !== undefined) throw invalid(`Unknown render option "${key}".`);
   }
   if (record.theme !== undefined && !THEMES.has(record.theme)) throw invalid('Option "theme" must be "light" or "dark".');
-  let normalizedStyle: 'lowfi' | 'hifi' | 'anemone' = 'lowfi';
+  let normalizedStyle: 'lowfi' | 'hifi' | 'anemone' = defaultStyle;
   if (record.style !== undefined) {
     if (record.style !== 'lowfi' && record.style !== 'hifi' && record.style !== 'anemone' && record.style !== 'ane') {
       throw invalid('Option "style" must be "lowfi", "hifi", or "anemone" ("ane"); "thx" is reserved.');
     }
     normalizedStyle = normalizeRenderStyle0214(record.style);
+    if (MODERN_BUILD_ONLY && normalizedStyle === 'lowfi') {
+      throw invalid('Style "lowfi" (Caveat font) is not included in @coral-viz/browser/iife-modern. ' +
+        'Use @coral-viz/browser/iife or @coral-viz/browser (ESM) for lowfi diagrams.');
+    }
   }
   if (record.direction !== undefined && !DIRECTIONS.has(record.direction)) {
     throw invalid('Option "direction" must be "RIGHT", "DOWN", "LEFT", or "UP".');
@@ -354,14 +367,42 @@ export async function render(source: string, options?: CoralRenderOptions): Prom
   }
 
   let svg: string;
-  const baseStyle = baseRenderStyle028(style ?? 'lowfi');
+  const effectiveStyle = style ?? (MODERN_BUILD_ONLY ? 'anemone' : 'lowfi');
+  const baseStyle = baseRenderStyle028(effectiveStyle);
+  const renderStyleOpt = style ? { renderStyle: style } : MODERN_BUILD_ONLY ? { renderStyle: effectiveStyle } : {};
   try {
-    const laidOut = await layoutGraphForSvg(graph, { direction, nodeSpacing: 50,
-      svgOptions: { style: baseStyle, ...(style ? { renderStyle: style } : {}), theme },
-      ...(semanticInterpretations ? { semanticInterpretations } : {}) });
+    let laidOut: SvgLayoutGraph;
+    if (isSequenceRenderGraph(graph)) {
+      assertProfileNotationAgreement028(effectiveGraphNotationId028(graph), graph.profile);
+      if (semanticInterpretations) {
+        throw new Error('render.capability.semantic-port-sidecar: sequence display does not consume semantic interpretations');
+      }
+      laidOut = {
+        id: graph.id,
+        ...(graph.name !== undefined ? { name: graph.name } : {}),
+        nodes: graph.nodes,
+        edges: graph.edges,
+        ...(graph.metadata?.notation ? { metadata: { notation: graph.metadata.notation } } : {}),
+        ...(graph.profile ? { profile: graph.profile } : {}),
+        interaction: graph.interaction,
+        edgeRoutes: new Map(),
+        ...((graph as GraphIR & { recursiveFragments028?: SequenceDisplayTree028 }).recursiveFragments028
+          ? { recursiveFragments028: (graph as GraphIR & { recursiveFragments028: SequenceDisplayTree028 }).recursiveFragments028 }
+          : {}),
+      };
+      const timeline = (graph as GraphIR & { sourceTimeline028?: SuccessorSourceInteraction028 }).sourceTimeline028;
+      if (timeline) Object.defineProperty(laidOut, 'sourceTimeline028', { value: timeline, enumerable: false });
+    } else {
+      laidOut = await layoutSpatialGraphForSvg(graph, { direction, nodeSpacing: 50,
+        svgOptions: { style: baseStyle, ...renderStyleOpt, theme },
+        ...(semanticInterpretations ? { semanticInterpretations } : {}) });
+    }
     if (laidOut.layoutDiagnostics028?.length) diagnostics.push(...sourceSpatialFailureDiagnostics028(
       { diagnostics: laidOut.layoutDiagnostics028 }, installed).map(toCoralDiagnostic));
-    svg = renderSvg(laidOut, { theme, style: baseStyle, ...(style ? { renderStyle: style } : {}),
+    if (baseStyle === 'lowfi') {
+      await ensureCaveatFontLoaded();
+    }
+    svg = renderSvg(laidOut, { theme, style: baseStyle, ...renderStyleOpt,
       ...(title !== undefined ? { title } : {}),
       domIdNamespace: `browser-${++browserSvgInstanceSerial028}`,
       edgeRoutes: laidOut.edgeRoutes, layoutDirection: direction, semanticGraph: graph,

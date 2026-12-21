@@ -1,6 +1,6 @@
 # MCP server
 
-Use `@coral-viz/mcp-server` (`0.2.21`) over stdio to expose seven bounded Coral
+Use `@coral-viz/mcp-server` (`0.2.22`) over stdio to expose seven bounded Coral
 diagram, conversion, and conformance operations to an MCP client. For shell
 pipelines and CI scripts without MCP, use the standalone `coral` CLI shipped on
 `@coral-viz/render` (`npx -y --package=@coral-viz/render -- coral`).
@@ -46,12 +46,12 @@ Configure an MCP client using `npx`:
 }
 ```
 
-For managed or offline-pinned environments, install the verified 0.2.21 archive
+For managed or offline-pinned environments, install the verified 0.2.22 archive
 set together with its published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.21.tgz \
-  ./coral-viz-render-0.2.21.tgz ./coral-viz-mcp-server-0.2.21.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.22.tgz \
+  ./coral-viz-render-0.2.22.tgz ./coral-viz-mcp-server-0.2.22.tgz
 ```
 
 Then run `npx --no-install coral-mcp` from that installation directory. The

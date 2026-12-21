@@ -63,7 +63,7 @@ export const generateTool = {
       edition: {
         type: "string",
         enum: [...GENERATE_EDITIONS],
-        description: "Optional Coral edition ('0.2.8' default for architecture; modern notations default to their minimum visual edition)",
+        description: "Optional Coral edition (defaults to '0.2.21'; pass '0.2.8', '0.2.14', or '0.2.17' to target an earlier edition)",
       },
     },
     required: ["description"],
@@ -252,9 +252,7 @@ function toGraphIR(data: DiagramData, detailed: boolean): GraphIR {
   };
 }
 
-function defaultEditionForNotation(notation: GenerateNotation): GenerateEdition {
-  if (notation === 'infrastructure' || notation === 'erd') return '0.2.14';
-  if (notation === 'uml-state') return '0.2.17';
+function defaultEditionForNotation(_notation: GenerateNotation): GenerateEdition {
   return '0.2.21';
 }
 
@@ -265,6 +263,7 @@ function quoteCoral(value: string): string {
 function mapModernNodeKind(notation: GenerateNotation, node: Node): string {
   switch (notation) {
     case 'architecture':
+      if (node.type === 'external_api') return 'externalSystem';
       if (node.type === 'database' || node.type === 'actor' || node.type === 'group') return node.type;
       return 'service';
     case 'infrastructure':
@@ -380,7 +379,7 @@ export async function handleGenerate(args: unknown) {
   const diagramData = parseDescription(description);
   const detailed = style === "detailed";
 
-  if (notation === 'architecture' && (edition === undefined || edition === '0.2.8')) {
+  if (notation === 'architecture' && edition === '0.2.8') {
     const graph = toGraphIR(diagramData, detailed);
     if (format === "dsl") {
       const printed = printInstalledSource028(graph, 'architecture');

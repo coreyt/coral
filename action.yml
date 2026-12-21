@@ -1,0 +1,139 @@
+name: Coral Render & Publish
+description: >-
+  Reproducibly render, check for staleness/orphans, and compute anchor-aligned
+  PR visual diffs for Coral (.coral) diagrams.
+branding:
+  icon: git-merge
+  color: orange
+
+inputs:
+  paths:
+    description: >-
+      Newline-separated file or directory paths containing .coral diagrams.
+    required: false
+    default: '.'
+  out-dir:
+    description: >-
+      Optional output directory mirroring discovered .coral paths.
+    required: false
+    default: ''
+  format:
+    description: >-
+      Comma-separated output formats (svg, txt, ascii).
+    required: false
+    default: 'svg'
+  style:
+    description: >-
+      Diagram render style (anemone, hifi, lowfi, parrotfish).
+    required: false
+    default: 'anemone'
+  theme:
+    description: >-
+      SVG color theme (light, dark, both).
+    required: false
+    default: 'light'
+  strict:
+    description: >-
+      Treat warnings as errors during validation and rendering.
+    required: false
+    default: 'false'
+  mode:
+    description: >-
+      Execution mode: check (verify committed outputs) or publish (write outputs).
+    required: false
+    default: 'check'
+  manifest:
+    description: >-
+      Optional path to the deterministic publish manifest JSON file.
+    required: false
+    default: ''
+  coral-version:
+    description: >-
+      Pinned @coral-viz/render version to install into a disposable directory
+      when local-cli is not provided.
+    required: false
+    default: '0.2.22'
+  local-cli:
+    description: >-
+      Optional path to a local built Coral CLI entry point (for in-repo testing
+      or dogfooding).
+    required: false
+    default: ''
+  base-ref:
+    description: >-
+      Optional git ref (commit SHA, branch, or tag) used to extract committed
+      baseline SVGs for anchor-aligned PR visual diffs.
+    required: false
+    default: ''
+  diff-out-dir:
+    description: >-
+      Optional directory where aligned visual diff overlay SVGs are written.
+    required: false
+    default: ''
+  comment:
+    description: >-
+      Post or update a sticky pull request summary comment when permissions
+      allow (degrades gracefully on read-only fork PRs).
+    required: false
+    default: 'false'
+  node-version:
+    description: >-
+      Node.js version provisioned by actions/setup-node.
+    required: false
+    default: '24.19.0'
+
+outputs:
+  status:
+    description: 'Action result status (ok or failed).'
+    value: ${{ steps.coral.outputs.status }}
+  changed-count:
+    description: 'Count of changed, shifted, added, or removed diagrams vs base-ref.'
+    value: ${{ steps.coral.outputs.changed-count }}
+  stale-count:
+    description: 'Count of stale rendered artifacts or manifest entries.'
+    value: ${{ steps.coral.outputs.stale-count }}
+  missing-count:
+    description: 'Count of missing rendered artifacts or manifest files.'
+    value: ${{ steps.coral.outputs.missing-count }}
+  invalid-count:
+    description: 'Count of invalid or malformed .coral source files.'
+    value: ${{ steps.coral.outputs.invalid-count }}
+  orphaned-count:
+    description: 'Count of orphaned rendered artifacts without matching .coral sources.'
+    value: ${{ steps.coral.outputs.orphaned-count }}
+  summary-path:
+    description: 'Path to the generated Markdown summary report.'
+    value: ${{ steps.coral.outputs.summary-path }}
+  diff-dir:
+    description: 'Directory containing generated anchor-aligned diff overlay SVGs.'
+    value: ${{ steps.coral.outputs.diff-dir }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
+
+    - name: Run Coral Render Action
+      id: coral
+      shell: bash
+      run: node "${CORAL_ACTION_PATH}/action/runner.mjs"
+      env:
+        CORAL_ACTION_PATH: ${{ github.action_path }}
+        CORAL_PATHS: ${{ inputs.paths }}
+        CORAL_OUT_DIR: ${{ inputs.out-dir }}
+        CORAL_FORMAT: ${{ inputs.format }}
+        CORAL_STYLE: ${{ inputs.style }}
+        CORAL_THEME: ${{ inputs.theme }}
+        CORAL_STRICT: ${{ inputs.strict }}
+        CORAL_MODE: ${{ inputs.mode }}
+        CORAL_MANIFEST: ${{ inputs.manifest }}
+        CORAL_VERSION: ${{ inputs.coral-version }}
+        CORAL_LOCAL_CLI: ${{ inputs.local-cli }}
+        CORAL_BASE_REF: ${{ inputs.base-ref }}
+        CORAL_DIFF_OUT_DIR: ${{ inputs.diff-out-dir }}
+        CORAL_COMMENT: ${{ inputs.comment }}
+        GITHUB_TOKEN: ${{ github.token }}

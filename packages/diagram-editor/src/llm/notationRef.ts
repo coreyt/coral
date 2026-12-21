@@ -13,7 +13,7 @@ import {
   type NotationDefinition,
   type SymbolDefinition,
 } from '@coral-viz/render';
-import { editionAdmits0214, editionAdmits0217, HEADER_MANIFEST_028 } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, HEADER_MANIFEST_028 } from '@coral-viz/language';
 import {
   getSemanticTypesForNotation,
   advertisedSemanticTypeForSymbol,
@@ -21,9 +21,10 @@ import {
   semanticTypeForSymbol,
 } from '../notationSemantics';
 
-const DEFAULT_EDITION = '0.2.17';
+const DEFAULT_EDITION = '0.2.21';
 
-function manifestEditionKey(edition: string): '0.2.8' | '0.2.14' | '0.2.17' {
+function manifestEditionKey(edition: string): '0.2.8' | '0.2.14' | '0.2.17' | '0.2.21' {
+  if (editionAdmits0221(edition)) return '0.2.21';
   if (editionAdmits0217(edition)) return '0.2.17';
   if (editionAdmits0214(edition)) return '0.2.14';
   return '0.2.8';
@@ -49,14 +50,14 @@ function formatSymbolLine(
  * Compose a notation-specific prompt reference section.
  *
  * Returns a prompt section documenting the valid node types, edge styles,
- * and connection guidance for the active notation and edition (default '0.2.17').
+ * and connection guidance for the active notation and edition (default '0.2.21').
  * Returns empty string for unknown or disabled notations in the requested edition.
  */
 export function composeNotationReference(notationId: string, edition = DEFAULT_EDITION): string {
   const notation = getNotation(notationId);
   const editionKey = manifestEditionKey(edition);
   const installed = HEADER_MANIFEST_028[editionKey]?.[notationId];
-  if (!notation || !installed || installed.enabled === false || (notationId === 'uml-state' && editionKey !== '0.2.17')) return '';
+  if (!notation || !installed || installed.enabled === false || (notationId === 'uml-state' && !editionAdmits0217(edition))) return '';
 
   const admittedSymbols = getEditionSymbols0221(notationId, edition);
   const symbolMap = new Map<string, SymbolDefinition>();
@@ -93,13 +94,17 @@ export function composeNotationReference(notationId: string, edition = DEFAULT_E
   sections.push(typeLines.join('\n'));
 
   if (notationId === 'uml-class') {
+    const versionPinLine = editionAdmits0221(edition) ? '\n@coralVersion "0.2.21"' : '';
+    const enumNote = editionAdmits0221(edition)
+      ? 'Enums may contain a literals { ... } block in Coral 0.2.21.'
+      : `Enums have no literal body in ${edition}.`;
     sections.push(`
 ### Structured UML Classifiers
 The saved source begins with @diagram uml-class.
-Classes and interfaces may contain attributes and operations blocks. Enums have no literal body in 0.2.8.
+Classes and interfaces may contain attributes and operations blocks. ${enumNote}
 Every member has an explicit ID and a named visibility word. Keep each member on its own line:
 ~~~coral
-@diagram uml-class
+@diagram uml-class${versionPinLine}
 order class as "Order" {
   attributes {
     orderId = public attribute id: UUID
@@ -196,12 +201,12 @@ function buildConnectionGuidance(
 }
 
 /**
- * Get the valid DSL node types for a given notation and edition (default '0.2.17').
+ * Get the valid DSL node types for a given notation and edition (default '0.2.21').
  * Useful for validation/linting of LLM output.
  */
 export function getValidTypesForNotation(notationId: string, edition = DEFAULT_EDITION): Set<string> {
   const editionKey = manifestEditionKey(edition);
   const installed = HEADER_MANIFEST_028[editionKey]?.[notationId];
-  if (!installed || installed.enabled === false || (notationId === 'uml-state' && editionKey !== '0.2.17')) return new Set();
+  if (!installed || installed.enabled === false || (notationId === 'uml-state' && !editionAdmits0217(edition))) return new Set();
   return new Set(getSemanticTypesForNotation(notationId, edition));
 }

@@ -55,8 +55,8 @@ editor (while the standalone `website/` showcase lives outside root
 | Workspace | Package | Responsibility and dependency direction |
 | --- | --- | --- |
 | `packages/language` | `@coral-viz/language` | Saved-source reader, syntax, ranges, printing/conversion, 5-stage `transpileMermaidToCoral`, and explicit graph-only APIs; depends on external GraphIR core. |
-| `packages/render` | `@coral-viz/render` | Catalog/U1/U2 adapters, successor projection/integrity/display seams, Stage 4B `transpileAndVerifyMermaidToCoral`, metrics, layout, `parrotfish`/`anemone`, `textRenderer`, shared SVG/HTML, and standalone `coral` CLI (`bin.coral`); depends on GraphIR core and language. |
-| `packages/browser` | `@coral-viz/browser` | Standalone source-to-SVG and `renderText` ESM/IIFE (`Coral`) and custom element; `browser -> language + graph core + render` without React, editor, `parrotfishClassic`, or `svgIconImport029`. |
+| `packages/render` | `@coral-viz/render` | Catalog/U1/U2 adapters, successor projection/integrity/display seams, Stage 4B `transpileAndVerifyMermaidToCoral`, metrics, layout, `parrotfish`/`anemone`, `textRenderer`, shared SVG/HTML, pure-XML `./diff`, build-time `./remark`/`./vitepress`/`./astro` plugins, and standalone `coral` CLI (`validate`, `render --out`, `convert`, `diff`, `publish`); depends on GraphIR core and language. |
+| `packages/browser` | `@coral-viz/browser` | Standalone source-to-SVG and `renderText` via split ESM (`.`, eager graph `<= 280 KiB`), full `./iife` (`<= 855 KiB`), slim `./iife-modern` (`<= 816 KiB`), ultra-light pre-rendered `./viewer` (`<= 15 KiB`), and custom elements; `browser -> language + graph core + render` without React, editor, `parrotfishClassic`, or `svgIconImport029`. |
 | `packages/viz` | `@coral-viz/viz` | React scene projection and interaction adapters; depends on GraphIR core and render. |
 | `packages/diagram-editor` | `@coral-viz/diagram-editor` | Private application, source authority, transactions, history, recovery, panels, `My Icons`, opt-in on-device AI, and export; composes language, render and viz. |
 | `packages/mcp-server` | `@coral-viz/mcp-server` | Automation contracts (`coral_generate`, `coral_validate`, `coral_convert`, `coral_layout`, `coral_render`, `coral_explain`, `coral_check_conformance`) over stdio; composes GraphIR core, language and render. |
@@ -66,10 +66,17 @@ Render's language dependency includes narrow sequence integrity, source
 projection, and Top-5 Mermaid transpilation contracts. It never takes an editor,
 React or DOM dependency; the standalone `coral` CLI entrypoint (`cli.ts` ->
 `cliMain.ts`) stays isolated from `src/index.ts` so importing `@coral-viz/render`
-never pulls Node builtins or CLI IO into browser bundles. Browser bundles its
+never pulls Node builtins or CLI IO into browser bundles. The root composite
+GitHub Action (`action.yml` -> `action/runner.mjs`) wraps `coral publish` and
+`@coral-viz/render/diff` for CI staleness/orphan checks and anchor-aligned PR
+visual diffs without adding a seventh npm package. Browser bundles its
 language/render/core runtime implementation (`render` and `renderText`), keeping
-`parrotfishClassic.ts` and `svgIconImport029.ts` out of the browser IIFE/ESM
-within the `<= 900 KiB` (`921,600` B) gzip-9 ceiling. Browser and MCP share
+`parrotfishClassic.ts` and `svgIconImport029.ts` out of the browser bundles.
+In `0.2.22`, `@coral-viz/browser` splits root ESM (`.`) into lazy chunks
+(`<= 280 KiB` eager gzip-9), tightens full zero-fetch `./iife` from `900 KiB` to
+`<= 855 KiB` gzip-9, adds slim Inter-only `./iife-modern` (`<= 816 KiB` gzip-9),
+and adds the zero-ELK pre-rendered `./viewer` (`<= 15 KiB` gzip-9). Browser and
+MCP share
 render's `./svg-layout` projection. The editor worker computes an ELK candidate
 through the serializable `./layout` boundary; the caller then resolves and
 accepts final spatial/painted geometry. The layout resolver shares deterministic
@@ -83,8 +90,9 @@ MCP boundary.
 ## Source, portable meaning and display
 
 The root `parse`/`parseDocument028` saved reader requires an exact header
-runtime across editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` and retains
-exact text, recovered syntax and located diagnostics. The explicit `/parser`
+runtime across editions `0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21` and
+retains exact text, recovered syntax and located diagnostics. The explicit
+`/parser`
 graph reader refuses saved `@diagram` source; root/printer model printing emits
 graph interchange, while `formatDocument028` only expands indentation tabs.
 Source writers are separate bounded render operations. Its optional `graph` is
@@ -112,24 +120,27 @@ Recovered syntax supports editing but does not authorize invalid partial
 export. Portable export uses the validated successor; a display path that
 cannot retain meaning is withheld with an explicit capability result.
 Source-owned edit operations change the intended text range and preserve
-unrelated comments, quotes, explicit defaults and whitespace. In `0.2.18`,
-the `coral-plan/1` typed mutation executor lives inside
-`@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`); the
-planned `0.2.22`–`0.2.26` architecture promotes that pure source-preserving
-mutation kernel into `@coral-viz/language` so MCP `coral_apply_plan` (`0.2.24`),
+unrelated comments, quotes, explicit defaults and whitespace. Currently the
+`coral-plan/1` typed mutation executor lives inside `@coral-viz/diagram-editor`
+(`packages/diagram-editor/src/llm/plan/`); the approved `0.2.22` prework design
+([shared-mutation-kernel.md](designs/shared-mutation-kernel.md)) specifies
+promoting that pure source-preserving mutation kernel into
+`@coral-viz/language/plan` (with runtime binding
+`@coral-viz/render/plan-runtime`) so MCP `coral_apply_plan` (`0.2.24`),
 saved-source canvas waypoint gestures (`0.2.26`), and visual sequence editing
 (`0.2.26`) share one deterministic mutation contract.
 
-Public `@graph-ir/core@0.2.4` is the selected registry dependency. Declaration,
+Public `@graph-ir/core@0.2.5` is the selected registry dependency. Declaration,
 registry source/integrity, lock and installed/packed inputs must agree; equal
 version strings or implementation files do not establish package identity.
 Clean installation and current consumer checks verify package provenance
 independently of prior publication evidence.
 
-Package release `0.2.20`, saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
-and `0.2.17`, GraphIR and catalog versions are independent.
+Package release `0.2.21` (with `0.2.22` publishing, payload-budget, and design
+additions in progress), saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
+`0.2.17`, and `0.2.21`, GraphIR, and catalog versions are independent.
 The [language specification](../packages/language/SPEC.md) is normative
-Language `1.3.0`, joining the saved-source and explicit graph-interchange
+Language `1.4.0`, joining the saved-source and explicit graph-interchange
 contracts with their separately pinned schema snapshots, field dispositions
 and current support facts. The
 [evolution policy](designs/language-design-and-evolution.md) governs language
@@ -319,9 +330,12 @@ and `infrastructure` and `0.2.17` enables visual hierarchical `uml-state`
 character-only. Full visual recursive sequence editing, lost/found display,
 BPMN process/lane scope, and enum literal bodies retain their recorded limits or
 deferrals. Neutral sequence `--` remains a located semantic refusal without an
-invented message kind. Browser bundle optimization moves to `0.2.22` while
-`0.2.20` preserves the `900 KiB` (`921,600` B) gzip-9 `@coral-viz/browser`
-IIFE ceiling.
+invented message kind. In `0.2.22`, browser payload optimization ships split
+ESM (`.` eager graph `<= 280 KiB`), slim `./iife-modern` (`<= 816 KiB`),
+pre-rendered `./viewer` (`<= 15 KiB`), and a tightened `<= 855 KiB` gzip-9 full
+`./iife` ceiling (retiring the legacy `900 KiB` cap), alongside root
+`action.yml`, `coral publish`/`coral diff`, and
+`@coral-viz/render/{diff,remark,vitepress,astro}`.
 
 Node `26.8.2` and npm `12.0.2` build the release; installed consumers retain
 Node `24.19.0` as their minimum. Candidate CI, GraphIR publication identity,
@@ -351,7 +365,7 @@ preview options. Its adjacent `.coral` files are the only authored masters.
 the editor and website generator. Source/header, language specification, example
 catalog, symbol catalog and runtime versions remain independent.
 
-Catalog `1.0.0` targets runtime `0.2.20` and Language `1.3.0`, shipping `15`
+Catalog `1.0.0` targets runtime `0.2.21` and Language `1.4.0`, shipping `15`
 entries across all `13` active notations spanning editions `0.2.8` (default),
 `0.2.9` (user-symbol entry), `0.2.14` (`infrastructure`, Crow's Foot `erd`),
 and `0.2.17` (visual hierarchical `uml-state`). The older website prototype
@@ -439,7 +453,7 @@ root manifest.
 ## Public documentation projections
 
 Use, Embed and Contribute retain separate task-oriented routes. Specification
-`1.3.0` owns language contracts, package declarations own generated signatures,
+`1.4.0` owns language contracts, package declarations own generated signatures,
 tested operation implementations own admission/ownership guarantees, and the
 shared catalog owns example facts. Audience pages link to those owners rather
 than turning display graphs, syntax acceptance or catalog membership into a

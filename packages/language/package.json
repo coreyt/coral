@@ -1,6 +1,6 @@
 {
   "name": "@coral-viz/language",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "Coral DSL parser and printer",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {
@@ -26,6 +26,7 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

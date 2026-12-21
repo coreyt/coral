@@ -1,6 +1,6 @@
 {
   "name": "@coral-viz/render",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "Shape, symbol and notation definitions plus deterministic text measurement and SVG serialization, with no browser or React dependency",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {
@@ -27,6 +27,10 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "sideEffects": [
+    "./dist/parrotfish.js",
+    "./dist/cli.js"
+  ],
   "bin": {
     "coral": "dist/cli.js"
   },
@@ -46,6 +50,22 @@
     "./artwork-import": {
       "import": "./dist/artwork/svgIconImport029.js",
       "types": "./dist/artwork/svgIconImport029.d.ts"
+    },
+    "./diff": {
+      "import": "./dist/diff/index.js",
+      "types": "./dist/diff/index.d.ts"
+    },
+    "./remark": {
+      "types": "./dist/markdown/remark.d.ts",
+      "import": "./dist/markdown/remark.js"
+    },
+    "./vitepress": {
+      "types": "./dist/markdown/vitepress.d.ts",
+      "import": "./dist/markdown/vitepress.js"
+    },
+    "./astro": {
+      "types": "./dist/markdown/astro.d.ts",
+      "import": "./dist/markdown/astro.js"
     }
   },
   "files": [
@@ -69,7 +89,7 @@
     "node": ">=24.19.0"
   },
   "dependencies": {
-    "@coral-viz/language": "0.2.21",
+    "@coral-viz/language": "0.2.22",
     "@graph-ir/core": "0.2.5",
     "elkjs": "0.12.1",
     "libavoided-js": "0.1.3",

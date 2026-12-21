@@ -23,8 +23,9 @@ import { validateOutput } from '../../src/llm/validate';
 // ============================================================================
 
 describe('CORAL_GRAMMAR_REFERENCE', () => {
-  it('teaches saved 0.2.8 source with an example accepted by the installed reader', () => {
+  it('teaches saved source with a 0.2.21 starter example accepted by the installed reader', () => {
     expect(CORAL_GRAMMAR_REFERENCE).toContain('@diagram flowchart');
+    expect(CORAL_GRAMMAR_REFERENCE).toContain('@coralVersion "0.2.21"');
     expect(CORAL_GRAMMAR_REFERENCE).toContain('ID comes first');
     expect(CORAL_GRAMMAR_REFERENCE).not.toContain('IDs are auto-derived from labels');
     expect(CORAL_GRAMMAR_REFERENCE).not.toContain('data {');

@@ -1,7 +1,7 @@
 {
   "name": "@coral-viz/mcp-server",
   "mcpName": "io.github.coreyt/coral",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "MCP server for Coral diagram parsing, conversion, and layout",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {
@@ -47,8 +47,8 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@coral-viz/language": "0.2.21",
-    "@coral-viz/render": "0.2.21",
+    "@coral-viz/language": "0.2.22",
+    "@coral-viz/render": "0.2.22",
     "@graph-ir/core": "0.2.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "elkjs": "0.12.1",

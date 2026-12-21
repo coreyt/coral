@@ -2,7 +2,7 @@ import type {SpatialConstraintSuccessor,LayoutOptionsSuccessor,RouteIntentSucces
 import {parseConstraint028, parseLayout028, rectangleToken028, spatialParameters028, resolveSpatial028, spatialIssue028, type CandidateConstraintSyntax028, type CandidateLayoutSyntax028, type SpatialParameters028} from './spatialSource028.js';
 import type { ClassifierAttribute, ClassifierCompartment, ClassifierLiteral, ClassifierOperation, GraphEdge, GraphIR, GraphNode, InteractionMessage } from '../types.js';
 import { parseDiagnostic, type DiagnosticRange, type ParseDiagnostic } from '../diagnostics.js';
-import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029 } from './header028.js';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029, editionFixHint0222 } from './header028.js';
 import { classifierFor } from '../uml.js';
 import { SEQUENCE_PARTICIPANT_TYPES, sequenceMessageToken } from '../sequence.js';
 import { CONNECTOR_END_SPELLINGS_028, CROWS_FOOT_OPERATOR_PATTERN_0214,
@@ -16,6 +16,8 @@ export interface CandidateOptions {
   profile?: string;
   /** Effective source edition; 0.2.9 admits port label and maxConnections. */
   edition?: string;
+  /** Whether the source header already contains an explicit @coralVersion directive. */
+  explicitCoralVersion?: boolean;
 }
 
 type Kind = 'id' | 'number' | 'string' | 'operator' | 'punctuation';
@@ -282,7 +284,7 @@ function scanConnector(line: Line, start: number, errors: ParseDiagnostic[]): Ca
   }
   return makeToken(line, 'operator', start, end);
 }
-function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false): { tokens: CandidateToken[]; invalidSpacing: boolean } {
+function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false, profile?: string, explicitCoralVersion = false): { tokens: CandidateToken[]; invalidSpacing: boolean } {
   const tokens: CandidateToken[] = [];
   const s = line.text;
   let i = 0;
@@ -293,7 +295,7 @@ function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0
     const start = i;
     const ch = s[i]!;
     const codePoint = String.fromCodePoint(s.codePointAt(i)!);
-    if (admits0214 && (ch === '|' || ch === 'o' || ch === '}')) {
+    if (ch === '|' || ch === 'o' || ch === '}') {
       const cf = CROWS_FOOT_OPERATOR_PATTERN_0214.exec(s.slice(i));
       if (cf) {
         const after = s[i + cf[0].length];
@@ -375,6 +377,14 @@ function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0
       issue(errors, line, start, i, 'coral.syntax.spacing.invalid',
         'Only ASCII spaces or tabs may separate Coral syntax');
       invalidSpacing = true;
+    } else if (!admits0221 && profile === 'uml-sequence' && ch === '*') {
+      i++;
+      issue(errors, line, start, i, 'coral.syntax.token.invalid',
+        `Wildcard '*' lost/found sequence endpoints require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-sequence')}.`);
+    } else if (!admits0221 && profile === 'uml-class' && (ch === '<' || ch === '>')) {
+      i++;
+      issue(errors, line, start, i, 'coral.syntax.token.invalid',
+        `Generic type parameters (<...>) require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`);
     } else {
       i += codePoint.length;
       issue(errors, line, start, i, 'coral.syntax.token.invalid', 'Unexpected source character');
@@ -470,7 +480,7 @@ const VALID_PROVIDERS_0214 = new Set(['aws', 'azure', 'gcp', 'generic']);
 const VALID_PROVIDERS_0221 = new Set([...VALID_PROVIDERS_0214, 'k8s']);
 const CLASSIFIER_MODIFIERS_0221 = new Set(['abstract', 'static']);
 const MEMBER_MODIFIERS_0221 = new Set(['abstract', 'static', 'readonly', 'derived']);
-function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false) {
+function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false, profile?: string, explicitCoralVersion = false) {
   let symbol: CandidateToken | undefined;
   let variant: CandidateToken | undefined;
   let technology: CandidateToken | undefined;
@@ -514,17 +524,25 @@ function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: P
       }
       continue;
     }
+    if (!admits0221 && profile === 'uml-class' && !raw(colon, ':') && isBareId(key) && CLASSIFIER_MODIFIERS_0221.has(key.value)) {
+      issue(errors, line, ...offsets(key), 'coral.syntax.node.field.invalid',
+        `Classifier modifier [${key.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`);
+      return { next: tokens.length, symbol, variant, technology, description, provider, style, conformanceException, modifiers, bracketClose };
+    }
     if (!isId(key) || !raw(colon, ':') || !value) {
       issue(errors, line, ...offsets(key), 'coral.syntax.node.field.invalid',
         'A node bracket field must be a keyed value');
       return { next: tokens.length, symbol, variant, technology, description, provider, style, conformanceException, modifiers, bracketClose };
     }
     const is028Key = key.value === 'symbol' || key.value === 'variant' || key.value === 'conformanceException';
-    const is0214Key = admits0214 && (key.value === 'technology' || key.value === 'description' ||
-      key.value === 'provider' || key.value === 'style');
+    const is0214NodeKey = key.value === 'technology' || key.value === 'description' ||
+      key.value === 'provider' || key.value === 'style';
+    const is0214Key = admits0214 && is0214NodeKey;
     if (!is028Key && !is0214Key) {
       issue(errors, line, ...offsets(key), 'coral.syntax.node.field.unknown',
-        `Unknown node field: ${key.value}`);
+        is0214NodeKey
+          ? `Node field "${key.value}" requires Coral 0.2.14 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
+          : `Unknown node field: ${key.value}`);
     } else if (key.value === 'style') {
       const validStyleVal = isBareId(value) || value.raw.startsWith('#') ||
         (value.kind === 'string' && value.raw.startsWith('"'));
@@ -564,7 +582,9 @@ function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: P
         'coral.infrastructure.provider.unknown',
         admits0221
           ? `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, k8s, or generic)`
-          : `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, or generic)`);
+          : value.value === 'k8s'
+            ? `Cloud provider "k8s" requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
+            : `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, or generic)`);
       else provider = value;
     } else if (conformanceException) issue(errors, line, key.range.start.column, value.range.end.column,
       'coral.syntax.node.conformance-exception.duplicate', 'Duplicate conformance exception', conformanceException);
@@ -586,7 +606,7 @@ function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: P
   else { bracketClose = tokens[at]; at++; }
   return { next: at, symbol, variant, technology, description, provider, style, conformanceException, modifiers, bracketClose };
 }
-function bracket(tokens: CandidateToken[], at: number, line: Line, errors: ParseDiagnostic[], admits0214 = false) {
+function bracket(tokens: CandidateToken[], at: number, line: Line, errors: ParseDiagnostic[], admits0214 = false, profile?: string, explicitCoralVersion = false) {
   const duplicateFields: Readonly<Record<string, { code: string; message: string }>> = {
     type: { code: 'coral.syntax.type.duplicate', message: 'Duplicate edge type' },
     label: { code: 'coral.syntax.label.duplicate', message: 'Duplicate edge label' },
@@ -654,10 +674,15 @@ function bracket(tokens: CandidateToken[], at: number, line: Line, errors: Parse
         if (field === 'secondPort') targetPortAssignment = assignment;
       }
     }
+    const is0214EdgeKey = key.value === 'technology' || key.value === 'description' ||
+      key.value === 'firstLabel' || key.value === 'secondLabel';
     if (isKeyed && isId(key) && !field) {
       const end = value && !raw(value, ']') && !raw(value, ',') ? value : tokens[at + 1]!;
       issue(errors, line, key.range.start.column, end.range.end.column,
-        'coral.syntax.bracket.unknown-field', `Unknown edge field: ${key.value}`);
+        'coral.syntax.bracket.unknown-field',
+        !admits0214 && is0214EdgeKey
+          ? `Edge field "${key.value}" requires Coral 0.2.14 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
+          : `Unknown edge field: ${key.value}`);
       at += end === value ? 3 : 2;
     } else if (isKeyed && (!value || raw(value, ']') || raw(value, ','))) {
       issue(errors, line, key.range.start.column, tokens[at + 1]!.range.end.column,
@@ -892,7 +917,7 @@ function checkNodeStyle0214(style: CandidateToken, line: Line, errors: ParseDiag
   return intent;
 }
 function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  admits0214 = false, profile?: string, admits0221 = false): CandidateStatement | undefined {
+  admits0214 = false, profile?: string, admits0221 = false, explicitCoralVersion = false): CandidateStatement | undefined {
   if (!tokens.length) return undefined;
   const first = tokens[0]!;
   if (!isId(first) && !(admits0221 && raw(first, '*'))) {
@@ -983,7 +1008,7 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
       return undefined;
     }
     if (!assignment) requireGap(first, nodeKind, line, errors);
-    const fields = nodeBracket(tokens, assignment ? 3 : 2, line, errors, admits0214, admits0221);
+    const fields = nodeBracket(tokens, assignment ? 3 : 2, line, errors, admits0214, admits0221, profile, explicitCoralVersion);
     if (fields.modifiers?.length &&
       !(profile === 'uml-class' && ['class', 'interface', 'enum'].includes(nodeKind.value))) {
       issue(errors, line, ...offsets(fields.modifiers[0]!), 'coral.uml.modifier.invalid',
@@ -1068,15 +1093,20 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
   }
   requireGap(sourcePort ?? source, operator, line, errors);
   requireGap(operator, target, line, errors);
-  const crowsFootConnector = admits0214 ? parseCrowsFootConnector0214(operator.raw) : undefined;
-  if (crowsFootConnector && profile !== 'erd') {
+  const crowsFootConnector = parseCrowsFootConnector0214(operator.raw);
+  if (crowsFootConnector && !admits0214) {
+    const fix = editionFixHint0222('0.2.21', explicitCoralVersion, profile === 'erd' ? 'erd' : undefined);
+    const erdNote = profile === 'erd' ? '' : ' and use @diagram erd';
+    issue(errors, line, ...offsets(operator), 'coral.syntax.connector.invalid',
+      `Crow's Foot cardinality connector "${operator.raw}" requires Coral 0.2.14 or later; ${fix}${erdNote}.`);
+  } else if (crowsFootConnector && profile !== 'erd') {
     issue(errors, line, ...offsets(operator), 'coral.erd.crows-foot.profile-required',
       "Crow's Foot cardinality connectors require @diagram erd");
   }
-  const operatorConnector = parseConnector028(operator.raw) ?? (profile === 'erd' ? crowsFootConnector : undefined);
+  const operatorConnector = parseConnector028(operator.raw) ?? (admits0214 && profile === 'erd' ? crowsFootConnector : undefined);
   if (!operatorConnector && !crowsFootConnector) issue(errors, line, ...offsets(operator),
     'coral.syntax.connector.invalid', 'Invalid connector operator');
-  const fields = bracket(tokens, operatorAt + (targetPortColon ? 4 : 2), line, errors, admits0214);
+  const fields = bracket(tokens, operatorAt + (targetPortColon ? 4 : 2), line, errors, admits0214, profile, explicitCoralVersion);
   if (hasWildcard) {
     if (profile !== 'uml-sequence') {
       issue(errors, line, ...offsets(sourceWildcard ? source! : target!),
@@ -1179,7 +1209,7 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
     ...(placed.placement ? { labelPlacement: placed.placement } : {}) };
 }
 function portStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  owner: CandidateToken, edition?: string): CandidatePortSyntax | undefined {
+  owner: CandidateToken, edition?: string, explicitCoralVersion = false, profile?: string): CandidatePortSyntax | undefined {
   const extended = edition !== undefined && editionAdmitsUserSymbols029(edition);
   const id = tokens[0];
   const portKeyword = tokens[1];
@@ -1203,8 +1233,8 @@ function portStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagno
     const key = tokens[at];
     const colon = tokens[at + 1];
     const value = tokens[at + 2];
-    const editionKey = extended && isBareId(key) && (key.value === 'label' || key.value === 'maxConnections') &&
-      raw(colon, ':');
+    const is029PortKey = isBareId(key) && (key.value === 'label' || key.value === 'maxConnections');
+    const editionKey = extended && is029PortKey && raw(colon, ':');
     if (editionKey && (value === undefined || raw(value, ']') || raw(value, ','))) {
       issue(errors, line, key.range.start.column, colon.range.end.column,
         key.value === 'label' ? 'coral.syntax.port.label.invalid' : 'coral.syntax.port.max-connections.invalid',
@@ -1214,7 +1244,9 @@ function portStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagno
     const editionField = editionKey;
     if (!editionField && (!isBareId(key) || !raw(colon, ':') || !isBareId(value))) {
       issue(errors, line, ...offsets(key ?? open), 'coral.syntax.port.field.invalid',
-        'A port field must be a keyed identifier value');
+        !extended && is029PortKey && raw(colon, ':')
+          ? `Port field "${key.value}" requires Coral 0.2.9 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
+          : 'A port field must be a keyed identifier value');
       return undefined;
     }
     const assignment = assignmentToken(line, key, value);
@@ -1254,7 +1286,9 @@ function portStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagno
         else maxConnections = value;
       }
     } else issue(errors, line, ...offsets(key), 'coral.syntax.port.field.unknown',
-      `Unknown port field: ${key.value}`);
+      !extended && is029PortKey
+        ? `Port field "${key.value}" requires Coral 0.2.9 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
+        : `Unknown port field: ${key.value}`);
     at += 3;
     if (raw(tokens[at], ',')) {
       const comma = tokens[at]!;
@@ -1576,7 +1610,7 @@ function erdColumnStatement(tokens: CandidateToken[], line: Line, errors: ParseD
   return { kind: 'erd-column', owner, name, columnType, flags, ...(comment ? { comment } : {}) };
 }
 function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  owner: CandidateCompartmentSyntax, admits0214 = false, admits0221 = false): CandidateAttributeSyntax | undefined {
+  owner: CandidateCompartmentSyntax, admits0214 = false, admits0221 = false, explicitCoralVersion = false): CandidateAttributeSyntax | undefined {
   if (!tokens.length) return undefined;
   const assignment = raw(tokens[1], '=') ? tokens[1] : undefined;
   const id = assignment ? tokens[0] : undefined;
@@ -1597,10 +1631,14 @@ function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseD
   const name = tokens[start + (named ? 2 : 1)];
   let at = start + (named ? 3 : 2);
   if ((!named && !compact) || !isBareId(name)) {
+    const nonPublicCompact = !admits0214 && !assignment && !!tokens[0] &&
+      ['-', '#', '~'].includes(tokens[0]!.raw) && isBareId(name);
     issue(errors, line, ...offsets(tokens[0]!), 'coral.uml.member.invalid',
-      admits0214
-        ? 'Expected +|-|#|~ name: Type or id = visibility attribute name: Type'
-        : 'Expected + name: Type or id = visibility attribute name: Type');
+      nonPublicCompact
+        ? `Compact attribute visibility "${tokens[0]!.raw}" requires Coral 0.2.14 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
+        : admits0214
+          ? 'Expected +|-|#|~ name: Type or id = visibility attribute name: Type'
+          : 'Expected + name: Type or id = visibility attribute name: Type');
     return undefined;
   }
   let colon: CandidateToken | undefined;
@@ -1623,25 +1661,34 @@ function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     colon = tokens[at];
     valueType = tokens[at + 1];
     if (!raw(colon, ':') || !isBareId(valueType)) {
+      const omittedType = colon === undefined || raw(colon, '[');
       issue(errors, line, ...offsets(tokens[0]!), 'coral.uml.member.invalid',
-        admits0214
-          ? 'Expected +|-|#|~ name: Type or id = visibility attribute name: Type'
-          : 'Expected + name: Type or id = visibility attribute name: Type');
+        omittedType
+          ? `Untyped UML attributes require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')} (or specify ": Type").`
+          : admits0214
+            ? 'Expected +|-|#|~ name: Type or id = visibility attribute name: Type'
+            : 'Expected + name: Type or id = visibility attribute name: Type');
       return undefined;
     }
     at += 2;
   }
   requireGap(visibility, memberKind ?? name, line, errors);
   if (memberKind) requireGap(memberKind, name, line, errors);
-  if (at < tokens.length) issue(errors, line, ...offsets(tokens[at]!),
-    'coral.syntax.statement.trailing', 'Unexpected text after UML attribute');
+  if (at < tokens.length) {
+    const trailingMod = !admits0221 && raw(tokens[at], '[') && isBareId(tokens[at + 1]) &&
+      MEMBER_MODIFIERS_0221.has(tokens[at + 1]!.value);
+    issue(errors, line, ...offsets(tokens[at]!), 'coral.syntax.statement.trailing',
+      trailingMod
+        ? `UML member modifier [${tokens[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
+        : 'Unexpected text after UML attribute');
+  }
   return { kind: 'attribute', owner, ...(id ? { id, assignment } : {}),
     visibility: visibility!, ...(memberKind ? { memberKind } : {}), name,
     ...(colon ? { colon } : {}), ...(valueType ? { valueType } : {}),
     ...(modifiers?.length ? { modifiers } : {}) };
 }
 function operationStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  owner: CandidateCompartmentSyntax, admits0221 = false): CandidateOperationSyntax | undefined {
+  owner: CandidateCompartmentSyntax, admits0221 = false, explicitCoralVersion = false): CandidateOperationSyntax | undefined {
   if (!tokens.length) return undefined;
   const assignment = raw(tokens[1], '=') ? tokens[1] : undefined;
   const id = assignment ? tokens[0] : undefined;
@@ -1738,8 +1785,14 @@ function operationStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     modifiers = parsedMods.modifiers;
     at = parsedMods.next;
   }
-  if (at < tokens.length) issue(errors, line, ...offsets(tokens[at]!),
-    'coral.syntax.statement.trailing', 'Unexpected text after UML operation');
+  if (at < tokens.length) {
+    const trailingMod = !admits0221 && raw(tokens[at], '[') && isBareId(tokens[at + 1]) &&
+      MEMBER_MODIFIERS_0221.has(tokens[at + 1]!.value);
+    issue(errors, line, ...offsets(tokens[at]!), 'coral.syntax.statement.trailing',
+      trailingMod
+        ? `UML member modifier [${tokens[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
+        : 'Unexpected text after UML operation');
+  }
   return { kind: 'operation', owner, ...(id ? { id, assignment } : {}), visibility: visibility!,
     ...(memberKind ? { memberKind } : {}), name, parameters,
     ...(returnType ? { returnType } : {}),
@@ -1900,6 +1953,8 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   const admits0214 = options.edition !== undefined && editionAdmits0214(options.edition);
   const admits0217 = options.edition !== undefined && editionAdmits0217(options.edition);
   const admits0221 = options.edition !== undefined && editionAdmits0221(options.edition);
+  const explicitCoralVersion = options.explicitCoralVersion
+    ?? (options.edition !== undefined && options.edition !== '0.2.8');
   const diagnostics: ParseDiagnostic[] = [];
   const statements: CandidateStatement[] = [];
   const sequenceItems: CandidateSequenceItemSyntax[] = [];
@@ -1924,7 +1979,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   let invalidBlockDepth = 0;
   for (const line of sourceLines(source)) {
     const diagnosticsBeforeLine = diagnostics.length;
-    const { tokens, invalidSpacing } = scan(line, diagnostics, admits0214, admits0221);
+    const { tokens, invalidSpacing } = scan(line, diagnostics, admits0214, admits0221, options.profile, explicitCoralVersion);
     const blockDelta = tokens.reduce((depth, token) => depth + (raw(token, '{') ? 1 : raw(token, '}') ? -1 : 0), 0);
     if (invalidBlockDepth > 0) {
       invalidBlockDepth = Math.max(0, invalidBlockDepth + blockDelta);
@@ -2195,7 +2250,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
     }
     const portOwner = classifierScope?.node.id ?? stateBodyScope?.node.id ?? portOnlyScope?.node.id ?? groups[groups.length - 1]?.id;
     if (portOwner && raw(tokens[1], 'port')) {
-      const port = portStatement(tokens, line, diagnostics, portOwner, options.edition);
+      const port = portStatement(tokens, line, diagnostics, portOwner, options.edition, explicitCoralVersion, options.profile);
       if (port && diagnostics.length === diagnosticsBeforeLine) {
         port.ownerQualifiedId = classifierScope?.node.qualifiedId ?? stateBodyScope?.node.qualifiedId ?? portOnlyScope?.node.qualifiedId ??
           groups[groups.length - 1]?.syntax.qualifiedId;
@@ -2205,8 +2260,22 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
       continue;
     }
     if (portOnlyScope && tokens.length) {
-      issue(diagnostics, line, ...offsets(tokens[0]!), 'coral.syntax.node.body.invalid',
-        'A node body accepts only port declarations');
+      const ownerKind = portOnlyScope.node.nodeKind.value;
+      let bodyMsg = 'A node body accepts only port declarations';
+      if (!admits0221 && options.profile === 'uml-class' && ownerKind === 'enum') {
+        bodyMsg = `Enum literals { ... } require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`;
+      } else if (!admits0221 && options.profile === 'uml-state' &&
+        raw(tokens[0], 'behaviors') && raw(tokens[1], '{')) {
+        bodyMsg = `State behaviors { ... } require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-state')}.`;
+      } else if (!admits0221 && options.profile === 'uml-state' &&
+        ((raw(tokens[0], 'region') && (raw(tokens[1], '{') || (tokens[1]?.kind === 'string' && raw(tokens[2], '{')))) ||
+          (isId(tokens[0]) && raw(tokens[1], '=') && raw(tokens[2], 'region') &&
+            (raw(tokens[3], '{') || (tokens[3]?.kind === 'string' && raw(tokens[4], '{')))))) {
+        bodyMsg = `Orthogonal region { ... } blocks require Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-state')}.`;
+      } else if (!admits0217 && options.profile === 'uml-state' && ownerKind === 'composite') {
+        bodyMsg = `Composite state bodies require Coral 0.2.17 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-state')}.`;
+      }
+      issue(diagnostics, line, ...offsets(tokens[0]!), 'coral.syntax.node.body.invalid', bodyMsg);
       invalidBlockDepth = Math.max(0, blockDelta);
       continue;
     }
@@ -2215,12 +2284,12 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
       const member = cKind === 'columns'
         ? erdColumnStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221)
         : cKind === 'operations'
-          ? operationStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221)
+          ? operationStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221, explicitCoralVersion)
           : cKind === 'literals'
             ? literalStatement(tokens, line, diagnostics, compartmentScope.syntax)
             : cKind === 'behaviors'
               ? stateBehaviorStatement(tokens, line, diagnostics, compartmentScope.syntax)
-              : attributeStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0214, admits0221);
+              : attributeStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0214, admits0221, explicitCoralVersion);
       if (member && diagnostics.length === diagnosticsBeforeLine) statements.push(member);
       else if (diagnostics.length > diagnosticsBeforeLine) invalidBlockDepth = Math.max(0, blockDelta);
       continue;
@@ -2232,6 +2301,17 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         statements.push(compartment);
         if (!compartment.blockClose) compartmentScope = { syntax: compartment, open: compartment.blockOpen, line };
       } else if (diagnostics.length > diagnosticsBeforeLine) invalidBlockDepth = Math.max(0, blockDelta);
+      continue;
+    }
+    if (!admits0221 && options.profile === 'uml-state' &&
+      raw(tokens[0], 'behaviors') && raw(tokens[1], '{')) {
+      const currentGroup = groups[groups.length - 1]?.syntax;
+      const inStateContainer = Boolean(currentGroup &&
+        (currentGroup.nodeKind.value === 'composite' || currentGroup.nodeKind.value === 'group'));
+      const scopeHint = inStateContainer ? '' : ' inside a state, composite, or group';
+      issue(diagnostics, line, ...offsets(tokens[0]!), 'coral.state.behaviors.scope',
+        `State behaviors { ... } require Coral 0.2.21${scopeHint}; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-state')}.`);
+      invalidBlockDepth = Math.max(0, blockDelta);
       continue;
     }
     if (admits0221 && options.profile === 'uml-state' &&
@@ -2272,6 +2352,23 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         'A state body accepts only behaviors { ... } or port declarations');
       invalidBlockDepth = Math.max(0, blockDelta);
       continue;
+    }
+    if (!admits0221 && options.profile === 'uml-state' && !sequenceScopes.length && !routeScope) {
+      const namedRegion = isId(tokens[0]) && raw(tokens[1], '=') && raw(tokens[2], 'region') &&
+        (raw(tokens[3], '{') || (tokens[3]?.kind === 'string' && raw(tokens[4], '{')));
+      const anonRegion = raw(tokens[0], 'region') &&
+        (raw(tokens[1], '{') || (tokens[1]?.kind === 'string' && raw(tokens[2], '{')));
+      if (namedRegion || anonRegion) {
+        const regionKeyword = tokens[namedRegion ? 2 : 0]!;
+        const parent = groups[groups.length - 1];
+        const inRegionParent = Boolean(parent &&
+          (parent.syntax.nodeKind.value === 'composite' || parent.syntax.nodeKind.value === 'group'));
+        const scopeHint = inRegionParent ? '' : ' inside a composite or group';
+        issue(diagnostics, line, ...offsets(regionKeyword), 'coral.state.region.scope',
+          `Orthogonal region { ... } blocks require Coral 0.2.21${scopeHint}; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-state')}.`);
+        invalidBlockDepth = Math.max(0, blockDelta);
+        continue;
+      }
     }
     if (admits0221 && options.profile === 'uml-state' && !sequenceScopes.length && !routeScope) {
       const namedRegion = isId(tokens[0]) && raw(tokens[1], '=') && raw(tokens[2], 'region') &&
@@ -2323,7 +2420,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         continue;
       }
     }
-    const parsed = statement(tokens, line, diagnostics, admits0214, options.profile, admits0221);
+    const parsed = statement(tokens, line, diagnostics, admits0214, options.profile, admits0221, explicitCoralVersion);
     if (parsed && diagnostics.length === diagnosticsBeforeLine) {
       if (sequenceScopes.length && parsed.kind !== 'edge') {
         issue(diagnostics, line, ...offsets(tokens[0]!), 'coral.sequence.fragment.item',

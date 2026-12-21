@@ -116,7 +116,7 @@ export function assertRenderableInterpretation028(
   assertProfileNotationAgreement028(notationId, profile);
   if (notationId === 'uml-state' && (!catalog || catalog.allowedSymbolIds.size === 0)) throw new RenderCapabilityError([{
     code: 'render.capability.character-only-edition',
-    message: 'render.capability.character-only-edition: UML state supports source and character output; SVG and visual editor display are unavailable.',
+    message: 'render.capability.character-only-edition: UML state supports source and character output; SVG and visual editor display are unavailable. Add @coralVersion "0.2.21" after @diagram uml-state for visual state diagrams.',
   }]);
   if (notationId && !notationRegistry.get(notationId)) throw new RenderCapabilityError([{
     code: 'render.capability.unknown-profile',

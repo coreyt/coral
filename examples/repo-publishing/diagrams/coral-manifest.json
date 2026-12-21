@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "coralVersion": "0.2.22",
+  "options": {
+    "formats": [
+      "svg"
+    ],
+    "style": "anemone",
+    "theme": "light"
+  },
+  "entries": [
+    {
+      "source": "order-flow.coral",
+      "outputs": [
+        {
+          "path": "order-flow.svg",
+          "format": "svg",
+          "theme": "light",
+          "sha256": "2dde4b0c40d413f560e10ce12561645a12ca658eac5caeacd515838edb01a22f"
+        }
+      ]
+    }
+  ]
+}

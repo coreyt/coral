@@ -195,7 +195,7 @@ function readLayoutGraph(content: string): GraphIR {
             message: 'The saved Coral source cannot be projected without loss.' }]);
     }
     if (projected.graph.interaction ||
-      (projected.graph.profile.id === 'uml' && projected.graph.profile.kind === 'sequence')) {
+      (projected.graph.profile?.id === 'uml' && projected.graph.profile?.kind === 'sequence')) {
       throw new GraphInputFailure([{ severity: 'error',
         code: 'mcp.layout.sequence.unsupported',
         message: 'Generic spatial layout does not represent sequence lifeline timing and fragments; use coral_render for the sequence scene.',
@@ -255,7 +255,7 @@ function readLayoutGraph(content: string): GraphIR {
       }
       const successor = value as SuccessorSourceGraph028;
       if (successor.interaction ||
-        (successor.profile.id === 'uml' && successor.profile.kind === 'sequence')) {
+        (successor.profile?.id === 'uml' && successor.profile?.kind === 'sequence')) {
         throw new GraphInputFailure([{ severity: 'error',
           code: 'mcp.layout.sequence.unsupported',
           message: 'Generic spatial layout does not represent sequence lifeline timing and fragments; use coral_render for the sequence scene.',

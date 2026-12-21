@@ -56,12 +56,18 @@ The exact fixture, raw samples, environment, and calibration rationale are in
 `dev/archive/releases/0.2.4/slice-60/performance-calibration.md` in the
 repository.
 
-## Browser package gate (0.2.6)
+## Browser package gate (0.2.6 / 0.2.22)
 
-The 0.2.21 browser IIFE includes `renderText` and `elkjs@0.12.1` and must be
-at most 900 KiB (921,600 bytes) at gzip level 9 (owner-approved 2026-12-03
-exemption). The self-contained ESM bundle must be at most the measured IIFE
-size at the same compression level.
+Starting in 0.2.22, the temporary 900 KiB IIFE exemption is retired and
+`@coral-viz/browser` enforces per-surface gzip level 9 ceilings alongside
+per-bucket attribution in `packages/browser/build/bundle-attribution.json`:
+
+| Surface | Entry / Artifact | Gzip-9 Ceiling | Notes |
+| --- | --- | --- | --- |
+| Full IIFE | `./iife` (`dist/coral-browser.iife.js`) | `<= 855 KiB` | Backward-compatible zero-fetch IIFE (`2` WOFF2 faces) |
+| Slim modern IIFE | `./iife-modern` (`dist/coral-browser.modern.iife.js`) | `<= 816 KiB` | Zero-fetch `anemone`/`hifi` IIFE (`1` WOFF2 face; omits Caveat & `renderText`) |
+| Split root ESM | `.` (`dist/coral-browser.js` + static chunks) | `<= 280 KiB` | Lazy-loads ELK/spatial, Caveat (`lowfi`), and `renderText` chunks on demand |
+| SVG embed viewer | `./viewer` (`dist/coral-viewer.js`) | `<= 15 KiB` | Pre-rendered Shadow DOM viewer; zero ELK, parser, render, or embedded fonts |
 
 A 25-node flowchart runs in the pinned Playwright
 Chromium fixture with 30 fresh browser contexts for cold p95 and 50 warm

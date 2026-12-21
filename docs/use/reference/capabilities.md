@@ -1,6 +1,6 @@
 # Capability matrix
 
-Supported subsets in the Coral 0.2.21 implementation. The language contract is
+Supported subsets in the Coral 0.2.22 implementation. The language contract is
 [Specification 1.4.0](../../embed/reference/language-specification-1.4.0.md).
 Saved source defaults to edition `0.2.8`; explicit `@coralVersion` headers
 select `0.2.9` (document-local symbols), `0.2.14` (Crow's Foot ERD, expanded
