@@ -176,7 +176,7 @@ describe('package artifacts', () => {
         './iife': './dist/coral-browser.iife.js',
       },
       unpkg: './dist/coral-browser.iife.js', jsdelivr: './dist/coral-browser.iife.js',
-      dependencies: { '@graph-ir/core': '0.2.4' },
+      dependencies: { '@graph-ir/core': '0.2.5' },
       devDependencies: { '@coral-viz/language': '0.2.20', '@coral-viz/render': '0.2.20' },
       publishConfig: { access: 'public' },
     });

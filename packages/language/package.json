@@ -74,7 +74,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@graph-ir/core": "0.2.4"
+    "@graph-ir/core": "0.2.5"
   },
   "optionalDependencies": {
     "tree-sitter": "0.25.1"

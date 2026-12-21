@@ -54,7 +54,7 @@ export function validatePackedPackage028(manifest, files, { name, version }) {
     for (const [dependency, spec] of Object.entries(manifest[field] ?? {})) {
       if (!isRegistryDependency(spec)) fail(`non-registry ${field}.${dependency}`);
       if (dependency.startsWith('@coral-viz/') && spec !== version) fail(`wrong Coral dependency ${dependency}`);
-      if (dependency === '@graph-ir/core' && spec !== '0.2.4') fail('wrong frozen Core dependency');
+      if (dependency === '@graph-ir/core' && spec !== '0.2.5') fail('wrong frozen Core dependency');
     }
   }
   return errors;

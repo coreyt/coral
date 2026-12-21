@@ -49,3 +49,12 @@ test('0.2.9 uses public Core 0.2.4 while immutable 0.2.8 consumers retain their 
   assert.deepEqual(resolveConsumerGeneration({ artifactVersion: '0.2.8', rootVersion: '0.2.9',
     rootCoreVersion: '0.2.4' }), { core: '0.2.3', schema: '3.0.0' });
 });
+
+test('current source artifacts use public Core 0.2.5 while 0.2.9 and 0.2.8 retain historical generations', () => {
+  assert.deepEqual(resolveConsumerGeneration({ artifactVersion: '0.2.21', rootVersion: '0.2.21',
+    rootCoreVersion: '0.2.5' }), { core: '0.2.5', schema: '3.0.0' });
+  assert.deepEqual(resolveConsumerGeneration({ artifactVersion: '0.2.9', rootVersion: '0.2.21',
+    rootCoreVersion: '0.2.5' }), { core: '0.2.4', schema: '3.0.0' });
+  assert.deepEqual(resolveConsumerGeneration({ artifactVersion: '0.2.8', rootVersion: '0.2.21',
+    rootCoreVersion: '0.2.5' }), { core: '0.2.3', schema: '3.0.0' });
+});

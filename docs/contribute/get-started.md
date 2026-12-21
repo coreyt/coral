@@ -55,7 +55,7 @@ command.
 
 ## 4. Verify the checkout
 
-The release branch pins published `@graph-ir/core@0.2.4` exactly in every
+The release branch pins published `@graph-ir/core@0.2.5` exactly in every
 direct consumer manifest and the lockfile. Confirm the registry-backed install with:
 
 ```sh

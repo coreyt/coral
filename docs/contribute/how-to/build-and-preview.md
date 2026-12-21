@@ -34,7 +34,7 @@ the combined online-hosted product from the repository root.
 5. From a clean checkout with no existing `build/` directory, assemble the
    application and documentation as one release-shaped product.
 
-   The 0.2.9 checkout pins published `@graph-ir/core@0.2.4` exactly. Coral
+   The 0.2.9 checkout pins published `@graph-ir/core@0.2.5` exactly. Coral
    package publication remains a separate release step, and GraphIR
    specification publication is deferred.
    See the [current architecture](../reference/architecture.md).

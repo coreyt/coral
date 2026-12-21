@@ -322,7 +322,7 @@ declare const values: [CoralEdgeViewMetadata, CoralEditorProps, CoralNodeViewMet
     name: 'viz-graphir-migration',
     artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
     minArtifactVersion: '0.2.17',
-    coreVersions: ['0.2.2', '0.2.3', '0.2.4'],
+    coreVersions: ['0.2.2', '0.2.3', '0.2.4', '0.2.5'],
     install: ['@coral-viz/viz', '@coral-viz/render', '@coral-viz/language'],
     typescriptSourcePath: 'docs/embed/examples/graphir-migration.ts',
     extraTypes: `import type { LayoutDiagnosticCode, ResolvedLayoutDiagnostic, SpatialLayoutDiagnosticCode } from '@coral-viz/render/layout';
@@ -373,7 +373,7 @@ void [resolved, legacyDiagnostic, spatialDiagnostic];`,
     name: `viz-react-${line}`,
     artifactVersions: ['0.2.5', '0.2.6', '0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'],
     minArtifactVersion: '0.2.17',
-    coreVersions: ['0.2.2', '0.2.3', '0.2.4'],
+    coreVersions: ['0.2.2', '0.2.3', '0.2.4', '0.2.5'],
     install: ['@coral-viz/viz', '@coral-viz/render', '@coral-viz/language'],
     extra: [
       `react@${react}`,

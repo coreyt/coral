@@ -8,8 +8,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 const SNAPSHOT_SHA256 = '0769a26cb4afd1d85dcad7b03be2cf35559a230603f92f3182d7af454fc4ad42';
 const SOURCE_REVISION = 'c23e4bfb4ff077a1fb7901106056deb39b4299c0';
 const SOURCE_SCHEMA_SHA256 = '0769a26cb4afd1d85dcad7b03be2cf35559a230603f92f3182d7af454fc4ad42';
-const SUCCESSOR_SCHEMA_SHA256 = '4777d0d1cb41d12bc49e468fcd6e4312d45ad7243b696dba678a46a9bfeefebc';
-const SUCCESSOR_TYPES_SHA256 = '5a1e8ee1814156981ee4920aee861a105677cf67cb8b463d6afdba641becfd73';
+const SUCCESSOR_SCHEMA_SHA256 = 'ad282fce312781413f658c0f7394d7fe8ee72853ca337b57301e96f12cbec2e8';
+const SUCCESSOR_TYPES_SHA256 = '6c8ac7efa3e4b106c9bbe0197dc8aaa4e00fbd5aab6b8eb641bb8ab6f17ef527';
 export const SOURCE_DIAGNOSTIC_OWNERS = Object.freeze([
   'packages/language/src/parser/header028.ts',
   'packages/language/src/parser/candidate028.ts',
@@ -17,7 +17,7 @@ export const SOURCE_DIAGNOSTIC_OWNERS = Object.freeze([
   'packages/language/src/parser/spatialSource028.ts',
   'packages/language/src/parser/symbolDefinitions029.ts',
 ]);
-const SUCCESSOR_CORE_REVISION = '606309d66e34dcb2b2a414183a9e43727b56e2fa';
+const SUCCESSOR_CORE_REVISION = '47d8475d96137725fc1af656479e211356ce0ba9';
 const SOURCE_TYPES_SHA256 = 'c7af47656ba3c6eabc78ddba23247e2cf2a1d89d90367b08d6af43b0bba0755c';
 const DISPOSITIONS = new Set(['dropped', 'degraded', 'unparsed', 'unsupported', 'invalid', 'rejected',
   'unsatisfied', 'duplicate', 'required', 'quote-required', 'unterminated']);
@@ -210,7 +210,7 @@ export function successorSchemaFields(schema, path = '#', fields = new Set()) {
 }
 
 export function validateSuccessorProvenance(successor, schemaText, core, typesText) {
-  if (successor.schemaVersion !== '4.0.0' || successor.status !== 'reviewed-candidate' || successor.coreVersion !== '0.2.4' ||
+  if (successor.schemaVersion !== '4.0.0' || successor.status !== 'reviewed-candidate' || successor.coreVersion !== '0.2.5' ||
       successor.coreRevision !== SUCCESSOR_CORE_REVISION || successor.schema !== 'upstream/graph-ir-4.0.candidate.schema.json' || successor.schemaSha256 !== SUCCESSOR_SCHEMA_SHA256 ||
       successor.typesSha256 !== SUCCESSOR_TYPES_SHA256 || sha256(schemaText) !== SUCCESSOR_SCHEMA_SHA256 ||
       core.version !== successor.coreVersion || core.gitHead !== successor.coreRevision || sha256(typesText) !== SUCCESSOR_TYPES_SHA256) {

@@ -15,7 +15,7 @@ an element automatically.
 Use the verified 0.2.20 archive with the published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-browser-0.2.20.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.20.tgz
 ```
 
 The archive bundles its Coral language and render implementation. Use local

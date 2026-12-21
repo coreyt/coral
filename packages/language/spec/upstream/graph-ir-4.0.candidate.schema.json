@@ -417,6 +417,13 @@
                     "items": {
                         "$ref": "#/$defs/SemanticPort"
                     }
+                },
+                "stateBehaviors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/StateBehavior"
+                    }
                 }
             },
             "allOf": [
@@ -2035,6 +2042,11 @@
                         },
                         "missingReceiver": {
                             "const": true
+                        },
+                        "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
                         }
                     }
                 },
@@ -2059,6 +2071,11 @@
                         },
                         "receiverParticipantId": {
                             "$ref": "#/$defs/Identifier"
+                        },
+                        "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
                         }
                     }
                 }
@@ -2687,6 +2704,29 @@
                 "digest": {
                     "type": "string",
                     "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+            }
+        },
+        "StateBehavior": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "text"
+            ],
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "entry",
+                        "do",
+                        "exit"
+                    ]
+                },
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                 }
             }
         }

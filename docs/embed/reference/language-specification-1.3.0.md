@@ -6,7 +6,7 @@ interchange.
 | Reference | Contents |
 | --- | --- |
 | Language | 1.3.0; Coral package 0.2.9, saved-source editions 0.2.8 and explicit 0.2.9 |
-| Dependency | `@graph-ir/core@0.2.4`: released GraphIR 3 and separately pinned successor candidate |
+| Dependency | `@graph-ir/core@0.2.5`: released GraphIR 3 and separately pinned successor candidate |
 | [Saved-source grammar](https://coreyt.github.io/coral/docs/language/1.3.0/spec/grammar-028.ebnf) | Normative saved-document productions |
 | [Graph-interchange grammar](https://coreyt.github.io/coral/docs/language/1.3.0/spec/grammar.ebnf) | Deliberate graph parser/printer productions |
 | [Conformance manifest](https://coreyt.github.io/coral/docs/language/1.3.0/spec/conformance/manifest.json) | Entry-point-labelled cases and their distributed fixtures |

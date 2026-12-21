@@ -18,7 +18,7 @@ test('the local successor bridge refuses a Core package older than the locked pu
     for (const candidate of [root, join(core, 'dist', 'index.js')]) {
       const result = spawnSync(process.execPath, [fileURLToPath(bridge), candidate], { encoding: 'utf8' });
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /requires @graph-ir\/core@0\.2\.4/);
+      assert.match(result.stderr, /requires @graph-ir\/core@0\.2\.5/);
       assert.doesNotMatch(result.stderr, /older Core must not load/);
     }
   } finally {
@@ -33,7 +33,7 @@ test('the local successor bridge refuses same-version Core bytes that differ fro
     mkdirSync(core, { recursive: true });
     const installedDist = fileURLToPath(new URL('../node_modules/@graph-ir/core/dist/', import.meta.url));
     cpSync(installedDist, join(core, 'dist'), { recursive: true });
-    writeFileSync(join(core, 'package.json'), JSON.stringify({ name: '@graph-ir/core', version: '0.2.4' }));
+    writeFileSync(join(core, 'package.json'), JSON.stringify({ name: '@graph-ir/core', version: '0.2.5' }));
     writeFileSync(join(core, 'dist', 'index.js'), 'throw new Error("divergent Core must not load");\n');
     const candidates = [root, join(core, 'dist', 'index.js')];
     for (const changedFile of ['index.js', 'validation/ir-validator.js']) {

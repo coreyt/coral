@@ -20,7 +20,7 @@
     "@coral-viz/language": "0.2.20",
     "@coral-viz/render": "0.2.20",
     "@coral-viz/viz": "0.2.20",
-    "@graph-ir/core": "0.2.4",
+    "@graph-ir/core": "0.2.5",
     "@huggingface/transformers": "4.3.2",
     "@resvg/resvg-wasm": "2.6.2",
     "@xyflow/react": "12.12.0",

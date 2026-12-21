@@ -1710,11 +1710,11 @@
   "successor": {
     "schemaVersion": "4.0.0",
     "status": "reviewed-candidate",
-    "coreVersion": "0.2.4",
-    "coreRevision": "606309d66e34dcb2b2a414183a9e43727b56e2fa",
+    "coreVersion": "0.2.5",
+    "coreRevision": "47d8475d96137725fc1af656479e211356ce0ba9",
     "schema": "upstream/graph-ir-4.0.candidate.schema.json",
-    "schemaSha256": "4777d0d1cb41d12bc49e468fcd6e4312d45ad7243b696dba678a46a9bfeefebc",
-    "typesSha256": "5a1e8ee1814156981ee4920aee861a105677cf67cb8b463d6afdba641becfd73",
+    "schemaSha256": "ad282fce312781413f658c0f7394d7fe8ee72853ca337b57301e96f12cbec2e8",
+    "typesSha256": "6c8ac7efa3e4b106c9bbe0197dc8aaa4e00fbd5aab6b8eb641bb8ab6f17ef527",
     "role": "Typed authored successor projected by render; exact installed schema/catalog validation is separate from syntax, staging, U1/U2 and display admission.",
     "dispositions": [
       {
@@ -4580,6 +4580,46 @@
         "text": "derived",
         "syntax": "Computed GraphIR document-symbol digest; never authored or printed.",
         "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+      },
+      {
+        "pointer": "#/$defs/GraphNode/properties/stateBehaviors",
+        "record": "GraphNode",
+        "field": "stateBehaviors",
+        "text": "unsupported",
+        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
+        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
+      },
+      {
+        "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/label",
+        "record": "InteractionMessageSuccessor",
+        "field": "label",
+        "text": "unsupported",
+        "syntax": "Reserved lost-message label branch; not yet authored in installed Coral editions (scheduled for Slice 40).",
+        "operation": "Refuse or leave unauthored until Slice 40 adds Edition 0.2.21 lost-message label support."
+      },
+      {
+        "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/label",
+        "record": "InteractionMessageSuccessor",
+        "field": "label",
+        "text": "unsupported",
+        "syntax": "Reserved found-message label branch; not yet authored in installed Coral editions (scheduled for Slice 40).",
+        "operation": "Refuse or leave unauthored until Slice 40 adds Edition 0.2.21 found-message label support."
+      },
+      {
+        "pointer": "#/$defs/StateBehavior/properties/kind",
+        "record": "StateBehavior",
+        "field": "kind",
+        "text": "unsupported",
+        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
+        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
+      },
+      {
+        "pointer": "#/$defs/StateBehavior/properties/text",
+        "record": "StateBehavior",
+        "field": "text",
+        "text": "unsupported",
+        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
+        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
       }
     ]
   }

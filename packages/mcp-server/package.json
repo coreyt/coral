@@ -47,7 +47,7 @@
   "dependencies": {
     "@coral-viz/language": "0.2.20",
     "@coral-viz/render": "0.2.20",
-    "@graph-ir/core": "0.2.4",
+    "@graph-ir/core": "0.2.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "elkjs": "0.12.1",
     "zod": "4.6.7"

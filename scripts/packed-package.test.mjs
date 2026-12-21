@@ -5,7 +5,7 @@ import { validatePackedPackage028 } from './packed-package.mjs';
 const manifest = { name: '@coral-viz/language', version: '0.2.8',
   main: 'dist/index.js', types: 'dist/index.d.ts',
   exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
-  dependencies: { '@graph-ir/core': '0.2.4' } };
+  dependencies: { '@graph-ir/core': '0.2.5' } };
 const files = ['package/package.json', 'package/README.md', 'package/LICENSE',
   'package/dist/index.js', 'package/dist/index.d.ts'];
 const validate = (value = manifest, inventory = files) => validatePackedPackage028(value, inventory,

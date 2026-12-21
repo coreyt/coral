@@ -3,14 +3,14 @@
 ## Coral 0.2.20
 
 Install verified 0.2.20 archives together with the matching published GraphIR
-Core 0.2.4 dependency. The commands below use exact local archive names.
+Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
 React Flow editor components, GraphIR projection, file/settings helpers, text
 synchronization, layout, connections, waypoints, and properties APIs.
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.20.tgz \
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.20.tgz \
   ./coral-viz-render-0.2.20.tgz ./coral-viz-viz-0.2.20.tgz \
   @xyflow/react@^12 react@^19 react-dom@^19
 ```

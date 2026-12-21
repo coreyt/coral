@@ -16,7 +16,7 @@ Language Specification `1.3.0`, and saved source/header editions `0.2.8`,
 | Expose Coral tools to an MCP client | `@coral-viz/mcp-server` | executable `coral-mcp` |
 | Add Coral syntax tooling | `tree-sitter-coral` | package main with `tree-sitter@0.25.1` |
 
-`@graph-ir/core@0.2.4` is an external dependency used to validate GraphIR 3.0.
+`@graph-ir/core@0.2.5` is an external dependency used to validate GraphIR 3.0.
 It is not one of Coral's six public packages.
 
 ## Quick start: CLI and MCP
@@ -67,11 +67,11 @@ installed-package acceptance.
 ## Install packages
 
 Install matching Coral packages from npm with the exact published Core pin
-`@graph-ir/core@0.2.4`:
+`@graph-ir/core@0.2.5`:
 
 ```sh
-npm install @graph-ir/core@0.2.4 @coral-viz/language @coral-viz/render
-npm install @graph-ir/core@0.2.4 @coral-viz/browser
+npm install @graph-ir/core@0.2.5 @coral-viz/language @coral-viz/render
+npm install @graph-ir/core@0.2.5 @coral-viz/browser
 ```
 
 For managed environments using verified 0.2.20 archives, install matching local
@@ -81,14 +81,14 @@ names identify inputs, not publication evidence.
 For the canonical rendering chain:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.20.tgz \
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.20.tgz \
   ./coral-viz-render-0.2.20.tgz
 ```
 
 For the React editor:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.20.tgz \
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.20.tgz \
   ./coral-viz-render-0.2.20.tgz ./coral-viz-viz-0.2.20.tgz \
   @xyflow/react@^12 react@^19 react-dom@^19
 ```
@@ -96,7 +96,7 @@ npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.20.tgz \
 For browser rendering without React:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-browser-0.2.20.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.20.tgz
 ```
 
 The browser archive bundles its Coral language and rendering implementation.

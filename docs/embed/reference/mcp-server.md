@@ -50,7 +50,7 @@ For managed or offline-pinned environments, install the verified 0.2.20 archive
 set together with its published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.4 ./coral-viz-language-0.2.20.tgz \
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.20.tgz \
   ./coral-viz-render-0.2.20.tgz ./coral-viz-mcp-server-0.2.20.tgz
 ```
 

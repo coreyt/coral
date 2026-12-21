@@ -10,10 +10,10 @@ npx -y @coral-viz/mcp-server
 ```
 
 For managed environments, install verified 0.2.20 archives together with the
-matching published GraphIR Core 0.2.4 dependency:
+matching published GraphIR Core 0.2.5 dependency:
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.20.tgz ./coral-viz-render-0.2.20.tgz ./coral-viz-mcp-server-0.2.20.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.20.tgz ./coral-viz-render-0.2.20.tgz ./coral-viz-mcp-server-0.2.20.tgz
 ```
 
 Run the installed executable:

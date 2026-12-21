@@ -57,7 +57,7 @@
     "node": ">=24.19.0"
   },
   "dependencies": {
-    "@graph-ir/core": "0.2.4"
+    "@graph-ir/core": "0.2.5"
   },
   "devDependencies": {
     "@coral-viz/language": "0.2.20",

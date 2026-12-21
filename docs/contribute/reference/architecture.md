@@ -23,7 +23,7 @@ validated portable meaning and a supported read-only display. The display
 cannot replace authored text or portable export.
 
 `@graph-ir/core` is an external schema and validation dependency, not a Coral
-workspace. The selected 0.2.9 baseline pins published `@graph-ir/core@0.2.4`
+workspace. The selected 0.2.9 baseline pins published `@graph-ir/core@0.2.5`
 exactly, with source/integrity verified across declarations, lock and installed
 packages. Historical private bridge artifacts do not substitute for that
 identity. GraphIR specification publication retains its separate scope.

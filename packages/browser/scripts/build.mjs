@@ -187,7 +187,8 @@ const rewrites = {
     if (count !== 1) throw new Error(`Expected the ELK window.goog statement once in ${id}; found ${count}.`);
     return code.replace(ELK_GLOBAL, '');
   },
-  buildEnd() {
+  buildEnd(error) {
+    if (error) return;
     const seen = new Set(this.getModuleIds());
     for (const required of [AJV_STUB, SCHEMA_STUB, reducedFontModule, successorValidatorModule]) {
       if (!seen.has(required)) throw new Error(`Build rewrite target was not used: ${required}`);

@@ -42,9 +42,9 @@ conformance to a different candidate.
 | Source/header `0.2.8` / `0.2.9` | Default saved-source edition / explicitly pinned user-symbol extension |
 | Profile and catalog versions/digests | Exact installed interpretation identities, selected through the header manifest |
 | GraphIR `3.0.0` | Released graph interchange and optional staging/display carrier |
-| GraphIR `4.0.0` candidate | Typed portable successor representation shipped separately inside Core 0.2.4 |
+| GraphIR `4.0.0` candidate | Typed portable successor representation shipped separately inside Core 0.2.5 |
 
-Core 0.2.4's released GraphIR 3 schema provenance is revision
+Core 0.2.5's released GraphIR 3 schema provenance is revision
 `c23e4bfb4ff077a1fb7901106056deb39b4299c0`; the schema snapshot SHA-256 is
 `0769a26cb4afd1d85dcad7b03be2cf35559a230603f92f3182d7af454fc4ad42`.
 Its release `specification.json` does not establish successor provenance. The

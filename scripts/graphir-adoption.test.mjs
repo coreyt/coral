@@ -36,8 +36,8 @@ test('all direct public consumers pin one exact current Core identity', async ()
 });
 
 test('registry dependency identity rejects private paths, wrong versions, other SRI and duplicate copies', () => {
-  const core = { version: '0.2.4', resolved: 'https://registry.npmjs.org/@graph-ir/core/-/core-0.2.4.tgz',
-    integrity: 'sha512-VaMsdpYUVStDWfx2SCITkVolRaOSlDJ64kfCbfImc2D/shZd64ESGJKhmnJ0a5s6KIe7CCF8a1rR7KQ1C/GzWQ==' };
+  const core = { version: '0.2.5', resolved: 'https://registry.npmjs.org/@graph-ir/core/-/core-0.2.5.tgz',
+    integrity: 'sha512-Lkw5SO5G2kvyXDtRuduE8+vVNNianw1ciPw6JxyFpiCini5C16TRZnjuTY6b7AplqkZ8KJA+evg1Uc/LbfvZYw==' };
   const lock = { packages: { 'node_modules/@graph-ir/core': core } };
   assert.equal(validateRegistryCoreIdentity(lock).integrity, core.integrity);
   for (const mutation of [{ version: '0.2.3' }, { resolved: 'file:private-core.tgz' },
@@ -50,9 +50,9 @@ test('registry dependency identity rejects private paths, wrong versions, other 
     ...lock.packages, 'packages/render/node_modules/@graph-ir/core': core } }));
 });
 
-test('the installed public Core was built from the v0.2.4 tag commit', async () => {
+test('the installed public Core was built from the v0.2.5 tag commit', async () => {
   const installed = await json(new URL('../node_modules/@graph-ir/core/package.json', import.meta.url));
-  assert.equal(installed.gitHead, '606309d66e34dcb2b2a414183a9e43727b56e2fa');
+  assert.equal(installed.gitHead, '47d8475d96137725fc1af656479e211356ce0ba9');
 });
 
 test('the checked language schema is the approved GraphIR 3 snapshot', async () => {

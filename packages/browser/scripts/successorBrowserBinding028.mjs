@@ -8,10 +8,10 @@ import standaloneCode from 'ajv/dist/standalone/index.js';
 import { foldStandaloneSchema028 } from './standaloneSchema028.mjs';
 
 const kept = `import { admissionIndex, documentCatalogSemantics, isDocumentSymbolId, } from './document-symbols.js';`;
-const setup = `import Ajv2020Import from 'ajv/dist/2020.js';
+const importSetup = `import Ajv2020Import from 'ajv/dist/2020.js';
 import candidateSchema from '../schemas/graph-ir-4.0.candidate.schema.json' with { type: 'json' };
-${kept}
-const Ajv2020 = Ajv2020Import.default ??
+${kept}`;
+const compilerSetup = `const Ajv2020 = Ajv2020Import.default ??
     Ajv2020Import;
 const ajv = new Ajv2020({ allErrors: true, strict: false, strictNumbers: true,
     validateFormats: false });
@@ -41,9 +41,12 @@ export function createSuccessorBrowserBinding028(directory,
   return { validatorModule, coreModule, provenance,
     transform(code, id) {
       if (posix(id) !== posix(coreModule)) return null;
-      if (!code.startsWith(setup) || code.split(setup).length !== 2)
-        throw new Error('Frozen Core successor schema setup changed; review the browser validation binding.');
-      return `import validateSchema from ${JSON.stringify(validatorModule)};${kept}` + code.slice(setup.length);
+      if (!code.startsWith(importSetup) || code.split(importSetup).length !== 2)
+        throw new Error('Frozen Core successor schema import setup changed; review the browser validation binding.');
+      const parts = code.slice(importSetup.length).split(compilerSetup);
+      if (parts.length !== 2)
+        throw new Error('Frozen Core successor schema compiler setup changed; review the browser validation binding.');
+      return `import validateSchema from ${JSON.stringify(validatorModule)};\n${kept}` + parts[0] + parts[1];
     },
   };
 }

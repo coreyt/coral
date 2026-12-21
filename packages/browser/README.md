@@ -3,7 +3,7 @@
 ## Coral 0.2.20
 
 Install verified 0.2.20 archives together with the matching published GraphIR
-Core 0.2.4 dependency. The commands below use exact local archive names.
+Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
 Render [Coral](https://github.com/coreyt/coral) diagram source to accessible
@@ -25,7 +25,7 @@ Install the browser package with its Core type dependency. Language/render
 are bundled into the browser artifacts:
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-browser-0.2.20.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-browser-0.2.20.tgz
 ```
 
 ## Render from an ES module

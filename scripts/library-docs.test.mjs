@@ -88,7 +88,7 @@ test('the chooser matches public package entries, requirements, and GraphIR 3', 
     '@coral-viz/viz/text-editor', 'coral-mcp',
   ]) assert.ok(index.includes(entry), `chooser missing ${entry}`);
   assert.match(index, /Node\.js 24\.19\.0/);
-  assert.match(index, /@graph-ir\/core@0\.2\.4/);
+  assert.match(index, /@graph-ir\/core@0\.2\.5/);
   assert.match(index, /GraphIR 3\.0/);
 
   const version = RENDERER_CANDIDATE.version;
@@ -101,7 +101,7 @@ test('the chooser matches public package entries, requirements, and GraphIR 3', 
   for (const [page, names] of exactInstalls) {
     const source = await read(page);
     for (const name of names) assert.ok(source.includes(`./coral-viz-${name}-${version}.tgz`), `${page} lacks ${name}`);
-    assert.ok(source.includes('@graph-ir/core@0.2.4'), `${page} lacks exact Core pin`);
+    assert.ok(source.includes('@graph-ir/core@0.2.5'), `${page} lacks exact Core pin`);
   }
   assert.ok((await read('docs/embed/reference/tree-sitter.md')).includes(`./tree-sitter-coral-${version}.tgz`));
   assert.ok(index.includes(`verified ${version} archives`));

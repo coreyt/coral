@@ -36,3 +36,25 @@ it('rejects combined enum members containing the compact-table separator', () =>
   expect(validateGraphIRSuccessor(graph, { mode: 'schema' }).valid).toBe(false);
   expect(validate(graph)).toBe(false);
 });
+
+it('matches Core 0.2.5 schema validation for stateBehaviors and lost message labels', () => {
+  const validState = structuredClone(base);
+  validState.nodes[0].stateBehaviors = [{ kind: 'entry', text: 'init()' }];
+  expect(validateGraphIRSuccessor(validState, { mode: 'schema' }).valid).toBe(true);
+  expect(validate(validState)).toBe(true);
+
+  const invalidState = structuredClone(base);
+  invalidState.nodes[0].stateBehaviors = [{ kind: 'unknown', text: 'x' }];
+  expect(validateGraphIRSuccessor(invalidState, { mode: 'schema' }).valid).toBe(false);
+  expect(validate(invalidState)).toBe(false);
+
+  const validLost = structuredClone(base);
+  validLost.interaction.messages.push({ id: 'm-lost', kind: 'lost', senderParticipantId: 'c', missingReceiver: true, label: 'timeout' });
+  expect(validateGraphIRSuccessor(validLost, { mode: 'schema' }).valid).toBe(true);
+  expect(validate(validLost)).toBe(true);
+
+  const invalidLost = structuredClone(base);
+  invalidLost.interaction.messages.push({ id: 'm-lost-ws', kind: 'lost', senderParticipantId: 'c', missingReceiver: true, label: '   ' });
+  expect(validateGraphIRSuccessor(invalidLost, { mode: 'schema' }).valid).toBe(false);
+  expect(validate(invalidLost)).toBe(false);
+});

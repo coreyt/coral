@@ -274,7 +274,7 @@ in the Eclipse Public License, v. 2.0 are satisfied: GNU General Public License 
 > You may add additional accurate notices of copyright ownership.
 ```
 
-## @graph-ir/core 0.2.4 — MIT License
+## @graph-ir/core 0.2.5 — MIT License
 
 Semantic and exact-catalog validation are bundled. Successor schema validation
 is compiled at build time into static checks; the schema compiler is not shipped.

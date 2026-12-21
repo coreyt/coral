@@ -176,7 +176,7 @@ test('current-API consumer cases apply to the active release and 0.2.20+ via min
     assert.equal(gate.minArtifactVersion, '0.2.17', `expected minArtifactVersion 0.2.17 in ${block}`);
     for (const version of [RELEASE, NEXT_MINOR_OR_PATCH]) {
       assert.equal(
-        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.4' }),
+        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.5' }),
         true,
         `gate ${JSON.stringify(gate)} skips ${version}`,
       );
@@ -189,7 +189,7 @@ test('current-API consumer cases apply to the active release and 0.2.20+ via min
     assert.equal(gate.minArtifactVersion, '0.2.17', `${name} must use minArtifactVersion 0.2.17`);
     for (const version of [RELEASE, NEXT_MINOR_OR_PATCH]) {
       assert.equal(
-        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.4' }),
+        consumerCaseApplies(gate, { artifactVersion: version, browserPublished: true, coreVersion: '0.2.5' }),
         true,
         `${name} must apply to ${version}`,
       );

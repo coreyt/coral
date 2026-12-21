@@ -3,14 +3,14 @@
 ## Coral 0.2.20
 
 Install verified 0.2.20 archives together with the matching published GraphIR
-Core 0.2.4 dependency. The commands below use exact local archive names.
+Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
 DOM-free Coral shapes, symbols, notations, text measurement, layout, SVG, and
 standalone HTML rendering.
 
 ```sh
-npm install ./graph-ir-core-0.2.4.tgz ./coral-viz-language-0.2.20.tgz ./coral-viz-render-0.2.20.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.20.tgz ./coral-viz-render-0.2.20.tgz
 ```
 
 ```javascript

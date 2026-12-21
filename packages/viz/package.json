@@ -61,7 +61,7 @@
   "dependencies": {
     "@coral-viz/language": "0.2.20",
     "@coral-viz/render": "0.2.20",
-    "@graph-ir/core": "0.2.4",
+    "@graph-ir/core": "0.2.5",
     "@xyflow/system": "0.0.83",
     "elkjs": "0.12.1",
     "libavoided-js": "0.1.3"
