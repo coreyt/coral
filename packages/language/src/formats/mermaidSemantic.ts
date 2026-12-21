@@ -54,6 +54,28 @@ function buildLineOffsets(lines: string[]): number[] {
   return offsets;
 }
 
+function parseMermaidStateBehavior(raw: string): { kind: 'entry' | 'do' | 'exit'; text: string } | undefined {
+  const m = raw.trim().match(/^(entry|do|exit)\s*[:/]\s*(.+)$/i);
+  if (!m) return undefined;
+  const text = m[2]!.trim();
+  return text ? { kind: m[1]!.toLowerCase() as 'entry' | 'do' | 'exit', text } : undefined;
+}
+
+function appendMermaidStateBehavior(node: GraphNode, raw: string) {
+  const text = raw.trim();
+  const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
+  const typed = parseMermaidStateBehavior(text);
+  const prevTyped = Array.isArray(node.properties?.stateBehaviors0221)
+    ? (node.properties.stateBehaviors0221 as Array<{ kind: 'entry' | 'do' | 'exit'; text: string }>)
+    : [];
+  node.properties = {
+    ...(node.properties ?? {}),
+    behaviors: [...prev, text],
+    ...(typed ? { stateBehaviors0221: [...prevTyped, typed] } : {}),
+  };
+  node.description = node.description ? `${node.description}\n${text}` : text;
+}
+
 // ============================================================================
 // Mermaid State Diagram -> Coral `uml-state` (GraphIR 3)
 // ============================================================================
@@ -266,9 +288,7 @@ export function parseMermaidStateSemantic(
       if (cls) reportStyle(lineNumber, cls);
       const node = ensureState(id);
       if (desc) {
-        const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
-        node.properties = { ...(node.properties ?? {}), behaviors: [...prev, desc.trim()] };
-        node.description = node.description ? `${node.description}\n${desc.trim()}` : desc.trim();
+        appendMermaidStateBehavior(node, desc);
       }
       continue;
     }
@@ -301,9 +321,7 @@ export function parseMermaidStateSemantic(
       const [, id, cls, desc] = behavior;
       if (cls) reportStyle(lineNumber, cls);
       const node = ensureState(id);
-      const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
-      node.properties = { ...(node.properties ?? {}), behaviors: [...prev, desc.trim()] };
-      node.description = node.description ? `${node.description}\n${desc.trim()}` : desc.trim();
+      appendMermaidStateBehavior(node, desc);
       continue;
     }
 

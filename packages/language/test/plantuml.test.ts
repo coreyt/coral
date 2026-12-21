@@ -611,3 +611,48 @@ PLACES =1= ORDER
     expect(r.graph?.edges[1]).toMatchObject({ type: 'identifying', targetEnd: { marker: { kind: 'one', fill: 'unspecified' } } });
   });
 });
+
+describe('IMP-14: GraphIR 4 / 0.2.5 stateBehaviors0221, uml-state@1.2.0 pseudostates, and labeled lost/found', () => {
+  it('emits typed stateBehaviors0221 and uml-state@1.2.0 pseudostates on PlantUML state diagrams', () => {
+    const r = parsePlantUml(`@startuml
+state Running {
+  Running : entry / startTimer()
+  Running : do / pollQueue()
+  Running : exit / stopTimer()
+  state ep <<entryPoint>>
+  state xp <<exitPoint>>
+  state term <<terminate>>
+}
+[*] --> ep
+ep --> Running[H*]
+Running --> xp
+xp --> term
+@enduml`);
+
+    expect(r.success).toBe(true);
+    const running = r.graph?.nodes.find((n) => n.id === 'Running');
+    expect(running?.properties?.stateBehaviors0221).toEqual([
+      { kind: 'entry', text: 'startTimer()' },
+      { kind: 'do', text: 'pollQueue()' },
+      { kind: 'exit', text: 'stopTimer()' },
+    ]);
+    expect(running?.children?.find((n) => n.id === 'ep')?.type).toBe('entryPoint');
+    expect(running?.children?.find((n) => n.id === 'xp')?.type).toBe('exitPoint');
+    expect(running?.children?.find((n) => n.id === 'term')?.type).toBe('terminate');
+    expect(r.graph?.nodes.some((n) => n.type === 'deepHistory')).toBe(true);
+  });
+
+  it('captures labeled lost and found sequence boundary messages in metadata', () => {
+    const r = parsePlantUml(`@startuml
+participant Client
+[-> Client : external webhook
+Client ->] : dropped event
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.metadata?.custom?.lostFoundMessages).toEqual([
+      { kind: 'found', participant: 'Client', label: 'external webhook', afterMessageCount: 0 },
+      { kind: 'lost', participant: 'Client', label: 'dropped event', afterMessageCount: 0 },
+    ]);
+  });
+});

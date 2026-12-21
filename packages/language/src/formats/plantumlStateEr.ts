@@ -134,6 +134,29 @@ function stripInlineStyleTokens(s: string): string {
     .trim();
 }
 
+function parseTypedStateBehavior(text: string): { kind: 'entry' | 'do' | 'exit'; text: string } | undefined {
+  const m = text.trim().match(/^(entry|do|exit)\s*[:/]\s*(.+)$/i);
+  if (!m) return undefined;
+  const body = m[2].trim();
+  if (!body) return undefined;
+  return { kind: m[1].toLowerCase() as 'entry' | 'do' | 'exit', text: body };
+}
+
+function appendStateBehavior(node: GraphNode, rawText: string) {
+  const text = normalizeLabelText(rawText);
+  const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
+  const typed = parseTypedStateBehavior(text);
+  const prevTyped = Array.isArray(node.properties?.stateBehaviors0221)
+    ? (node.properties.stateBehaviors0221 as Array<{ kind: 'entry' | 'do' | 'exit'; text: string }>)
+    : [];
+  node.properties = {
+    ...(node.properties ?? {}),
+    behaviors: [...prev, text],
+    ...(typed ? { stateBehaviors0221: [...prevTyped, typed] } : {}),
+  };
+  node.description = node.description ? `${node.description}\n${text}` : text;
+}
+
 function mapStateStereotype(stereo: string | undefined): {
   type: string;
   pseudostate?: string;
@@ -142,12 +165,15 @@ function mapStateStereotype(stereo: string | undefined): {
   const s = stereo.toLowerCase();
   if (s === 'start') return { type: 'initial', pseudostate: 'initial' };
   if (s === 'end') return { type: 'final', pseudostate: 'final' };
+  if (s === 'terminate') return { type: 'terminate', pseudostate: 'terminate' };
   if (s === 'choice') return { type: 'choice', pseudostate: 'choice' };
   if (s === 'fork') return { type: 'fork', pseudostate: 'fork' };
   if (s === 'join') return { type: 'join', pseudostate: 'join' };
+  if (s === 'entrypoint') return { type: 'entryPoint', pseudostate: 'entryPoint' };
+  if (s === 'exitpoint') return { type: 'exitPoint', pseudostate: 'exitPoint' };
+  if (s === 'history') return { type: 'history', pseudostate: 'history' };
+  if (s === 'deephistory') return { type: 'deepHistory', pseudostate: 'deepHistory' };
   if (
-    s === 'entrypoint' ||
-    s === 'exitpoint' ||
     s === 'inputpin' ||
     s === 'outputpin' ||
     s === 'expansioninput' ||
@@ -293,7 +319,7 @@ export function parsePlantUmlState(
       const id = nodeIds.reserve(base) ? base : nodeIds.allocateFromLabel(base);
       const node: GraphNode = {
         id,
-        type: 'state',
+        type: deep ? 'deepHistory' : 'history',
         label: deep ? 'H*' : 'H',
         properties: {
           pseudostate: deep ? 'deep-history' : 'history',
@@ -444,9 +470,7 @@ export function parsePlantUmlState(
           composite: isComposite,
         });
         if (inlineDesc) {
-          const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
-          node.properties = { ...(node.properties ?? {}), behaviors: [...prev, inlineDesc] };
-          node.description = node.description ? `${node.description}\n${inlineDesc}` : inlineDesc;
+          appendStateBehavior(node, inlineDesc);
         }
         if (opensBrace) compositeStack.push(node);
         continue;
@@ -499,11 +523,8 @@ export function parsePlantUmlState(
     const descMatch = trimmed.match(/^("[^"]+"|[\w.$]+)\s*:\s*(.+)$/);
     if (descMatch) {
       const stateName = unquote(descMatch[1]);
-      const text = normalizeLabelText(descMatch[2]);
       const node = ensureState(stateName);
-      const prev = Array.isArray(node.properties?.behaviors) ? (node.properties.behaviors as string[]) : [];
-      node.properties = { ...(node.properties ?? {}), behaviors: [...prev, text] };
-      node.description = node.description ? `${node.description}\n${text}` : text;
+      appendStateBehavior(node, descMatch[2]);
       continue;
     }
 

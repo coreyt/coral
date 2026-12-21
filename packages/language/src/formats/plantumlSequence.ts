@@ -107,6 +107,7 @@ export function parsePlantUmlSequence(
   const openActivations = new Map<string, PendingActivation[]>();
   const fragments: InteractionFragment[] = [];
   const notes: Omit<InteractionNote, 'id'>[] = [];
+  const lostFoundMessages: Array<{ kind: 'lost' | 'found'; participant: string; label?: string; afterMessageCount: number }> = [];
   const fragmentStack: Array<{ fragment?: InteractionFragment; nested: boolean }> = [];
 
   let graphName: string | undefined;
@@ -449,6 +450,44 @@ export function parsePlantUmlSequence(
     }
 
     // Lost/found boundary messages (`[-> Bob : ...` or `Alice ->] : ...`)
+    const foundMatch = trimmed.match(/^\[[-.]+>>?\s*("[^"]+"|[^\s:+!-]+)(?:\s*:\s*(.*))?$/);
+    if (foundMatch) {
+      const target = ensureParticipant(foundMatch[1]);
+      const label = foundMatch[2]?.trim() || undefined;
+      lostFoundMessages.push({
+        kind: 'found',
+        participant: target.id,
+        ...(label ? { label } : {}),
+        afterMessageCount: edges.length,
+      });
+      report(
+        'info',
+        'plantuml.sequence.lost-found.degraded',
+        `Found sequence message captured in metadata (GraphIR 4 0.2.5 target): ${trimmed}`,
+        lineNumber,
+        trimmed,
+      );
+      continue;
+    }
+    const lostMatch = trimmed.match(/^("[^"]+"|[^\s:<-]+)\s*[-.]+>>?\](?:\s*:\s*(.*))?$/);
+    if (lostMatch) {
+      const source = ensureParticipant(lostMatch[1]);
+      const label = lostMatch[2]?.trim() || undefined;
+      lostFoundMessages.push({
+        kind: 'lost',
+        participant: source.id,
+        ...(label ? { label } : {}),
+        afterMessageCount: edges.length,
+      });
+      report(
+        'info',
+        'plantuml.sequence.lost-found.degraded',
+        `Lost sequence message captured in metadata (GraphIR 4 0.2.5 target): ${trimmed}`,
+        lineNumber,
+        trimmed,
+      );
+      continue;
+    }
     if (/^\[<?-+>?|\s+<?-+>?\]/.test(trimmed)) {
       report(
         'info',
@@ -510,7 +549,10 @@ export function parsePlantUmlSequence(
     ...(options.graphName ?? graphName ? { name: options.graphName ?? graphName } : {}),
     nodes,
     edges,
-    metadata: { notation: UML_SEQUENCE_NOTATION },
+    metadata: {
+      notation: UML_SEQUENCE_NOTATION,
+      ...(lostFoundMessages.length > 0 ? { custom: { lostFoundMessages } } : {}),
+    },
     profile: UML_SEQUENCE_PROFILE,
     interaction: finalizeSequenceInteraction({
       ...deriveSequenceCore(nodes, edges),
