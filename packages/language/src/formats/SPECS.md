@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — semantic-parity cleanup & native Mermaid `uml-state`/`erd`/`architecture`/`block` GraphIR 3 lowering)
+> **Last Updated:** 2026-12-21 (`chore/importers` — Lane B `IMP-11`–`IMP-16` complete on `dev/0.2.22` / `@graph-ir/core@0.2.5`)
 
 ---
 
@@ -138,3 +138,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML activity postponed (`IMP-09`) | `IMP-09` marked `blocked-on-language-spec` pending native Coral `uml-activity` notation (refused cleanly with `plantuml.activity.unsupported`) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | Structurizr DSL supported (`IMP-10`) | `IMP-10`: Additive `parseStructurizr` importer (`formats/structurizr.ts`) lowering Structurizr DSL workspaces to Coral `architecture` GraphIR 3 (`38/38` corpus pass, `0` warnings) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | Semantic-parity cleanup | Removed downgraded `timeline`/`packet-beta`/`kanban` and PlantUML `usecase` (logged as converter gaps in `dev/ROADMAP.md`); re-implemented Mermaid `stateDiagram` (`uml-state`), `erDiagram` (`erd`), `architecture-beta` (`architecture`), and `block-beta` (`block`) onto native Coral GraphIR 3 (`80/80` corpus pass) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | Lane B (`IMP-11`–`IMP-16`) | `IMP-11` Mermaid C4 → `architecture` (`13/13`); `IMP-12` Mermaid v11.3+ `@{ shape }` + `e1@` edge IDs (`20/20` GraphIR / `19/20` transpile); `IMP-13` editable `architecture-beta` transpile (`20/20`); `IMP-14` `0.2.5` `stateBehaviors0221` + `uml-state@1.2.0` pseudostates + `lost`/`found`; `IMP-15` `transpileDotToCoral`, `transpilePlantUmlToCoral`, `transpileStructurizrToCoral` (`317/319` Stage 4A pass); `IMP-16` ER Crow's Foot verified |
