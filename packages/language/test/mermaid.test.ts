@@ -527,4 +527,33 @@ stateDiagram-v2
       expect(result.graph?.nodes[1].ports).toEqual([{ id: 'west', side: 'WEST' }]);
     });
   });
+
+  describe('IMP-11: Mermaid C4 macro parsing (native architecture)', () => {
+    it('lowers C4Context/C4Container/C4Deployment macros into Coral architecture GraphIR 3', () => {
+      const result = parseMermaid(`C4Container
+title Banking Platform
+Person(user, "Customer", "Retail user")
+Container_Boundary(core, "Core Banking") {
+  Container(api, "API", "Node.js", "REST API")
+  ContainerDb(db, "Ledger DB", "PostgreSQL", "Ledger")
+}
+Rel(user, api, "Calls", "HTTPS")
+RelIndex(1, api, db, "Persists", "SQL")
+UpdateLayoutConfig($c4ShapeInRow="3")`);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.name).toBe('Banking Platform');
+      expect(result.graph?.metadata).toMatchObject({
+        notation: 'architecture',
+        custom: expect.objectContaining({ sourceDialect: 'mermaid-c4', c4ViewKind: 'C4Container' }),
+      });
+      expect(result.graph?.nodes.find((n) => n.id === 'user')?.type).toBe('actor');
+      const core = result.graph?.nodes.find((n) => n.id === 'core');
+      expect(core?.type).toBe('group');
+      expect(core?.children?.find((n) => n.id === 'db')?.type).toBe('database');
+      expect(result.graph?.edges).toHaveLength(2);
+      expect(result.graph?.edges[1].label).toBe('1. Persists');
+      expect(result.diagnostics.some((d) => d.code === 'mermaid.c4.layout.dropped')).toBe(true);
+    });
+  });
 });

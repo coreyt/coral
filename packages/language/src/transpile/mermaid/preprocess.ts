@@ -94,7 +94,8 @@ export interface PreprocessResult {
   comments: string[];
 }
 
-const SUPPORTED_LIST = 'flowchart/graph, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2';
+const SUPPORTED_LIST =
+  'flowchart/graph, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2, C4Context/C4Container/C4Component/C4Dynamic/C4Deployment';
 
 const UNSUPPORTED_HEADERS: Readonly<Record<string, string>> = {
   journey: 'journey',
@@ -103,11 +104,6 @@ const UNSUPPORTED_HEADERS: Readonly<Record<string, string>> = {
   quadrantchart: 'quadrantChart',
   requirementdiagram: 'requirementDiagram',
   gitgraph: 'gitGraph',
-  c4context: 'C4Context',
-  c4container: 'C4Container',
-  c4component: 'C4Component',
-  c4dynamic: 'C4Dynamic',
-  c4deployment: 'C4Deployment',
   mindmap: 'mindmap',
   timeline: 'timeline',
   zenuml: 'zenuml',
@@ -251,6 +247,16 @@ function classifyHeader(trimmed: string): {
   }
   if ((lower === 'statediagram' || lower === 'statediagram-v2') && !rest) {
     return { kind: 'state', supported: true };
+  }
+  if (
+    (lower === 'c4context' ||
+      lower === 'c4container' ||
+      lower === 'c4component' ||
+      lower === 'c4dynamic' ||
+      lower === 'c4deployment') &&
+    !rest
+  ) {
+    return { kind: 'c4', supported: true };
   }
 
   if (Object.prototype.hasOwnProperty.call(UNSUPPORTED_HEADERS, lower)) {

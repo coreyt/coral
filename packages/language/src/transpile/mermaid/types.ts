@@ -159,6 +159,8 @@ export interface CoralNodeIr {
   explicitEmptyLabel?: boolean;
   symbol?: string;
   variant?: string;
+  technology?: string;
+  provider?: string;
   description?: string;
   style?: string;
   classifierModifiers?: Array<'abstract' | 'static'>;
@@ -181,6 +183,8 @@ export interface CoralEdgeIr {
   secondEnd?: string;
   firstLabel?: string;
   secondLabel?: string;
+  technology?: string;
+  description?: string;
   style?: string;
   label?: string;
 }

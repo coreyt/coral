@@ -32,6 +32,7 @@ import {
   parseMermaidErSemantic,
   parseMermaidStateSemantic,
 } from './mermaidSemantic.js';
+import { parseMermaidC4 } from './mermaidC4.js';
 
 export interface MermaidParseOptions {
   graphId?: string;
@@ -47,6 +48,7 @@ const DIAGRAM_PATTERNS: Record<string, RegExp> = {
   er: /^erDiagram(?:\s|$)/i,
   block: /^block(?:-beta)?(?:\s|$)/i,
   architecture: /^architecture-beta(?:\s|$)/i,
+  c4: /^(C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)(?:\s|$)/i,
 };
 
 // Unsupported diagram types (refused cleanly when Coral has no native notation)
@@ -60,7 +62,6 @@ const UNSUPPORTED_DIAGRAMS: Record<string, string> = {
   quadrantChart: 'Quadrant charts',
   requirementDiagram: 'Requirement diagrams',
   gitGraph: 'Git graphs',
-  C4Context: 'C4 diagrams',
   mindmap: 'Mind maps',
   journey: 'User journey diagrams',
   zenuml: 'ZenUML diagrams',
@@ -191,6 +192,12 @@ export function parseMermaid(
       return parseMermaidBlockSemantic(sourceLines, { ...resolvedOptions, headerIndex });
     case 'architecture':
       return parseMermaidArchitectureSemantic(sourceLines, { ...resolvedOptions, headerIndex });
+    case 'c4':
+      return parseMermaidC4(sourceLines, {
+        ...resolvedOptions,
+        headerIndex,
+        viewKind: diagramType.match[1] ?? 'C4Context',
+      });
     default:
       return finishParse([
         parseDiagnostic({

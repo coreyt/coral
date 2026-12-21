@@ -26,6 +26,8 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
   const fields: string[] = [...(node.classifierModifiers ?? [])];
   if (node.symbol) fields.push(`symbol: ${quoteCoralString(node.symbol)}`);
   if (node.variant) fields.push(`variant: ${quoteCoralString(node.variant)}`);
+  if (node.technology) fields.push(`technology: ${quoteCoralString(node.technology)}`);
+  if (node.provider) fields.push(`provider: ${quoteCoralString(node.provider)}`);
   if (node.description) fields.push(`description: ${quoteCoralString(node.description)}`);
   if (node.style) fields.push(`style: ${quoteCoralString(node.style)}`);
 
@@ -118,6 +120,8 @@ function formatEdge(edge: CoralEdgeIr): string {
   if (edge.secondEnd) fields.push(`secondEnd: ${edge.secondEnd}`);
   if (edge.firstLabel !== undefined) fields.push(`firstLabel: ${quoteCoralString(edge.firstLabel)}`);
   if (edge.secondLabel !== undefined) fields.push(`secondLabel: ${quoteCoralString(edge.secondLabel)}`);
+  if (edge.technology !== undefined) fields.push(`technology: ${quoteCoralString(edge.technology)}`);
+  if (edge.description !== undefined) fields.push(`description: ${quoteCoralString(edge.description)}`);
 
   // Guard: never emit dashed inside [style: ...] when operator itself is dashed
   if (edge.style) {

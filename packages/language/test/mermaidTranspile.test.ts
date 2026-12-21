@@ -105,11 +105,6 @@ describe('SPEC-01: Out-of-scope Mermaid types refuse cleanly', () => {
     ['quadrantChart', 'quadrantChart\n  title Matrix'],
     ['requirementDiagram', 'requirementDiagram\n  requirement r1 {}'],
     ['gitGraph', 'gitGraph\n  commit'],
-    ['C4Context', 'C4Context\n  title Sys'],
-    ['C4Container', 'C4Container\n  title C'],
-    ['C4Component', 'C4Component\n  title C'],
-    ['C4Dynamic', 'C4Dynamic\n  title D'],
-    ['C4Deployment', 'C4Deployment\n  title D'],
     ['mindmap', 'mindmap\n  root'],
     ['timeline', 'timeline\n  title T'],
     ['zenuml', 'zenuml\n  A->B: hi'],
@@ -1171,5 +1166,39 @@ describe('FIX-1 Adversarial Security & Compiler Review Regressions (C1-C3, M1-M7
     expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.click.dropped')?.lossCategory).toBe('semantic');
     expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.subgraph-direction.dropped')?.lossCategory).toBe('layout');
     expect(mixed.diagnostics.find((d) => d.code === 'mermaid.flowchart.shape.degraded')?.lossCategory).toBe('cosmetic');
+  });
+});
+
+describe('IMP-11: Mermaid C4 macros lowered to editable Coral @diagram architecture', () => {
+  it('transpiles C4Container with boundaries, technology, descriptions, BiRel, and style diagnostics', () => {
+    const res = transpileMermaidToCoral([
+      'C4Container',
+      'title Internet Banking Containers',
+      'Person(customer, "Customer", "Bank customer")',
+      'System_Ext(mail, "E-Mail System", "SMTP gateway")',
+      'Container_Boundary(b1, "Banking") {',
+      '  Container(web, "Web App", "React", "Browser UI")',
+      '  ContainerDb(db, "Database", "PostgreSQL", "Accounts")',
+      '  ContainerQueue(events, "Events", "Kafka", "Ledger")',
+      '}',
+      'Rel(customer, web, "Uses", "HTTPS")',
+      'Rel(web, db, "Queries", "SQL")',
+      'BiRel(web, events, "Streams", "Kafka")',
+      'Rel_Back(mail, web, "Sends via", "SMTP")',
+      'UpdateElementStyle(web, $bgColor="blue")',
+    ].join('\n'));
+
+    expect(res.ok).toBe(true);
+    expect(res.targetNotation).toBe('architecture');
+    expect(res.targetEdition).toBe('0.2.21');
+    expect(res.coral).toContain('@diagram architecture');
+    expect(res.coral).toContain('@coralVersion "0.2.21"');
+    expect(res.coral).toContain('customer actor');
+    expect(res.coral).toContain('mail externalSystem');
+    expect(res.coral).toContain('b1 containerBoundary');
+    expect(res.coral).toContain('technology: "PostgreSQL"');
+    expect(res.coral).toContain('<->');
+    expect(res.coral).toContain('b1.web -> mail');
+    expect(res.diagnostics.find((d) => d.code === 'mermaid.c4.style.dropped')?.lossCategory).toBe('cosmetic');
   });
 });

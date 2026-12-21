@@ -30,6 +30,12 @@ const CATEGORY_MAP_ENTRIES: Readonly<Record<string, TranspileLossCategory>> = {
   'mermaid.text.markdown.degraded': 'cosmetic',
   'mermaid.text.tab.normalized': 'cosmetic',
 
+  // ---- Architecture / C4 codes ----
+  'mermaid.c4.layout.dropped': 'layout',
+  'mermaid.c4.statement.unsupported': 'semantic',
+  'mermaid.c4.style.dropped': 'cosmetic',
+  'mermaid.architecture.layout-hint.dropped': 'layout',
+
   // ---- Flowchart codes ----
   'mermaid.flowchart.block.unclosed': 'semantic',
   'mermaid.flowchart.click.dropped': 'semantic',
