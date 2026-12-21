@@ -140,17 +140,17 @@ component "Outside" as out
 
   describe('diagram kinds it refuses by name', () => {
     it.each([
-      ['[*] --> Idle', 'plantuml.state.unsupported'],
-      ['state Idle\nstate Running\nIdle --> Running', 'plantuml.state.unsupported'],
-    ])('refuses %s', (body, code) => {
-      const r = parsePlantUml(`@startuml\n${body}\n@enduml`);
+      ['@startmindmap\n* Root\n** Child\n@endmindmap', 'plantuml.diagram.unsupported'],
+      ['@startgantt\n[Task] lasts 3 days\n@endgantt', 'plantuml.diagram.unsupported'],
+    ])('refuses %s', (source, code) => {
+      const r = parsePlantUml(source);
 
       expect(r.success).toBe(false);
       expect(codes(r)).toContain(code);
     });
 
     it('refuses rather than returning a confidently empty graph', () => {
-      const r = parsePlantUml('@startuml\nstate Idle\nstate Running\nIdle --> Running\n@enduml');
+      const r = parsePlantUml('@startmindmap\n* Root\n@endmindmap');
 
       expect(r.success).toBe(false);
       expect(r.errors.length).toBeGreaterThan(0);
@@ -162,7 +162,6 @@ it.each([
   ['note right of api: private note', 'plantuml.note.dropped', true],
   ['component "API" as api #red', 'plantuml.colour.dropped', true],
   ['start\n:Process;\nstop', 'plantuml.activity.unsupported', false],
-  ['Customer ||--o{ Order', 'plantuml.er.unsupported', false],
 ] as const)('reports the bounded PlantUML disposition for %s', (body, code, success) => {
   const result = parsePlantUml(`@startuml\ncomponent "API" as api\n${body}\n@enduml`);
   expect(result.success).toBe(success);
@@ -503,5 +502,119 @@ class AuditLog implements Auditable #back:lightgreen|yellow;header:blue/red
       style: { lineStyle: 'dashed' },
       targetEnd: { marker: { kind: 'triangle', fill: 'open' } },
     });
+  });
+});
+
+describe('IMP-08: PlantUML state and ER diagrams lowered to GraphIR 3', () => {
+  it('lowers state diagrams with [*], composite states, pseudostates, history, behaviors, and concurrent region diagnostics', () => {
+    const r = parsePlantUml(`@startuml
+title Device Lifecycle
+[*] --> Idle
+state "Active Mode" as Active {
+  [*] --> Running
+  Running : entry / startMotor()
+  state check <<choice>>
+  Running --> check : tick
+  check --> Paused : pause
+  --
+  [*] --> TelemetryOn
+  TelemetryOn --> TelemetryOff : mute
+}
+Idle --> Active : powerOn
+Active --> [*] : shutdown
+Idle --> Active[H*] : resume
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.name).toBe('Device Lifecycle');
+    expect(r.graph?.metadata?.notation).toBe('uml-state');
+    expect(r.graph?.nodes.find((n) => n.type === 'initial')).toBeDefined();
+    expect(r.graph?.nodes.find((n) => n.type === 'final')).toBeDefined();
+
+    const active = r.graph?.nodes.find((n) => n.id === 'Active');
+    expect(active).toMatchObject({ type: 'composite', label: 'Active Mode' });
+    const running = active?.children?.find((n) => n.id === 'Running');
+    expect(running?.properties?.behaviors).toEqual(['entry / startMotor()']);
+    const choice = active?.children?.find((n) => n.id === 'check');
+    expect(choice?.type).toBe('choice');
+    expect(codes(r)).toContain('plantuml.state.region.degraded');
+    expect(r.graph?.edges.some((e) => e.label === 'resume')).toBe(true);
+  });
+
+  it('lowers Information Engineering Crow\'s Foot ER diagrams with entity attributes and GraphIR 3 relationship ends', () => {
+    const r = parsePlantUml(`@startuml
+entity "User" as users {
+  *user_id : uuid <<PK>>
+  --
+  *email : text
+  name : text
+}
+entity "Order" as orders {
+  *order_id : uuid <<PK>>
+  *user_id : uuid <<FK>>
+}
+users::user_id ||--o{ orders::user_id : places
+orders }|..|| LineItem : contains
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.metadata?.notation).toBe('erd');
+    const users = r.graph?.nodes.find((n) => n.id === 'users');
+    expect(users).toMatchObject({ type: 'entity', label: 'User' });
+    expect(users?.properties?.attributes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'user_id', type: 'uuid', primaryKey: true, mandatory: true }),
+        expect.objectContaining({ name: 'email', type: 'text', mandatory: true }),
+      ]),
+    );
+    expect(r.graph?.edges).toHaveLength(2);
+    expect(r.graph?.edges[0]).toMatchObject({
+      source: 'users',
+      target: 'orders',
+      type: 'identifying',
+      label: 'places',
+      sourceEnd: { role: 'user_id', marker: { kind: 'one', fill: 'unspecified' } },
+      targetEnd: { role: 'user_id', marker: { kind: 'zero-or-many', fill: 'unspecified' } },
+    });
+    expect(r.graph?.edges[1]).toMatchObject({
+      source: 'orders',
+      target: 'LineItem',
+      type: 'nonIdentifying',
+      style: { lineStyle: 'dashed' },
+      sourceEnd: { marker: { kind: 'one-or-many', fill: 'unspecified' } },
+      targetEnd: { marker: { kind: 'one', fill: 'unspecified' } },
+    });
+  });
+
+  it('lowers @startchen Chen ER diagrams with entities, weak entities, relationships, composite attributes, and participation links', () => {
+    const r = parsePlantUml(`@startchen
+left to right direction
+entity CUSTOMER {
+  Number <<key>>
+  Name {
+    First
+    Last
+  }
+}
+entity ORDER <<weak>> {
+  Code <<key>>
+}
+relationship PLACES <<identifying>> {
+  PlacedAt
+}
+CUSTOMER -(1,N)- PLACES
+PLACES =1= ORDER
+@endchen`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.metadata).toMatchObject({ notation: 'erd', custom: { sourceDialect: 'plantuml-chen' } });
+    expect(r.graph?.layoutOptions?.direction).toBe('RIGHT');
+    const order = r.graph?.nodes.find((n) => n.id === 'ORDER');
+    expect(order?.properties?.weak).toBe(true);
+    const places = r.graph?.nodes.find((n) => n.id === 'PLACES');
+    expect(places).toMatchObject({ type: 'relationship', properties: expect.objectContaining({ identifying: true }) });
+    expect(r.graph?.edges).toHaveLength(2);
+    expect(r.graph?.edges[0].targetEnd).toEqual({ marker: { kind: 'one-or-many', fill: 'unspecified' } });
+    expect(r.graph?.edges[1]).toMatchObject({ type: 'identifying', targetEnd: { marker: { kind: 'one', fill: 'unspecified' } } });
   });
 });

@@ -24,6 +24,12 @@ import { finishParse, parseDiagnostic, type ParseDiagnostic } from '../diagnosti
 import { IdAllocator, allocateEdgeId } from '../ids.js';
 import { isPlantUmlSequenceSource, parsePlantUmlSequence } from './plantumlSequence.js';
 import { isPlantUmlClassSource, parsePlantUmlClass } from './plantumlClass.js';
+import {
+  isPlantUmlErSource,
+  isPlantUmlStateSource,
+  parsePlantUmlEr,
+  parsePlantUmlState,
+} from './plantumlStateEr.js';
 
 export type PlantUmlParseOptions = ParseOptions;
 
@@ -73,9 +79,6 @@ const DROPPED_DIRECTIVES: ReadonlyArray<[RegExp, string, string]> = [
 const UNSUPPORTED_MARKERS: ReadonlyArray<[RegExp, string, string]> = [
   [/^@start(mindmap|gantt|json|salt|wbs|yaml|ditaa|math)\b/i, 'plantuml.diagram.unsupported', 'not a UML diagram'],
   [/^(start|stop|:.*;)\s*$/i, 'plantuml.activity.unsupported', 'activity diagrams are not supported'],
-  [/^\[\*\]\s*-->/, 'plantuml.state.unsupported', 'state diagrams are not supported'],
-  [/^state\s+(?:"[^"]+"|[^\s{]+)/i, 'plantuml.state.unsupported', 'state diagrams are not supported'],
-  [/\|\|--o\{|\}o--\|\||\|\|--\|\|/, 'plantuml.er.unsupported', 'entity-relationship diagrams are not supported'],
 ];
 
 interface C4ElementSpec {
@@ -685,6 +688,12 @@ function handleC4Macro(
 export function parsePlantUml(source: string, options: PlantUmlParseOptions = {}): ParseResult {
   if (isPlantUmlSequenceSource(source)) {
     return parsePlantUmlSequence(source, options);
+  }
+  if (isPlantUmlErSource(source)) {
+    return parsePlantUmlEr(source, options);
+  }
+  if (isPlantUmlStateSource(source)) {
+    return parsePlantUmlState(source, options);
   }
   if (isPlantUmlClassSource(source)) {
     return parsePlantUmlClass(source, options);

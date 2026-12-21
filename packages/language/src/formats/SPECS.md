@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-07` PlantUML class diagrams)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-08` PlantUML state and ER diagrams)
 
 ---
 
@@ -96,7 +96,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `*_Db`, `*_Queue`, `*_Ext`, `*_Boundary`, `Deployment_Node`, `Rel*`, `BiRel*`, `RelIndex*`) | Supported (`IMP-05`) | Lowered into Coral `architecture` GraphIR 3 (`metadata.notation = "architecture"`) with multi-line calls, named `$key` args, `AddProperty`, and explicit layout/styling diagnostics (`46/49` black-box corpus pass) |
 | Sequence diagrams | Supported (`IMP-06`) | Lowered to GraphIR 3 `Interaction` (`uml-sequence` profile: participants, sync/async/return messages, activations, fragments, notes; `20/20` corpus pass) |
 | Class diagrams | Supported (`IMP-07`) | Lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`uml-class` profile: classes, abstract classes, interfaces, enums, members, packages, inheritance/realization/composition/aggregation; `20/20` corpus pass) |
-| State and ER diagrams | Queued (`IMP-08`) | Currently refused by name (`plantuml.state.unsupported` / `plantuml.er.unsupported`) |
+| State and ER diagrams | Supported (`IMP-08`) | Lowered to GraphIR 3 `uml-state` (`[*]`, composite states, pseudostates, history, behaviors, concurrent region diagnostics; `20/20` corpus pass) and `erd` (IE Crow's Foot `sourceEnd`/`targetEnd` markers + `@startchen`; `20/20` corpus pass) |
 | Activity diagrams | Queued (`IMP-09`) | Currently refused by name (`plantuml.activity.unsupported`) |
 
 ---
@@ -136,3 +136,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | C4-PlantUML macros supported (`IMP-05`) | `IMP-05`: C4-PlantUML architecture macros lowered into Coral `architecture` GraphIR 3 (`46/49` black-box C4-PlantUML corpus pass) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML sequence supported (`IMP-06`) | `IMP-06`: PlantUML sequence diagrams lowered to GraphIR 3 `Interaction` (`20/20` sequence corpus pass, `77` participants, `74` messages) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML class supported (`IMP-07`) | `IMP-07`: PlantUML class diagrams lowered to GraphIR 3 `Classifier` + `RelationshipEnd` (`20/20` class corpus pass, `159` classifiers/packages, `22` edges) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML state & ER supported (`IMP-08`) | `IMP-08`: PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) |
