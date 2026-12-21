@@ -17,8 +17,9 @@ the next planned milestones are:
   (`.coral` -> SVG/ASCII + stale-output check + anchor-aligned PR visual
   diffs), Markdown/docs plugins (`#5`), internal dogfooding, browser payload
   budgeting against the `816 KiB` pre-`elkjs@0.12.1` baseline (`0.2.21`
-  retains the `900 KiB` owner exemption at `844.42 KiB`), and shared design to
-  promote `coral-plan/1` into `@coral-viz/language`.
+  retains the `900 KiB` owner exemption at `844.42 KiB`), shared design to
+  promote `coral-plan/1` into `@coral-viz/language`, and optional-`profile`
+  GraphIR `4.0.0` hardening in `@coral-viz/mcp-server` (`layout.ts`).
 - **`0.2.23` (AI / LLM harness adoption & agent-native tooling):** Refresh
   `skills/coral/` for `0.2.21+` across all `13` notations and ship a 1-click
   plugin bundle (Skill + MCP server + interactive MCP App viewer); add a short

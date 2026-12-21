@@ -453,7 +453,7 @@ interaction fixes.
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 released | Full Track 1 anti-forking backbone & visual craft plus additive `@coralVersion "0.2.21"` edition (`@graph-ir/core@0.2.5`, Language Spec `1.4.0`, MCP Registry `io.github.coreyt/coral@0.2.21`). |
-| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
+| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`), and optional-`profile` GraphIR `4.0.0` hardening in `@coral-viz/mcp-server`. |
 | — | Zero-friction AI / LLM harness adoption & agent-native tooling | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI entry, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl` helper, Mermaid-in -> Anemone-out wedge with editor deep link, and standalone Coral front door alongside optional `tectra + coral` governed workflows. |
 | 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
 | 6 | Canvas bends saved into Coral routes & primary `Show HN` launch | 0.2.26 | Bend gestures compile through the shared mutation kernel into saved route blocks, pass the 8-step human+agent flagship acceptance test, and anchor the primary `Show HN` integrated workflow launch. |
@@ -730,6 +730,13 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   promotion of the pure `coral-plan/1` source-preserving mutation engine out of
   `@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`) into
   `@coral-viz/language`, along with joint human+agent acceptance fixtures.
+- **MCP GraphIR `4.0.0` optional-`profile` hardening:** Guard
+  `successor.profile?.id` in `packages/mcp-server/src/tools/layout.ts` (line
+  `258`, where `readLayoutGraph` currently throws `TypeError` on valid
+  profileless GraphIR `4.0.0` JSON accepted by `@graph-ir/core@0.2.5`), audit
+  sibling `@coral-viz/mcp-server` GraphIR `4.0.0` `.profile` accesses (such as
+  `layout.ts:198` and other tool handlers), and add regression unit tests for
+  profileless GraphIR `4.0.0` inputs.
 
 ## Planned for 0.2.23
 
