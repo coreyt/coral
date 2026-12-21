@@ -452,7 +452,7 @@ interaction fixes.
 | — | Primary `.coral` Save, CLI `.coral.json` diagnostics & executable website samples | 0.2.20 released | `Ctrl/Cmd+S` saves raw `.coral` (FS Access + Blob fallback; `Save Workspace` keeps `.coral.json`, plus `Copy CLI Render Command`), CLI diagnoses `.coral.json` inputs, website samples generate from `@coral-viz/render@^0.2.20`, and comparison/loss copy is verified accurate. |
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
-| — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 active | Full Track 1 anti-forking backbone & visual craft (Slices 20–30 completed) plus additive `@coralVersion "0.2.21"` edition (HITL Gate 1 approved `2026-12-20`; `@graph-ir/core@0.2.5` pending publish). |
+| — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 released | Full Track 1 anti-forking backbone & visual craft plus additive `@coralVersion "0.2.21"` edition (`@graph-ir/core@0.2.5`, Language Spec `1.4.0`, MCP Registry `io.github.coreyt/coral@0.2.21`). |
 | 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, and shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`). |
 | — | Zero-friction AI / LLM harness adoption & agent-native tooling | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI entry, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl` helper, Mermaid-in -> Anemone-out wedge with editor deep link, and standalone Coral front door alongside optional `tectra + coral` governed workflows. |
 | 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
@@ -680,10 +680,12 @@ robustness, and `0` high/critical audit advisories after patching `vite` to
   preserving frozen `0.2.8`–`0.2.17` catalogs (`0 B` diff on
   `packages/render/src/symbols/*`).
 
-## Active pre-candidate: 0.2.21 (Core Diagram Craft & Anti-Forking)
+## Released in 0.2.21
 
-Running on `dev/0.2.21` ([release plan](releases/0.2.21/plan.md); `0.2.20`
-remains the latest published baseline):
+The [closure record](releases/0.2.21/closure.md) binds immutable tag `v0.2.21`
+(`51bb93c71b1cdf21a30f4b2dfb48a99c6e588f19`) to product commit
+`5c22a7258db006d7e230c08a4a1d8b92c1c0ebeb` (`21/21` CI jobs, 6 npm packages,
+production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
 
 - **Full Track 1 (Zero-Edition Craft & Anti-Forking Backbone):** Digest-isolation
   guardrail (`snapshotFor0217`), single symbol-geometry adapter, unified
@@ -708,11 +710,10 @@ remains the latest published baseline):
   `POLYLINE`/`SPLINES` defaults, catalog `validation.rules` execution + Crow's
   Foot `erd` strict U2 rule card + `connectionRules0221`, and Spike S4 Option B
   icon-badged catalog cards + pre-layout 3-tier `architecture` card sizing.
-- **Official MCP Registry metadata (`registry.modelcontextprotocol.io`):** Add
+- **Official MCP Registry metadata (`registry.modelcontextprotocol.io`):** Added
   `"mcpName": "io.github.coreyt/coral"` to
-  `packages/mcp-server/package.json` and a companion `server.json` manifest so
-  publishing `0.2.21` to npm enables direct verification and publication via
-  `mcp-publisher`.
+  `packages/mcp-server/package.json` and a companion `server.json` manifest;
+  published `io.github.coreyt/coral@0.2.21` via `mcp-publisher 1.8.41`.
 
 ## Planned for 0.2.22
 

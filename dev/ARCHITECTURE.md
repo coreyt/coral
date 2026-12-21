@@ -1,22 +1,20 @@
-# Coral 0.2.20 Architecture
+# Coral 0.2.21 Architecture
 
-Status: `0.2.20` released baseline (`v0.2.20`;
-[closure record](releases/0.2.20/closure.md)). Prior `0.2.8`–`0.2.20` tags
-remain immutable. Active `0.2.21` Core Diagram Craft & Anti-Forking
-pre-candidate work runs on `dev/0.2.21`
-([0.2.21 release plan](releases/0.2.21/plan.md)) ahead of `0.2.22`–`0.2.26`
-evolution tracked in [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
+Status: `0.2.21` released baseline (`v0.2.21`;
+[closure record](releases/0.2.21/closure.md)). Prior `0.2.8`–`0.2.21` tags
+remain immutable. Planned `0.2.22`–`0.2.26` evolution is tracked in
+[ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
 
-[Language Specification 1.3.0](../packages/language/SPEC.md) owns both saved
+[Language Specification 1.4.0](../packages/language/SPEC.md) owns both saved
 source and deliberate graph-interchange rules. Its two normative grammars,
 entry-point-labelled conformance, current support facts and total field
 matrices are checked together and distributed in the language package. The
 [evolution policy](designs/language-design-and-evolution.md) owns proposal
 criteria and change review. Runtime acceptance alone is not another authority.
-Language `1.3.0`, package `0.2.20`, and saved-source editions `0.2.8`,
-`0.2.9`, `0.2.14`, and `0.2.17` are distinct.
+Language `1.4.0`, package `0.2.21`, and saved-source editions `0.2.8`,
+`0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21` are distinct.
 
 Released GraphIR 3 provenance and the separately pinned installed successor
 candidate have independent schema/type identities. A candidate field
