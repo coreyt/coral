@@ -146,7 +146,6 @@ component "Outside" as out
       ['Order <|-- Refund', 'plantuml.class.unsupported'],
       ['[*] --> Idle', 'plantuml.state.unsupported'],
       ['state Idle\nstate Running\nIdle --> Running', 'plantuml.state.unsupported'],
-      ['Container(web, "Web", "React")', 'plantuml.c4.unsupported'],
     ])('refuses %s', (body, code) => {
       const r = parsePlantUml(`@startuml\n${body}\n@enduml`);
 
@@ -173,4 +172,153 @@ it.each([
   expect(result.success).toBe(success);
   expect(result.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ code })]));
   if (success) expect(result.graph!.nodes.some(node => node.id === 'api')).toBe(true);
+});
+
+describe('IMP-05: C4-PlantUML architecture macros', () => {
+  it('lowers Person, System, Container, Component, Db, Queue, and *_Ext macros into Coral architecture GraphIR 3', () => {
+    const r = parsePlantUml(`@startuml
+!include <C4/C4_Container>
+LAYOUT_LEFT_RIGHT()
+title Internet Banking Containers
+
+Person(customer, "Customer", "A bank customer")
+Person_Ext(partner, "Partner", "External partner")
+System_Boundary(banking, "Banking System") {
+  Container(web, "Web App", "React", "Serves browser UI")
+  ContainerDb(db, "Database", "PostgreSQL", "Stores accounts")
+  ContainerQueue(events, "Events", "Kafka", "Order stream")
+  Container_Boundary(api_b, "API Boundary") {
+    Component(auth, "Auth Controller", "TypeScript", "Handles OAuth")
+  }
+}
+System_Ext(mail, "E-Mail System", "External SMTP")
+
+Rel(customer, web, "Uses", "HTTPS")
+Rel_R(web, auth, "Calls", "JSON/REST")
+Rel_Back(db, auth, "Reads/writes", "SQL")
+BiRel(auth, events, "Publishes/consumes", "Kafka")
+Rel(auth, mail, "Sends mail via", "SMTP")
+SHOW_LEGEND()
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.name).toBe('Internet Banking Containers');
+    expect(r.graph?.metadata).toMatchObject({
+      notation: 'architecture',
+      custom: { sourceDialect: 'c4-plantuml' },
+    });
+    expect(r.graph?.layoutOptions?.direction).toBe('RIGHT');
+
+    const customer = r.graph?.nodes.find((n) => n.id === 'customer');
+    const partner = r.graph?.nodes.find((n) => n.id === 'partner');
+    const mail = r.graph?.nodes.find((n) => n.id === 'mail');
+    const boundary = r.graph?.nodes.find((n) => n.id === 'banking');
+
+    expect(customer).toMatchObject({ type: 'actor', label: 'Customer', description: 'A bank customer' });
+    expect(partner).toMatchObject({ type: 'actor', properties: expect.objectContaining({ external: true }) });
+    expect(mail).toMatchObject({ type: 'external_api', label: 'E-Mail System' });
+    expect(boundary).toMatchObject({ type: 'group', label: 'Banking System' });
+
+    const web = boundary?.children?.find((n) => n.id === 'web');
+    const db = boundary?.children?.find((n) => n.id === 'db');
+    const events = boundary?.children?.find((n) => n.id === 'events');
+    const apiBoundary = boundary?.children?.find((n) => n.id === 'api_b');
+    const auth = apiBoundary?.children?.find((n) => n.id === 'auth');
+
+    expect(web).toMatchObject({
+      type: 'service',
+      label: 'Web App',
+      description: 'Serves browser UI',
+      properties: expect.objectContaining({ technology: 'React', c4Kind: 'container' }),
+    });
+    expect(db).toMatchObject({ type: 'database', label: 'Database' });
+    expect(events).toMatchObject({ type: 'queue', label: 'Events' });
+    expect(auth).toMatchObject({ type: 'module', label: 'Auth Controller' });
+
+    expect(r.graph?.edges).toHaveLength(5);
+    expect(r.graph?.edges[0]).toMatchObject({
+      source: 'customer',
+      target: 'web',
+      label: 'Uses',
+      properties: expect.objectContaining({ technology: 'HTTPS' }),
+    });
+    // Rel_Back(db, auth) reverses direction to auth -> db
+    expect(r.graph?.edges[2]).toMatchObject({ source: 'auth', target: 'db', label: 'Reads/writes' });
+    // BiRel sets bidirectional GraphIR 3 relationship ends
+    expect(r.graph?.edges[3]).toMatchObject({
+      source: 'auth',
+      target: 'events',
+      sourceEnd: { navigability: 'navigable', marker: { kind: 'arrow', fill: 'filled' } },
+      targetEnd: { navigability: 'navigable', marker: { kind: 'arrow', fill: 'filled' } },
+    });
+    expect(codes(r)).toContain('plantuml.direction.degraded');
+    expect(codes(r)).toContain('plantuml.c4.styling.dropped');
+  });
+
+  it('supports deployment nodes, Boundary_End(), multi-line calls, named args, AddProperty, and dynamic RelIndex', () => {
+    const r = parsePlantUml(`@startuml
+!include <C4/C4_Deployment>
+LAYOUT_TOP_DOWN()
+AddElementTag("v1", $bgColor="#1168bd")
+
+Deployment_Node(aws, "AWS", "Cloud")
+{
+  Deployment_Node_L(region, "us-east-1", "Region") {
+    AddProperty("Tier", "Primary")
+    Container(
+      $alias="api",
+      $label="Orders API",
+      $techn="Node.js",
+      $descr="Handles orders"
+    )
+  }
+}
+Boundary(ext_b, "External", "Zone")
+  System_Ext(stripe, "Stripe", "Payments")
+Boundary_End()
+
+RelIndex(1, api, stripe, "Charges card", "HTTPS")
+increment()
+RelIndex_D($from="stripe", $to="api", $label="Webhook", $techn="HTTPS")
+Lay_R(aws, ext_b)
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.layoutOptions?.direction).toBe('DOWN');
+
+    const aws = r.graph?.nodes.find((n) => n.id === 'aws');
+    const region = aws?.children?.find((n) => n.id === 'region');
+    const api = region?.children?.find((n) => n.id === 'api');
+    const ext = r.graph?.nodes.find((n) => n.id === 'ext_b');
+    const stripe = ext?.children?.find((n) => n.id === 'stripe');
+
+    expect(aws).toMatchObject({ type: 'group', label: 'AWS' });
+    expect(region).toMatchObject({ type: 'group', label: 'us-east-1' });
+    expect(api).toMatchObject({
+      type: 'service',
+      label: 'Orders API',
+      description: 'Handles orders',
+      properties: expect.objectContaining({
+        technology: 'Node.js',
+        c4Properties: { Tier: 'Primary' },
+      }),
+    });
+    expect(stripe).toMatchObject({ type: 'external_api', label: 'Stripe' });
+
+    expect(r.graph?.edges).toHaveLength(2);
+    expect(r.graph?.edges[0]).toMatchObject({
+      source: 'api',
+      target: 'stripe',
+      label: '1. Charges card',
+      properties: expect.objectContaining({ c4Index: '1', technology: 'HTTPS' }),
+    });
+    expect(r.graph?.edges[1]).toMatchObject({
+      source: 'stripe',
+      target: 'api',
+      label: '2. Webhook',
+      properties: expect.objectContaining({ c4Index: '2' }),
+    });
+    expect(codes(r)).toContain('plantuml.c4.layout-hint.dropped');
+    expect(codes(r)).toContain('plantuml.c4.styling.dropped');
+  });
 });

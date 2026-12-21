@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-04` Graphviz DOT extended shapes)
+> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-05` C4-PlantUML architecture macros)
 
 ---
 
@@ -93,7 +93,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Component, deployment, and use-case elements | Supported | `component`, `node`, `rectangle`, `agent`, `artifact`, `file`, `folder`, `frame`, `package`, `card`, `cloud`, `database`, `storage`, `queue`, `stack`, `collections`, `actor`, `person`, `usecase`, `interface`, `boundary`, `control`, `entity` |
 | Nested containers and arrows | Supported | Braced groups and typed/labeled arrows |
 | Dropped directives (`skinparam`, `!include`, `note`, `legend`, `hide`/`show`, `scale`, `header`/`footer`) | Diagnostic-reported | Reported explicitly rather than silently ignored |
-| C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `Rel`) | Queued (`IMP-05`) | Currently refused by name (`plantuml.c4.unsupported`); queued to lower to Coral `architecture` |
+| C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `*_Db`, `*_Queue`, `*_Ext`, `*_Boundary`, `Deployment_Node`, `Rel*`, `BiRel*`, `RelIndex*`) | Supported (`IMP-05`) | Lowered into Coral `architecture` GraphIR 3 (`metadata.notation = "architecture"`) with multi-line calls, named `$key` args, `AddProperty`, and explicit layout/styling diagnostics (`46/49` black-box corpus pass) |
 | Sequence diagrams | Queued (`IMP-06`) | Currently refused by name (`plantuml.sequence.unsupported`) |
 | Class diagrams | Queued (`IMP-07`) | Currently refused by name (`plantuml.class.unsupported`) |
 | State and ER diagrams | Queued (`IMP-08`) | Currently refused by name (`plantuml.state.unsupported` / `plantuml.er.unsupported`) |
@@ -105,7 +105,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 
 | Format | Status | Target Coral Notation | Notes |
 | --- | --- | --- | --- |
-| C4-PlantUML macros | Queued (`IMP-05`) | `architecture` | Lowered via `formats/plantuml.ts` |
+| C4-PlantUML macros | Supported (`IMP-05`) | `architecture` | Lowered via `formats/plantuml.ts` (`46/49` black-box corpus pass) |
 | Structurizr DSL | Queued (`IMP-10`) | `architecture` | New additive importer `formats/structurizr.ts` |
 | Mermaid C4 macros | Queued (`IMP-11`) | `architecture` | Gated on `dev/0.2.21` Slice 40/70 rebase |
 
@@ -133,3 +133,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-02`: DOT compass/named ports (`node:port:compass`, `tailport`/`headport`) lowered to GraphIR `ports[]` & `sourcePort`/`targetPort` (`86` corpus port edges) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-03`: DOT `record`/`Mrecord` shapes and HTML-like `<table>` labels (`151/152` corpus pass, `457` HTML nodes, `147` record nodes) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | — | `IMP-04`: DOT extended shape mapping (`dotShape` preservation, `dot.shape.unmapped` diagnostic, multi-idiom regression fixtures; all Lane A DOT items complete) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | C4-PlantUML macros supported (`IMP-05`) | `IMP-05`: C4-PlantUML architecture macros lowered into Coral `architecture` GraphIR 3 (`46/49` black-box C4-PlantUML corpus pass) |
