@@ -42,12 +42,22 @@ remains a partial character-only profile with unverified obligations; edition
 published 0.2.6 server had six tools; that is a historical contract.
 
 Saved `@diagram` Coral defaults to source/header edition `0.2.8` and admits
-explicit `@coralVersion` editions `0.2.9`, `0.2.14`, and `0.2.17`. Validation,
-layout, rendering, explanation, and conversion use the shared ID-first source
-reader. `coral_generate` emits reparse-verified architecture source for its
-supported node vocabulary; unsupported kinds return a named error.
+explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21`.
+Validation, layout, rendering, explanation, and conversion use the shared
+ID-first source reader. `coral_generate` uses deterministic keyword heuristics
+(no LLM) and supports optional `notation` (`architecture`, `flowchart`, `block`,
+`infrastructure`, `erd`, `uml-state`, `uml-class`, `uml-sequence`) and `edition`
+parameters; default `architecture` (`0.2.8`) emits reparse-verified source for
+its supported node vocabulary and unsupported kinds return a named error.
+`coral_layout` accepts legacy and successor-only saved Coral (`0.2.14`–`0.2.21`)
+plus GraphIR 4 JSON (refusing sequence timelines). `coral_explain` handles
+nested groups, `uml-class` modifiers/members/`literals`, `uml-state`
+`behaviors`, `uml-sequence` (including `lost`/`found` messages, fragments,
+activations, and notes), GraphIR 4 JSON, notation-specific headings, and a
+distinct `detailed` structural index.
 
-Coral-to-Coral conversion preserves valid authored bytes. Coral-to-JSON emits
+Coral-to-Coral conversion preserves valid authored bytes and counts nested
+nodes recursively in `coral_convert` and `coral_validate`. Coral-to-JSON emits
 GraphIR 4 after source verification and full schema and catalog verification
 against the exact installed successor schema (`scope: full`, `complete: true`).
 Unverified meaning is refused rather than flattened to GraphIR 3. This validates
@@ -57,9 +67,15 @@ standard.
 Mermaid-to-Coral conversion runs the deterministic zero-LLM 5-stage transpiler
 (`transpileAndVerifyMermaidToCoral`) covering Flowchart (`flowchartTarget`:
 `flowchart`, `block`, or `architecture`), Sequence (`uml-sequence`), Class
-(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.17` visual
-default or `0.2.8` character-only). Unsupported Mermaid diagram types refuse
-with `mermaid.diagram.unsupported`.
+(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.21`, `0.2.17`
+visual default, or `0.2.8` character-only), plus optional `targetEdition`
+(`0.2.14`, `0.2.17`, `0.2.21`). For those five Mermaid diagram types,
+`to: "json"` emits the same catalog-verified GraphIR 4 output as converting to
+Coral first and then to JSON; non-Top-5 Mermaid types fall back to the legacy
+importer, and unsupported Mermaid diagram types refuse with
+`mermaid.diagram.unsupported`.
+
+MCP Registry metadata ships in `server.json` (`mcpName`: `io.github.coreyt/coral`).
 
 Absent source writers for DOT and PlantUML return
 `mcp.coral028.writer.unavailable`. Setting `strict: false` does not enable an

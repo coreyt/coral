@@ -12,12 +12,10 @@
 <g data-coral-edge="qualityWarehouse">
 <path data-coral-part-id="qualityWarehouse:shaft" d="M386.90000000000003 115.99959435698486 L439 116 Q445 115.99959435698486 445 110 L445 70 Q445 64 451 64 L487.5 64" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="qualityWarehouse:target-marker" data-coral-marker-contact="487.5,64" aria-hidden="true"/>
-<text data-coral-part-id="qualityWarehouse:label" class="coral-font-text" x="415.95000000000005" y="90.99959435698486" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Pass</text>
 </g>
 <g data-coral-edge="qualitySink">
 <path data-coral-part-id="qualitySink:shaft" d="M383.1346022148816 139.99959435698486 L439 140 Q445 139.99959435698486 445 146 L445 186 Q445 192 451 192 L487.5 192" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="qualitySink:target-marker" data-coral-marker-contact="487.5,192" aria-hidden="true"/>
-<text data-coral-part-id="qualitySink:label" class="coral-font-text" x="466.25" y="155" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Fail</text>
 </g>
 <g data-coral-node="source">
 <g transform="translate(36,99.9990748285) scale(0.7)"><path data-coral-part-id="source:outline" d="M 0,15 A 50,15 0 1 1 100,15 L 100,65 A 50,15 0 1 1 0,65 L 0,15 M 0,15 A 50,15 0 1 0 100,15" fill="#ffffff" stroke="#22272b" stroke-width="2.4286" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -38,5 +36,11 @@
 <g data-coral-node="sink">
 <g transform="translate(487.5,164) scale(0.7)"><path data-coral-part-id="sink:outline" d="M 0,15 A 50,15 0 1 1 100,15 L 100,65 A 50,15 0 1 1 0,65 L 0,15 M 0,15 A 50,15 0 1 0 100,15" fill="#ffffff" stroke="#22272b" stroke-width="2.4286" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="sink:label:1" class="coral-font-text" x="522.5" y="241.5625" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Quarantine</text>
+</g>
+<g data-coral-edge-label-owner="qualityWarehouse" data-coral-edge-layer="labels">
+<text data-coral-part-id="qualityWarehouse:label" class="coral-font-text" x="415.95000000000005" y="90.99959435698486" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Pass</text>
+</g>
+<g data-coral-edge-label-owner="qualitySink" data-coral-edge-layer="labels">
+<text data-coral-part-id="qualitySink:label" class="coral-font-text" x="466.25" y="155" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Fail</text>
 </g>
 </svg>

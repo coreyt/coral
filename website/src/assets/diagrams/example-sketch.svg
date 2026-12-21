@@ -8,12 +8,10 @@
 <g data-coral-edge="decisionNext">
 <path data-coral-part-id="decisionNext:shaft" d="M313.59042142050544 88 L423.6197916666667 88" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="decisionNext:target-marker" data-coral-marker-contact="423.6197916666667,88" aria-hidden="true"/>
-<text data-coral-part-id="decisionNext:label" class="coral-font-text" x="368.6051065435861" y="75" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
 </g>
 <g data-coral-edge="decisionIdea">
 <path data-coral-part-id="decisionIdea:shaft" d="M275.5 48.8 L275.5 30 Q275.5 24 269.5 24 L88 24 Q82 24 82 30 L82 63" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="decisionIdea:target-marker" data-coral-marker-contact="82,63" aria-hidden="true"/>
-<text data-coral-part-id="decisionIdea:label" class="coral-font-text" x="178.75" y="47" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 <g data-coral-node="idea">
 <g transform="translate(36,55.33333333333333) scale(0.7666666666666667)"><path data-coral-part-id="idea:outline" d="M 25,60 A 25,25 0 1 1 25,20 A 30,30 0 0 1 60,10 A 25,25 0 0 1 95,25 A 25,25 0 0 1 100,60 A 20,20 0 0 1 80,70 L 40,70 A 20,20 0 0 1 25,60 Z" fill="#ffffff" stroke="#22272b" stroke-width="2.2174" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -26,5 +24,11 @@
 <g data-coral-node="next">
 <g transform="translate(423,63.20833333333333) scale(0.9916666666666667)"><path data-coral-part-id="next:outline" d="M 12,1 C 40,-1 80,2 108,1 C 114,1 119,5 119,11 C 120,18 119,32 119,39 C 119,45 115,49 109,49 C 80,50 40,48 12,49 C 6,49 1,45 1,39 C 0,32 1,18 1,11 C 1,5 5,0 12,1 Z" fill="#ffffff" stroke="#22272b" stroke-width="1.7143" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="next:label:1" class="coral-font-text" x="482.5" y="93.092773" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Next step</text>
+</g>
+<g data-coral-edge-label-owner="decisionNext" data-coral-edge-layer="labels">
+<text data-coral-part-id="decisionNext:label" class="coral-font-text" x="368.6051065435861" y="75" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
+</g>
+<g data-coral-edge-label-owner="decisionIdea" data-coral-edge-layer="labels">
+<text data-coral-part-id="decisionIdea:label" class="coral-font-text" x="178.75" y="47" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 </svg>

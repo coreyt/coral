@@ -12,12 +12,10 @@
 <g data-coral-edge="toEnd">
 <path data-coral-part-id="toEnd:shaft" d="M232.5 373 L232.5 439" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-74-72-69-61-6e-67-6c-65-7c-66-69-6c-6c-65-64-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="toEnd:target-marker" data-coral-marker-contact="232.5,439" aria-hidden="true"/>
-<text data-coral-part-id="toEnd:label" class="coral-font-text" x="258.5" y="411" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
 </g>
 <g data-coral-edge="toRevise">
 <path data-coral-part-id="toRevise:shaft" d="M184.5 325 L97.5 325 L97.5 218.60000000000002" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-74-72-69-61-6e-67-6c-65-7c-66-69-6c-6c-65-64-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="toRevise:target-marker" data-coral-marker-contact="97.5,218.60000000000002" aria-hidden="true"/>
-<text data-coral-part-id="toRevise:label" class="coral-font-text" x="63.5" y="292.76" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 <g data-coral-edge="retry">
 <path data-coral-part-id="retry:shaft" d="M73.5 154.4 L73.5 144 Q73.5 138 67.5 138 L30 138 Q24 138 24 144 L24 237.75 Q24 243.75 30 243.75 L217.5 243.75 Q223.5 243.75 223.5 249.75 L223.5 286" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-74-72-69-61-6e-67-6c-65-7c-66-69-6c-6c-65-64-7c-23-32-32-32-37-32-62)"/>
@@ -48,5 +46,11 @@
 <g data-coral-node="end">
 <g transform="translate(204.5,435) scale(1)"><path data-coral-part-id="end:outline" d="M28 4 A24 24 0 1 1 28 52 A24 24 0 1 1 28 4 Z" fill="#ffffff" stroke="#22272b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="end:label:1" class="coral-font-text" x="308" y="468.092773" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Approved</text>
+</g>
+<g data-coral-edge-label-owner="toEnd" data-coral-edge-layer="labels">
+<text data-coral-part-id="toEnd:label" class="coral-font-text" x="258.5" y="411" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
+</g>
+<g data-coral-edge-label-owner="toRevise" data-coral-edge-layer="labels">
+<text data-coral-part-id="toRevise:label" class="coral-font-text" x="63.5" y="292.76" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 </svg>

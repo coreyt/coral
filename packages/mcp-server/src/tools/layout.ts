@@ -1,10 +1,22 @@
 /** Compute node and edge geometry with ELK. */
 import { detectFormat, isSequenceGraph, type Diagnostic, type GraphIR } from '@coral-viz/language';
+import {
+  assessInstalledSuccessorSourceIntegrity028,
+  assessSuccessorSourcePortReferences028,
+  installedWrittenPortReferenceRanges028,
+  parseInstalledDocument028,
+  projectInstalledSourceToSuccessor028,
+  spatialValidationGraph028,
+  successorDisplayFailureDiagnostic028,
+  successorSourceDisplayWithSemanticPorts028,
+  type SuccessorSourceGraph028,
+} from '@coral-viz/render';
 import { GraphInputFailure, inputFailureResponse, parseAs } from './diagnostics.js';
 import {
   resolveSpatialLayout,
 } from '@coral-viz/render/layout';
-import { migrateGraphIR2To3, migrateIR, validateIR } from '@graph-ir/core';
+import { migrateGraphIR2To3, migrateIR, validateGraphIRSuccessor, validateIR } from '@graph-ir/core';
+import { installedSourceDiagnostics028 } from './coralSource028.js';
 import { z } from 'zod';
 
 export const layoutTool = {
@@ -164,18 +176,126 @@ export interface ComputedLayout {
   height: number;
 }
 
+function readLayoutGraph(content: string): GraphIR {
+  const { format } = detectFormat(content);
+  if (format === 'coral' && /^[ \t]*@diagram\b/m.test(content)) {
+    const document = parseInstalledDocument028(content);
+    const sourceDiagnostics = installedSourceDiagnostics028(document);
+    if (sourceDiagnostics.some((item) => item.severity === 'error')) {
+      throw new GraphInputFailure(sourceDiagnostics);
+    }
+    const projected = projectInstalledSourceToSuccessor028(document);
+    if (!projected.graph || projected.diagnostics.length) {
+      throw new GraphInputFailure(projected.diagnostics.length
+        ? projected.diagnostics.map((item) => ({
+            severity: 'error' as const, code: item.code, message: item.message,
+            ...(item.range ? { position: item.range.start, range: item.range } : {}),
+          }))
+        : [{ severity: 'error', code: 'coral.successor.projection.unsupported',
+            message: 'The saved Coral source cannot be projected without loss.' }]);
+    }
+    if (projected.graph.interaction ||
+      (projected.graph.profile.id === 'uml' && projected.graph.profile.kind === 'sequence')) {
+      throw new GraphInputFailure([{ severity: 'error',
+        code: 'mcp.layout.sequence.unsupported',
+        message: 'Generic spatial layout does not represent sequence lifeline timing and fragments; use coral_render for the sequence scene.',
+      }]);
+    }
+    const integrity = assessInstalledSuccessorSourceIntegrity028(document, projected.graph);
+    if (integrity.length) {
+      throw new GraphInputFailure(integrity.map((item) => ({
+        severity: 'error' as const, code: item.code, message: item.message,
+        ...(item.subject ? { subject: item.subject } : {}),
+        ...(item.range ? { position: item.range.start, range: item.range } : {}),
+      })));
+    }
+    let paired: ReturnType<typeof successorSourceDisplayWithSemanticPorts028>;
+    try {
+      paired = successorSourceDisplayWithSemanticPorts028(projected.graph);
+    } catch (cause) {
+      throw new GraphInputFailure([successorDisplayFailureDiagnostic028(
+        cause, projected.graph, document, 'coral.successor.display.unsupported',
+      )]);
+    }
+    const validation = validateIR(spatialValidationGraph028(paired.display));
+    const portReferences = assessSuccessorSourcePortReferences028(
+      projected.graph,
+      installedWrittenPortReferenceRanges028(document),
+      paired.semanticInterpretations,
+    );
+    const portableErrors = validation.errors.filter((error) =>
+      error.code !== 'INVALID_PORT_REFERENCE' ||
+      !portReferences.supersededGraphIrPaths.has(error.path));
+    if (portableErrors.length) {
+      throw new GraphInputFailure(portableErrors.map((error) => ({
+        severity: 'error' as const, code: error.code,
+        message: `${error.path || '/'}: ${error.message}`,
+      })));
+    }
+    return paired.display;
+  }
+
+  if (format === 'graphir-json') {
+    let value: unknown;
+    try {
+      value = JSON.parse(content);
+    } catch (error) {
+      throw new GraphInputFailure([{
+        severity: 'error', code: 'mcp.input.graphir.json',
+        message: error instanceof Error ? error.message : String(error),
+      }]);
+    }
+    if (value && typeof value === 'object' && (value as { version?: unknown }).version === '4.0.0') {
+      const checked = validateGraphIRSuccessor(value);
+      if (checked.errors.length > 0) {
+        throw new GraphInputFailure(checked.errors.map((error) => ({
+          severity: 'error' as const, code: 'mcp.input.graphir.invalid',
+          message: `${error.code} ${error.path || '/'}: ${error.message}`,
+        })));
+      }
+      const successor = value as SuccessorSourceGraph028;
+      if (successor.interaction ||
+        (successor.profile.id === 'uml' && successor.profile.kind === 'sequence')) {
+        throw new GraphInputFailure([{ severity: 'error',
+          code: 'mcp.layout.sequence.unsupported',
+          message: 'Generic spatial layout does not represent sequence lifeline timing and fragments; use coral_render for the sequence scene.',
+        }]);
+      }
+      let paired: ReturnType<typeof successorSourceDisplayWithSemanticPorts028>;
+      try {
+        paired = successorSourceDisplayWithSemanticPorts028(successor);
+      } catch (cause) {
+        throw new GraphInputFailure([successorDisplayFailureDiagnostic028(
+          cause, successor, undefined, 'coral.successor.display.unsupported',
+        )]);
+      }
+      const validation = validateIR(spatialValidationGraph028(paired.display));
+      if (!validation.valid) {
+        throw new GraphInputFailure(validation.errors.map((error) => ({
+          severity: 'error' as const, code: error.code,
+          message: `${error.path || '/'}: ${error.message}`,
+        })));
+      }
+      return paired.display;
+    }
+  }
+
+  const graph = readGraph(content);
+  const validation = validateIR(graph);
+  if (!validation.valid) {
+    throw new Error(validation.errors.map((error) => error.message).join('; '));
+  }
+  return graph;
+}
+
 export async function handleLayout(args: unknown) {
   const parsed = Args.parse(args);
   const options = LayoutOptionsSchema.parse(parsed.options ?? {});
   let graph;
-  try { graph = readGraph(parsed.content); }
+  try { graph = readLayoutGraph(parsed.content); }
   catch (error) {
     if (error instanceof GraphInputFailure) return inputFailureResponse(error);
     throw error;
-  }
-  const validation = validateIR(graph);
-  if (!validation.valid) {
-    throw new Error(validation.errors.map((error) => error.message).join('; '));
   }
   if (isSequenceGraph(graph)) {
     return inputFailureResponse(new GraphInputFailure([{ severity: 'error',

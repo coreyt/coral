@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { HEADER_MANIFEST_028 } from '@coral-viz/language';
 import { handleExplain, explainTool } from '../src/tools/explain.js';
 
 /** coral_explain - R-030 coverage. */
@@ -155,5 +156,193 @@ hub -> f [calls]`;
     const r = await handleExplain({ content: '@diagram architecture\na service as "A"', focus: 'nope' });
 
     expect(typeof textOf(r)).toBe('string');
+  });
+});
+
+describe('coral_explain: Slice 70 notation, hierarchy, and 0.2.14-0.2.21 coverage', () => {
+  it('makes detailed strictly richer than standard and brief', async () => {
+    const brief = textOf(await handleExplain({ content: DSL, level: 'brief' }));
+    const standard = textOf(await handleExplain({ content: DSL, level: 'standard' }));
+    const detailed = textOf(await handleExplain({ content: DSL, level: 'detailed' }));
+
+    expect(standard.length).toBeGreaterThan(brief.length);
+    expect(detailed.length).toBeGreaterThan(standard.length);
+    expect(detailed).toContain('## Structural Details');
+  });
+
+  it('explains nested infrastructure VPCs with provider "k8s" and technology', async () => {
+    const source = [
+      '@diagram infrastructure',
+      '@coralVersion "0.2.21"',
+      'vpc vpc [provider: "k8s", technology: "EKS"] as "Prod Cluster" {',
+      '  api container [provider: "k8s", technology: "Deployment"] as "Orders API"',
+      '  db database [provider: "aws", technology: "Aurora"] as "Orders DB"',
+      '}',
+      'vpc.api -> vpc.db [technology: "SQL"] as "query"',
+    ].join('\n');
+    const r = await handleExplain({ content: source, level: 'detailed' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('# Infrastructure Overview');
+    expect(text).toContain('## Hierarchy');
+    expect(text).toContain('Prod Cluster');
+    expect(text).toContain('Orders API');
+    expect(text).toContain('k8s');
+    expect(text).toContain('EKS');
+    expect(text).toContain('Deployment');
+    expect(text).toContain('SQL');
+  });
+
+  it('explains ERD columns and column comments without mislabeling architecture patterns', async () => {
+    const source = [
+      '@diagram erd',
+      '@coralVersion "0.2.21"',
+      'users entity as "Users" {',
+      '  columns {',
+      '    id uuid [pk] as "Primary identifier"',
+      '    email varchar(255) [uk]',
+      '  }',
+      '}',
+      'orders entity as "Orders" {',
+      '  columns {',
+      '    id uuid [pk]',
+      '    user_id uuid [fk]',
+      '  }',
+      '}',
+      'users ||--o{ orders as "places"',
+    ].join('\n');
+    const r = await handleExplain({ content: source, level: 'standard' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('# Entity-Relationship Overview');
+    expect(text).toContain('Primary identifier');
+    expect(text).toContain('varchar(255)');
+    expect(text).not.toContain('Microservices Architecture');
+  });
+
+  it('explains UML class modifiers, members, enum literals, and notes', async () => {
+    const source = [
+      '@diagram uml-class',
+      '@coralVersion "0.2.21"',
+      'Status enum {',
+      '  literals {',
+      '    OPEN',
+      '    CLOSED = "closed"',
+      '  }',
+      '}',
+      'Order class [abstract] {',
+      '  attributes {',
+      '    - items: List<Item> [readonly]',
+      '  }',
+      '  operations {',
+      '    + total(): Decimal [abstract]',
+      '  }',
+      '}',
+      'n1 note as "Immutable snapshot"',
+      'n1 -> Order',
+    ].join('\n');
+    const r = await handleExplain({ content: source, level: 'detailed' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('# UML Class Overview');
+    expect(text).toContain('abstract');
+    expect(text).toContain('items');
+    expect(text).toContain('List<Item>');
+    expect(text).toContain('total');
+    expect(text).toContain('OPEN');
+    expect(text).toContain('CLOSED = "closed"');
+    expect(text).toContain('Immutable snapshot');
+    expect(text).not.toContain('API Gateway Pattern');
+  });
+
+  it('explains UML state 0.2.21 behaviors, composites, and pseudostates', async () => {
+    const source = [
+      '@diagram uml-state',
+      '@coralVersion "0.2.21"',
+      's initial',
+      'Active composite as "Active" {',
+      '  h history',
+      '  Running state as "Running" {',
+      '    behaviors {',
+      '      entry "startTimer()"',
+      '      do "pollQueue()"',
+      '      exit "stopTimer()"',
+      '    }',
+      '  }',
+      '}',
+      's -> Active',
+    ].join('\n');
+    const r = await handleExplain({ content: source, level: 'standard' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('# UML State Overview');
+    expect(text).toContain('## Hierarchy');
+    expect(text).toContain('entry: startTimer()');
+    expect(text).toContain('do: pollQueue()');
+    expect(text).toContain('exit: stopTimer()');
+    expect(text).toContain('history');
+  });
+
+  it('explains UML sequence 0.2.21 fragments, activations, notes, and lost/found messages', async () => {
+    const source = [
+      '@diagram uml-sequence',
+      '@coralVersion "0.2.21"',
+      'client actor as "Client"',
+      'server participant as "Server"',
+      'm_found = * -> client as "Incoming"',
+      'act = activation server {',
+      '  m1 = client -#> server [sync] as "fetch()"',
+      '  choice = alt "ok" {',
+      '    m2 = server -.-> client [return] as "200"',
+      '  } else "timeout" {',
+      '    m_lost = server -> * as "Dropped"',
+      '  }',
+      '}',
+      'note "Logged for audit" on server',
+    ].join('\n');
+    const r = await handleExplain({ content: source, level: 'detailed' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('# UML Sequence Overview');
+    expect(text).toContain('## Participants');
+    expect(text).toContain('## Sequence Flow');
+    expect(text).toContain('Incoming');
+    expect(text).toContain('Dropped');
+    expect(text).toContain('found');
+    expect(text).toContain('lost');
+    expect(text).toContain('alt');
+    expect(text).toContain('ok');
+    expect(text).toContain('timeout');
+    expect(text).toContain('activation');
+    expect(text).toContain('Logged for audit');
+  });
+
+  it('explains GraphIR 4.0.0 JSON directly', async () => {
+    const infraCatalog = HEADER_MANIFEST_028['0.2.21'].infrastructure.catalogs[0]!;
+    const graph = {
+      version: '4.0.0',
+      id: 'g4',
+      profile: { id: 'infrastructure', version: '1.0.0' },
+      catalog: { id: infraCatalog.id, version: infraCatalog.version, digest: infraCatalog.digest },
+      conformanceLevel: 'typical',
+      nodes: [
+        {
+          id: 'vpc',
+          type: 'vpc',
+          label: 'Prod VPC',
+          properties: { provider: 'k8s' },
+          children: [
+            { id: 'vpc.api', type: 'service', label: 'API', parent: 'vpc' },
+          ],
+        },
+      ],
+      edges: [],
+    };
+    const r = await handleExplain({ content: JSON.stringify(graph), level: 'standard' });
+    expect(r.isError).toBeFalsy();
+    const text = textOf(r);
+    expect(text).toContain('Prod VPC');
+    expect(text).toContain('API');
+    expect(text).toContain('k8s');
   });
 });

@@ -73,10 +73,16 @@ export const convertTool = {
       },
       stateTargetEdition: {
         type: "string",
-        enum: ["0.2.17", "0.2.8"],
+        enum: ["0.2.21", "0.2.17", "0.2.8"],
         description:
-          "Target Coral edition when transpiling Mermaid state diagrams: '0.2.17' (visual & hierarchical) or '0.2.8' (legacy flat character-compatible) (default: '0.2.17')",
+          "Target Coral edition when transpiling Mermaid state diagrams: '0.2.21' (latest visual & behaviors), '0.2.17' (visual & hierarchical), or '0.2.8' (legacy flat character-compatible) (default: '0.2.17')",
         default: "0.2.17",
+      },
+      targetEdition: {
+        type: "string",
+        enum: ["0.2.14", "0.2.17", "0.2.21"],
+        description:
+          "Optional target Coral edition override when transpiling Mermaid to Coral or GraphIR 4 JSON (e.g. '0.2.21' for lossless class/ER/state additions)",
       },
     },
     required: ["content"],
@@ -90,8 +96,14 @@ const ConvertArgsSchema = z.object({
   strict: z.boolean().default(false),
   flowchartTarget: z.enum(["flowchart", "block", "architecture"]).default("flowchart"),
   edgeStyleMode: z.enum(["visual-safe", "portable"]).default("visual-safe"),
-  stateTargetEdition: z.enum(["0.2.17", "0.2.8"]).default("0.2.17"),
+  stateTargetEdition: z.enum(["0.2.21", "0.2.17", "0.2.8"]).optional(),
+  targetEdition: z.enum(["0.2.14", "0.2.17", "0.2.21"]).optional(),
 });
+
+const MERMAID_TOP5_KINDS = new Set(['flowchart', 'sequence', 'class', 'er', 'state']);
+function isMermaidTop5Kind(kind: string | null | undefined): boolean {
+  return typeof kind === 'string' && MERMAID_TOP5_KINDS.has(kind);
+}
 
 function countSuccessorNodes(nodes: readonly SuccessorSourceNode028[]): number {
   let count = 0;
@@ -159,7 +171,8 @@ export function verifySuccessorCandidateForConversion028(graph: SuccessorSourceG
 }
 
 export async function handleConvert(args: unknown) {
-  const { content, from, to, strict, flowchartTarget, edgeStyleMode, stateTargetEdition } = ConvertArgsSchema.parse(args);
+  const { content, from, to, strict, flowchartTarget, edgeStyleMode, stateTargetEdition, targetEdition } = ConvertArgsSchema.parse(args);
+  const effectiveStateEdition = stateTargetEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
 
   const detected = from === "auto" ? detectSharedFormat(content) : null;
   if (detected && detected.format === null) {
@@ -205,9 +218,10 @@ export async function handleConvert(args: unknown) {
       isError: true as const };
     }
     const graph = verified.graph;
+    const nodeCount = countSuccessorNodes(graph.nodes);
     if (to === 'coral') return { content: [{ type: 'text' as const,
-      text: `Converted from coral to coral: ${graph.nodes.length} nodes, ${graph.edges.length} edges\n\n${content}` }],
-    structuredContent: { from: sourceFormat, to, nodeCount: graph.nodes.length,
+      text: `Converted from coral to coral: ${nodeCount} nodes, ${graph.edges.length} edges\n\n${content}` }],
+    structuredContent: { from: sourceFormat, to, nodeCount,
       edgeCount: graph.edges.length, diagnostics: [] as Diagnostic[], candidateVersion: '4.0.0' } };
     const refusals: Diagnostic[] = graphIrExportRefusal029(graph, content).map(({ related, ...refusal }) => ({
       ...refusal, ...(refusal.range ? { position: refusal.range.start } : {}),
@@ -222,18 +236,20 @@ export async function handleConvert(args: unknown) {
     structuredContent: { from: sourceFormat, to, nodeCount: 0, edgeCount: 0,
       diagnostics: model.diagnostics }, isError: true as const };
     return { content: [{ type: 'text' as const,
-      text: `Converted from coral to json: ${graph.nodes.length} nodes, ${graph.edges.length} edges` +
+      text: `Converted from coral to json: ${nodeCount} nodes, ${graph.edges.length} edges` +
         ` (GraphIR 4 candidate; exact installed schema and catalog verified)\n\n${JSON.stringify(model.graph, null, 2)}` }],
-    structuredContent: { from: sourceFormat, to, nodeCount: graph.nodes.length,
+    structuredContent: { from: sourceFormat, to, nodeCount,
       edgeCount: graph.edges.length, diagnostics: [] as Diagnostic[], candidateVersion: '4.0.0',
       modelVerification: model.verification } };
   }
-  if (sourceFormat === 'mermaid' && to === 'coral') {
+  let mermaidTranspiledDiagnostics: Array<Diagnostic & { lossCategory: TranspileLossCategory }> | undefined;
+  if (sourceFormat === 'mermaid') {
     const transpiled = transpileAndVerifyMermaidToCoral(content, {
       mode: strict ? 'strict' : 'best-effort',
       flowchartTarget,
       edgeStyleMode,
-      stateTargetEdition,
+      stateTargetEdition: effectiveStateEdition,
+      ...(targetEdition ? { targetEdition } : {}),
     });
     const rawDiagnostics = transpiled.diagnostics ?? [];
     const diagnostics: Array<Diagnostic & { lossCategory: TranspileLossCategory }> = rawDiagnostics.map((item) => ({
@@ -243,6 +259,7 @@ export async function handleConvert(args: unknown) {
       lossCategory: item.lossCategory ?? classifyTranspileLossCategory(item.code),
       ...(item.range ? { range: item.range, position: item.range.start } : {}),
     }));
+    mermaidTranspiledDiagnostics = diagnostics;
     const rawSummary = transpiled.lossSummary;
     const lossSummary =
       rawSummary &&
@@ -269,47 +286,150 @@ export async function handleConvert(args: unknown) {
       lossSummary,
       idMap: transpiled.idMap,
     };
-    if (!transpiled.ok || !transpiled.coral) {
+    if (to === 'coral') {
+      if (!transpiled.ok || !transpiled.coral) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: `Could not convert from mermaid to coral: ${formatDiagnostics(diagnostics)}`,
+          }],
+          structuredContent: {
+            ...sharedStructured,
+            nodeCount: 0,
+            edgeCount: 0,
+          },
+          isError: true as const,
+        };
+      }
+      const projected = projectInstalledSourceToSuccessor028(transpiled.coral);
+      const nodeCount = projected.graph ? countSuccessorNodes(projected.graph.nodes) : 0;
+      const edgeCount = projected.graph?.edges.length ?? 0;
+      const noteCount = diagnostics.filter((d) => d.severity !== 'error').length;
+      const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
+      const summary =
+        `Converted from mermaid to coral: ${nodeCount} nodes, ${edgeCount} edges` +
+        (noteCount > 0 || totalCategoryCount > 0
+          ? `, ${noteCount} notes (${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic)`
+          : '');
       return {
         content: [{
           type: 'text' as const,
-          text: `Could not convert from mermaid to coral: ${formatDiagnostics(diagnostics)}`,
+          text: `${summary}\n\n${transpiled.coral}${formatNotes({ diagnostics })}`,
         }],
         structuredContent: {
           ...sharedStructured,
-          nodeCount: 0,
-          edgeCount: 0,
+          nodeCount,
+          edgeCount,
         },
-        isError: true as const,
+        isError: false as const,
       };
     }
-    const projected = projectInstalledSourceToSuccessor028(transpiled.coral);
-    const nodeCount = projected.graph ? countSuccessorNodes(projected.graph.nodes) : 0;
-    const edgeCount = projected.graph?.edges.length ?? 0;
-    const noteCount = diagnostics.filter((d) => d.severity !== 'error').length;
-    const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
-    const summary =
-      `Converted from mermaid to coral: ${nodeCount} nodes, ${edgeCount} edges` +
-      (noteCount > 0 || totalCategoryCount > 0
-        ? `, ${noteCount} notes (${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic)`
-        : '');
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `${summary}\n\n${transpiled.coral}${formatNotes({ diagnostics })}`,
-      }],
-      structuredContent: {
-        ...sharedStructured,
-        nodeCount,
-        edgeCount,
-      },
-      isError: false as const,
-    };
+    if (isMermaidTop5Kind(transpiled.detectedKind)) {
+      if (!transpiled.ok || !transpiled.coral) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: `Could not convert from mermaid to json: ${formatDiagnostics(diagnostics)}`,
+          }],
+          structuredContent: {
+            ...sharedStructured,
+            nodeCount: 0,
+            edgeCount: 0,
+          },
+          isError: true as const,
+        };
+      }
+      const verified = verifyPortableSuccessorSource028(transpiled.coral);
+      if (!verified.graph || verified.diagnostics.length) {
+        const exportDiagnostics: Diagnostic[] = verified.diagnostics.map((item) => ({
+          severity: 'error', code: item.code, message: item.message,
+          ...(item.range ? { range: item.range, position: item.range.start } : {}),
+          ...(item.related?.length ? { related: item.related.map((related) => ({
+            message: related.message, range: related.range, position: related.range.start,
+          })) } : {}),
+        }));
+        return {
+          content: [{
+            type: 'text' as const,
+            text: `Could not convert transpiled Mermaid source to json: ${formatDiagnostics(exportDiagnostics)}`,
+          }],
+          structuredContent: {
+            ...sharedStructured,
+            diagnostics: exportDiagnostics,
+            nodeCount: 0,
+            edgeCount: 0,
+          },
+          isError: true as const,
+        };
+      }
+      const refusals: Diagnostic[] = graphIrExportRefusal029(verified.graph, transpiled.coral)
+        .map(({ related, ...refusal }) => ({
+          ...refusal, ...(refusal.range ? { position: refusal.range.start } : {}),
+          ...(related ? { related: related.map((item) => ({ ...item, position: item.range.start })) } : {}),
+        }));
+      if (refusals.length) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: `Could not convert transpiled Mermaid source to json: ${formatDiagnostics(refusals)}`,
+          }],
+          structuredContent: {
+            ...sharedStructured,
+            diagnostics: refusals,
+            nodeCount: 0,
+            edgeCount: 0,
+          },
+          isError: true as const,
+        };
+      }
+      const model = verifySuccessorCandidateForConversion028(verified.graph);
+      if (!model.valid) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: `Could not verify transpiled Mermaid source as GraphIR 4 candidate JSON: ${formatDiagnostics(model.diagnostics)}`,
+          }],
+          structuredContent: {
+            ...sharedStructured,
+            diagnostics: model.diagnostics,
+            nodeCount: 0,
+            edgeCount: 0,
+          },
+          isError: true as const,
+        };
+      }
+      const nodeCount = countSuccessorNodes(verified.graph.nodes);
+      const edgeCount = verified.graph.edges.length;
+      const noteCount = diagnostics.filter((d) => d.severity !== 'error').length;
+      const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
+      const summary =
+        `Converted from mermaid to json: ${nodeCount} nodes, ${edgeCount} edges` +
+        (noteCount > 0 || totalCategoryCount > 0
+          ? `, ${noteCount} notes (${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic)`
+          : '') +
+        ' (GraphIR 4 candidate; exact installed schema and catalog verified)';
+      return {
+        content: [{
+          type: 'text' as const,
+          text: `${summary}\n\n${JSON.stringify(model.graph, null, 2)}${formatNotes({ diagnostics })}`,
+        }],
+        structuredContent: {
+          ...sharedStructured,
+          nodeCount,
+          edgeCount,
+          modelVerification: model.verification,
+        },
+        isError: false as const,
+      };
+    }
   }
   const result = parseAs(sourceFormat, content);
 
   if (!result.graph || result.graph.nodes.length === 0 || !result.success) {
-    const why = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : "no nodes were produced";
+    const unsupportedMermaid = sourceFormat === 'mermaid' &&
+      mermaidTranspiledDiagnostics?.some((d) => d.code === 'mermaid.diagram.unsupported');
+    const diagnostics = unsupportedMermaid ? mermaidTranspiledDiagnostics! : result.diagnostics;
+    const why = diagnostics.length ? formatDiagnostics(diagnostics) : "no nodes were produced";
     return {
       content: [
         {
@@ -322,7 +442,7 @@ export async function handleConvert(args: unknown) {
         to,
         nodeCount: result.graph?.nodes.length ?? 0,
         edgeCount: result.graph?.edges.length ?? 0,
-        diagnostics: result.diagnostics,
+        diagnostics,
       },
       isError: true,
     };

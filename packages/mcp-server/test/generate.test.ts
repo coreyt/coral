@@ -154,3 +154,49 @@ describe('coral_generate: extraction paths', () => {
     expect(typeof textOf(r)).toBe('string');
   });
 });
+
+describe('coral_generate: explicit relations and modern notations (Slice 70)', () => {
+  it('extracts explicit arrow and verb relations between named components', async () => {
+    const r = await handleGenerate({
+      description: 'Gateway -> Auth. Auth queries Users.',
+      format: 'dsl',
+    });
+    expect(r.isError).toBeFalsy();
+    const source = generatedSource(r);
+    expect(source).toContain('gateway -> auth');
+    expect(source).toContain('auth -> users');
+  });
+
+  it.each([
+    ['erd', '@diagram erd'],
+    ['infrastructure', '@diagram infrastructure'],
+    ['uml-state', '@diagram uml-state'],
+    ['uml-class', '@diagram uml-class'],
+    ['uml-sequence', '@diagram uml-sequence'],
+    ['flowchart', '@diagram flowchart'],
+    ['block', '@diagram block'],
+  ] as const)('emits verified %s source and GraphIR 4 JSON under edition 0.2.21', async (notation, header) => {
+    const dsl = await handleGenerate({
+      description: 'A system with Orders Service, Orders Database',
+      notation,
+      edition: '0.2.21',
+      format: 'dsl',
+    });
+    expect(dsl.isError, textOf(dsl)).toBeFalsy();
+    const source = generatedSource(dsl);
+    expect(source).toContain(header);
+    expect(source).toContain('@coralVersion "0.2.21"');
+    expect(parseInstalledDocument028(source).syntax.diagnostics).toEqual([]);
+
+    const json = await handleGenerate({
+      description: 'A system with Orders Service, Orders Database',
+      notation,
+      edition: '0.2.21',
+      format: 'json',
+    });
+    expect(json.isError, textOf(json)).toBeFalsy();
+    expect(json.structuredContent).toMatchObject({ candidateVersion: '4.0.0' });
+    const parsed = JSON.parse(generatedSource(json));
+    expect(parsed.version).toBe('4.0.0');
+  });
+});

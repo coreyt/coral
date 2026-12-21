@@ -526,8 +526,12 @@ describe('coral_convert', () => {
       });
       expect(convertTool.inputSchema.properties.stateTargetEdition).toMatchObject({
         type: 'string',
-        enum: ['0.2.17', '0.2.8'],
+        enum: ['0.2.21', '0.2.17', '0.2.8'],
         default: '0.2.17',
+      });
+      expect((convertTool.inputSchema.properties as Record<string, unknown>).targetEdition).toMatchObject({
+        type: 'string',
+        enum: ['0.2.14', '0.2.17', '0.2.21'],
       });
     });
 
@@ -854,6 +858,96 @@ describe('coral_convert', () => {
       expect(textOf(infoOnly)).toContain('0 semantic, 0 layout, 2 cosmetic');
       expect(textOf(infoOnly)).toContain('[cosmetic]');
       expect(textOf(infoOnly)).not.toContain('0 loss');
+    });
+
+    it('counts nested nodes recursively in coral_convert and coral_validate', async () => {
+      const nested = [
+        '@diagram infrastructure',
+        '@coralVersion "0.2.14"',
+        'vpc vpc [provider: "aws"] as "VPC" {',
+        '  api container as "API"',
+        '  db database as "DB"',
+        '}',
+      ].join('\n');
+      const convCoral = await handleConvert({ content: nested, from: 'coral', to: 'coral' });
+      expect(convCoral.isError).toBeFalsy();
+      expect(convCoral.structuredContent.nodeCount).toBe(3);
+
+      const convJson = await handleConvert({ content: nested, from: 'coral', to: 'json' });
+      expect(convJson.isError).toBeFalsy();
+      expect(convJson.structuredContent.nodeCount).toBe(3);
+
+      const { handleValidate } = await import('../src/tools/validate.js');
+      const val = await handleValidate({ content: nested });
+      expect(val.isError).toBeFalsy();
+      expect(textOf(val)).toContain('Summary: 3 nodes, 0 edges');
+    });
+
+    it('unifies Mermaid to json onto Top-5 transpiler GraphIR 4 output with edition 0.2.21 parity', async () => {
+      const samples = [
+        {
+          name: 'flowchart',
+          mermaid: 'flowchart LR\n  A[Alpha] --> B[Beta]',
+          opts: {},
+        },
+        {
+          name: 'sequence',
+          mermaid: 'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi',
+          opts: {},
+        },
+        {
+          name: 'class',
+          mermaid: 'classDiagram\n  class Order {\n    +String id\n  }',
+          opts: { targetEdition: '0.2.21' as const },
+        },
+        {
+          name: 'er',
+          mermaid: 'erDiagram\n  USER {\n    uuid id PK "primary key"\n  }\n  ORDER {\n    uuid id PK\n  }\n  USER ||--o{ ORDER : places',
+          opts: { targetEdition: '0.2.21' as const },
+        },
+        {
+          name: 'state',
+          mermaid: 'stateDiagram-v2\n  [*] --> Active\n  Active: entry / start()',
+          opts: { stateTargetEdition: '0.2.21' as const },
+        },
+      ];
+      for (const sample of samples) {
+        const direct = await handleConvert({
+          content: sample.mermaid,
+          from: 'mermaid',
+          to: 'json',
+          ...sample.opts,
+        });
+        const viaCoral = await handleConvert({
+          content: sample.mermaid,
+          from: 'mermaid',
+          to: 'coral',
+          ...sample.opts,
+        });
+        expect(viaCoral.isError, sample.name).toBeFalsy();
+        const coralText = textOf(viaCoral).slice(textOf(viaCoral).indexOf('@diagram'));
+        const strippedCoral = coralText.replace(/\n\n## Conversion notes[\s\S]*$/, '');
+        const twoStep = await handleConvert({
+          content: strippedCoral,
+          from: 'coral',
+          to: 'json',
+        });
+        expect(direct.isError, `${sample.name}: ${textOf(direct)}`).toBeFalsy();
+        expect(twoStep.isError, sample.name).toBeFalsy();
+        const directJsonText = textOf(direct).slice(textOf(direct).indexOf('{')).replace(/\n\n## Conversion notes[\s\S]*$/, '');
+        const twoStepJsonText = textOf(twoStep).slice(textOf(twoStep).indexOf('{'));
+        expect(JSON.parse(directJsonText), sample.name).toEqual(JSON.parse(twoStepJsonText));
+        expect(JSON.parse(directJsonText).version, sample.name).toBe('4.0.0');
+      }
+
+      // Non-Top-5 Mermaid still falls back to parseMermaid
+      const timeline = await handleConvert({
+        content: 'timeline\n  title Roadmap\n  2026 : Launch',
+        from: 'mermaid',
+        to: 'json',
+      });
+      expect(timeline.isError).toBeFalsy();
+      expect(textOf(timeline)).toContain('"version": "3.0.0"');
     });
   });
 });

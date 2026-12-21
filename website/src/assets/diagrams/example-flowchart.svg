@@ -12,12 +12,10 @@
 <g data-coral-edge="approved">
 <path data-coral-part-id="approved:shaft" d="M473.5 282 L473.5 296 Q473.5 302 479.5 302 L598 302 Q604 302 604 296 L604 221.5 Q604 215.5 610 215.5 L624 215.5" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="approved:target-marker" data-coral-marker-contact="624,215.5" aria-hidden="true"/>
-<text data-coral-part-id="approved:label" class="coral-font-text" x="558.325" y="325" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
 </g>
 <g data-coral-edge="changes">
 <path data-coral-part-id="changes:shaft" d="M540 215.5 L554 215.5 Q560 215.5 560 209.5 L560 138.6 Q560 132.6 566 132.6 L671.5 132.6 Q677.5 132.6 677.5 126.6 L677.5 112.6" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
 <g data-coral-part-id="changes:target-marker" data-coral-marker-contact="677.5,112.6" aria-hidden="true"/>
-<text data-coral-part-id="changes:label" class="coral-font-text" x="601.125" y="119.6" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 <g data-coral-edge="resubmit">
 <path data-coral-part-id="resubmit:shaft" d="M677.5 48.4 L677.5 30 Q677.5 24 671.5 24 L479.5 24 Q473.5 24 473.5 30 L473.5 149" fill="none" stroke="#22272b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-32-32-32-37-32-62)"/>
@@ -44,5 +42,11 @@
 <g data-coral-node="end">
 <g transform="translate(624,199.5) scale(0.8)"><path data-coral-part-id="end:outline" d="M 20,0 L 100,0 A 20,20 0 0 1 100,40 L 20,40 A 20,20 0 0 1 20,0 Z" fill="#ffffff" stroke="#22272b" stroke-width="2.125" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="end:label:1" class="coral-font-text" x="672" y="220.592773" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Done</text>
+</g>
+<g data-coral-edge-label-owner="approved" data-coral-edge-layer="labels">
+<text data-coral-part-id="approved:label" class="coral-font-text" x="558.325" y="325" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">Yes</text>
+</g>
+<g data-coral-edge-label-owner="changes" data-coral-edge-layer="labels">
+<text data-coral-part-id="changes:label" class="coral-font-text" x="601.125" y="119.6" font-family="Coral Inter" font-size="14" font-weight="700" line-height="1.4" fill="#22272b" text-anchor="middle">No</text>
 </g>
 </svg>

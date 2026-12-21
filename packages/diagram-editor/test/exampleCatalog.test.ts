@@ -14,7 +14,7 @@ describe('canonical example catalog', () => {
     expect(mermaidEntryHref(undefined, '/coral/')).toBe('/coral/?entry=mermaid-paste');
     expect(mermaidEntryHref('flowchart', '/coral/')).toBe('/coral/?entry=mermaid-paste&sample=flowchart');
     expect(() => mermaidEntryHref('invalid' as any, '/coral/')).toThrow(/sample/i);
-    expect(manifest.retired.some(entry => entry.id === 'erd')).toBe(true);
+    expect(manifest.retired).toEqual([]);
   });
   it('creates a source-owned document with the same options as the preview', () => {
     const source = '@diagram architecture\napi service\n';
@@ -36,11 +36,13 @@ describe('canonical example catalog', () => {
     expect(() => resolveExample(manifest, '1.0.0', id)).toThrow(/example/i);
   });
   it.each([undefined, null])('rejects non-string active and retired IDs: %s', id => {
-    for (const section of ['entries', 'retired'] as const) {
-      const input = structuredClone(manifest);
-      Object.assign(input[section][0]!, { id });
-      expect(() => validateExampleCatalog(input)).toThrow(/identity|retired/);
-    }
+    const activeInput = structuredClone(manifest);
+    Object.assign(activeInput.entries[0]!, { id });
+    expect(() => validateExampleCatalog(activeInput)).toThrow(/identity|retired/);
+
+    const retiredInput = structuredClone(manifest);
+    retiredInput.retired = [{ id: id as any, reason: 'retired test' }];
+    expect(() => validateExampleCatalog(retiredInput)).toThrow(/identity|retired/);
   });
   it('rejects duplicate IDs, unsafe sources, unsupported preview/claims and source editions', () => {
     const bad = () => structuredClone(manifest);

@@ -3,7 +3,7 @@ const notations = new Set([
   'block', 'flowchart', 'bpmn', 'code', 'architecture', 'infrastructure',
   'erd', 'aiml', 'data-engineering', 'sketch', 'uml-class', 'uml-sequence', 'uml-state',
 ]);
-const sourceEditions = new Set(['0.2.8', '0.2.9', '0.2.14', '0.2.17']);
+const sourceEditions = new Set(['0.2.8', '0.2.9', '0.2.14', '0.2.17', '0.2.21']);
 const previewStyles = new Set(['lowfi', 'hifi', 'anemone']);
 const mermaidEntrySamples = new Set(['flowchart', 'sequence', 'erd', 'state']);
 const capabilities = new Set(['source-open', 'source-edit', 'source-save', 'svg-export']);

@@ -347,4 +347,62 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
     expect(mixedLoss.getStderr()).toContain('[cosmetic]');
     expect(mixedLoss.getStderr()).toContain('1 semantic, 1 layout, 1 cosmetic');
   });
+
+  it('unifies coral convert --from mermaid --to json with --to coral | --from coral --to json across Top-5 diagrams and falls back for timeline', async () => {
+    const cases: Array<{ name: string; input: string; extraArgs: string[] }> = [
+      { name: 'flowchart', input: 'flowchart LR\n  A[Alpha] --> B[Beta]\n', extraArgs: [] },
+      { name: 'sequence', input: 'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi\n', extraArgs: [] },
+      { name: 'class', input: 'classDiagram\n  class Order {\n    +String id\n  }\n', extraArgs: ['--target-edition', '0.2.21'] },
+      { name: 'er', input: 'erDiagram\n  USER {\n    uuid id PK "primary key"\n  }\n  ORDER {\n    uuid id PK\n  }\n  USER ||--o{ ORDER : places\n', extraArgs: ['--target-edition', '0.2.21'] },
+      { name: 'state-0217', input: 'stateDiagram-v2\n  [*] --> Active\n  Active --> Done\n', extraArgs: ['--state-target-edition', '0.2.17'] },
+      { name: 'state-0221', input: 'stateDiagram-v2\n  [*] --> Active\n  Active: entry / start()\n', extraArgs: ['--state-target-edition', '0.2.21'] },
+    ];
+    for (const c of cases) {
+      const direct = createMemoryIo(c.input);
+      expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json', ...c.extraArgs], direct.io), `${c.name}: ${direct.getStderr()}`).toBe(0);
+
+      const toCoral = createMemoryIo(c.input);
+      expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'coral', ...c.extraArgs], toCoral.io), `${c.name} coral`).toBe(0);
+
+      const twoStep = createMemoryIo(toCoral.getStdout());
+      expect(await runCoralCli(['convert', '--from', 'coral', '--to', 'json'], twoStep.io), `${c.name} two-step: ${twoStep.getStderr()}`).toBe(0);
+
+      expect(direct.getStdout(), `${c.name} JSON parity`).toBe(twoStep.getStdout());
+      expect(JSON.parse(direct.getStdout()).version, c.name).toBe('4.0.0');
+    }
+
+    // Strict refusal parity
+    const lossy = 'flowchart LR\n  api[API] --> db[(DB)]\n';
+    const strictJson = createMemoryIo(lossy);
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json', '--strict'], strictJson.io)).toBe(1);
+    expect(strictJson.getStdout()).toBe('');
+
+    // Non-Top-5 fallback
+    const timeline = createMemoryIo('timeline\n  title Roadmap\n  2026 : Launch\n');
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], timeline.io)).toBe(0);
+    expect(JSON.parse(timeline.getStdout()).version).toBe('3.0.0');
+  });
+
+  it('renders 0.2.21 uml-state behaviors through the CLI display seam', async () => {
+    const state0221 = [
+      '@diagram uml-state',
+      '@coralVersion "0.2.21"',
+      's initial',
+      'Active composite as "Active" {',
+      '  Run state as "Run" {',
+      '    behaviors {',
+      '      entry "start()"',
+      '    }',
+      '  }',
+      '}',
+      'done final',
+      's -> Active',
+      'Active -> done',
+      '',
+    ].join('\n');
+    const rendered = createMemoryIo(state0221);
+    expect(await runCoralCli(['render', '--format', 'svg', '--style', 'anemone'], rendered.io), rendered.getStderr()).toBe(0);
+    expect(rendered.getStdout()).toContain('<svg');
+    expect(rendered.getStdout()).toContain('entry / start()');
+  });
 });

@@ -63,7 +63,7 @@ ${entry.diagnostics.length ? `<p>${escapeHtml(entry.diagnostics.map(item => item
 <style>body{font:1rem/1.6 system-ui,sans-serif;margin:0;background:#f5f7f8;color:#183234}main{max-width:76rem;margin:auto;padding:2rem}a{color:#075f67}article{background:white;border:1px solid #ccdada;border-radius:.6rem;padding:1.5rem;margin:1rem 0}img{display:block;width:100%;max-height:28rem;object-fit:contain}h1,h2{line-height:1.2}a:focus-visible{outline:3px solid #b44a17;outline-offset:3px}</style></head>
 <body><main><nav><a href="../">Coral editor</a> · <a href="../docs/">Help and documentation</a></nav>
 <h1>Start with an example</h1><p>Preview a diagram, download its source, or open a local copy directly in Coral. Any unsaved browser recovery draft stays protected.</p>
-<p>Catalog ${escapeHtml(catalog.catalogVersion)} · Coral ${escapeHtml(catalog.runtimeVersion)} · Language ${escapeHtml(catalog.languageVersion)} · default source edition ${escapeHtml(catalog.sourceEdition)}; entries may explicitly select 0.2.9, 0.2.14, or 0.2.17.</p>
+<p>Catalog ${escapeHtml(catalog.catalogVersion)} · Coral ${escapeHtml(catalog.runtimeVersion)} · Language ${escapeHtml(catalog.languageVersion)} · default source edition ${escapeHtml(catalog.sourceEdition)}; entries may explicitly select 0.2.9, 0.2.14, 0.2.17, or 0.2.21.</p>
 <p>These examples demonstrate supported subsets. They do not claim full notation standards or structured sequence editing. Legacy Chen ERD examples are retired; Crow&apos;s Foot ERD requires explicit edition 0.2.14.</p>
 ${cards}</main></body></html>\n`);
   return manifest;

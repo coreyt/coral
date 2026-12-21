@@ -77,7 +77,7 @@ const USAGE = [
   'Usage:',
   '  coral validate [--strict] [file]',
   '  coral render --format svg|html|txt|ascii [--style lowfi|hifi|anemone|ane|parrotfish|pf] [--theme light|dark] [--direction RIGHT|DOWN|LEFT|UP] [--profile document|comment] [--page letter|a4] [--columns N] [--page-width N] [--page-height N] [--charset ascii|utf8-box|monotrue-v1] [--monotrue-capability FILE] [--density compact|standard] [--comment none|slash|hash|dash|block-c|html] [--comment-prefix STRING] [--legend auto|always|none] [--eol lf|crlf] [--strict] [file]',
-  '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.17|0.2.8] [file]',
+  '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
   '',
   'Reads stdin when [file] is omitted or "-".',
   'Exit codes: 0 success, 1 invalid input / refused operation / I/O error, 2 invalid usage.',
@@ -603,10 +603,15 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
   }
 }
 
+const MERMAID_TOP5_KINDS = new Set(['flowchart', 'sequence', 'class', 'er', 'state']);
+function isMermaidTop5Kind(kind: string | null | undefined): boolean {
+  return typeof kind === 'string' && MERMAID_TOP5_KINDS.has(kind);
+}
+
 async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Promise<number> {
   const parsed = parseCommandArgs(
     args,
-    new Set(['--from', '--to', '--flowchart-target', '--edge-style-mode', '--state-target-edition']),
+    new Set(['--from', '--to', '--flowchart-target', '--edge-style-mode', '--state-target-edition', '--target-edition']),
     new Set(['--strict', '--help']),
   );
   if (!parsed.ok) return usageError(io, parsed.message);
@@ -640,11 +645,19 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
   }
   const edgeStyleMode: EdgeStyleMode = rawEdgeStyleMode;
 
-  const rawStateEdition = (parsed.parsed.flags.get('--state-target-edition') as string | undefined) ?? '0.2.17';
-  if (rawStateEdition !== '0.2.17' && rawStateEdition !== '0.2.8') {
-    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.17 or 0.2.8.`);
+  const rawTargetEdition = parsed.parsed.flags.get('--target-edition') as string | undefined;
+  if (rawTargetEdition !== undefined &&
+    rawTargetEdition !== '0.2.14' && rawTargetEdition !== '0.2.17' && rawTargetEdition !== '0.2.21') {
+    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, or 0.2.21.`);
   }
-  const stateTargetEdition: StateTargetEdition = rawStateEdition;
+  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | undefined;
+
+  const rawStateEdition = parsed.parsed.flags.get('--state-target-edition') as string | undefined;
+  if (rawStateEdition !== undefined &&
+    rawStateEdition !== '0.2.21' && rawStateEdition !== '0.2.17' && rawStateEdition !== '0.2.8') {
+    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.21, 0.2.17, or 0.2.8.`);
+  }
+  const stateTargetEdition: StateTargetEdition = rawStateEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
 
   const strict = parsed.parsed.flags.has('--strict');
 
@@ -698,12 +711,14 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
     return 0;
   }
 
-  if (sourceFormat === 'mermaid' && rawTo === 'coral') {
+  let mermaidTranspiledDiagnostics: CliDiagnostic[] | undefined;
+  if (sourceFormat === 'mermaid') {
     const transpiled = transpileAndVerifyMermaidToCoral(content, {
       mode: strict ? 'strict' : 'best-effort',
       flowchartTarget,
       edgeStyleMode,
       stateTargetEdition,
+      ...(targetEdition ? { targetEdition } : {}),
     });
     const lossSummary = transpiled.lossSummary.semanticCount === undefined
       ? recomputeTranspileLossSummary(transpiled.diagnostics)
@@ -716,24 +731,71 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
       ...d,
       lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
     }));
-    if (!transpiled.ok || !transpiled.coral) {
-      if (totalCategoryCount > 0) {
+    mermaidTranspiledDiagnostics = diagnostics;
+    if (rawTo === 'coral') {
+      if (!transpiled.ok || !transpiled.coral) {
+        if (totalCategoryCount > 0) {
+          io.writeStderr(
+            `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+          );
+        }
+        writeDiagnostics(io, diagnostics);
+        return 1;
+      }
+      const notes = diagnostics.filter((d) => d.severity !== 'error');
+      if (totalCategoryCount > 0 || notes.length > 0) {
         io.writeStderr(
           `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
         );
+        writeDiagnostics(io, notes);
       }
-      writeDiagnostics(io, diagnostics);
-      return 1;
+      io.writeStdout(transpiled.coral.endsWith('\n') ? transpiled.coral : `${transpiled.coral}\n`);
+      return 0;
     }
-    const notes = diagnostics.filter((d) => d.severity !== 'error');
-    if (totalCategoryCount > 0 || notes.length > 0) {
-      io.writeStderr(
-        `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
-      );
-      writeDiagnostics(io, notes);
+    if (isMermaidTop5Kind(transpiled.detectedKind)) {
+      if (!transpiled.ok || !transpiled.coral) {
+        if (totalCategoryCount > 0) {
+          io.writeStderr(
+            `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+          );
+        }
+        writeDiagnostics(io, diagnostics);
+        return 1;
+      }
+      const checked = validateSavedCoralSource(transpiled.coral);
+      if (!checked.valid || !checked.graph) {
+        writeDiagnostics(io, checked.diagnostics);
+        return 1;
+      }
+      const warnings = checked.diagnostics.filter((d) => d.severity !== 'error');
+      if (strict && warnings.length > 0) {
+        writeDiagnostics(io, checked.diagnostics);
+        return 1;
+      }
+      const refusals = graphIrExportRefusal029(checked.graph, transpiled.coral);
+      if (refusals.length > 0) {
+        writeDiagnostics(io, refusals.map((r) => toCliDiagnostic({ ...r, severity: 'error' })));
+        return 1;
+      }
+      if (!checked.complete || !checked.coreGraph) {
+        writeDiagnostics(io, [{
+          severity: 'error',
+          code: 'coral.cli.convert.unverified',
+          message: 'Successor model verification was incomplete.',
+        }]);
+        return 1;
+      }
+      const notes = diagnostics.filter((d) => d.severity !== 'error');
+      if (totalCategoryCount > 0 || notes.length > 0) {
+        io.writeStderr(
+          `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+        );
+        writeDiagnostics(io, notes);
+      }
+      if (warnings.length > 0) writeDiagnostics(io, warnings);
+      io.writeStdout(`${JSON.stringify(checked.coreGraph, null, 2)}\n`);
+      return 0;
     }
-    io.writeStdout(transpiled.coral.endsWith('\n') ? transpiled.coral : `${transpiled.coral}\n`);
-    return 0;
   }
 
   if (rawTo === 'coral') {
@@ -757,10 +819,13 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
 
   const diagnostics = imported.diagnostics.map((d) => toCliDiagnostic(d));
   if (!imported.success || !imported.graph || imported.graph.nodes.length === 0) {
+    const unsupportedMermaid = sourceFormat === 'mermaid' &&
+      mermaidTranspiledDiagnostics?.some((d) => d.code === 'mermaid.diagram.unsupported');
+    const out = unsupportedMermaid ? mermaidTranspiledDiagnostics! : diagnostics;
     writeDiagnostics(
       io,
-      diagnostics.length > 0
-        ? diagnostics
+      out.length > 0
+        ? out
         : [{ severity: 'error', code: 'coral.cli.import.empty', message: `Could not parse any nodes from ${sourceFormat} input.` }],
     );
     return 1;

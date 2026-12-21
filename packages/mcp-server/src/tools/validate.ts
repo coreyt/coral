@@ -4,7 +4,7 @@ import { validateGraphIRSuccessor, validateGraphIRSuccessorWithCatalog, validate
 import { detectFormat, type Diagnostic } from '@coral-viz/language';
 import { checkInstalledSuccessorSourceConformance028, graphIrArtworkAdmission029, parseInstalledDocument028,
   projectInstalledSourceToSuccessor028, successorCatalogSnapshot028, successorCoreValidationInput029,
-  verifyPortableSuccessorSource028 } from '@coral-viz/render';
+  verifyPortableSuccessorSource028, type SuccessorSourceNode028 } from '@coral-viz/render';
 import { formatDiagnostics, parseAs } from './diagnostics.js';
 import { installedSourceDiagnostics028 } from './coralSource028.js';
 import { migrateGraphJson } from './layout.js';
@@ -24,6 +24,15 @@ export const validateTool = {
 };
 
 const Args = z.object({ content: z.string(), strict: z.boolean().default(false) });
+
+function countSuccessorNodes(nodes: readonly SuccessorSourceNode028[]): number {
+  let count = 0;
+  for (const node of nodes) {
+    count += 1;
+    if (node.children?.length) count += countSuccessorNodes(node.children);
+  }
+  return count;
+}
 
 function formatIssue(issue: CoreValidationError): string {
   return `${issue.severity === 'warning' ? '⚠' : '✗'} ${issue.code}: ${issue.message}`;
@@ -170,7 +179,7 @@ export async function handleValidate(args: unknown) {
         .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
           ...(item.range ? { range: item.range, position: item.range.start } : {}),
         }));
-      return result(false, 'coral-dsl', projected.graph.nodes.length, projected.graph.edges.length,
+      return result(false, 'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length,
         capability.length || portable.length ? [...capability, ...portable] : [{
           severity: 'error', code: 'coral.validate.successor.display',
           message: 'The saved Coral display projection failed.',
@@ -201,7 +210,7 @@ export async function handleValidate(args: unknown) {
     const allIssues = [...model.diagnostics, ...sourceIssues, ...capability, ...portable];
     return result(!allIssues.some((issue) => issue.severity === 'error' ||
       (strict && issue.severity === 'warning')),
-    'coral-dsl', projected.graph.nodes.length, projected.graph.edges.length, allIssues);
+    'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length, allIssues);
   }
 
   const sourceFormat = format;

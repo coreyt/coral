@@ -325,10 +325,5 @@
       ]
     }
   ],
-  "retired": [
-    {
-      "id": "erd",
-      "reason": "ERD is not an enabled source notation in the installed edition; the legacy example is retired."
-    }
-  ]
+  "retired": []
 }

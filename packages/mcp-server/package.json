@@ -1,5 +1,6 @@
 {
   "name": "@coral-viz/mcp-server",
+  "mcpName": "io.github.coreyt/coral",
   "version": "0.2.20",
   "description": "MCP server for Coral diagram parsing, conversion, and layout",
   "homepage": "https://coreyt.github.io/coral/",
@@ -41,6 +42,7 @@
   },
   "files": [
     "dist",
+    "server.json",
     "README.md",
     "LICENSE"
   ],

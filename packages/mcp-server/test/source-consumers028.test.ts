@@ -420,14 +420,23 @@ describe('MCP Coral 0.2.8 source consumers', () => {
     expect(JSON.stringify(result)).toContain('mcp.layout.sequence.unsupported');
   });
 
-  it('does not silently omit groups or sequence meaning from explanations', async () => {
+  it('faithfully explains grouped architecture and sequence interactions', async () => {
     const grouped = '@diagram architecture\nplatform group {\n  api service\n}\n';
+    const groupedResult = await handleExplain({ content: grouped });
+    expect(groupedResult.isError).toBeFalsy();
+    const groupedText = (groupedResult.content[0] as { text: string }).text;
+    expect(groupedText).toContain('platform');
+    expect(groupedText).toContain('api');
+    expect(groupedText).toContain('Hierarchy');
+
     const sequence = '@diagram uml-sequence\nclient actor\nserver participant\nclient -#> server as "load()"';
-    for (const content of [grouped, sequence]) {
-      const result = await handleExplain({ content });
-      expect(result.isError).toBe(true);
-      expect(JSON.stringify(result)).toContain('mcp.explain.construct.unsupported');
-    }
+    const sequenceResult = await handleExplain({ content: sequence });
+    expect(sequenceResult.isError).toBeFalsy();
+    const sequenceText = (sequenceResult.content[0] as { text: string }).text;
+    expect(sequenceText).toContain('UML Sequence Overview');
+    expect(sequenceText).toContain('client');
+    expect(sequenceText).toContain('server');
+    expect(sequenceText).toContain('load()');
   });
 });
 

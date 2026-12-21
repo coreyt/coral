@@ -38,9 +38,14 @@ function displayNode028(node: SuccessorSourceNode028, semanticSidecar: boolean):
   if ('ports' in node || (!semanticSidecar && 'semanticPorts' in node)) {
     throw new Error(`Node ${node.id} has ports this read-only display adapter cannot preserve`);
   }
-  const display = { ...node };
-  delete display.semanticPorts;
-  return { ...display, label: node.label ?? node.id,
+  const { semanticPorts: _semanticPorts, stateBehaviors, properties, ...rest } = node;
+  void _semanticPorts;
+  const nextProperties = stateBehaviors?.length
+    ? { ...(properties ?? {}), stateBehaviors0221: structuredClone(stateBehaviors) }
+    : properties;
+  return { ...rest,
+    ...(nextProperties !== undefined ? { properties: nextProperties } : {}),
+    label: node.label ?? node.id,
     ...(node.children ? { children: node.children.map((child) => displayNode028(child, semanticSidecar)) } : {}) };
 }
 

@@ -8,12 +8,10 @@
 <g data-coral-edge="edge-2">
 <path data-coral-part-id="edge-2:shaft" d="M455 239.5 C484.14 237.24 518.92 238.21 549 239.5" fill="none" stroke="#363430" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-33-36-33-34-33-30)"/>
 <g data-coral-part-id="edge-2:target-marker" data-coral-marker-contact="549,239.5" aria-hidden="true"/>
-<text data-coral-part-id="edge-2:label" class="coral-font-text" x="487.9" y="221.5" font-family="Coral Lowfi Caveat" font-size="26" font-weight="500" line-height="1.4" fill="#363430" text-anchor="middle">Yes</text>
 </g>
 <g data-coral-edge="edge-3">
 <path data-coral-part-id="edge-3:shaft" d="M366 150.5 C367.96 125.23 367.11 95.08 366 69 C422.73 72.4 490.44 70.94 549 69" fill="none" stroke="#363430" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#coral-instance-73-74-61-6e-64-61-6c-6f-6e-65-coral-marker-61-72-72-6f-77-7c-6f-70-65-6e-7c-23-33-36-33-34-33-30)"/>
 <g data-coral-part-id="edge-3:target-marker" data-coral-marker-contact="549,69" aria-hidden="true"/>
-<text data-coral-part-id="edge-3:label" class="coral-font-text" x="430.05" y="51" font-family="Coral Lowfi Caveat" font-size="26" font-weight="500" line-height="1.4" fill="#363430" text-anchor="middle">No</text>
 </g>
 <g data-coral-node="start">
 <g transform="translate(36,215) scale(1.225)"><path data-coral-part-id="start:outline" d="M20 0 Q43.199999999999996 -0.24 60 0 Q76.8 0.16 100 0 C111.4 -0.32 120.6 8.8 120 20 C120.48 31.200000000000003 111.4 40.199999999999996 100 40 Q76.8 40.199999999999996 60 40 Q43.199999999999996 39.88 20 40 C8.6 40.24 -0.48 31.200000000000003 0 20 C-0.36 8.8 8.6 -0.16 20 0 Z" fill="#ffffff" stroke="#363430" stroke-width="1.8776" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -32,5 +30,11 @@
 <g data-coral-node="deny">
 <g transform="translate(549,37.66666666666667) scale(1.5666666666666667)"><path data-coral-part-id="deny:outline" d="M20 0 Q43.199999999999996 -0.24 60 0 Q76.8 0.16 100 0 C111.4 -0.32 120.6 8.8 120 20 C120.48 31.200000000000003 111.4 40.199999999999996 100 40 Q76.8 40.199999999999996 60 40 Q43.199999999999996 39.88 20 40 C8.6 40.24 -0.48 31.200000000000003 0 20 C-0.36 8.8 8.6 -0.16 20 0 Z" fill="#ffffff" stroke="#363430" stroke-width="1.4681" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text data-coral-part-id="deny:label:1" class="coral-font-text" x="643" y="76.917" font-family="Coral Lowfi Caveat" font-size="26" font-weight="500" line-height="1.4" fill="#363430" text-anchor="middle">401 Denied</text>
+</g>
+<g data-coral-edge-label-owner="edge-2" data-coral-edge-layer="labels">
+<text data-coral-part-id="edge-2:label" class="coral-font-text" x="487.9" y="221.5" font-family="Coral Lowfi Caveat" font-size="26" font-weight="500" line-height="1.4" fill="#363430" text-anchor="middle">Yes</text>
+</g>
+<g data-coral-edge-label-owner="edge-3" data-coral-edge-layer="labels">
+<text data-coral-part-id="edge-3:label" class="coral-font-text" x="430.05" y="51" font-family="Coral Lowfi Caveat" font-size="26" font-weight="500" line-height="1.4" fill="#363430" text-anchor="middle">No</text>
 </g>
 </svg>

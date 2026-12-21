@@ -74,6 +74,36 @@ test('the complete workspace is an atomic 0.2.20 release candidate', async () =>
   const releasePattern = escapeRegExp(RELEASE);
   const server = await readFile('packages/mcp-server/src/server.ts', 'utf8');
   assert.match(server, new RegExp(`version:\\s*["']${releasePattern}["']`));
+  const mcpManifest = JSON.parse(await readFile('packages/mcp-server/package.json', 'utf8'));
+  assert.equal(mcpManifest.mcpName, 'io.github.coreyt/coral', 'mcp-server mcpName');
+  assert.ok(mcpManifest.files?.includes('server.json'), 'mcp-server files must include server.json');
+  const mcpRegistry = JSON.parse(await readFile('packages/mcp-server/server.json', 'utf8'));
+  assert.equal(
+    mcpRegistry.$schema,
+    'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+    'mcp-server server.json $schema',
+  );
+  assert.equal(mcpRegistry.name, 'io.github.coreyt/coral', 'mcp-server server.json name');
+  assert.ok(
+    typeof mcpRegistry.description === 'string' && mcpRegistry.description.length > 0 && mcpRegistry.description.length <= 100,
+    'mcp-server server.json description length',
+  );
+  assert.equal(mcpRegistry.version, RELEASE, 'mcp-server server.json version');
+  assert.deepEqual(
+    {
+      registryType: mcpRegistry.packages?.[0]?.registryType,
+      identifier: mcpRegistry.packages?.[0]?.identifier,
+      version: mcpRegistry.packages?.[0]?.version,
+      transport: mcpRegistry.packages?.[0]?.transport,
+    },
+    {
+      registryType: 'npm',
+      identifier: '@coral-viz/mcp-server',
+      version: RELEASE,
+      transport: { type: 'stdio' },
+    },
+    'mcp-server server.json packages[0]',
+  );
   const browser = await readFile('packages/browser/src/version.ts', 'utf8');
   assert.match(browser, new RegExp(`version\\s*=\\s*["']${releasePattern}["']`));
   const cliMain = await readFile('packages/render/src/cliMain.ts', 'utf8');
