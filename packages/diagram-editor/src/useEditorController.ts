@@ -148,6 +148,7 @@ import {
   getAvailableNotations0214,
   getAvailableNotations0217,
   getAvailableNotations0221,
+  containerTitleBox028,
   isContainerNode028,
   effectiveGraphNotationId028,
   resolveCatalogSymbol0221,
@@ -539,7 +540,7 @@ const TEXT_TO_DIAGRAM_DEBOUNCE_MS = 300;
 const TEXT_ORIGIN_SETTLE_MS = 100;
 const INTERNAL_TEXT_GUARD_MS = 1000;
 const DOCUMENT_LOAD_GUARD_MS = 400;
-const WELCOME_SEEN_KEY = 'coral-welcome-seen:0.2.20';
+const WELCOME_SEEN_KEY = 'coral-welcome-seen:0.2.21';
 
 // layoutNodes, convertEdges, LayoutResult imported from './hooks/diagramUtils'
 const layoutNodes = layoutNodesUtil;
@@ -4937,6 +4938,70 @@ export function useEditorController() {
         nextEdges = projectEdgesForCanvas(canvasGraph, activeNotation, routed.edgeRouting,
           currentSettings.font, semanticInterpretations);
         layoutDiagnostics.push(...routed.diagnostics.map((diagnostic) => ({ ...diagnostic })));
+      }
+
+      if (!fullLayout && !sequenceDocument) {
+        const sourceFixed = new Set(result.nodes.filter((node) => node.position || node.pinned).map((node) => node.id));
+        const nextById = new Map(nextNodes.map((node) => [node.id, node]));
+        const graphNodeById = new Map(result.nodes.map((node) => [node.id, node]));
+        const parentIds = new Set(result.nodes.map((node) => node.parent).filter((id): id is string => Boolean(id)));
+        const titleStyle = currentSettings.renderStyle028 ?? 'lowfi';
+        const titleOptions: SvgOptions = {
+          style: titleStyle,
+          fontSettings: editorVisualFonts028(currentSettings.font, titleStyle),
+          notation: activeNotation,
+          layoutDirection: (canvasGraph as SpatialSidecar028).layoutOptions028?.direction
+            ?? resolveNotationLayout(activeNotation, currentSettings.layout).settings.direction,
+        };
+        let retainedCaptionOverlap = false;
+        for (const container of result.nodes) {
+          if (!parentIds.has(container.id) || container.labelPlacement) continue;
+          const containerFrame = nextById.get(container.id);
+          const containerWidth = containerFrame?.width
+            ?? (typeof containerFrame?.data?.width === 'number' ? containerFrame.data.width : undefined);
+          if (containerWidth === undefined || containerWidth <= 0) continue;
+          const titleBox = containerTitleBox028(container, containerWidth, titleOptions);
+          if (titleBox.width <= 0 || titleBox.height <= 0) continue;
+          for (const candidate of result.nodes) {
+            if (candidate.id === container.id) continue;
+            let cursor: string | undefined = candidate.id;
+            let relX = 0;
+            let relY = 0;
+            let hasRetained = false;
+            let insideContainer = false;
+            const seen = new Set<string>();
+            while (cursor && !seen.has(cursor)) {
+              seen.add(cursor);
+              const node = graphNodeById.get(cursor);
+              const frame = nextById.get(cursor);
+              if (!node || !frame) break;
+              relX += frame.position.x;
+              relY += frame.position.y;
+              if (!sourceFixed.has(cursor)) hasRetained = true;
+              if (node.parent === container.id) {
+                insideContainer = true;
+                break;
+              }
+              cursor = node.parent;
+            }
+            if (!insideContainer || !hasRetained) continue;
+            const childFrame = nextById.get(candidate.id);
+            const childW = childFrame?.width
+              ?? (typeof childFrame?.data?.width === 'number' ? childFrame.data.width : 0);
+            const childH = childFrame?.height
+              ?? (typeof childFrame?.data?.height === 'number' ? childFrame.data.height : 0);
+            if (titleBox.x < relX + childW && titleBox.x + titleBox.width > relX
+              && titleBox.y < relY + childH && titleBox.y + titleBox.height > relY) {
+              retainedCaptionOverlap = true;
+              break;
+            }
+          }
+          if (retainedCaptionOverlap) break;
+        }
+        if (retainedCaptionOverlap) {
+          fullLayout = true;
+          continue;
+        }
       }
 
       if (!fullLayout && requestedStrategy && !sequenceDocument) {

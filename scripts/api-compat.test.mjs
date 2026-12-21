@@ -320,12 +320,14 @@ test('minArtifactVersion semver predicates apply to 0.2.17+ while preserving his
   assert.equal(compareSemver('0.2.17', '0.2.17'), 0);
   assert.ok(compareSemver('0.2.18', '0.2.17') > 0);
   assert.ok(compareSemver('0.2.20', '0.2.17') > 0);
+  assert.ok(compareSemver('0.2.21', '0.2.17') > 0);
   assert.ok(compareSemver('0.2.15', '0.2.17') < 0);
   assert.ok(compareSemver('0.3.0', '0.2.17') > 0);
   assert.ok(compareSemver('1.0.0', '0.2.17') > 0);
   assert.equal(versionAtLeast('0.2.17', '0.2.17'), true);
   assert.equal(versionAtLeast('0.2.18', '0.2.17'), true);
   assert.equal(versionAtLeast('0.2.20', '0.2.17'), true);
+  assert.equal(versionAtLeast('0.2.21', '0.2.17'), true);
   assert.equal(versionAtLeast('0.2.16', '0.2.17'), false);
   assert.throws(() => versionAtLeast('invalid', '0.2.17'), /not semantic/);
 
@@ -344,21 +346,27 @@ test('minArtifactVersion semver predicates apply to 0.2.17+ while preserving his
   });
 
   // Historical explicit versions preserved; skipped patch versions remain excluded.
-  for (const v of ['0.2.8', '0.2.9', '0.2.14', '0.2.15', '0.2.17', '0.2.18', '0.2.20', '0.3.0']) {
+  for (const v of ['0.2.8', '0.2.9', '0.2.14', '0.2.15', '0.2.17', '0.2.18', '0.2.20', '0.2.21', '0.3.0']) {
     assert.equal(consumerCaseApplies(hybridCase, ctx(v)), true, `hybridCase should apply to ${v}`);
   }
   for (const v of ['0.2.6', '0.2.7', '0.2.10', '0.2.16']) {
     assert.equal(consumerCaseApplies(hybridCase, ctx(v)), false, `hybridCase should not apply to ${v}`);
   }
   assert.equal(consumerCaseApplies(hybridCase, ctx('0.2.20', false)), false);
+  assert.equal(consumerCaseApplies(hybridCase, ctx('0.2.21', false)), false);
 
   assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.15')), false);
   assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.17')), true);
   assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.18')), true);
   assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.20')), true);
+  assert.equal(consumerCaseApplies(floorOnlyCase, ctx('0.2.21')), true);
 
   assert.deepEqual(
     selectConsumerCases([hybridCase, floorOnlyCase], undefined, ctx('0.2.20')).map(({ name }) => name),
+    ['installed-renderer', 'cli-smoke'],
+  );
+  assert.deepEqual(
+    selectConsumerCases([hybridCase, floorOnlyCase], undefined, ctx('0.2.21')).map(({ name }) => name),
     ['installed-renderer', 'cli-smoke'],
   );
   assert.throws(

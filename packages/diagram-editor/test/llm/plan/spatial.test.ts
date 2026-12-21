@@ -288,10 +288,12 @@ describe('spatial plans on the on-device parity fixture', () => {
       for (const move of result.ok ? result.execution.moved ?? [] : []) expect(move.distance).toBeLessThanOrEqual(LOCAL_REPAIR_LIMIT);
     }
     // A frame that would have to move over the bound to hold a placement is refused (containment).
+    // Slice 60's cardinal free-endpoint fallback routes both natural-151 plans cleanly,
+    // so they now reach reflow refusal instead of routing failure (layout-limit).
     expect(Object.fromEntries([...outcomes].sort())).toEqual({
       compiled: 7, 'coral.plan.parent': 1, 'coral.plan.spatial.containment': 6, 'coral.plan.spatial.cross-parent': 7,
-      'coral.plan.spatial.cycle': 1, 'coral.plan.spatial.layout-limit': 2, 'coral.plan.spatial.overlap': 14,
-      'coral.plan.spatial.reflow': 1,
+      'coral.plan.spatial.cycle': 1, 'coral.plan.spatial.overlap': 14,
+      'coral.plan.spatial.reflow': 3,
     });
     // A node in the way that cannot move clear within the bound refuses the plan.
     const blocked = parityFixture.replies[20];

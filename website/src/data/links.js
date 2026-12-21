@@ -18,7 +18,7 @@ export const EDITOR_BASE_URL = normalizeOrigin(
 
 export const DOCS_BASE_URL = DEFAULT_DOCS_ORIGIN;
 
-export const LANGUAGE_SPEC_URL = `${DOCS_BASE_URL}embed/reference/language-specification-1.3.0.html`;
+export const LANGUAGE_SPEC_URL = `${DOCS_BASE_URL}embed/reference/language-specification-1.4.0.html`;
 export const CAPABILITIES_URL = `${DOCS_BASE_URL}use/reference/capabilities.html`;
 export const NOTATIONS_URL = `${DOCS_BASE_URL}use/reference/notations.html`;
 export const MCP_DOCS_URL = `${DOCS_BASE_URL}embed/reference/mcp-server.html`;

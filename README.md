@@ -105,10 +105,12 @@ highlighting:
 - **Web application:** the [hosted editor](https://coreyt.github.io/coral/) is
   online-hosted without installation, an offline shell, or a downloadable
   application archive.
-- **Source editions:** Coral 0.2.20 defaults to source edition `0.2.8`;
+- **Source editions:** Coral 0.2.21 defaults to source edition `0.2.8`;
   explicit `@coralVersion` headers select `0.2.9` (document-local symbols),
   `0.2.14` (Crow's Foot ERD, expanded architecture, cloud infrastructure,
-  freeform blocks, and inline styles), or `0.2.17` (visual UML State).
+  freeform blocks, and inline styles), `0.2.17` (visual UML State), or
+  `0.2.21` (Kubernetes infrastructure, UML classifiers/behaviors/regions,
+  ERD column comments, and sequence lost/found messages).
 - **Language specification:** the
   [Language 1.4.0 reference](docs/embed/reference/language-specification-1.4.0.md)
   and [evolution policy](docs/contribute/reference/language-evolution.md)

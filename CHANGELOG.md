@@ -5,6 +5,52 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.21
+
+Release `0.2.21` builds directly on `0.2.20` and adopts `@graph-ir/core@0.2.5`.
+
+### Added
+
+- Edition `0.2.21` and Language `1.4.0`: `provider: "k8s"`, UML `enum`
+  `literals`, classifier and member modifiers, generic/array/optional types,
+  `uml-class` `note` and `annotation`, `uml-state@1.2.0` (`behaviors`,
+  orthogonal `region`, history/entry/exit/terminate pseudostates), ERD column
+  comments, `uml-sequence` lost/found messages, Graph-Interchange `:port`
+  shorthand, saved `@diagram` `repairCoralDsl` support, `tree-sitter-coral`
+  grammar parity, and zero-loss `0.2.21` Mermaid transpilation.
+- Visual craft and strict validation: shared live-canvas `<defs>` parity,
+  Anemone clipart cards and 3-tier `architecture` sizing, `48` duotone glyphs,
+  tactile `@diagram sketch`, WCAG contrast and luminance-based `isDark`,
+  structured `erd`/`uml-class` tabular cells, `uml-sequence` Anemone polish and
+  lost/found endpoint dots, `textRenderer` improvements, 13 strict
+  `validation.rules` predicates, Crow's Foot ERD strict validation, and the
+  unified anti-forking backbone.
+- Layout and routing: `layoutPolicies.ts`, `POLYLINE`/`SPLINES` routing with
+  contour clearance, bounded `libavoided-js` batch fallback, `DOWN`/`UP`
+  feedback alignment, and expanded 13-notation routing/layout corpora.
+- MCP Registry readiness (`io.github.coreyt/coral`,
+  `packages/mcp-server/server.json`), modernized MCP tools (`coral_explain`,
+  `coral_layout`, `coral_generate`, recursive successor node counting), and
+  unified CLI/MCP Top-5 Mermaid `--to json` export.
+
+### Fixed
+
+- Honored `contentBoundary028` container padding across layout sizing,
+  `repairOverlaps` containment tie-breaking, typed-solver auto-container resize
+  loops, and final-scene verification in `prepareSpatialScene028` so plain
+  `group` (`0.2.14`) and `vpc`/`subnet`/`composite` (`0.2.21`) boundary
+  constraints render cleanly without spurious failures.
+- Preserved `stateBehaviors` cleanly through `displayNode028` staging so
+  `0.2.21` `uml-state` diagrams render across CLI, MCP, and layout paths.
+- Registered all embedded Coral corpus inputs and kept `validateGraphIRSuccessorWithCatalog`
+  audit coverage aligned across workspace consumers.
+
+### Changed
+
+- Adopted `@graph-ir/core@0.2.5` while preserving frozen `0.2.8`–`0.2.17`
+  catalog digests, `2` WOFF2 faces, and the `<= 900 KiB` gzip-9
+  `@coral-viz/browser` budget.
+
 ## 0.2.20
 
 Release `0.2.20` builds directly on `0.2.18`.

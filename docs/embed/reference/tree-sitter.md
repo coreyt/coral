@@ -2,7 +2,7 @@
 
 Use `tree-sitter-coral` for native syntax trees, queries, and editor tooling,
 not as Coral's runtime or semantic parser.
-Coral 0.2.20 preserves the 0.2.8 compatibility baseline. Its package version
+Coral 0.2.21 preserves the 0.2.8 compatibility baseline. Its package version
 is distinct from default saved source edition 0.2.8, explicit editions 0.2.9,
 0.2.14, and 0.2.17, and Language Specification 1.4.0. Historical
 `tree-sitter-coral@0.2.6` has an earlier grammar; use that edition’s
@@ -10,7 +10,7 @@ documentation for that package.
 
 | Concern | Contract |
 | --- | --- |
-| Package | `tree-sitter-coral@0.2.20` archive with peer `tree-sitter@0.25.1` |
+| Package | `tree-sitter-coral@0.2.21` archive with peer `tree-sitter@0.25.1` |
 | Build | Native addon compiled from source during install |
 | Syntax | Saved `@diagram` documents, ID-first declarations, keyed fields, ports, and recursive UML sequence blocks |
 | Not owned | semantic references, capabilities, canonicalization, repair, and rich diagnostics |
@@ -34,10 +34,10 @@ consumer's root `package.json`:
 }
 ```
 
-Then install the verified 0.2.20 archive and exact peer version:
+Then install the verified 0.2.21 archive and exact peer version:
 
 ```sh
-npm install ./tree-sitter-coral-0.2.20.tgz tree-sitter@0.25.1
+npm install ./tree-sitter-coral-0.2.21.tgz tree-sitter@0.25.1
 ```
 
 ## Parse Coral
@@ -57,11 +57,14 @@ const tree = parser.parse('@diagram architecture\napi service as "API"');
 if (tree.rootNode.hasError) throw new Error(tree.rootNode.toString());
 ```
 
-The 0.2.20 package grammar recognizes saved editions 0.2.8, 0.2.9 (including
+The 0.2.21 package grammar recognizes saved editions 0.2.8, 0.2.9 (including
 raw `@symbol` blocks), 0.2.14 (Crow's Foot ERD operators, cloud infrastructure,
-inline styles, and metadata fields), and 0.2.17 (hierarchical `uml-state`
-containers), plus labels, semantic ports, connector ends, groups, arrangements,
-UML class members, and recursive UML sequence fragments, notes, and activations.
+inline styles, and metadata fields), 0.2.17 (hierarchical `uml-state`
+containers), and 0.2.21 (`provider: "k8s"`, UML `enum`/`literals`/modifiers/
+types, `uml-state` `behaviors`/regions/pseudostates, ERD column comments, and
+`uml-sequence` lost/found messages), plus labels, semantic ports, connector
+ends, groups, arrangements, UML class members, and recursive UML sequence
+fragments, notes, and activations.
 Use the edition-aware TypeScript reader to resolve references and report semantic
 diagnostics. Tree-sitter syntax acceptance alone does not verify GraphIR
 meaning.

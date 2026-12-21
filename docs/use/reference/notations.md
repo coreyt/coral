@@ -1,10 +1,12 @@
 # Notation libraries
 
-Enabled visual vocabularies for Coral 0.2.20. Saved source defaults to edition
+Enabled visual vocabularies for Coral 0.2.21. Saved source defaults to edition
 `0.2.8` (ten baseline visual libraries) and explicitly pins `0.2.9` for
 document-local custom symbols, `0.2.14` for Crow's Foot ERD, expanded
 architecture, cloud infrastructure, and freeform blocks, or `0.2.17` for visual
-hierarchical UML State.
+hierarchical UML State, or `0.2.21` for Kubernetes infrastructure, UML
+classifiers/behaviors/regions, ERD column comments, and sequence lost/found
+messages.
 
 | Notation library | Minimum visual edition | Use it for |
 | --- | --- | --- |

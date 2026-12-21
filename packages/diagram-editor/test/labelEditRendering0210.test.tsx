@@ -117,6 +117,13 @@ describe('label edits keep a diagram renderable', () => {
     hook.unmount();
     expect(failures).toEqual([]);
   }, 120_000);
+
+  it('renders every swept length of an edgeless group caption', async () => {
+    const make = (label: string) => `@diagram flowchart\na group as "${label}" {\n  r process as "Review Zephyr"\n}\n`;
+    const { failures, hook } = await typeEdits(make('Ship Marmot'), labels.map(make));
+    hook.unmount();
+    expect(failures).toEqual([]);
+  }, 120_000);
 });
 
 describe('the canvas layout of connectors into groups', () => {
