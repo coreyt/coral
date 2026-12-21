@@ -32,10 +32,14 @@ Use this playbook for both **manual passes** (hybrid Phase 1) and **scheduled
      `mermaid.js` syntax only (never Mermaid Chart / `mermaid.ai` proprietary
      extensions).
    - Implement the minimal additive change in `packages/language/src/formats/*`
-     (and, if explicitly scoped, `packages/language/src/transpile/*`).
-   - Respect all guardrails in [README.md](README.md): zero Coral notation
-     changes, zero `packages/render/src/symbols/*` edits, zero unilateral
-     `@graph-ir/core` bumps, and honest loss diagnostics.
+     (and, if explicitly scoped, `packages/language/src/transpile/*`) strictly
+     **clean-room**: never inspect, copy, translate, or adapt parser, lexer,
+     grammar, macro, or renderer source code from Mermaid.js, PlantUML,
+     Graphviz, Structurizr, C4-PlantUML, or any other external project.
+   - Respect all guardrails in [README.md](README.md): clean-room
+     implementation, zero Coral notation changes, zero
+     `packages/render/src/symbols/*` edits, zero unilateral `@graph-ir/core`
+     bumps, and honest loss diagnostics.
 4. **Update tracking docs:**
    - Update [SPECS.md](../../../packages/language/src/formats/SPECS.md) with
      the newly supported constructs and date.
@@ -112,9 +116,13 @@ strictly:
    automatically.
 3. Select the top `queued` item from `dev/chores/importers/README.md` (Lane A
    only until a manual rebase unlocks Lane B).
-4. Implement that single item with TDD (failing tests + realistic fixtures
-   first, then minimal additive code), keeping frozen symbol catalogs, Coral
-   source notation, and `@graph-ir/core` versions untouched.
+4. Implement that single item strictly **clean-room** with TDD (failing tests +
+   realistic black-box fixtures first, then minimal additive code written only
+   from public format syntax docs and black-box inputs/renders — never read,
+   copy, or adapt source code from Mermaid.js, PlantUML, Graphviz, Structurizr,
+   C4-PlantUML, or any other external project). Keep frozen symbol catalogs,
+   Coral source notation, and `@graph-ir/core` versions untouched, and evaluate
+   for semantic correctness in Coral rather than pixel-identical rendering.
 5. Update `packages/language/src/formats/SPECS.md` and
    `dev/chores/importers/README.md`.
 6. Run the full verification command block in `PLAYBOOK.md` (including

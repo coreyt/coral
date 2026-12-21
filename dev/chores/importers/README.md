@@ -84,28 +84,34 @@ prepared in sibling release worktrees:
 
 ## 3. Hard Guardrails
 
-1. **No Coral source-notation changes without HITL (`ENG-06`).** Do not alter
+1. **Strict clean-room implementation.** Do **not** read, copy, port, translate,
+   or adapt parser, lexer, AST, grammar, macro, or renderer source code from
+   Mermaid.js, PlantUML, Graphviz, Structurizr, C4-PlantUML, or any other
+   external diagram project. Build every Coral importer solely from public
+   format syntax specifications and black-box diagram input/render test cases
+   (such as the purged-source fixture corpus under `data/importer-harvest/`).
+2. **No Coral source-notation changes without HITL (`ENG-06`).** Do not alter
    Coral grammar, parser acceptance, or canonical printer spellings in this
    chore. When an external construct has no Coral representation, emit an
    explicit positioned loss diagnostic and record a `blocked-on-language-spec`
    note in the ledger.
-2. **Zero frozen catalog or digest changes.** Keep `packages/render/src/symbols/*`
+3. **Zero frozen catalog or digest changes.** Keep `packages/render/src/symbols/*`
    untouched (`0 B` diff); target existing canonical GraphIR 3 or post-rebase
    `0.2.21` structures.
-3. **Browser bundle budget discipline.** Verify
+4. **Browser bundle budget discipline.** Verify
    `npm run test:run -w @coral-viz/browser -- test/bundle.test.ts` stays within
    the `900 KiB` cap (and `<= 855 KiB` `0.2.21` target, keeping `0.2.22`'s
    `816 KiB` goal in sight). Keep non-Mermaid importer expansions tree-shakeable
    so they do not inflate the browser IIFE bundle.
-4. **Strictly additive public APIs.** Every increment must pass
+5. **Strictly additive public APIs.** Every increment must pass
    `npm run api-compat` and `npm run build:public`.
-5. **Honest conversion-loss diagnostics.** Never silently drop unsupported
+6. **Honest conversion-loss diagnostics.** Never silently drop unsupported
    syntax; report explicit diagnostic codes with source positions.
-6. **Terminology discipline.** Refer to Coral's target diagram type as
+7. **Terminology discipline.** Refer to Coral's target diagram type as
    **architecture** / **architecture diagrams** (`@diagram architecture`);
    mention "C4" only when naming specific external input formats (`C4-PlantUML`,
    `Mermaid C4`) being imported.
-7. **Coordinated corpus integrity.** Any change that alters output for existing
+8. **Coordinated corpus integrity.** Any change that alters output for existing
    Mermaid/DOT/PlantUML corpus fixtures must update affected tests explicitly
    and note the downstream corpus impact in the commit message.
 
