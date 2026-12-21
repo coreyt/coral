@@ -117,7 +117,6 @@ describe('SPEC-01: Out-of-scope Mermaid types refuse cleanly', () => {
     ['packet', 'packet\n  0-7: "x"'],
     ['packet-beta', 'packet-beta\n  0-7: "x"'],
     ['kanban', 'kanban\n  Todo'],
-    ['architecture-beta', 'architecture-beta\n  service api'],
     ['radar-beta', 'radar-beta\n  axis a'],
     ['treemap', 'treemap\n  "A": 1'],
     ['treemap-beta', 'treemap-beta\n  "A": 1'],
@@ -1208,5 +1207,32 @@ describe('IMP-12: Mermaid v11.3+ inline open-link spacing and edge IDs in transp
     const res = transpileMermaidToCoral('flowchart LR\n  A-- This is the text! ---B');
     expect(res.ok).toBe(true);
     expect(res.coral).toContain('as "This is the text!"');
+  });
+});
+
+describe('IMP-13: Mermaid architecture-beta lowered to editable Coral @diagram architecture', () => {
+  it('emits verified @diagram architecture 0.2.21 with cloud/k8s providers, nested groups, and qualified edges', () => {
+    const res = transpileMermaidToCoral([
+      'architecture-beta',
+      '  group cluster(logos:kubernetes)[K8s Cluster]',
+      '  service api(logos:aws-lambda)[API] in cluster',
+      '  service db(logos:aws-aurora)[Orders DB] in cluster',
+      '  service ext(internet)[Partner]',
+      '  api:R --> L:db',
+      '  api:L <--> R:ext',
+      '  align column api db',
+    ].join('\n'));
+
+    expect(res.ok).toBe(true);
+    expect(res.targetNotation).toBe('architecture');
+    expect(res.targetEdition).toBe('0.2.21');
+    expect(res.coral).toContain('@diagram architecture');
+    expect(res.coral).toContain('provider: "k8s"');
+    expect(res.coral).toContain('provider: "aws"');
+    expect(res.coral).toContain('db database');
+    expect(res.coral).toContain('ext externalApi');
+    expect(res.coral).toContain('cluster.api -> cluster.db');
+    expect(res.coral).toContain('cluster.api <-> ext [bidirectional]');
+    expect(res.diagnostics.some((d) => d.code === 'mermaid.architecture.layout-hint.dropped')).toBe(true);
   });
 });

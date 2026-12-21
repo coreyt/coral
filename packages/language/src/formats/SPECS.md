@@ -29,7 +29,7 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | State | Supported (`uml-state`) | Supported (`uml-state`, `0.2.17` default / `0.2.8` opt-in) | `stateDiagram`, `stateDiagram-v2`; native composites, pseudostates, `direction`, behaviors (`20/20` corpus pass) |
 | ER | Supported (`erd`) | Supported (`erd`) | `erDiagram`; native `entity` + Crow's Foot `sourceEnd`/`targetEnd` markers (`20/20` corpus pass) |
 | Block | Supported (`block`) | Not supported | `block`, `block-beta`; native `block` symbols & compound `block:id` groups (`20/20` corpus pass) |
-| Architecture | Supported (`architecture`) | Not supported | `architecture-beta`; icon-mapped Coral `architecture` types + directional ports (`20/20` corpus pass; editable `@diagram architecture` queued in `IMP-13`) |
+| Architecture | Supported (`architecture`) | Supported (`architecture`, `0.2.21`, `IMP-13`) | `architecture-beta`; icon-mapped Coral `architecture` types, cloud/k8s `provider`, nested groups, directional ports (`20/20` GraphIR 3 + editable Coral transpile pass) |
 | Mermaid C4 macros | Supported (`IMP-11`) | Supported (`architecture`, `0.2.21`) | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` (`13/13` GraphIR 3 + editable Coral transpile pass) |
 | Timeline / Packet / Kanban / Gantt / Pie / Quadrant / Requirement / GitGraph / Mindmap / ZenUML / Sankey / XY Chart / Radar / Treemap | Refused cleanly (`mermaid.diagram.unsupported`) | Not supported | No matching native Coral notation yet; tracked in `dev/ROADMAP.md` Converter & Importer Notation Gaps |
 

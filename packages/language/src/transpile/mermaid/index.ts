@@ -13,6 +13,7 @@ import { createNullMap } from './lower/ids.js';
 import { lowerSequence } from './lower/sequence.js';
 import { lowerStateDiagram } from './lower/state.js';
 import { lowerMermaidC4ToCoralIr } from '../../formats/mermaidC4.js';
+import { lowerMermaidArchitectureToCoralIr } from '../../formats/mermaidSemantic.js';
 import { parseClassDiagram } from './parsers/class.js';
 import { parseErDiagram } from './parsers/er.js';
 import { parseFlowchart } from './parsers/flowchart.js';
@@ -144,7 +145,7 @@ export function transpileMermaidToCoral(
     });
   }
 
-  const kind = pre.detectedKind as MermaidTop5Kind | 'c4';
+  const kind = pre.detectedKind as MermaidTop5Kind | 'c4' | 'architecture';
   let ir: CoralSourceIr;
   let idMap: Record<string, string>;
 
@@ -180,6 +181,19 @@ export function transpileMermaidToCoral(
     case 'state': {
       const ast = parseStateDiagram(pre.bodyLines, pre.lineIndex, diagnostics, maxNestingDepth);
       const lowered = lowerStateDiagram(ast, { stateTargetEdition, comments: pre.comments }, diagnostics);
+      ir = lowered.ir;
+      idMap = lowered.idMap;
+      break;
+    }
+    case 'architecture': {
+      const sourceLines = pre.lineIndex.lines.map((l) => l.text);
+      const headerIdx = Math.max(0, (pre.bodyLines[0]?.lineNumber ?? 2) - 2);
+      const lowered = lowerMermaidArchitectureToCoralIr(
+        sourceLines,
+        headerIdx,
+        { targetEdition, comments: pre.comments },
+        diagnostics,
+      );
       ir = lowered.ir;
       idMap = lowered.idMap;
       break;

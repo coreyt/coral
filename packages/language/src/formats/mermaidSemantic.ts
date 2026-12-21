@@ -18,6 +18,14 @@ import type {
 } from '../types.js';
 import { finishParse, parseDiagnostic, type ParseDiagnostic } from '../diagnostics.js';
 import { IdAllocator, allocateEdgeId } from '../ids.js';
+import { allocateSanitizedId, createNullMap } from '../transpile/mermaid/lower/ids.js';
+import type {
+  CoralEdgeIr,
+  CoralNodeIr,
+  CoralSourceIr,
+  CoralTargetEdition,
+  TranspileDiagnostic,
+} from '../transpile/mermaid/types.js';
 
 export interface MermaidSemanticOptions {
   graphId?: string;
@@ -751,6 +759,200 @@ export function parseMermaidArchitectureSemantic(
     },
   };
   return finishParse(diagnostics, graph);
+}
+
+function inferProviderFromIcon(icon: string | undefined): string | undefined {
+  if (!icon) return undefined;
+  const i = icon.toLowerCase();
+  if (/(?:^|[:_-])aws(?:$|[:_-])/.test(i)) return 'aws';
+  if (/(?:^|[:_-])(?:gcp|google-cloud)(?:$|[:_-])/.test(i)) return 'gcp';
+  if (/(?:^|[:_-])azure(?:$|[:_-])/.test(i)) return 'azure';
+  if (/(?:^|[:_-])(?:k8s|kubernetes)(?:$|[:_-])/.test(i)) return 'k8s';
+  if (/(?:^|[:_-])docker(?:$|[:_-])/.test(i)) return 'docker';
+  if (/(?:^|[:_-])cloudflare(?:$|[:_-])/.test(i)) return 'cloudflare';
+  return undefined;
+}
+
+function architectureCoralKindFromIcon(icon: string | undefined): string {
+  const graphType = architectureTypeFromIcon(icon);
+  if (graphType === 'external_api') return 'externalApi';
+  return graphType;
+}
+
+/**
+ * Lower Mermaid `architecture-beta` directly into Stage 4A self-verified
+ * editable Coral `@diagram architecture` (`@coralVersion "0.2.21"`).
+ */
+export function lowerMermaidArchitectureToCoralIr(
+  sourceLines: string[],
+  headerIndex: number,
+  options: { targetEdition?: CoralTargetEdition; comments: string[] },
+  diagnostics: TranspileDiagnostic[],
+): { ir: CoralSourceIr; idMap: Record<string, string> } {
+  const edition: CoralTargetEdition = options.targetEdition ?? '0.2.21';
+  const idMap = createNullMap<string>();
+  const rawToQualified = createNullMap<string>();
+  const rootTaken = new Set<string>();
+  const scopeTakenByRaw = new Map<string, Set<string>>();
+
+  interface ArchNodeRec {
+    rawId: string;
+    localId: string;
+    qualifiedId: string;
+    kind: string;
+    label: string;
+    provider?: string;
+    parentRawId?: string;
+    children: ArchNodeRec[];
+  }
+
+  const allNodes = new Map<string, ArchNodeRec>();
+  const roots: ArchNodeRec[] = [];
+  const rawEdges: Array<{
+    src: string;
+    dst: string;
+    bidirectional: boolean;
+    undirected: boolean;
+  }> = [];
+
+  const registerNode = (
+    rawId: string,
+    kind: string,
+    label: string,
+    parentRawId: string | undefined,
+    icon?: string,
+  ) => {
+    const parentRec = parentRawId ? allNodes.get(parentRawId) : undefined;
+    let scopeTaken = rootTaken;
+    if (parentRec) {
+      let existing = scopeTakenByRaw.get(parentRec.rawId);
+      if (!existing) {
+        existing = new Set<string>();
+        scopeTakenByRaw.set(parentRec.rawId, existing);
+      }
+      scopeTaken = existing;
+    }
+    const localId = allocateSanitizedId(rawId, scopeTaken, diagnostics).coralId;
+    const qualifiedId = parentRec ? `${parentRec.qualifiedId}.${localId}` : localId;
+    const provider = inferProviderFromIcon(icon);
+    const rec: ArchNodeRec = {
+      rawId,
+      localId,
+      qualifiedId,
+      kind,
+      label,
+      ...(provider ? { provider } : {}),
+      ...(parentRec ? { parentRawId: parentRec.rawId } : {}),
+      children: [],
+    };
+    allNodes.set(rawId, rec);
+    rawToQualified[rawId] = qualifiedId;
+    idMap[qualifiedId] = rawId;
+    if (parentRec) parentRec.children.push(rec);
+    else roots.push(rec);
+  };
+
+  for (let index = headerIndex + 1; index < sourceLines.length; index++) {
+    const line = sourceLines[index]!.trim();
+    if (!line || line.startsWith('%%')) continue;
+
+    if (/^align\b/i.test(line)) {
+      diagnostics.push({
+        severity: 'info',
+        code: 'mermaid.architecture.layout-hint.dropped',
+        message: `Alignment hint "${line}" is not represented in Coral architecture.`,
+        source: line,
+      });
+      continue;
+    }
+    if (/^(?:title|accTitle|accDescr)\b/i.test(line)) continue;
+
+    const groupMatch = line.match(
+      /^group\s+([\w-]+)(?:\(([^)]*)\)|\s*"((?:\\.|[^"])*)"|\s*'((?:\\.|[^'])*)')?(?:\[([^\]]*)\])?(?:\s+in\s+([\w-]+))?$/i,
+    );
+    if (groupMatch) {
+      const id = groupMatch[1]!;
+      const icon = groupMatch[2] ?? groupMatch[3] ?? groupMatch[4];
+      const label = groupMatch[5] || id;
+      registerNode(id, 'group', label, groupMatch[6], icon);
+      continue;
+    }
+
+    const svcMatch = line.match(
+      /^service\s+([\w-]+)(?:\(([^)]*)\)|\s*"((?:\\.|[^"])*)"|\s*'((?:\\.|[^'])*)')?(?:\[([^\]]*)\])?(?:\s+in\s+([\w-]+))?$/i,
+    );
+    if (svcMatch) {
+      const id = svcMatch[1]!;
+      const icon = svcMatch[2] ?? svcMatch[3] ?? svcMatch[4];
+      const label = svcMatch[5] || id;
+      registerNode(id, architectureCoralKindFromIcon(icon), label, svcMatch[6], icon);
+      continue;
+    }
+
+    const juncMatch = line.match(/^junction\s+([\w-]+)(?:\s+in\s+([\w-]+))?$/i);
+    if (juncMatch) {
+      const id = juncMatch[1]!;
+      registerNode(id, 'component', id, juncMatch[2]);
+      continue;
+    }
+
+    const edgeMatch = line.match(
+      /^([\w-]+)(?:\{(\w+)\})?:([TBLR])\s*(<)?--?(>)?\s*([TBLR]):([\w-]+)(?:\{(\w+)\})?$/i,
+    );
+    if (edgeMatch) {
+      const [, rawSrc, , , leftArr, rightArr, , rawDst] = edgeMatch;
+      const reversed = Boolean(leftArr && !rightArr);
+      const bidirectional = Boolean(leftArr && rightArr);
+      const undirected = !leftArr && !rightArr;
+      rawEdges.push({
+        src: reversed ? rawDst! : rawSrc!,
+        dst: reversed ? rawSrc! : rawDst!,
+        bidirectional,
+        undirected,
+      });
+    }
+  }
+
+  const toCoralNode = (rec: ArchNodeRec): CoralNodeIr => ({
+    id: rec.localId,
+    kind: rec.kind,
+    label: rec.label,
+    ...(rec.provider ? { provider: rec.provider } : {}),
+    ...(rec.kind === 'group' ? { children: rec.children.map(toCoralNode) } : {}),
+  });
+
+  const coralNodes: CoralNodeIr[] = roots.map(toCoralNode);
+  const coralEdges: CoralEdgeIr[] = [];
+
+  for (const e of rawEdges) {
+    const resolve = (rawId: string): string => {
+      if (rawToQualified[rawId]) return rawToQualified[rawId]!;
+      const localId = allocateSanitizedId(rawId, rootTaken, diagnostics).coralId;
+      rawToQualified[rawId] = localId;
+      idMap[localId] = rawId;
+      coralNodes.push({ id: localId, kind: 'service', label: rawId });
+      return localId;
+    };
+    const source = resolve(e.src);
+    const target = resolve(e.dst);
+    coralEdges.push({
+      source,
+      target,
+      operator: e.bidirectional ? '<->' : e.undirected ? '--' : '->',
+      ...(e.bidirectional ? { relation: 'bidirectional' } : {}),
+    });
+  }
+
+  return {
+    ir: {
+      notation: 'architecture',
+      edition,
+      ...(options.comments.length > 0 ? { comments: options.comments } : {}),
+      nodes: coralNodes,
+      edges: coralEdges,
+    },
+    idMap,
+  };
 }
 
 // ============================================================================

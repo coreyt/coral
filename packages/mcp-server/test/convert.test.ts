@@ -940,14 +940,14 @@ describe('coral_convert', () => {
         expect(JSON.parse(directJsonText).version, sample.name).toBe('4.0.0');
       }
 
-      // Non-Top-5 Mermaid with a matching Coral notation falls back to parseMermaid (GraphIR 3)
-      const arch = await handleConvert({
-        content: 'architecture-beta\n  service api(server)[API]\n  service db(database)[DB]\n  api:R --> L:db',
+      // Non-transpiled Mermaid with a matching Coral notation falls back to parseMermaid (GraphIR 3)
+      const block = await handleConvert({
+        content: 'block-beta\n  A["Frontend"] --> B["Backend"]',
         from: 'mermaid',
         to: 'json',
       });
-      expect(arch.isError).toBeFalsy();
-      expect(textOf(arch)).toContain('"version": "3.0.0"');
+      expect(block.isError).toBeFalsy();
+      expect(textOf(block)).toContain('"version": "3.0.0"');
 
       // Mermaid types without a matching native Coral notation are refused cleanly
       const timeline = await handleConvert({

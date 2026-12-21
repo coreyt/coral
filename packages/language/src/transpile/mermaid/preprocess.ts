@@ -95,7 +95,7 @@ export interface PreprocessResult {
 }
 
 const SUPPORTED_LIST =
-  'flowchart/graph, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2, C4Context/C4Container/C4Component/C4Dynamic/C4Deployment';
+  'flowchart/graph, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2, architecture-beta, C4Context/C4Container/C4Component/C4Dynamic/C4Deployment';
 
 const UNSUPPORTED_HEADERS: Readonly<Record<string, string>> = {
   journey: 'journey',
@@ -116,7 +116,6 @@ const UNSUPPORTED_HEADERS: Readonly<Record<string, string>> = {
   packet: 'packet',
   'packet-beta': 'packet-beta',
   kanban: 'kanban',
-  'architecture-beta': 'architecture-beta',
   'radar-beta': 'radar-beta',
   treemap: 'treemap',
   'treemap-beta': 'treemap-beta',
@@ -247,6 +246,9 @@ function classifyHeader(trimmed: string): {
   }
   if ((lower === 'statediagram' || lower === 'statediagram-v2') && !rest) {
     return { kind: 'state', supported: true };
+  }
+  if (lower === 'architecture-beta' && !rest) {
+    return { kind: 'architecture', supported: true };
   }
   if (
     (lower === 'c4context' ||
