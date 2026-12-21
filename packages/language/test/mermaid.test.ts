@@ -183,13 +183,16 @@ describe('Mermaid Importer', () => {
     });
   });
 
-  describe('state diagram parsing', () => {
-    it('parses states', () => {
+  describe('state diagram parsing (native uml-state)', () => {
+    it('parses states with native uml-state notation and node type', () => {
       const result = parseMermaid(`stateDiagram-v2
     state Still`);
       expect(result.success).toBe(true);
-      expect(result.graph?.nodes[0]).toMatchObject({ id: 'Still', type: 'module' });
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('state');
+      expect(result.graph?.nodes[0]).toMatchObject({ id: 'Still', type: 'state' });
+      expect(result.graph?.metadata).toMatchObject({
+        notation: 'uml-state',
+        custom: { diagramType: 'state' },
+      });
     });
 
     it('parses transitions', () => {
@@ -203,22 +206,26 @@ describe('Mermaid Importer', () => {
       });
     });
 
-    it('parses start/end states', () => {
+    it('parses initial and final pseudostates', () => {
       const result = parseMermaid(`stateDiagram-v2
     [*] --> Still
     Moving --> [*]`);
       expect(result.success).toBe(true);
-      expect(result.graph?.nodes.find(n => n.id === '_start_')).toMatchObject({ type: 'actor', label: 'Start' });
-      expect(result.graph?.nodes.find(n => n.id === '_end_')).toMatchObject({ type: 'actor', label: 'End' });
+      expect(result.graph?.nodes.find(n => n.type === 'initial')).toMatchObject({ label: 'Initial' });
+      expect(result.graph?.nodes.find(n => n.type === 'final')).toMatchObject({ label: 'Final' });
     });
 
-    it('reports dropped state constructs at their original source positions', () => {
-      const source = '\n\nstateDiagram-v2\n  direction LR\n  state "Running" as Active\n  Active : description\n  classDef marked fill:red\n  unknown statement';
+    it('preserves direction, aliases, descriptions, composites, and pseudostates while reporting unrepresented styling', () => {
+      const source = '\n\nstateDiagram-v2\n  direction LR\n  state "Running" as Active\n  Active : entry / start()\n  classDef marked fill:red\n  unknown statement';
       const result = parseMermaid(source);
+      expect(result.graph?.layoutOptions?.direction).toBe('RIGHT');
+      expect(result.graph?.nodes.find(n => n.id === 'Active')).toMatchObject({
+        type: 'state',
+        label: 'Running',
+        description: 'entry / start()',
+        properties: { behaviors: ['entry / start()'] },
+      });
       expect(result.diagnostics.map(({ code, position }) => [code, position?.line, position?.column])).toEqual([
-        ['mermaid.state.direction.unsupported', 4, 2],
-        ['mermaid.state.alias.unsupported', 5, 2],
-        ['mermaid.state.description.unsupported', 6, 2],
         ['mermaid.state.style.unsupported', 7, 2],
         ['mermaid.state.statement.unsupported', 8, 2],
       ]);
@@ -229,14 +236,19 @@ describe('Mermaid Importer', () => {
       }
     });
 
-    it('diagnoses composite flattening, nested pseudostates and styled transitions', () => {
+    it('preserves composite hierarchy and pseudostates while diagnosing concurrent regions and styling', () => {
       const result = parseMermaid('stateDiagram-v2\nstate Active {\n  [*] --> Idle\n  Idle:::marked --> Busy:::marked : work\n  Busy --> [*]\n  --\n}\nstate Choice <<choice>>');
       expect(result.diagnostics.map(({ code }) => code)).toEqual([
-        'mermaid.state.composite.unsupported', 'mermaid.state.composite.unsupported',
-        'mermaid.state.style.unsupported', 'mermaid.state.style.unsupported',
-        'mermaid.state.composite.unsupported', 'mermaid.state.concurrency.unsupported',
-        'mermaid.state.pseudostate.unsupported',
+        'mermaid.state.style.unsupported',
+        'mermaid.state.style.unsupported',
+        'mermaid.state.concurrency.unsupported',
       ]);
+      const active = result.graph?.nodes.find(n => n.id === 'Active');
+      expect(active?.type).toBe('composite');
+      expect(active?.children?.some(n => n.id === 'Idle')).toBe(true);
+      expect(active?.children?.some(n => n.type === 'initial')).toBe(true);
+      expect(active?.children?.some(n => n.type === 'final')).toBe(true);
+      expect(result.graph?.nodes.find(n => n.id === 'Choice')?.type).toBe('choice');
       expect(result.graph?.edges).toHaveLength(3);
       expect(result.graph?.edges[1]).toMatchObject({ source: 'Idle', target: 'Busy', label: 'work' });
     });
@@ -256,66 +268,94 @@ describe('Mermaid Importer', () => {
       expect(result.graph?.edges).toHaveLength(1);
     });
 
-    it('parses transition labels', () => {
-      const result = parseMermaid(`stateDiagram-v2
+    it('parses transition labels and YAML frontmatter', () => {
+      const result = parseMermaid(`---
+title: Motion State
+---
+stateDiagram-v2
     Still --> Moving: accelerate`);
+      expect(result.graph?.name).toBe('Motion State');
       expect(result.graph?.edges[0].label).toBe('accelerate');
     });
   });
 
-  describe('ER diagram parsing', () => {
-    it('parses entities', () => {
+  describe('ER diagram parsing (native erd)', () => {
+    it('parses entities with native entity type and structured attributes', () => {
       const result = parseMermaid(`erDiagram
     CUSTOMER {
       int id PK
       string name
     }`);
       expect(result.success).toBe(true);
-      expect(result.graph?.nodes[0]).toMatchObject({ id: 'CUSTOMER', type: 'database' });
-      expect(result.graph?.nodes[0].properties?.attributes).toHaveLength(2);
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('er');
+      expect(result.graph?.metadata).toMatchObject({
+        notation: 'erd',
+        custom: { diagramType: 'er' },
+      });
+      expect(result.graph?.nodes[0]).toMatchObject({ id: 'CUSTOMER', type: 'entity' });
+      expect(result.graph?.nodes[0].properties?.attributes).toEqual([
+        { type: 'int', name: 'id', primaryKey: true },
+        { type: 'string', name: 'name' },
+      ]);
     });
 
-    it('parses relationships', () => {
+    it('parses identifying and non-identifying relationships into GraphIR 3 Crow\'s Foot relationship ends', () => {
       const result = parseMermaid(`erDiagram
-    CUSTOMER ||--o{ ORDER : places`);
+    direction LR
+    CUSTOMER ||--o{ ORDER : places
+    ORDER }|..|{ LINE-ITEM : contains`);
       expect(result.success).toBe(true);
+      expect(result.graph?.layoutOptions?.direction).toBe('RIGHT');
       expect(result.graph?.edges[0]).toMatchObject({
         source: 'CUSTOMER',
         target: 'ORDER',
         label: 'places',
-        type: 'relationship',
+        type: 'identifying',
+        sourceEnd: { marker: { kind: 'one', fill: 'unspecified' } },
+        targetEnd: { marker: { kind: 'zero-or-many', fill: 'unspecified' } },
+      });
+      expect(result.graph?.edges[1]).toMatchObject({
+        source: 'ORDER',
+        target: 'LINE-ITEM',
+        label: 'contains',
+        type: 'nonIdentifying',
+        style: { lineStyle: 'dashed' },
+        sourceEnd: { marker: { kind: 'one-or-many', fill: 'unspecified' } },
+        targetEnd: { marker: { kind: 'one-or-many', fill: 'unspecified' } },
       });
     });
   });
 
-  describe('timeline parsing', () => {
-    it('parses time periods', () => {
-      const result = parseMermaid(`timeline
-    2023 : Project started
-    2024 : MVP released`);
-      expect(result.success).toBe(true);
-      expect(result.graph?.nodes).toHaveLength(2);
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('timeline');
-    });
-
-    it('parses sections', () => {
-      const result = parseMermaid(`timeline
-    section Development
-        2023 : Started`);
-      expect(result.success).toBe(true);
-      const section = result.graph?.nodes.find(n => n.type === 'group');
-      expect(section?.children).toHaveLength(1);
+  describe('refuses diagrams without a native Coral notation', () => {
+    it.each([
+      ['timeline', 'timeline\n    2023 : Project started\n    2024 : MVP released'],
+      ['packet-beta', 'packet-beta\n    0-15: "Header"\n    16-31: "Payload"'],
+      ['kanban', 'kanban\n    todo[Todo]\n        task1[Write tests]'],
+    ])('refuses %s with mermaid.diagram.unsupported', (_kind, source) => {
+      const result = parseMermaid(source);
+      expect(result.success).toBe(false);
+      expect(result.diagnostics[0]?.code).toBe('mermaid.diagram.unsupported');
     });
   });
 
-  describe('block diagram parsing', () => {
-    it('parses blocks', () => {
+  describe('block diagram parsing (native block)', () => {
+    it('parses blocks, shapes, and compound block groups with native block notation', () => {
       const result = parseMermaid(`block-beta
-    A["Block A"]`);
+    columns 2
+    A["Block A"] B[("Store")]
+    block:inner
+      C("Rounded")
+    end`);
       expect(result.success).toBe(true);
-      expect(result.graph?.nodes[0]).toMatchObject({ id: 'A', label: 'Block A' });
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('block');
+      expect(result.graph?.metadata).toMatchObject({
+        notation: 'block',
+        custom: { diagramType: 'block', columns: 2 },
+      });
+      expect(result.graph?.nodes[0]).toMatchObject({ id: 'A', type: 'block', symbol: 'block-unit', label: 'Block A' });
+      expect(result.graph?.nodes[1]).toMatchObject({ id: 'B', type: 'block', symbol: 'block-cylinder', label: 'Store' });
+      const group = result.graph?.nodes.find(n => n.id === 'inner');
+      expect(group).toMatchObject({ type: 'group', symbol: 'block-group' });
+      expect(group?.children?.[0]).toMatchObject({ id: 'C', type: 'block', symbol: 'block-rounded' });
+      expect(result.diagnostics.some(d => d.code === 'mermaid.block.grid.degraded')).toBe(true);
     });
 
     it('parses block edges', () => {
@@ -323,58 +363,6 @@ describe('Mermaid Importer', () => {
     A["Block A"] --> B["Block B"]`);
       expect(result.success).toBe(true);
       expect(result.graph?.edges).toHaveLength(1);
-    });
-  });
-
-  describe('packet diagram parsing', () => {
-    it('parses range syntax', () => {
-      const result = parseMermaid(`packet-beta
-    0-15: "Header"
-    16-31: "Payload"`);
-      expect(result.success).toBe(true);
-      expect(result.graph?.nodes).toHaveLength(2);
-      expect(result.graph?.nodes[0].properties).toMatchObject({
-        bitStart: 0,
-        bitEnd: 15,
-        bitWidth: 16,
-      });
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('packet');
-    });
-
-    it('parses relative syntax', () => {
-      const result = parseMermaid(`packet-beta
-    +8: "Version"
-    +8: "Type"`);
-      expect(result.success).toBe(true);
-      expect(result.graph?.nodes[0].properties?.bitStart).toBe(0);
-      expect(result.graph?.nodes[1].properties?.bitStart).toBe(8);
-    });
-  });
-
-  describe('kanban parsing', () => {
-    it('parses columns and tasks', () => {
-      const result = parseMermaid(`kanban
-    todo[Todo]
-        task1[Write tests]
-    done[Done]
-        task2[Setup project]`);
-      expect(result.success).toBe(true);
-      expect(result.graph?.nodes).toHaveLength(2); // 2 columns
-      expect(result.graph?.nodes[0].children).toHaveLength(1);
-      expect(result.graph?.nodes[1].children).toHaveLength(1);
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('kanban');
-    });
-
-    it('parses task metadata', () => {
-      const result = parseMermaid(`kanban
-    todo[Todo]
-        task1[Fix bug]@{assigned: "John", priority: "High"}`);
-      expect(result.success).toBe(true);
-      const task = result.graph?.nodes[0].children?.[0];
-      expect(task?.properties?.metadata).toMatchObject({
-        assigned: 'John',
-        priority: 'High',
-      });
     });
   });
 
@@ -476,18 +464,25 @@ describe('Mermaid Importer', () => {
     });
   });
 
-  describe('architecture diagram parsing', () => {
-    it('parses services', () => {
+  describe('architecture diagram parsing (native architecture)', () => {
+    it('parses services and maps icons to native architecture node types', () => {
       const result = parseMermaid(`architecture-beta
-    service api(server)[API Server]`);
+    service api(server)[API Server]
+    service db(database)[Orders DB]
+    service ext(internet)[Partner API]`);
       expect(result.success).toBe(true);
+      expect(result.graph?.metadata).toMatchObject({
+        notation: 'architecture',
+        custom: { diagramType: 'architecture' },
+      });
       expect(result.graph?.nodes[0]).toMatchObject({
         id: 'api',
         type: 'service',
         label: 'API Server',
+        properties: { icon: 'server' },
       });
-      expect(result.graph?.nodes[0].properties?.icon).toBe('server');
-      expect(result.graph?.metadata?.custom?.diagramType).toBe('architecture');
+      expect(result.graph?.nodes[1]).toMatchObject({ id: 'db', type: 'database' });
+      expect(result.graph?.nodes[2]).toMatchObject({ id: 'ext', type: 'external_api' });
     });
 
     it('parses groups', () => {
@@ -512,16 +507,24 @@ describe('Mermaid Importer', () => {
       });
     });
 
-    it('parses edges with sides', () => {
+    it('lowers edge sides into GraphIR 3 ports while preserving side properties', () => {
       const result = parseMermaid(`architecture-beta
     service api(server)[API]
     service db(database)[Database]
     api:R --> L:db`);
       expect(result.success).toBe(true);
-      expect(result.graph?.edges[0].properties).toMatchObject({
-        sourceSide: 'R',
-        targetSide: 'L',
+      expect(result.graph?.edges[0]).toMatchObject({
+        source: 'api',
+        target: 'db',
+        sourcePort: 'east',
+        targetPort: 'west',
+        properties: expect.objectContaining({
+          sourceSide: 'R',
+          targetSide: 'L',
+        }),
       });
+      expect(result.graph?.nodes[0].ports).toEqual([{ id: 'east', side: 'EAST' }]);
+      expect(result.graph?.nodes[1].ports).toEqual([{ id: 'west', side: 'WEST' }]);
     });
   });
 });

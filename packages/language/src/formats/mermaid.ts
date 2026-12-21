@@ -1,19 +1,18 @@
 /**
  * Mermaid Diagram Importer
  *
- * Converts Mermaid diagram syntax to Graph-IR.
+ * Converts Mermaid diagram syntax to Graph-IR 3 for diagram types that have a
+ * direct semantic match in Coral:
+ * - flowchart / graph
+ * - sequenceDiagram -> uml-sequence
+ * - classDiagram -> uml-class
+ * - stateDiagram / stateDiagram-v2 -> uml-state
+ * - erDiagram -> erd
+ * - block / block-beta -> block
+ * - architecture-beta -> architecture
  *
- * Supported diagram types (Mermaid v11.12.2):
- * - flowchart/graph
- * - sequenceDiagram
- * - classDiagram
- * - stateDiagram / stateDiagram-v2
- * - erDiagram
- * - timeline
- * - block-beta
- * - packet-beta
- * - kanban
- * - architecture-beta
+ * Mermaid diagram types without a matching native Coral notation (timeline,
+ * packet-beta, kanban, gantt, pie, mindmap, etc.) are refused cleanly by name.
  *
  * See SPECS.md for version tracking and feature status.
  */
@@ -27,6 +26,12 @@ import type {
 import { finishParse, parseDiagnostic, type ParseDiagnostic } from '../diagnostics.js';
 import { parseMermaidSequence } from './mermaidSequence.js';
 import { parseMermaidClass } from './mermaidClass.js';
+import {
+  parseMermaidArchitectureSemantic,
+  parseMermaidBlockSemantic,
+  parseMermaidErSemantic,
+  parseMermaidStateSemantic,
+} from './mermaidSemantic.js';
 
 export interface MermaidParseOptions {
   graphId?: string;
@@ -38,17 +43,18 @@ const DIAGRAM_PATTERNS: Record<string, RegExp> = {
   flowchart: /^(flowchart|graph)\s+(TB|TD|BT|LR|RL)?/i,
   sequence: /^sequenceDiagram\s*$/i,
   class: /^classDiagram\s*$/,
-  state: /^stateDiagram(-v2)?/i,
-  er: /^erDiagram/i,
-  timeline: /^timeline/i,
-  block: /^block-beta/i,
-  packet: /^packet-beta/i,
-  kanban: /^kanban/i,
-  architecture: /^architecture-beta/i,
+  state: /^stateDiagram(-v2)?(?:\s|$)/i,
+  er: /^erDiagram(?:\s|$)/i,
+  block: /^block(?:-beta)?(?:\s|$)/i,
+  architecture: /^architecture-beta(?:\s|$)/i,
 };
 
-// Unsupported diagram types (for clear error messages)
+// Unsupported diagram types (refused cleanly when Coral has no native notation)
 const UNSUPPORTED_DIAGRAMS: Record<string, string> = {
+  timeline: 'Timeline diagrams (no matching native Coral notation yet)',
+  'packet-beta': 'Packet diagrams (no matching native Coral notation yet)',
+  packet: 'Packet diagrams (no matching native Coral notation yet)',
+  kanban: 'Kanban boards (no matching native Coral notation yet)',
   gantt: 'Gantt charts',
   pie: 'Pie charts',
   quadrantChart: 'Quadrant charts',
@@ -63,6 +69,44 @@ const UNSUPPORTED_DIAGRAMS: Record<string, string> = {
   radar: 'Radar charts',
   treemap: 'Treemaps',
 };
+
+/** Find the diagram header line, skipping blank lines, `%%` comments, and optional YAML frontmatter. */
+function findMermaidHeader(sourceLines: string[]): { headerIndex: number; frontmatterTitle?: string } {
+  let idx = 0;
+  let frontmatterTitle: string | undefined;
+
+  while (idx < sourceLines.length && !sourceLines[idx].trim()) idx++;
+
+  // Optional YAML frontmatter block (`--- ... ---`)
+  if (idx < sourceLines.length && sourceLines[idx].trim() === '---') {
+    let close = -1;
+    for (let j = idx + 1; j < sourceLines.length; j++) {
+      const t = sourceLines[j].trim();
+      if (t === '---') {
+        close = j;
+        break;
+      }
+      const titleMatch = t.match(/^title\s*:\s*(.+)$/i);
+      if (titleMatch && !frontmatterTitle) {
+        frontmatterTitle = titleMatch[1].trim().replace(/^['"]|['"]$/g, '');
+      }
+    }
+    if (close >= 0) {
+      idx = close + 1;
+    }
+  }
+
+  while (idx < sourceLines.length) {
+    const t = sourceLines[idx].trim();
+    if (!t || t.startsWith('%%')) {
+      idx++;
+      continue;
+    }
+    break;
+  }
+
+  return { headerIndex: idx < sourceLines.length ? idx : -1, frontmatterTitle };
+}
 
 /**
  * Parse Mermaid diagram syntax into Graph-IR
@@ -83,7 +127,20 @@ export function parseMermaid(
   }
 
   const sourceLines = source.split('\n');
-  const headerIndex = sourceLines.findIndex((line) => line.trim().length > 0);
+  const { headerIndex, frontmatterTitle } = findMermaidHeader(sourceLines);
+  if (headerIndex < 0) {
+    return finishParse([
+      parseDiagnostic({
+        severity: 'error',
+        code: 'mermaid.diagram.unparsed',
+        message: 'Could not detect Mermaid diagram type. Line must start with a valid diagram keyword.',
+        position: { line: 1, column: 0, offset: 0 },
+      }),
+    ]);
+  }
+
+  const resolvedOptions: MermaidParseOptions =
+    !options.graphName && frontmatterTitle ? { ...options, graphName: frontmatterTitle } : options;
   const firstLine = sourceLines[headerIndex].trim();
   const lines = sourceLines.slice(headerIndex);
   const headerColumn = Math.max(0, sourceLines[headerIndex].search(/\S/));
@@ -102,7 +159,7 @@ export function parseMermaid(
         parseDiagnostic({
           severity: 'error',
           code: 'mermaid.diagram.unsupported',
-          message: `Unsupported Mermaid diagram type: ${unsupportedType}. Supported types: flowchart, sequenceDiagram, classDiagram, stateDiagram, erDiagram, timeline, block-beta, packet-beta, kanban, architecture-beta`,
+          message: `Unsupported Mermaid diagram type: ${unsupportedType}. Supported types: flowchart, sequenceDiagram, classDiagram, stateDiagram, erDiagram, block-beta, architecture-beta`,
           position: { line: headerIndex + 1, column: headerColumn, offset: headerOffset },
         }),
       ]);
@@ -121,25 +178,19 @@ export function parseMermaid(
   // Parse based on diagram type
   switch (diagramType.type) {
     case 'flowchart':
-      return parseFlowchart(lines, diagramType.match, options);
+      return parseFlowchart(lines, diagramType.match, resolvedOptions);
     case 'sequence':
-      return parseMermaidSequence(sourceLines, { ...options, headerIndex });
+      return parseMermaidSequence(sourceLines, { ...resolvedOptions, headerIndex });
     case 'class':
-      return parseClass(sourceLines, headerIndex, options);
+      return parseClass(sourceLines, headerIndex, resolvedOptions);
     case 'state':
-      return parseState(sourceLines, headerIndex, options);
+      return parseMermaidStateSemantic(sourceLines, { ...resolvedOptions, headerIndex });
     case 'er':
-      return parseER(lines, options);
-    case 'timeline':
-      return parseTimeline(lines, options);
+      return parseMermaidErSemantic(sourceLines, { ...resolvedOptions, headerIndex });
     case 'block':
-      return parseBlock(lines, options);
-    case 'packet':
-      return parsePacket(lines, options);
-    case 'kanban':
-      return parseKanban(lines, options);
+      return parseMermaidBlockSemantic(sourceLines, { ...resolvedOptions, headerIndex });
     case 'architecture':
-      return parseArchitecture(lines, options);
+      return parseMermaidArchitectureSemantic(sourceLines, { ...resolvedOptions, headerIndex });
     default:
       return finishParse([
         parseDiagnostic({
@@ -500,630 +551,3 @@ function parseClass(lines: string[], headerIndex: number, options: MermaidParseO
   return parseMermaidClass(lines, { ...options, headerIndex });
 }
 
-// ============================================================================
-// State Diagram Parser
-// ============================================================================
-
-function parseState(lines: string[], headerIndex: number, options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  const nodeMap = new Map<string, GraphNode>();
-  const diagnostics: ParseDiagnostic[] = [];
-  // One entry per open `{`: a composite's id, or null for any other block.
-  const blocks: (string | null)[] = [];
-  let edgeCounter = 0;
-  // Index of an open note block's first line, until its `end note`.
-  let noteStart: number | undefined;
-  let inAccDescr = false;
-
-  const lineOffsets: number[] = [];
-  let nextLineOffset = 0;
-  for (const sourceLine of lines) {
-    lineOffsets.push(nextLineOffset);
-    nextLineOffset += sourceLine.length + 1;
-  }
-  // Every dropped construct is a warning at its own line and column.
-  const warn = (line: number, code: string, message: string, source: string, column?: number) => {
-    const raw = lines[line - 1] ?? '';
-    const found = raw.indexOf(source);
-    const at = column ?? (found >= 0 ? found : Math.max(0, raw.search(/\S/)));
-    diagnostics.push(parseDiagnostic({ severity: 'warning', code, message, source,
-      position: { line, column: at, offset: (lineOffsets[line - 1] ?? 0) + at } }));
-  };
-  const ensure = (id: string, type = 'module'): GraphNode => {
-    let node = nodeMap.get(id);
-    if (!node) {
-      node = { id, type, label: id === '_start_' ? 'Start' : id === '_end_' ? 'End' : id };
-      nodeMap.set(id, node);
-      nodes.push(node);
-    }
-    return node;
-  };
-  const style = (line: number, text: string, column?: number) =>
-    warn(line, 'mermaid.state.style.unsupported', `Mermaid state styling "${text}" is not preserved`, text, column);
-
-  for (let index = headerIndex + 1; index <= lines.length; index++) {
-    if (index === lines.length) {
-      // A note block without `end note` is a single-line note: its following
-      // lines are statements, not note text, so nothing is skipped silently.
-      if (noteStart === undefined) break;
-      index = noteStart;
-      noteStart = undefined;
-      continue;
-    }
-    const lineNumber = index + 1;
-    const raw = lines[index];
-    const line = raw.trim();
-    const indent = raw.length - raw.trimStart().length;
-    if (noteStart !== undefined) {
-      if (/^end\s+note$/i.test(line)) noteStart = undefined;
-      continue;
-    }
-    if (inAccDescr) {
-      if (line === '}') inAccDescr = false;
-      continue;
-    }
-    if (!line || line.startsWith('%%')) continue;
-
-    // Accessibility title and description are statements, never states.
-    const accessibility = line.match(/^(accTitle|accDescr)\s*(:|\{)/);
-    if (accessibility) {
-      warn(lineNumber, 'mermaid.state.statement.unsupported',
-        `Mermaid state statement "${line}" is not recognised and is not preserved`, line);
-      if (accessibility[2] === '{' && !line.endsWith('}')) inAccDescr = true;
-      continue;
-    }
-
-    if (/^direction\s+(TB|BT|LR|RL)$/.test(line)) {
-      warn(lineNumber, 'mermaid.state.direction.unsupported', 'Mermaid state direction is not preserved', line);
-      continue;
-    }
-    if (line === '}') {
-      blocks.pop();
-      continue;
-    }
-    if (line === '--') {
-      warn(lineNumber, 'mermaid.state.concurrency.unsupported',
-        'Mermaid concurrent region separator "--" is not preserved; the regions are merged', line);
-      continue;
-    }
-    if (/^(classDef|class|style)\s/.test(line)) {
-      style(lineNumber, line);
-      continue;
-    }
-
-    const note = line.match(/^note\s+(?:left|right)\s+of\s+(\w+)\s*(:.*)?$/);
-    if (note) {
-      warn(lineNumber, 'mermaid.state.note.unsupported', `Mermaid state note on "${note[1]}" is not preserved`, line);
-      if (!note[2]) noteStart = index;
-      continue;
-    }
-
-    const composite = line.match(/^state\s+(?:"([^"]*)"\s+as\s+)?(\w+)\s*\{$/);
-    if (composite) {
-      const [, name, id] = composite;
-      if (name !== undefined) {
-        warn(lineNumber, 'mermaid.state.alias.unsupported',
-          `Mermaid state name "${name}" is not preserved; the state is imported as "${id}"`, line);
-      }
-      warn(lineNumber, 'mermaid.state.composite.unsupported',
-        `Mermaid composite state "${id}" is not preserved; its inner states and transitions are imported at the top level`, line);
-      ensure(id);
-      blocks.push(id);
-      continue;
-    }
-
-    const pseudostate = line.match(/^state\s+(\w+)\s+<<(choice|fork|join)>>$/);
-    if (pseudostate) {
-      const [, id, kind] = pseudostate;
-      warn(lineNumber, 'mermaid.state.pseudostate.unsupported',
-        `Mermaid <<${kind}>> pseudostate "${id}" is imported as a plain state`, line);
-      ensure(id);
-      continue;
-    }
-
-    const alias = line.match(/^state\s+"([^"]*)"\s+as\s+(\w+)$/);
-    if (alias) {
-      const [, name, id] = alias;
-      warn(lineNumber, 'mermaid.state.alias.unsupported',
-        `Mermaid state name "${name}" is not preserved; the state is imported as "${id}"`, line);
-      ensure(id);
-      continue;
-    }
-
-    // State declaration with description
-    const stateMatch = line.match(/^state\s+"?(\w+)"?(?:\s*:\s*(.+))?$/);
-    if (stateMatch) {
-      const id = stateMatch[1];
-      const description = stateMatch[2];
-      const node = ensure(id);
-      if (description && node.description === undefined) node.description = description;
-      else if (description) {
-        warn(lineNumber, 'mermaid.state.description.unsupported',
-          `Mermaid state description for "${id}" is not preserved`, line);
-      }
-      continue;
-    }
-
-    // Transition: State1 --> State2 : label, either end optionally styled with :::class
-    const transitionMatch = line.match(/^(\[\*\]|\w+)(:::\w+)?\s*-->\s*(\[\*\]|\w+)(:::\w+)?(?:\s*:\s*(.+))?$/);
-    if (transitionMatch) {
-      const [, source, sourceStyle, target, targetStyle, label] = transitionMatch;
-      // Columns come from the transition's own parts, never from searching the label.
-      const arrowEnd = line.indexOf('-->') + 3;
-      const targetColumn = indent + arrowEnd + (line.length - arrowEnd - line.slice(arrowEnd).trimStart().length);
-      const columns = [indent, indent + source.length, targetColumn, targetColumn + target.length];
-      const at = (group: number) => columns[group - 1];
-      if (sourceStyle) style(lineNumber, sourceStyle, at(2));
-      if (targetStyle) style(lineNumber, targetStyle, at(4));
-      const owner = [...blocks].reverse().find((block): block is string => block !== null);
-      if (owner !== undefined) {
-        if (source === '[*]') {
-          warn(lineNumber, 'mermaid.state.composite.unsupported',
-            `Mermaid [*] inside composite state "${owner}" is merged into the top-level initial state`, '[*]', at(1));
-        }
-        if (target === '[*]') {
-          warn(lineNumber, 'mermaid.state.composite.unsupported',
-            `Mermaid [*] inside composite state "${owner}" is merged into the top-level final state`, '[*]', at(3));
-        }
-      }
-
-      const sourceId = source === '[*]' ? '_start_' : source;
-      const targetId = target === '[*]' ? '_end_' : target;
-      ensure(sourceId, source === '[*]' ? 'actor' : 'module');
-      ensure(targetId, target === '[*]' ? 'actor' : 'module');
-
-      const edge: GraphEdge = {
-        id: `trans_${++edgeCounter}`,
-        source: sourceId,
-        target: targetId,
-        type: 'transition',
-      };
-      if (label) edge.label = label;
-      edges.push(edge);
-      continue;
-    }
-
-    const description = line.match(/^(\w+)\s*:\s*(.+)$/);
-    if (description) {
-      warn(lineNumber, 'mermaid.state.description.unsupported',
-        `Mermaid state description for "${description[1]}" is not preserved`, line);
-      ensure(description[1]);
-      continue;
-    }
-
-    warn(lineNumber, 'mermaid.state.statement.unsupported',
-      `Mermaid state statement "${line}" is not recognised and is not preserved`, line);
-    // An unrecognised block still owns its closing brace.
-    if (line.endsWith('{')) blocks.push(null);
-  }
-
-  return finishParse(diagnostics, {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-state',
-      name: options.graphName,
-      nodes,
-      edges,
-      metadata: { custom: { diagramType: 'state' } },
-    });
-}
-
-// ============================================================================
-// ER Diagram Parser
-// ============================================================================
-
-function parseER(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  const nodeMap = new Map<string, GraphNode>();
-  let edgeCounter = 0;
-  let currentEntity: GraphNode | null = null;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith('%%')) continue;
-
-    // Entity with attributes block start
-    const entityBlockMatch = line.match(/^(\w+)\s*\{$/);
-    if (entityBlockMatch) {
-      const id = entityBlockMatch[1];
-      currentEntity = { id, type: 'database', label: id, properties: { attributes: [] } };
-      nodeMap.set(id, currentEntity);
-      nodes.push(currentEntity);
-      continue;
-    }
-
-    // End of entity block
-    if (line === '}' && currentEntity) {
-      currentEntity = null;
-      continue;
-    }
-
-    // Attribute inside entity
-    if (currentEntity && !line.includes('||') && !line.includes('}')) {
-      (currentEntity.properties!.attributes as string[]).push(line);
-      continue;
-    }
-
-    // Relationship: ENTITY1 ||--o{ ENTITY2 : "label"
-    const relMatch = line.match(/^(\w+)\s*(\|o|\|\||o\{|\}\||\|{|}o|o\|)\s*--\s*(\|o|\|\||o\{|\}\||\|{|}o|o\|)\s*(\w+)\s*:\s*"?([^"]+)"?$/);
-    if (relMatch) {
-      const [, entity1, card1, card2, entity2, label] = relMatch;
-
-      for (const id of [entity1, entity2]) {
-        if (!nodeMap.has(id)) {
-          const node: GraphNode = { id, type: 'database', label: id };
-          nodeMap.set(id, node);
-          nodes.push(node);
-        }
-      }
-
-      const edge: GraphEdge = {
-        id: `rel_${++edgeCounter}`,
-        source: entity1,
-        target: entity2,
-        type: 'relationship',
-        label,
-        properties: {
-          sourceCardinality: card1,
-          targetCardinality: card2,
-        },
-      };
-      edges.push(edge);
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-er',
-      name: options.graphName,
-      nodes,
-      edges,
-      metadata: { custom: { diagramType: 'er' } },
-    });
-}
-
-// ============================================================================
-// Timeline Parser
-// ============================================================================
-
-function parseTimeline(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  let nodeCounter = 0;
-  let currentSection: GraphNode | null = null;
-  let previousPeriod: string | null = null;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith('%%')) continue;
-
-    // Title
-    if (line.startsWith('title ')) continue;
-
-    // Section
-    const sectionMatch = line.match(/^section\s+(.+)$/);
-    if (sectionMatch) {
-      currentSection = {
-        id: `section_${++nodeCounter}`,
-        type: 'group',
-        label: sectionMatch[1],
-        children: [],
-      };
-      nodes.push(currentSection);
-      continue;
-    }
-
-    // Time period with events
-    const periodMatch = line.match(/^([^:]+)\s*:\s*(.+)$/);
-    if (periodMatch) {
-      const period = periodMatch[1].trim();
-      const events = periodMatch[2].split(':').map(e => e.trim());
-
-      const periodNode: GraphNode = {
-        id: `period_${++nodeCounter}`,
-        type: 'module',
-        label: period,
-        properties: { events },
-      };
-
-      if (currentSection) {
-        periodNode.parent = currentSection.id;
-        currentSection.children!.push(periodNode);
-      } else {
-        nodes.push(periodNode);
-      }
-
-      if (previousPeriod) {
-        edges.push({
-          id: `seq_${nodeCounter}`,
-          source: previousPeriod,
-          target: periodNode.id,
-          type: 'sequence',
-        });
-      }
-      previousPeriod = periodNode.id;
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-timeline',
-      name: options.graphName,
-      nodes,
-      edges,
-      metadata: { custom: { diagramType: 'timeline' } },
-    });
-}
-
-// ============================================================================
-// Block Diagram Parser
-// ============================================================================
-
-function parseBlock(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  const nodeMap = new Map<string, GraphNode>();
-  let edgeCounter = 0;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith('%%') || line.startsWith('columns')) continue;
-
-    // Block with edge
-    const edgeMatch = line.match(/^(\w+)(?:\["([^"]+)"\])?\s*(-->|---)\s*(?:\|"([^"]+)"\|)?\s*(\w+)(?:\["([^"]+)"\])?$/);
-    if (edgeMatch) {
-      const [, id1, label1, arrow, edgeLabel, id2, label2] = edgeMatch;
-
-      for (const [id, label] of [[id1, label1], [id2, label2]]) {
-        if (!nodeMap.has(id as string)) {
-          const node: GraphNode = { id: id as string, type: 'service', label: (label || id) as string };
-          nodeMap.set(id as string, node);
-          nodes.push(node);
-        }
-      }
-
-      const edge: GraphEdge = {
-        id: `edge_${++edgeCounter}`,
-        source: id1,
-        target: id2,
-      };
-      if (edgeLabel) edge.label = edgeLabel;
-      if (arrow === '---') edge.targetEnd = { marker: { kind: 'none', fill: 'unspecified' } };
-      edges.push(edge);
-      continue;
-    }
-
-    // Simple block
-    const blockMatch = line.match(/^(\w+)(?:\["([^"]+)"\])?(?::(\d+))?$/);
-    if (blockMatch) {
-      const [, id, label, span] = blockMatch;
-      if (!nodeMap.has(id)) {
-        const node: GraphNode = { id, type: 'service', label: label || id };
-        if (span) node.properties = { columnSpan: parseInt(span) };
-        nodeMap.set(id, node);
-        nodes.push(node);
-      }
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-block',
-      name: options.graphName,
-      nodes,
-      edges,
-      metadata: { custom: { diagramType: 'block' } },
-    });
-}
-
-// ============================================================================
-// Packet Diagram Parser
-// ============================================================================
-
-function parsePacket(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  let fieldCounter = 0;
-  let currentBit = 0;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith('%%')) continue;
-
-    // Range syntax: 0-15: "Header"
-    const rangeMatch = line.match(/^(\d+)-(\d+)\s*:\s*"([^"]+)"$/);
-    if (rangeMatch) {
-      const [, start, end, label] = rangeMatch;
-      const node: GraphNode = {
-        id: `field_${++fieldCounter}`,
-        type: 'module',
-        label,
-        properties: {
-          bitStart: parseInt(start),
-          bitEnd: parseInt(end),
-          bitWidth: parseInt(end) - parseInt(start) + 1,
-        },
-      };
-      nodes.push(node);
-      continue;
-    }
-
-    // Relative syntax: +8: "Field"
-    const relativeMatch = line.match(/^\+(\d+)\s*:\s*"([^"]+)"$/);
-    if (relativeMatch) {
-      const [, width, label] = relativeMatch;
-      const bitWidth = parseInt(width);
-      const node: GraphNode = {
-        id: `field_${++fieldCounter}`,
-        type: 'module',
-        label,
-        properties: {
-          bitStart: currentBit,
-          bitEnd: currentBit + bitWidth - 1,
-          bitWidth,
-        },
-      };
-      nodes.push(node);
-      currentBit += bitWidth;
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-packet',
-      name: options.graphName,
-      nodes,
-      edges: [],
-      metadata: { custom: { diagramType: 'packet' } },
-    });
-}
-
-// ============================================================================
-// Kanban Parser
-// ============================================================================
-
-function parseKanban(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  let currentColumn: GraphNode | null = null;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('%%')) continue;
-
-    const indent = line.search(/\S/);
-
-    // Column (less indented than tasks)
-    const columnMatch = trimmed.match(/^(\w+)\[([^\]]+)\]$/);
-    if (columnMatch && indent <= 4) {
-      currentColumn = {
-        id: columnMatch[1],
-        type: 'group',
-        label: columnMatch[2],
-        children: [],
-      };
-      nodes.push(currentColumn);
-      continue;
-    }
-
-    // Task (more indented than column)
-    const taskMatch = trimmed.match(/^(\w+)\[([^\]]+)\](?:@\{([^}]+)\})?$/);
-    if (taskMatch && currentColumn && indent > 4) {
-      const [, id, label, metaStr] = taskMatch;
-      const task: GraphNode = {
-        id,
-        type: 'service',
-        label,
-        parent: currentColumn.id,
-      };
-
-      if (metaStr) {
-        const metadata: Record<string, string> = {};
-        const pairs = metaStr.split(',');
-        for (const pair of pairs) {
-          const [key, value] = pair.split(':').map(s => s.trim().replace(/"/g, ''));
-          if (key && value) metadata[key] = value;
-        }
-        task.properties = { metadata };
-      }
-
-      currentColumn.children!.push(task);
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-kanban',
-      name: options.graphName,
-      nodes,
-      edges: [],
-      metadata: { custom: { diagramType: 'kanban' } },
-    });
-}
-
-// ============================================================================
-// Architecture Diagram Parser
-// ============================================================================
-
-function parseArchitecture(lines: string[], options: MermaidParseOptions): ParseResult {
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  const nodeMap = new Map<string, GraphNode>();
-  let edgeCounter = 0;
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith('%%')) continue;
-
-    // Group: group id(icon)[title] in parent
-    const groupMatch = line.match(/^group\s+(\w+)(?:\(([^)]*)\))?\[([^\]]+)\](?:\s+in\s+(\w+))?$/);
-    if (groupMatch) {
-      const [, id, icon, label, parentId] = groupMatch;
-      const node: GraphNode = { id, type: 'group', label, children: [] };
-      if (icon) node.properties = { icon };
-      if (parentId) node.parent = parentId;
-      nodeMap.set(id, node);
-      if (!parentId) nodes.push(node);
-      else {
-        const parent = nodeMap.get(parentId);
-        if (parent?.children) parent.children.push(node);
-      }
-      continue;
-    }
-
-    // Service: service id(icon)[title] in parent
-    const serviceMatch = line.match(/^service\s+(\w+)(?:\(([^)]*)\))?\[([^\]]+)\](?:\s+in\s+(\w+))?$/);
-    if (serviceMatch) {
-      const [, id, icon, label, parentId] = serviceMatch;
-      const node: GraphNode = { id, type: 'service', label };
-      if (icon) node.properties = { icon };
-      if (parentId) node.parent = parentId;
-      nodeMap.set(id, node);
-      if (!parentId) nodes.push(node);
-      else {
-        const parent = nodeMap.get(parentId);
-        if (parent?.children) parent.children.push(node);
-      }
-      continue;
-    }
-
-    // Junction: junction id in parent
-    const junctionMatch = line.match(/^junction\s+(\w+)(?:\s+in\s+(\w+))?$/);
-    if (junctionMatch) {
-      const [, id, parentId] = junctionMatch;
-      const node: GraphNode = { id, type: 'module', label: id };
-      if (parentId) node.parent = parentId;
-      nodeMap.set(id, node);
-      if (!parentId) nodes.push(node);
-      continue;
-    }
-
-    // Edge: id:T <--> B:id or id:L --> R:id
-    const edgeMatch = line.match(/^(\w+)(?:\{(\w+)\})?:([TBLR])\s*(<)?--?(>)?\s*([TBLR]):(\w+)(?:\{(\w+)\})?$/);
-    if (edgeMatch) {
-      const [, src, srcGroup, srcSide, leftArrow, rightArrow, tgtSide, tgt, tgtGroup] = edgeMatch;
-      const edge: GraphEdge = {
-        id: `edge_${++edgeCounter}`,
-        source: src,
-        target: tgt,
-        properties: {
-          sourceSide: srcSide,
-          targetSide: tgtSide,
-          bidirectional: !!leftArrow && !!rightArrow,
-        },
-      };
-      if (srcGroup) edge.properties!.sourceGroup = srcGroup;
-      if (tgtGroup) edge.properties!.targetGroup = tgtGroup;
-      edges.push(edge);
-    }
-  }
-
-  return finishParse([], {
-      version: '3.0.0',
-      id: options.graphId || 'mermaid-architecture',
-      name: options.graphName,
-      nodes,
-      edges,
-      metadata: { custom: { diagramType: 'architecture' } },
-    });
-}

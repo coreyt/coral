@@ -53,7 +53,6 @@ const ELEMENT_TYPES: Readonly<Record<string, string>> = {
   collections: 'module',
   actor: 'actor',
   person: 'actor',
-  usecase: 'module',
   interface: 'external_api',
   boundary: 'external_api',
   control: 'service',
@@ -79,6 +78,7 @@ const DROPPED_DIRECTIVES: ReadonlyArray<[RegExp, string, string]> = [
 const UNSUPPORTED_MARKERS: ReadonlyArray<[RegExp, string, string]> = [
   [/^@start(mindmap|gantt|json|salt|wbs|yaml|ditaa|math)\b/i, 'plantuml.diagram.unsupported', 'not a UML diagram'],
   [/^(start|stop|:.*;)\s*$/i, 'plantuml.activity.unsupported', 'activity diagrams are not supported until Coral has a native uml-activity notation'],
+  [/^(?:usecase\b|\((?!\))[^)]+\)(?:\s+as\s+\w+)?(?:\s*$|\s*[-.<>]))/i, 'plantuml.usecase.unsupported', 'use-case diagrams are not supported until Coral has a native uml-use-case notation'],
 ];
 
 interface C4ElementSpec {
@@ -916,14 +916,14 @@ export function parsePlantUml(source: string, options: PlantUmlParseOptions = {}
       continue;
     }
 
-    // Shorthands: [Component], (Use Case), () "Iface", and :Actor:.
+    // Shorthands: [Component], () "Iface", and :Actor:.
     const shorthand = cleaned.match(
-      /^(?:\[([^\]]+)\]|\((?!\))([^\)]+)\)|\(\)\s*"([^"]+)"|:([^:]+):)(?:\s+as\s+(\w+))?$/
+      /^(?:\[([^\]]+)\]|\(\)\s*"([^"]+)"|:([^:]+):)(?:\s+as\s+(\w+))?$/
     );
     if (shorthand) {
-      const label = (shorthand[1] ?? shorthand[2] ?? shorthand[3] ?? shorthand[4]).trim();
-      const type = shorthand[4] ? 'actor' : shorthand[3] ? 'external_api' : shorthand[2] ? 'module' : 'service';
-      const node = addNode(ctx, type, label, shorthand[5], parent);
+      const label = (shorthand[1] ?? shorthand[2] ?? shorthand[3]).trim();
+      const type = shorthand[3] ? 'actor' : shorthand[2] ? 'external_api' : 'service';
+      const node = addNode(ctx, type, label, shorthand[4], parent);
       if (opensBody) stack.push(node);
       continue;
     }

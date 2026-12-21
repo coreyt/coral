@@ -4,7 +4,7 @@ This document tracks the external diagram formats and feature subsets supported
 by Coral's importers and deterministic transpilers, maintained alongside the
 [importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated:** 2026-12-21 (`chore/importers` — `IMP-10` Structurizr DSL architecture importer)
+> **Last Updated:** 2026-12-21 (`chore/importers` — semantic-parity cleanup & native Mermaid `uml-state`/`erd`/`architecture`/`block` GraphIR 3 lowering)
 
 ---
 
@@ -26,15 +26,12 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | Flowchart | Supported | Supported (`flowchart`, opt-in `block`/`architecture`) | `flowchart`, `graph` |
 | Sequence | Supported | Supported (`uml-sequence`) | `sequenceDiagram`; recursive fragments, notes, activations |
 | Class | Supported | Supported (`uml-class`) | `classDiagram`; `0.2.21` Slice 40 expands enum/modifiers/generics |
-| State | Supported | Supported (`uml-state`, `0.2.17` default / `0.2.8` opt-in) | `stateDiagram`, `stateDiagram-v2` |
-| ER | Supported | Supported (`erd`) | `erDiagram`; legacy `formats/mermaid.ts` ER cardinality migration queued |
-| Timeline | Supported | Not supported | `timeline` |
-| Block | Supported | Not supported | `block-beta` |
-| Packet | Supported | Not supported | `packet-beta` |
-| Kanban | Supported | Not supported | `kanban` |
-| Architecture | Supported | Not supported | `architecture-beta` (editable `@diagram architecture` queued in `IMP-13`) |
+| State | Supported (`uml-state`) | Supported (`uml-state`, `0.2.17` default / `0.2.8` opt-in) | `stateDiagram`, `stateDiagram-v2`; native composites, pseudostates, `direction`, behaviors (`20/20` corpus pass) |
+| ER | Supported (`erd`) | Supported (`erd`) | `erDiagram`; native `entity` + Crow's Foot `sourceEnd`/`targetEnd` markers (`20/20` corpus pass) |
+| Block | Supported (`block`) | Not supported | `block`, `block-beta`; native `block` symbols & compound `block:id` groups (`20/20` corpus pass) |
+| Architecture | Supported (`architecture`) | Not supported | `architecture-beta`; icon-mapped Coral `architecture` types + directional ports (`20/20` corpus pass; editable `@diagram architecture` queued in `IMP-13`) |
 | Mermaid C4 macros | Not supported | Not supported | External C4 input macros lowered to Coral `architecture` queued in `IMP-11` |
-| Gantt / Pie / Quadrant / Requirement / GitGraph / Mindmap / ZenUML / Sankey / XY Chart / Radar / Treemap | Not supported | Not supported | Refused cleanly with diagnostics |
+| Timeline / Packet / Kanban / Gantt / Pie / Quadrant / Requirement / GitGraph / Mindmap / ZenUML / Sankey / XY Chart / Radar / Treemap | Refused cleanly (`mermaid.diagram.unsupported`) | Not supported | No matching native Coral notation yet; tracked in `dev/ROADMAP.md` Converter & Importer Notation Gaps |
 
 ### Mermaid Flowchart Features
 
@@ -90,7 +87,8 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Component, deployment, and use-case elements | Supported | `component`, `node`, `rectangle`, `agent`, `artifact`, `file`, `folder`, `frame`, `package`, `card`, `cloud`, `database`, `storage`, `queue`, `stack`, `collections`, `actor`, `person`, `usecase`, `interface`, `boundary`, `control`, `entity` |
+| Component and deployment elements | Supported | `component`, `node`, `rectangle`, `agent`, `artifact`, `file`, `folder`, `frame`, `package`, `card`, `cloud`, `database`, `storage`, `queue`, `stack`, `collections`, `actor`, `person`, `interface`, `boundary`, `control`, `entity` |
+| Use-case diagrams (`usecase`, `(Use Case)`) | Refused (`plantuml.usecase.unsupported`) | Postponed until Coral has a native `uml-use-case` notation; tracked in `dev/ROADMAP.md` |
 | Nested containers and arrows | Supported | Braced groups and typed/labeled arrows |
 | Dropped directives (`skinparam`, `!include`, `note`, `legend`, `hide`/`show`, `scale`, `header`/`footer`) | Diagnostic-reported | Reported explicitly rather than silently ignored |
 | C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `*_Db`, `*_Queue`, `*_Ext`, `*_Boundary`, `Deployment_Node`, `Rel*`, `BiRel*`, `RelIndex*`) | Supported (`IMP-05`) | Lowered into Coral `architecture` GraphIR 3 (`metadata.notation = "architecture"`) with multi-line calls, named `$key` args, `AddProperty`, and explicit layout/styling diagnostics (`46/49` black-box corpus pass) |
@@ -139,3 +137,4 @@ When landing an importer increment on `chore/importers`:
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML state & ER supported (`IMP-08`) | `IMP-08`: PlantUML `state` (`uml-state`, `20/20` corpus pass) and `er` (IE Crow's Foot + `@startchen`, `erd`, `20/20` corpus pass) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | PlantUML activity postponed (`IMP-09`) | `IMP-09` marked `blocked-on-language-spec` pending native Coral `uml-activity` notation (refused cleanly with `plantuml.activity.unsupported`) |
 | 2026-12-21 | 11.12.2 | 14.1.2 | Structurizr DSL supported (`IMP-10`) | `IMP-10`: Additive `parseStructurizr` importer (`formats/structurizr.ts`) lowering Structurizr DSL workspaces to Coral `architecture` GraphIR 3 (`38/38` corpus pass, `0` warnings) |
+| 2026-12-21 | 11.12.2 | 14.1.2 | Semantic-parity cleanup | Removed downgraded `timeline`/`packet-beta`/`kanban` and PlantUML `usecase` (logged as converter gaps in `dev/ROADMAP.md`); re-implemented Mermaid `stateDiagram` (`uml-state`), `erDiagram` (`erd`), `architecture-beta` (`architecture`), and `block-beta` (`block`) onto native Coral GraphIR 3 (`80/80` corpus pass) |

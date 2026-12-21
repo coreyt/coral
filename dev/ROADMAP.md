@@ -875,3 +875,33 @@ Honest remainder. None of it is claimed as done anywhere else.
 
 Codebase indexing, source navigation, repository workspace ownership,
 codebase-specific MCP tools, and IDE extensions are intentionally excluded.
+
+## Converter & Importer Notation Gaps
+
+Coral's importers follow a strict semantic-parity rule: external diagram types
+are imported only when Coral has a matching (or very close) native notation.
+Diagram types without a native Coral notation are intentionally refused by name
+rather than degraded into generic boxes or lowest-common-denominator
+flowcharts, and remain tracked here as converter gaps until Coral adds native
+language/catalog support:
+
+- **UML Activity (`uml-activity`)** — blocks PlantUML `activity` (`IMP-09`).
+  Needs native fork/join concurrency bars, swimlanes, activity vs. flow final
+  nodes, and send/accept signal actions rather than degrading to generic
+  `flowchart`.
+- **UML Use Case (`uml-use-case`)** — blocks PlantUML `usecase` / `(Use Case)`
+  diagrams (previously degraded to generic `module` boxes).
+- **Timeline (`timeline`)** — blocks Mermaid `timeline` (previously degraded
+  into `group` sections and `module` boxes with hidden `properties.events`).
+- **Network Packet / Bit-Field (`packet`)** — blocks Mermaid `packet-beta`
+  (previously degraded into disconnected `module` boxes without bit-row layout).
+- **Kanban Board (`kanban`)** — blocks Mermaid `kanban` (previously degraded
+  into `group` columns containing `service` nodes).
+- **Other external diagram types without native Coral notations** — Gantt
+  (`gantt` / `@startgantt`), Pie (`pie`), Mindmap & WBS (`mindmap`,
+  `@startmindmap`, `@startwbs`), GitGraph (`gitGraph`), Quadrant
+  (`quadrantChart`), Sankey (`sankey-beta`), XY Chart (`xychart-beta`), Radar
+  (`radar-beta`), Treemap (`treemap-beta`), User Journey (`journey`),
+  Requirement (`requirementDiagram`), and wireframe/data views (`@startsalt`,
+  `@startjson`, `@startyaml`).
+

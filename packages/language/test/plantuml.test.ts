@@ -47,15 +47,6 @@ orders --> billing
       expect(r.graph!.nodes.find((n) => n.label === 'Operator')!.type).toBe('actor');
     });
 
-    it('imports the common use-case shorthand', () => {
-      const r = parsePlantUml('@startuml\n(Place order) as place\n:Customer: --> place\n@enduml');
-
-      expect(r.graph!.nodes.find((node) => node.id === 'place')).toMatchObject({
-        label: 'Place order', type: 'module',
-      });
-      expect(r.graph!.edges).toHaveLength(1);
-    });
-
     it('nests containers', () => {
       const r = parsePlantUml(`@startuml
 package "Platform" as plat {
@@ -142,6 +133,8 @@ component "Outside" as out
     it.each([
       ['@startmindmap\n* Root\n** Child\n@endmindmap', 'plantuml.diagram.unsupported'],
       ['@startgantt\n[Task] lasts 3 days\n@endgantt', 'plantuml.diagram.unsupported'],
+      ['@startuml\n(Place order) as place\n:Customer: --> place\n@enduml', 'plantuml.usecase.unsupported'],
+      ['@startuml\nusecase "Checkout" as uc\n@enduml', 'plantuml.usecase.unsupported'],
     ])('refuses %s', (source, code) => {
       const r = parsePlantUml(source);
 
