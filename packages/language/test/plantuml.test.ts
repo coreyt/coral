@@ -140,9 +140,6 @@ component "Outside" as out
 
   describe('diagram kinds it refuses by name', () => {
     it.each([
-      ['class Order {\n  +place()\n}', 'plantuml.class.unsupported'],
-      ['class Order\nclass Refund\nOrder --> Refund', 'plantuml.class.unsupported'],
-      ['Order <|-- Refund', 'plantuml.class.unsupported'],
       ['[*] --> Idle', 'plantuml.state.unsupported'],
       ['state Idle\nstate Running\nIdle --> Running', 'plantuml.state.unsupported'],
     ])('refuses %s', (body, code) => {
@@ -153,7 +150,7 @@ component "Outside" as out
     });
 
     it('refuses rather than returning a confidently empty graph', () => {
-      const r = parsePlantUml('@startuml\nclass Order\nclass Refund\nOrder --> Refund\n@enduml');
+      const r = parsePlantUml('@startuml\nstate Idle\nstate Running\nIdle --> Running\n@enduml');
 
       expect(r.success).toBe(false);
       expect(r.errors.length).toBeGreaterThan(0);
@@ -395,5 +392,116 @@ end note
     expect(r.graph?.edges[1]).toMatchObject({ source: 'Server', target: 'Client', type: 'return', label: 'SYN-ACK' });
     expect(r.graph?.interaction?.fragments?.[0].kind).toBe('loop');
     expect(r.graph?.interaction?.notes?.[0].text).toContain('Encrypted channel');
+  });
+});
+
+describe('IMP-07: PlantUML class diagrams lowered to GraphIR 3 classifiers', () => {
+  it('lowers classes, abstract classes, interfaces, enums, members, packages, and UML relationship ends', () => {
+    const r = parsePlantUml(`@startuml
+title Commerce Domain
+package "Billing" {
+  abstract class Account {
+    -id: string
+    +{static} create(owner: string): Account
+    +{abstract} balance(): Money
+  }
+  interface Payable {
+    +pay(amount: Money): boolean
+  }
+  enum OrderStatus {
+    PENDING
+    PAID
+    CANCELLED
+  }
+}
+class Order {
+  -total: Money
+  +submit(): void
+}
+class LineItem
+Order : +currency: string
+
+Account <|-- Order
+Payable <|.. Order
+Order "1" *-- "1..*" LineItem : contains
+Order --> OrderStatus : status
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.name).toBe('Commerce Domain');
+    expect(r.graph?.metadata?.notation).toBe('uml-class');
+    expect(r.graph?.profile).toEqual({ id: 'uml', kind: 'class', version: '1.0.0' });
+
+    const pkg = r.graph?.nodes.find((n) => n.label === 'Billing');
+    expect(pkg?.type).toBe('group');
+    const account = pkg?.children?.find((n) => n.id === 'Account');
+    const payable = pkg?.children?.find((n) => n.id === 'Payable');
+    const status = pkg?.children?.find((n) => n.id === 'OrderStatus');
+    const order = r.graph?.nodes.find((n) => n.id === 'Order');
+
+    expect(account?.classifier?.modifiers).toContain('abstract');
+    expect(payable?.classifier?.kind).toBe('interface');
+    expect(status?.classifier?.kind).toBe('enum');
+    const litComp = status?.classifier?.compartments.find((c) => c.kind === 'literals');
+    expect(litComp && 'items' in litComp ? litComp.items.map((x) => x.name) : []).toEqual([
+      'PENDING',
+      'PAID',
+      'CANCELLED',
+    ]);
+
+    const orderAttrs = order?.classifier?.compartments.find((c) => c.kind === 'attributes');
+    expect(orderAttrs && 'items' in orderAttrs ? orderAttrs.items.map((x) => x.name) : []).toEqual([
+      'total',
+      'currency',
+    ]);
+
+    expect(r.graph?.edges).toHaveLength(4);
+    expect(r.graph?.edges[0]).toMatchObject({
+      source: 'Order',
+      target: 'Account',
+      targetEnd: expect.objectContaining({ marker: { kind: 'triangle', fill: 'open' } }),
+    });
+    expect(r.graph?.edges[1]).toMatchObject({
+      source: 'Order',
+      target: 'Payable',
+      style: { lineStyle: 'dashed' },
+      targetEnd: expect.objectContaining({ marker: { kind: 'triangle', fill: 'open' } }),
+    });
+    expect(r.graph?.edges[2]).toMatchObject({
+      source: 'Order',
+      target: 'LineItem',
+      label: 'contains',
+      sourceEnd: expect.objectContaining({
+        multiplicity: { lower: 1, upper: 1 },
+        marker: { kind: 'diamond', fill: 'filled' },
+      }),
+      targetEnd: expect.objectContaining({
+        multiplicity: { lower: 1, upper: '*' },
+      }),
+    });
+  });
+
+  it('handles inline #style annotations and inline extends/implements clauses', () => {
+    const r = parsePlantUml(`@startuml
+class Service #line:green;back:lightblue
+class SpecialService extends Service #line.bold
+interface Auditable
+class AuditLog implements Auditable #back:lightgreen|yellow;header:blue/red
+@enduml`);
+
+    expect(r.success).toBe(true);
+    expect(r.graph?.nodes.map((n) => n.id)).toEqual(['Service', 'SpecialService', 'Auditable', 'AuditLog']);
+    expect(r.graph?.edges).toHaveLength(2);
+    expect(r.graph?.edges[0]).toMatchObject({
+      source: 'SpecialService',
+      target: 'Service',
+      targetEnd: { marker: { kind: 'triangle', fill: 'open' } },
+    });
+    expect(r.graph?.edges[1]).toMatchObject({
+      source: 'AuditLog',
+      target: 'Auditable',
+      style: { lineStyle: 'dashed' },
+      targetEnd: { marker: { kind: 'triangle', fill: 'open' } },
+    });
   });
 });

@@ -23,6 +23,7 @@ import type {
 import { finishParse, parseDiagnostic, type ParseDiagnostic } from '../diagnostics.js';
 import { IdAllocator, allocateEdgeId } from '../ids.js';
 import { isPlantUmlSequenceSource, parsePlantUmlSequence } from './plantumlSequence.js';
+import { isPlantUmlClassSource, parsePlantUmlClass } from './plantumlClass.js';
 
 export type PlantUmlParseOptions = ParseOptions;
 
@@ -71,8 +72,6 @@ const DROPPED_DIRECTIVES: ReadonlyArray<[RegExp, string, string]> = [
 /** Marker constructs for diagram kinds this importer cannot yet represent. */
 const UNSUPPORTED_MARKERS: ReadonlyArray<[RegExp, string, string]> = [
   [/^@start(mindmap|gantt|json|salt|wbs|yaml|ditaa|math)\b/i, 'plantuml.diagram.unsupported', 'not a UML diagram'],
-  [/^(class|abstract\s+class|enum|annotation)\s+(?:"[^"]+"|[^\s{]+)/i, 'plantuml.class.unsupported', 'class diagrams are not supported'],
-  [/(<\|--|\*--|o--|\.\.\|>)/, 'plantuml.class.unsupported', 'class relationships are not supported'],
   [/^(start|stop|:.*;)\s*$/i, 'plantuml.activity.unsupported', 'activity diagrams are not supported'],
   [/^\[\*\]\s*-->/, 'plantuml.state.unsupported', 'state diagrams are not supported'],
   [/^state\s+(?:"[^"]+"|[^\s{]+)/i, 'plantuml.state.unsupported', 'state diagrams are not supported'],
@@ -686,6 +685,9 @@ function handleC4Macro(
 export function parsePlantUml(source: string, options: PlantUmlParseOptions = {}): ParseResult {
   if (isPlantUmlSequenceSource(source)) {
     return parsePlantUmlSequence(source, options);
+  }
+  if (isPlantUmlClassSource(source)) {
+    return parsePlantUmlClass(source, options);
   }
 
   const ctx: Ctx = {
