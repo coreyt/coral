@@ -37,7 +37,7 @@ Generate Coral text that an author can save, edit, and reopen exactly.
 
 ## Document-local symbols
 
-Language 1.3.0 in `packages/language/SPEC.md` is the joined authority.
+Language 1.4.0 in `packages/language/SPEC.md` is the joined authority.
 Saved source defaults to 0.2.8; retain an explicit `@coralVersion "0.2.9"`
 when using `@symbol` definitions and `[symbol: "local.<id>"]`. Preserve the
 complete artwork block, metadata, anchor and port ownership. Use supplied or

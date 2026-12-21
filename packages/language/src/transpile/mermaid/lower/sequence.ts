@@ -122,7 +122,7 @@ function mapSequenceArrow(
 
 export function lowerSequence(
   ast: SequenceAst,
-  options: { mode: TranspileMode; maxNestingDepth: number; comments: string[] },
+  options: { mode: TranspileMode; maxNestingDepth: number; targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
   const idMap = createNullMap<string>();
@@ -756,7 +756,7 @@ export function lowerSequence(
   return {
     ir: {
       notation: 'uml-sequence',
-      edition: '0.2.14',
+      edition: options.targetEdition === '0.2.21' ? '0.2.21' : '0.2.14',
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       sequence: { participants, groups, items },
     },

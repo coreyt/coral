@@ -3283,25 +3283,25 @@
         "pointer": "#/$defs/ClassifierCompartment/oneOf/3/properties/id",
         "record": "ClassifierCompartment",
         "field": "id",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-class enum literals { ... } compartment.",
+        "operation": "Preserved in Edition 0.2.21 saved source and successor projection."
       },
       {
         "pointer": "#/$defs/ClassifierCompartment/oneOf/3/properties/kind",
         "record": "ClassifierCompartment",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-class enum literals { ... } compartment.",
+        "operation": "Preserved in Edition 0.2.21 saved source and successor projection."
       },
       {
         "pointer": "#/$defs/ClassifierCompartment/oneOf/3/properties/items",
         "record": "ClassifierCompartment",
         "field": "items",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-class enum literals { ... } compartment.",
+        "operation": "Preserved in Edition 0.2.21 saved source and successor projection."
       },
       {
         "pointer": "#/$defs/Classifier/properties/kind",
@@ -3395,41 +3395,41 @@
         "pointer": "#/$defs/Classifier/allOf/2/if/properties/kind",
         "record": "Classifier",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Upstream enum classifier validation branch is outside saved-source edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "derived",
+        "syntax": "Schema validation predicate for Edition 0.2.21 enum classifier compartments.",
+        "operation": "Validated by schema/Core 0.2.5; no independent saved-source spelling."
       },
       {
         "pointer": "#/$defs/Classifier/allOf/2/then/properties/compartments",
         "record": "Classifier",
         "field": "compartments",
-        "text": "unsupported",
-        "syntax": "Upstream enum classifier validation branch is outside saved-source edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "derived",
+        "syntax": "Schema validation predicate for Edition 0.2.21 enum classifier compartments.",
+        "operation": "Validated by schema/Core 0.2.5; no independent saved-source spelling."
       },
       {
         "pointer": "#/$defs/Classifier/allOf/2/then/properties/compartments/allOf/0/contains/properties/kind",
         "record": "Classifier",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Upstream enum classifier validation branch is outside saved-source edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "derived",
+        "syntax": "Schema validation predicate for Edition 0.2.21 enum classifier compartments.",
+        "operation": "Validated by schema/Core 0.2.5; no independent saved-source spelling."
       },
       {
         "pointer": "#/$defs/Classifier/allOf/2/then/properties/compartments/allOf/1/contains/properties/kind",
         "record": "Classifier",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Upstream enum classifier validation branch is outside saved-source edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "derived",
+        "syntax": "Schema validation predicate for Edition 0.2.21 enum classifier compartments.",
+        "operation": "Validated by schema/Core 0.2.5; no independent saved-source spelling."
       },
       {
         "pointer": "#/$defs/Classifier/allOf/2/then/properties/compartments/allOf/2/not/contains/properties/kind",
         "record": "Classifier",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Upstream enum classifier validation branch is outside saved-source edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "derived",
+        "syntax": "Schema validation predicate for Edition 0.2.21 enum classifier compartments.",
+        "operation": "Validated by schema/Core 0.2.5; no independent saved-source spelling."
       },
       {
         "pointer": "#/$defs/Multiplicity/properties/lower",
@@ -3843,65 +3843,65 @@
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/id",
         "record": "InteractionMessageSuccessor",
         "field": "id",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/kind",
         "record": "InteractionMessageSuccessor",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/senderParticipantId",
         "record": "InteractionMessageSuccessor",
         "field": "senderParticipantId",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/missingReceiver",
         "record": "InteractionMessageSuccessor",
         "field": "missingReceiver",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/id",
         "record": "InteractionMessageSuccessor",
         "field": "id",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/kind",
         "record": "InteractionMessageSuccessor",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/missingSender",
         "record": "InteractionMessageSuccessor",
         "field": "missingSender",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/receiverParticipantId",
         "record": "InteractionMessageSuccessor",
         "field": "receiverParticipantId",
-        "text": "unsupported",
-        "syntax": "Reserved upstream successor branch has no saved-source authoring form in edition 0.2.8.",
-        "operation": "Source projection and target admission are separate. @coral-viz/render#printSuccessorSource028 is bounded: exact catalog validation and semantic reparse equality are necessary; recursive interaction always refuses with coral.writer028.successor.unsupported. An authored field is not a general writer capability."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionGuardSuccessor/properties/id",
@@ -4587,41 +4587,41 @@
         "pointer": "#/$defs/GraphNode/properties/stateBehaviors",
         "record": "GraphNode",
         "field": "stateBehaviors",
-        "text": "unsupported",
-        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
-        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-state behaviors { entry|do|exit \"...\" } compartment.",
+        "operation": "Promoted from GraphIR 3 staging property to first-class GraphIR 4 GraphNode.stateBehaviors in Edition 0.2.21."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/1/properties/label",
         "record": "InteractionMessageSuccessor",
         "field": "label",
-        "text": "unsupported",
-        "syntax": "Reserved lost-message label branch; not yet authored in installed Coral editions (scheduled for Slice 40).",
-        "operation": "Refuse or leave unauthored until Slice 40 adds Edition 0.2.21 lost-message label support."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/InteractionMessageSuccessor/oneOf/2/properties/label",
         "record": "InteractionMessageSuccessor",
         "field": "label",
-        "text": "unsupported",
-        "syntax": "Reserved found-message label branch; not yet authored in installed Coral editions (scheduled for Slice 40).",
-        "operation": "Refuse or leave unauthored until Slice 40 adds Edition 0.2.21 found-message label support."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-sequence lost/found single-endpoint wildcard message (* -> p or p -> *).",
+        "operation": "Projected directly to GraphIR 4 interaction.messages with interactionCapabilities [\"missing-end\"]; GraphIR 3 staging withheld."
       },
       {
         "pointer": "#/$defs/StateBehavior/properties/kind",
         "record": "StateBehavior",
         "field": "kind",
-        "text": "unsupported",
-        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
-        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-state behaviors { entry|do|exit \"...\" } compartment.",
+        "operation": "Promoted from GraphIR 3 staging property to first-class GraphIR 4 GraphNode.stateBehaviors in Edition 0.2.21."
       },
       {
         "pointer": "#/$defs/StateBehavior/properties/text",
         "record": "StateBehavior",
         "field": "text",
-        "text": "unsupported",
-        "syntax": "Not yet authored in installed Coral editions; scheduled for Edition 0.2.21 (Slice 40).",
-        "operation": "Preserved as unsupported until Slice 40 adds Edition 0.2.21 behaviors block authoring and validation."
+        "text": "authored",
+        "syntax": "Edition 0.2.21 uml-state behaviors { entry|do|exit \"...\" } compartment.",
+        "operation": "Promoted from GraphIR 3 staging property to first-class GraphIR 4 GraphNode.stateBehaviors in Edition 0.2.21."
       }
     ]
   }

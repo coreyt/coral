@@ -18,7 +18,7 @@ const requiredPages = [
   'docs/embed/how-to/render-in-a-browser.md',
   'docs/embed/how-to/embed-the-react-editor.md',
   ...[
-    'viz-api', 'render-api', 'language-api', 'language-specification-1.3.0', 'mcp-server', 'tree-sitter',
+    'viz-api', 'render-api', 'language-api', 'language-specification-1.4.0', 'mcp-server', 'tree-sitter',
   ].map((name) => `docs/embed/reference/${name}.md`),
   'docs/use/index.md', 'docs/use/get-started.md',
   ...[

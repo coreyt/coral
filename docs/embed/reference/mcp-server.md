@@ -128,7 +128,7 @@ limit. That is an absence of a guarantee, not a promise of unlimited capacity;
 clients should enforce their own bounds and cancellation policy.
 
 Reference owners: [Language Specification
-1.3.0](language-specification-1.3.0.md), [Language evolution
+1.4.0](language-specification-1.4.0.md), [Language evolution
 policy](../../contribute/reference/language-evolution.md).
 
 For text output, set `options.profile` to `document` or `comment`. The

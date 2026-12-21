@@ -6,7 +6,7 @@ deploy the exact retained Pages artifact; final execution belongs to Slice 100.
 The active 0.2.20 release workspace uses public GraphIR Core 0.2.5 and prepares
 frozen 0.2.20 package/site artifacts. Publication requires the exact-source
 final matrix and explicit release execution authorization. Source edition 0.2.8
-and [Language Specification 1.3.0](../../embed/reference/language-specification-1.3.0.md)
+and [Language Specification 1.4.0](../../embed/reference/language-specification-1.4.0.md)
 remain independent of the package version.
 
 `npm run verify` covers the local source/contracts/unit/native checks. Browser,

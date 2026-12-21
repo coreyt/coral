@@ -9,7 +9,7 @@ const allowedContainers = new Set(['code-group', 'danger', 'details', 'info', 't
 // Mechanical transclusion is limited to these canonical language references.
 // Other comments/includes remain prohibited on public Markdown surfaces.
 const canonicalIncludes = new Map([
-  ['docs/embed/reference/language-specification-1.3.0.md', {
+  ['docs/embed/reference/language-specification-1.4.0.md', {
     directive: '<!-- @include: ../../../packages/language/SPEC.md{3,} -->',
     target: '../../../packages/language/SPEC.md', startLine: 3,
   }],

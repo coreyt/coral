@@ -1,0 +1,20 @@
+@diagram uml-class
+@coralVersion "0.2.21"
+Status enum {
+  literals {
+    OPEN
+    CLOSED = "closed"
+  }
+}
+Order class [abstract, static] {
+  attributes {
+    - items: List<OrderItem> [static, readonly]
+    + tags: String[] [derived]
+    + rawTag
+  }
+  operations {
+    + snapshot(keys: String[], raw): Map<String, List<Object>> [abstract]
+  }
+}
+n1 note as "Immutable status values"
+n1 -> Status [annotation]

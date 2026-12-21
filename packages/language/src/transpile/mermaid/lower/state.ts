@@ -4,6 +4,7 @@ import type {
   CoralLayoutDirection,
   CoralNodeIr,
   CoralSourceIr,
+  CoralStateBehaviorIr,
   StateTargetEdition,
   TranspileDiagnostic,
   TranspileSourceRange,
@@ -34,21 +35,39 @@ export function lowerStateDiagram(
   if (options.stateTargetEdition === '0.2.8') {
     return lowerState028(ast, options.comments, diagnostics);
   }
-  return lowerState0217(ast, options.comments, diagnostics);
+  return lowerState0217(ast, options.comments, diagnostics, options.stateTargetEdition);
 }
 
 // ============================================================================
-// Edition 0.2.17: Full Visual & Hierarchical UML State
+// Edition 0.2.17 / 0.2.21: Full Visual & Hierarchical UML State
 // ============================================================================
+
+const PSEUDOSTATES_0221 = new Set(['history', 'deepHistory', 'entryPoint', 'exitPoint', 'terminate']);
 
 interface StateNode0217 {
   rawId: string;
   localCoralId: string;
   qualifiedCoralId: string;
-  kind: 'initial' | 'state' | 'final' | 'choice' | 'fork' | 'join' | 'composite' | 'note';
+  kind:
+    | 'initial'
+    | 'state'
+    | 'final'
+    | 'choice'
+    | 'fork'
+    | 'join'
+    | 'history'
+    | 'deepHistory'
+    | 'entryPoint'
+    | 'exitPoint'
+    | 'terminate'
+    | 'composite'
+    | 'region'
+    | 'note';
+  isOrthogonalRegion?: boolean;
   label?: string;
   explicitLabel: boolean;
   descriptions: string[];
+  behaviors: CoralStateBehaviorIr[];
   classes: string[];
   childrenOrder: StateNode0217[];
   childrenByRaw: Map<string, StateNode0217>;
@@ -73,7 +92,9 @@ function lowerState0217(
   ast: StateAst,
   comments: string[],
   diagnostics: TranspileDiagnostic[],
+  edition: '0.2.17' | '0.2.21' = '0.2.17',
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
+  const admits0221 = edition === '0.2.21';
   const idMap = createNullMap<string>();
   const rootChildren: StateNode0217[] = [];
   const rootByRaw = new Map<string, StateNode0217>();
@@ -148,6 +169,7 @@ function lowerState0217(
       ...(fallbackLabel !== undefined ? { label: fallbackLabel } : {}),
       explicitLabel: false,
       descriptions: [],
+      behaviors: [],
       classes: [],
       childrenOrder: [],
       childrenByRaw: new Map(),
@@ -171,6 +193,7 @@ function lowerState0217(
       kind: 'initial',
       explicitLabel: false,
       descriptions: [],
+      behaviors: [],
       classes: [],
       childrenOrder: [],
       childrenByRaw: new Map(),
@@ -193,6 +216,7 @@ function lowerState0217(
       kind: 'final',
       explicitLabel: false,
       descriptions: [],
+      behaviors: [],
       classes: [],
       childrenOrder: [],
       childrenByRaw: new Map(),
@@ -243,7 +267,17 @@ function lowerState0217(
           break;
         }
         case 'pseudostate': {
-          ensureStateInScope(scope, stmt.rawId, stmt.range, stmt.pseudoKind);
+          if (!admits0221 && PSEUDOSTATES_0221.has(stmt.pseudoKind)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'mermaid.state.pseudostate.degraded',
+              message: `Pseudostate "<<${stmt.pseudoKind}>>" on "${stmt.rawId}" degraded to plain "state" in Coral 0.2.17 uml-state.`,
+              range: stmt.range,
+            });
+            ensureStateInScope(scope, stmt.rawId, stmt.range, 'state');
+          } else {
+            ensureStateInScope(scope, stmt.rawId, stmt.range, stmt.pseudoKind);
+          }
           break;
         }
         case 'composite': {
@@ -262,13 +296,62 @@ function lowerState0217(
             byRaw: comp.childrenByRaw,
             taken: comp.takenLocalIds,
           };
-          walk(stmt.body, childScope);
+          if (admits0221 && stmt.body.some((item) => item.kind === 'concurrency')) {
+            const segments: StateStmt[][] = [[]];
+            for (const item of stmt.body) {
+              if (item.kind === 'concurrency') segments.push([]);
+              else segments[segments.length - 1]!.push(item);
+            }
+            let regSeq = 0;
+            for (const seg of segments) {
+              if (seg.length === 0) continue;
+              const regId = allocateUniqueId(`region_${++regSeq}`, comp.takenLocalIds);
+              const regQualified = `${comp.qualifiedCoralId}.${regId}`;
+              const regNode: StateNode0217 = {
+                rawId: regId,
+                localCoralId: regId,
+                qualifiedCoralId: regQualified,
+                kind: 'region',
+                isOrthogonalRegion: true,
+                explicitLabel: false,
+                descriptions: [],
+                behaviors: [],
+                classes: [],
+                childrenOrder: [],
+                childrenByRaw: new Map(),
+                takenLocalIds: new Set(),
+                range: seg[0]!.range,
+              };
+              comp.childrenOrder.push(regNode);
+              const regScope: ScopeCtx = {
+                parent: childScope,
+                path: [...childScope.path, regId],
+                qualifiedPrefix: regQualified,
+                children: regNode.childrenOrder,
+                byRaw: regNode.childrenByRaw,
+                taken: regNode.takenLocalIds,
+              };
+              walk(seg, regScope);
+            }
+          } else {
+            walk(stmt.body, childScope);
+          }
           break;
         }
         case 'description': {
           const node = ensureStateInScope(scope, stmt.rawId, stmt.range, 'state');
           const text = normalizeMermaidText(stmt.rawText, diagnostics, stmt.range);
-          if (text) node.descriptions.push(text);
+          if (text) {
+            const behaviorMatch = admits0221 ? /^(entry|do|exit)\s*\/\s*(.+)$/i.exec(text) : null;
+            if (behaviorMatch && behaviorMatch[2]!.trim().length > 0) {
+              node.behaviors.push({
+                kind: behaviorMatch[1]!.toLowerCase() as 'entry' | 'do' | 'exit',
+                text: behaviorMatch[2]!.trim(),
+              });
+            } else {
+              node.descriptions.push(text);
+            }
+          }
           break;
         }
         case 'transition': {
@@ -307,6 +390,7 @@ function lowerState0217(
             label: text,
             explicitLabel: true,
             descriptions: [],
+            behaviors: [],
             classes: [],
             childrenOrder: [],
             childrenByRaw: new Map(),
@@ -374,17 +458,21 @@ function lowerState0217(
     return {
       id: node.localCoralId,
       kind: node.kind,
+      ...(node.isOrthogonalRegion ? { isOrthogonalRegion: true } : {}),
       ...(shouldEmitLabel ? { label: node.label } : {}),
       ...(description ? { description } : {}),
       ...(styleStr ? { style: styleStr } : {}),
-      ...(node.kind === 'composite' ? { children: node.childrenOrder.map(toCoralNode) } : {}),
+      ...(node.behaviors.length > 0 ? { behaviors: node.behaviors } : {}),
+      ...(node.kind === 'composite' || node.isOrthogonalRegion
+        ? { children: node.childrenOrder.map(toCoralNode) }
+        : {}),
     };
   };
 
   return {
     ir: {
       notation: 'uml-state',
-      edition: '0.2.17',
+      edition,
       ...(rootDirection ? { direction: rootDirection } : {}),
       ...(comments.length > 0 ? { comments } : {}),
       nodes: rootChildren.map(toCoralNode),

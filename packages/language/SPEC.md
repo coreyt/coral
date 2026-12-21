@@ -1,9 +1,10 @@
-# Coral Language Specification 1.3.0
+# Coral Language Specification 1.4.0
 
-Status: normative for Coral Language **1.3.0** in Coral 0.2.9.
-This edition reconciles the existing saved-source and deliberate graph-
-interchange contracts. It does not introduce a new source spelling or change
-canonical printer output.
+Status: normative for Coral Language **1.4.0** (saved-source editions `0.2.8`
+through `0.2.21` and explicit graph-interchange).
+This edition documents Edition `0.2.21` saved-source syntax additions and the
+opt-in Graph-Interchange bare `:port` shorthand. It preserves existing edition
+gating (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) and canonical printer defaults.
 
 ## 1. Authority and scope
 
@@ -19,7 +20,7 @@ The package distributes this document and the following normative assets:
 
 | Asset | Contract |
 | --- | --- |
-| `spec/grammar-028.ebnf` | Saved `@diagram` source editions 0.2.8 and 0.2.9, including version-gated symbol productions and separate semantic/capability checks |
+| `spec/grammar-028.ebnf` | Saved `@diagram` source editions 0.2.8 through 0.2.21, including version-gated symbol and 0.2.21 productions and separate semantic/capability checks |
 | `spec/grammar.ebnf` | Explicit graph-interchange syntax; see the G sections below |
 | `spec/diagnostics.json` | Stable diagnostic codes, phases and dispositions for the declared entry points |
 | `spec/behavior-matrix.json` | Entry-point behavior, supported/limited results and declared tooling subsets |
@@ -35,11 +36,11 @@ conformance to a different candidate.
 
 ### 1.1 Independent identities
 
-| Identity | Meaning in Coral 0.2.9 |
+| Identity | Meaning in Coral Language 1.4.0 |
 | --- | --- |
-| Language `1.3.0` | This joined specification; exposed as `CORAL_LANGUAGE_VERSION` |
-| Coral package `0.2.9` | Packaging/API release; does not select a source/header edition |
-| Source/header `0.2.8` / `0.2.9` | Default saved-source edition / explicitly pinned user-symbol extension |
+| Language `1.4.0` | This joined specification; exposed as `CORAL_LANGUAGE_VERSION` |
+| Coral package `0.2.x` | Packaging/API release; does not select a source/header edition |
+| Source/header `0.2.8` / `0.2.9` / `0.2.14` / `0.2.17` / `0.2.21` | Default saved-source edition and explicitly pinned extensions |
 | Profile and catalog versions/digests | Exact installed interpretation identities, selected through the header manifest |
 | GraphIR `3.0.0` | Released graph interchange and optional staging/display carrier |
 | GraphIR `4.0.0` candidate | Typed portable successor representation shipped separately inside Core 0.2.5 |
@@ -203,6 +204,38 @@ Supported flowchart character output uses a labelled process-box fallback for
 local symbols; it does not reproduce SVG detail or infer artwork meaning. This
 does not add character rendering for other symbol-bearing notations.
 
+### 3.2 Edition 0.2.21 saved-source additions
+
+An explicit `@coralVersion "0.2.21"` admits the following additive forms while
+keeping editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` strictly unchanged:
+
+- **Infrastructure provider `"k8s"`:** `[provider: "k8s"]` (exact lowercase)
+  is admitted on infrastructure nodes alongside the 0.2.14 provider set.
+- **UML classifiers and members:** `enum` admits a `literals { ... }`
+  compartment (each entry `NAME` or `NAME = "value"`; `attributes` is
+  disallowed on `enum`). Classifiers admit bracket modifiers `[abstract]`,
+  `[static]`. Attributes, operation parameters, and return types accept
+  recursive generic (`List<OrderItem>`, `Map<String, List<Object>>`) and array
+  (`String[]`) types, and attributes/parameters may omit `: Type`. Members admit
+  trailing `[abstract, static, readonly, derived]`. `uml-class` admits `note`
+  nodes with `[annotation]` edges.
+- **UML state behaviors, orthogonal regions, and pseudostates:** `state`,
+  `composite`, and `group` admit a `behaviors { entry|do|exit "..." }`
+  compartment (promoted to GraphIR 4 `GraphNode.stateBehaviors`). `composite`
+  and `group` admit nested orthogonal `[id =] region ["Label"] { ... }` blocks;
+  top-level `region state as "US-East"` remains a leaf state. Five pseudostates
+  are admitted: `history`, `deepHistory`, `entryPoint`, `exitPoint`, and
+  `terminate`.
+- **ERD column comments:** columns in `columns { ... }` admit trailing
+  `as "comment"` text; `as` remains valid as a column name or type, and
+  `erd_column_type` accepts non-numeric arguments such as `varchar(max)`.
+- **UML sequence lost/found messages:** `client -> * [lost] as "..."` and
+  `* -> client [found] as "..."` are admitted in `uml-sequence`. The `[lost]`
+  and `[found]` tags are optional when inferred from `*`; both-wildcard, port,
+  reverse/dashed operator, mismatched tag, and empty-label forms receive located
+  diagnostics. Projection emits GraphIR 4 `interaction.messages` directly with
+  `interactionCapabilities: ["missing-end"]` and withholds GraphIR 3 staging.
+
 ## 4. Saved relationships, classifiers and sequences
 
 Edges retain written first and second endpoints, including qualified semantic
@@ -317,11 +350,13 @@ checking another layer's result.
 
 ## 7. Round-trip and compatibility guarantees
 
-Language 1.3.0 joins existing approved behavior. It does not reinterpret older
-`@graph` text as saved `@diagram`, change `as` from a label to an ID in saved
-source, or make the two grammars interchangeable. Existing graph-interchange
-canonical output and the bounded `0.2.8-preview` option remain explicit. The
-G sections define the graph contract and its historical 1.0/1.1 removals.
+Language 1.4.0 joins existing approved behavior with edition-gated `0.2.21`
+syntax and opt-in Graph-Interchange `:port` shorthand. It does not reinterpret
+older `@graph` text as saved `@diagram`, change `as` from a label to an ID in
+saved source, or make the two grammars interchangeable. Existing
+graph-interchange canonical output and the bounded `0.2.8-preview` option remain
+explicit. The G sections define the graph contract and its historical 1.0/1.1
+removals.
 
 Exact saved bytes round-trip through save/reopen. Explicit formatting preserves
 non-indentation bytes and is idempotent. Supported model writers preserve their
@@ -663,6 +698,15 @@ Attribute and `data.properties` keys beginning `_` are reserved and are the
 error `coral.edge.reserved-key.invalid`. They never become authored GraphIR
 properties.
 
+In graph interchange, an endpoint may attach a bare port identifier directly
+after its node reference (`api:out -> db:access`, `"api:1":out -> "db:2":access`,
+or `api:out(1..* "role") -> db:access`). Quoted or empty shorthand ports produce
+`coral.edge.port.invalid`, and combining `:port` shorthand with
+`data {"sourcePort":...}` or `data {"targetPort":...}` on the same endpoint
+produces `coral.edge.port.conflict`. Canonical printing emits
+`data {"sourcePort":...}` by default; `portShorthand: true` emits `:port` for
+bare identifiers.
+
 ## G.7. Spatial language tiers
 
 ### G.7.1 Label placement
@@ -926,9 +970,9 @@ Saved GraphIR documents are not Coral source and are unaffected.
 minor version may remove or reject previously accepted spellings. Every such
 change is listed in `CHANGELOG.md` and in this section. That historical removal
 shipped as Language 1.1.0 under this exception.
-Language 1.3.0 retains those removals and their approved diagnostic wording,
-including historical Language 1.2.0 text. Advancing the specification identity
-does not rewrite an existing diagnostic.
+Language 1.4.0 retains those removals and their approved diagnostic wording,
+including historical Language 1.2.0 and 1.3.0 text. Advancing the specification
+identity does not rewrite an existing diagnostic.
 
 Package version changes do not implicitly change the language. Outside the
 pre-1.0 exception, a breaking grammar/semantic change increments the language

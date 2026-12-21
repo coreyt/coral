@@ -1,0 +1,151 @@
+{
+  "version": "3.0.0",
+  "id": "coral-graph",
+  "nodes": [
+    {
+      "id": "Status",
+      "type": "enum",
+      "label": "Status",
+      "classifier": {
+        "kind": "enum",
+        "name": "Status",
+        "compartments": [
+          {
+            "id": "name",
+            "kind": "name"
+          },
+          {
+            "id": "literals_1",
+            "kind": "literals",
+            "items": [
+              {
+                "id": "literal_1",
+                "kind": "literal",
+                "name": "OPEN"
+              },
+              {
+                "id": "literal_2",
+                "kind": "literal",
+                "name": "CLOSED",
+                "value": "closed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "Order",
+      "type": "class",
+      "label": "Order",
+      "classifier": {
+        "kind": "class",
+        "name": "Order",
+        "modifiers": [
+          "abstract",
+          "static"
+        ],
+        "compartments": [
+          {
+            "id": "name",
+            "kind": "name"
+          },
+          {
+            "id": "attributes_1",
+            "kind": "attributes",
+            "items": [
+              {
+                "id": "attribute_1",
+                "kind": "attribute",
+                "visibility": "private",
+                "name": "items",
+                "type": "List<OrderItem>",
+                "modifiers": [
+                  "static",
+                  "readonly"
+                ]
+              },
+              {
+                "id": "attribute_2",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "tags",
+                "type": "String[]",
+                "modifiers": [
+                  "derived"
+                ]
+              },
+              {
+                "id": "attribute_3",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "rawTag"
+              }
+            ]
+          },
+          {
+            "id": "operations_2",
+            "kind": "operations",
+            "items": [
+              {
+                "id": "operation_4",
+                "kind": "operation",
+                "visibility": "public",
+                "name": "snapshot",
+                "parameters": [
+                  {
+                    "name": "keys",
+                    "type": "String[]"
+                  },
+                  {
+                    "name": "raw"
+                  }
+                ],
+                "returnType": "Map<String, List<Object>>",
+                "modifiers": [
+                  "abstract"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "n1",
+      "type": "note",
+      "label": "Immutable status values"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1",
+      "source": "n1",
+      "target": "Status",
+      "type": "annotation",
+      "sourceEnd": {
+        "marker": {
+          "kind": "none",
+          "fill": "unspecified"
+        }
+      },
+      "targetEnd": {
+        "marker": {
+          "kind": "arrow",
+          "fill": "open"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "notation": "uml-class",
+    "custom": {
+      "coralEdition": "0.2.21"
+    }
+  },
+  "profile": {
+    "id": "uml",
+    "kind": "class",
+    "version": "1.0.0"
+  }
+}

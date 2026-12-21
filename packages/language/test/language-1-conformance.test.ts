@@ -14,7 +14,7 @@ import type { DiagnosticRange, DiagnosticRelatedLocation } from '../src/diagnost
 interface ConformanceCase {
   id: string;
   category: 'valid' | 'invalid' | 'canonical' | 'roundtrip';
-  entryPoint: 'graph-interchange' | 'saved-source' | 'saved-source-029' | 'source-format';
+  entryPoint: 'graph-interchange' | 'saved-source' | 'saved-source-029' | 'saved-source-0221' | 'source-format';
   edition: string;
   lineEndings?: 'crlf';
   staging?: 'available' | 'withheld';
@@ -36,8 +36,9 @@ const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')) a
 const readExact = (path: string) => readFileSync(join(root, path), 'utf8');
 const read = (path: string) => readExact(path).trimEnd();
 const runtime = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8',
-  trustedDigests: Object.fromEntries(Object.values(HEADER_MANIFEST_028['0.2.8']!).flatMap(
-    (edition) => edition.catalogs.map((catalog) => [`${catalog.id}@${catalog.version}`, catalog.digest]))) };
+  trustedDigests: Object.fromEntries(Object.values(HEADER_MANIFEST_028).flatMap((ed) =>
+    Object.values(ed).flatMap((edition) =>
+      edition.catalogs.map((catalog) => [`${catalog.id}@${catalog.version}`, catalog.digest])))) };
 const graphCases = manifest.cases.filter(({ entryPoint }) => entryPoint === 'graph-interchange');
 
 function semanticGraph<T>(value: T): T {

@@ -20,7 +20,7 @@ const pages = [
   'docs/embed/reference/viz-api.md',
   'docs/embed/reference/render-api.md',
   'docs/embed/reference/language-api.md',
-  'docs/embed/reference/language-specification-1.3.0.md',
+  'docs/embed/reference/language-specification-1.4.0.md',
   'docs/embed/reference/mcp-server.md',
   'docs/embed/reference/tree-sitter.md',
   'docs/embed/reference/graphir-migration.md',
@@ -29,7 +29,7 @@ const pages = [
 const packages = [
   ['packages/language', '@coral-viz/language', 'reference/language-api', [
     /root `parse` and `parseDocument028` read saved Coral source: default edition\s+0\.2\.8 and explicitly pinned 0\.2\.9/,
-    /Language Specification \*\*1\.3\.0\*\* owns syntax, meaning and declared entry-point/,
+    /Language Specification \*\*1\.4\.0\*\* owns syntax, meaning and declared entry-point/,
     /TypeScript reader implements\s+the saved contract/,
     /CORAL_LANGUAGE_VERSION/,
     /leaves ambiguous defects unresolved/,
@@ -248,7 +248,7 @@ test('current guidance names the exact Core pin from the lockfile and GraphIR 3'
     'docs/embed/how-to/embed-the-react-editor.md',
     'docs/embed/how-to/render-a-diagram.md',
     'docs/embed/reference/language-api.md',
-  'docs/embed/reference/language-specification-1.3.0.md',
+  'docs/embed/reference/language-specification-1.4.0.md',
   ];
   for (const path of currentGuides) {
     const source = await read(path);
@@ -329,7 +329,7 @@ test('browser documentation separates authored meaning from display and links sh
   for (const path of ['docs/embed/index.md', 'docs/embed/how-to/render-in-a-browser.md']) {
     const source = await read(path);
     assert.match(source, /start-from-an-example/);
-    assert.match(source, /language-specification-1\.3\.0/);
+    assert.match(source, /language-specification-1\.4\.0/);
     assert.match(source, /language-evolution/);
   }
 });

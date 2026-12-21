@@ -505,3 +505,24 @@ describe('Coral 0.2.9 Tree-sitter syntax-tooling parity', () => {
     expect(treeAccepts(source), source).toBe(false);
   });
 });
+
+describe('Coral 0.2.21 Tree-sitter syntax-tooling parity', () => {
+  const allDigests = Object.fromEntries(Object.values(HEADER_MANIFEST_028).flatMap((edition) =>
+    Object.values(edition).flatMap((entry) => entry.catalogs.map((c) => [`${c.id}@${c.version}`, c.digest]))));
+  const rtAll = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8', trustedDigests: allDigests };
+
+  it.each([
+    ['provider service', '@diagram infrastructure\n@coralVersion "0.2.21"\nprovider service [provider: "k8s"] as "K8s"\n'],
+    ['ERD varchar(max) and column comments', '@diagram erd\n@coralVersion "0.2.21"\nusers entity {\n  columns {\n    bio varchar(max) as "Bio"\n    as text\n  }\n}\n'],
+    ['UML enum literals, generics, arrays, modifiers, and note',
+      '@diagram uml-class\n@coralVersion "0.2.21"\nStatus enum {\n  literals {\n    OPEN\n    CLOSED = "closed"\n  }\n}\nOrder class [abstract] {\n  attributes {\n    - items: List<OrderItem> [readonly]\n  }\n}\n'],
+    ['UML state behaviors, orthogonal region, leaf region node, and pseudostates',
+      '@diagram uml-state\n@coralVersion "0.2.21"\nActive state {\n  behaviors {\n    entry "start()"\n  }\n}\nSuper composite {\n  r1 = region "Net" {\n    A state\n  }\n}\nregion state as "US-East"\n'],
+    ['UML sequence lost and found wildcard messages',
+      '@diagram uml-sequence\n@coralVersion "0.2.21"\nc participant\nc -> * as "lost"\n* -> c as "found"\n'],
+  ] as const)('accepts %s in both syntax readers', (_name, source) => {
+    const document = parseDocument028(source, rtAll);
+    expect([...document.header.diagnostics, ...document.syntax.diagnostics], source).toEqual([]);
+    expect(treeAccepts(source), source).toBe(true);
+  });
+});

@@ -105,9 +105,10 @@ function sanitizeErColumnType(
 
 export function lowerErDiagram(
   ast: ErAst,
-  options: { comments: string[] },
+  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
+  const admits0221 = options.targetEdition === '0.2.21';
   const idMap = createNullMap<string>();
   const rootTakenIds = new Set<string>();
   const rootOrder: Array<EntityRecord | ErGroupRecord> = [];
@@ -243,13 +244,18 @@ export function lowerErDiagram(
       }
       seenCols.add(colName);
       const colType = sanitizeErColumnType(attr.rawType, diagnostics, attr.range);
+      let comment: string | undefined;
       if (attr.rawComment !== undefined) {
-        diagnostics.push({
-          severity: 'warning',
-          code: 'mermaid.er.column-comment.dropped',
-          message: `ER column comment "${attr.rawComment}" on "${rec.rawId}.${colName}" has no Coral saved-source equivalent and was omitted.`,
-          range: attr.range,
-        });
+        if (admits0221) {
+          comment = normalizeMermaidText(attr.rawComment, diagnostics, attr.range, { unquote: false });
+        } else {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'mermaid.er.column-comment.dropped',
+            message: `ER column comment "${attr.rawComment}" on "${rec.rawId}.${colName}" has no Coral saved-source equivalent and was omitted.`,
+            range: attr.range,
+          });
+        }
       }
       const flags: string[] = [];
       for (const k of attr.keys) {
@@ -258,7 +264,7 @@ export function lowerErDiagram(
           flags.push(lower);
         }
       }
-      columns.push({ name: colName, type: colType, flags });
+      columns.push({ name: colName, type: colType, flags, ...(comment !== undefined ? { comment } : {}) });
     }
 
     let mergedStyle: ParsedCssNodeStyle | undefined;
@@ -314,7 +320,7 @@ export function lowerErDiagram(
   return {
     ir: {
       notation: 'erd',
-      edition: '0.2.14',
+      edition: admits0221 ? '0.2.21' : '0.2.14',
       ...(ast.direction ? { direction: mapDirection(ast.direction) } : {}),
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       nodes,

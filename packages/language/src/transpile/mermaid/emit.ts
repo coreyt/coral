@@ -11,7 +11,19 @@ function isDashedOperator(op: string): boolean {
 }
 
 function formatNode(node: CoralNodeIr, indent: string): string[] {
-  const fields: string[] = [];
+  if (node.isOrthogonalRegion) {
+    const open = node.label !== undefined
+      ? `${indent}${node.id} = region ${quoteCoralString(node.label)} {`
+      : `${indent}${node.id} = region {`;
+    const lines: string[] = [open];
+    for (const child of node.children ?? []) {
+      lines.push(...formatNode(child, `${indent}  `));
+    }
+    lines.push(`${indent}}`);
+    return lines;
+  }
+
+  const fields: string[] = [...(node.classifierModifiers ?? [])];
   if (node.symbol) fields.push(`symbol: ${quoteCoralString(node.symbol)}`);
   if (node.variant) fields.push(`variant: ${quoteCoralString(node.variant)}`);
   if (node.description) fields.push(`description: ${quoteCoralString(node.description)}`);
@@ -28,14 +40,24 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
   const hasChildren = node.children !== undefined;
   const hasAttrs = (node.attributes?.length ?? 0) > 0;
   const hasOps = (node.operations?.length ?? 0) > 0;
+  const hasLiterals = (node.literals?.length ?? 0) > 0;
+  const hasBehaviors = (node.behaviors?.length ?? 0) > 0;
   const hasCols = (node.columns?.length ?? 0) > 0;
 
-  if (!hasChildren && !hasAttrs && !hasOps && !hasCols) {
+  if (!hasChildren && !hasAttrs && !hasOps && !hasLiterals && !hasBehaviors && !hasCols) {
     return [head];
   }
 
   const lines: string[] = [`${head} {`];
   const innerIndent = `${indent}  `;
+
+  if (hasBehaviors) {
+    lines.push(`${innerIndent}behaviors {`);
+    for (const b of node.behaviors!) {
+      lines.push(`${innerIndent}  ${b.kind} ${quoteCoralString(b.text)}`);
+    }
+    lines.push(`${innerIndent}}`);
+  }
 
   if (hasChildren) {
     for (const child of node.children!) {
@@ -46,7 +68,9 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
   if (hasAttrs) {
     lines.push(`${innerIndent}attributes {`);
     for (const a of node.attributes!) {
-      lines.push(`${innerIndent}  ${a.visibility} ${a.name}: ${a.type}`);
+      const typePart = a.type !== undefined ? `: ${a.type}` : '';
+      const modPart = a.modifiers && a.modifiers.length > 0 ? ` [${a.modifiers.join(', ')}]` : '';
+      lines.push(`${innerIndent}  ${a.visibility} ${a.name}${typePart}${modPart}`);
     }
     lines.push(`${innerIndent}}`);
   }
@@ -54,9 +78,21 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
   if (hasOps) {
     lines.push(`${innerIndent}operations {`);
     for (const op of node.operations!) {
-      const params = op.parameters.map((p) => `${p.name}: ${p.type}`).join(', ');
+      const params = op.parameters
+        .map((p) => (p.type !== undefined ? `${p.name}: ${p.type}` : p.name))
+        .join(', ');
       const ret = op.returnType ? `: ${op.returnType}` : '';
-      lines.push(`${innerIndent}  ${op.visibility} ${op.name}(${params})${ret}`);
+      const modPart = op.modifiers && op.modifiers.length > 0 ? ` [${op.modifiers.join(', ')}]` : '';
+      lines.push(`${innerIndent}  ${op.visibility} ${op.name}(${params})${ret}${modPart}`);
+    }
+    lines.push(`${innerIndent}}`);
+  }
+
+  if (hasLiterals) {
+    lines.push(`${innerIndent}literals {`);
+    for (const lit of node.literals!) {
+      const valPart = lit.value !== undefined ? ` = ${quoteCoralString(lit.value)}` : '';
+      lines.push(`${innerIndent}  ${lit.name}${valPart}`);
     }
     lines.push(`${innerIndent}}`);
   }
@@ -65,7 +101,8 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
     lines.push(`${innerIndent}columns {`);
     for (const col of node.columns!) {
       const flagStr = col.flags.length > 0 ? ` [${col.flags.join(', ')}]` : '';
-      lines.push(`${innerIndent}  ${col.name} ${col.type}${flagStr}`);
+      const commentStr = col.comment !== undefined ? ` as ${quoteCoralString(col.comment)}` : '';
+      lines.push(`${innerIndent}  ${col.name} ${col.type}${flagStr}${commentStr}`);
     }
     lines.push(`${innerIndent}}`);
   }

@@ -1,7 +1,7 @@
 # Language API
 
 Coral 0.2.20 source parsing, Top-5 Mermaid transpilation, and explicit graph
-interchange; governed by [Language Specification 1.3.0](language-specification-1.3.0.md).
+interchange; governed by [Language Specification 1.4.0](language-specification-1.4.0.md).
 
 | Entry point | Main exports | Use it for |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ convert` CLI / `coral_convert` MCP tool).
 
 The specification owns syntax and meaning; the TypeScript reader implements
 reference resolution and semantic diagnostics. Tree-sitter supplies syntax
-tooling and does not establish another authority. Language 1.3.0 joins the
+tooling and does not establish another authority. Language 1.4.0 joins the
 saved-source and explicit graph-interchange contracts, with distinct editions
 and representation mappings. `CORAL_LANGUAGE_VERSION` exposes that contract
 version; package and source/header versions remain independent.
@@ -90,7 +90,7 @@ GraphIR 3 interchange contract. Use its matching documentation when consuming
 that immutable package; those examples are not the current API.
 
 Reference owners: [Language Specification
-1.3.0](language-specification-1.3.0.md), [Language evolution
+1.4.0](language-specification-1.4.0.md), [Language evolution
 policy](../../contribute/reference/language-evolution.md).
 
 ## Related

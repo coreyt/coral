@@ -2,7 +2,7 @@
 
 Choose among six public packages, install only what your application needs, and
 compose Coral's public APIs or standalone executables. Package version `0.2.20`,
-Language Specification `1.3.0`, and saved source/header editions `0.2.8`,
+Language Specification `1.4.0`, and saved source/header editions `0.2.8`,
 `0.2.9`, `0.2.14`, and `0.2.17` are distinct.
 
 ## Choose a package
@@ -115,7 +115,7 @@ older published package when maintaining that version.
 
 Reference owners: [Shared examples and editable
 source](../use/how-to/start-from-an-example.md), [Language Specification
-1.3.0](reference/language-specification-1.3.0.md), [Language evolution
+1.4.0](reference/language-specification-1.4.0.md), [Language evolution
 policy](../contribute/reference/language-evolution.md).
 
 ## Related

@@ -6,7 +6,7 @@ Install the verified 0.2.20 grammar archive with its exact Tree-sitter peer.
 Existing examples retain their documented compatibility API contracts.
 
 Native Tree-sitter grammar for Coral syntax tooling. This package implements
-Language Specification 1.3.0 syntax for saved source/header editions 0.2.8,
+Language Specification 1.4.0 syntax for saved source/header editions 0.2.8,
 0.2.9 (including raw `@symbol` blocks), 0.2.14 (Crow's Foot ERD, cloud
 infrastructure, inline styles, and metadata fields), and 0.2.17 (hierarchical
 `uml-state` containers).

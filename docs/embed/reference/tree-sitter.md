@@ -4,7 +4,7 @@ Use `tree-sitter-coral` for native syntax trees, queries, and editor tooling,
 not as Coral's runtime or semantic parser.
 Coral 0.2.20 preserves the 0.2.8 compatibility baseline. Its package version
 is distinct from default saved source edition 0.2.8, explicit editions 0.2.9,
-0.2.14, and 0.2.17, and Language Specification 1.3.0. Historical
+0.2.14, and 0.2.17, and Language Specification 1.4.0. Historical
 `tree-sitter-coral@0.2.6` has an earlier grammar; use that edition’s
 documentation for that package.
 
@@ -67,7 +67,7 @@ diagnostics. Tree-sitter syntax acceptance alone does not verify GraphIR
 meaning.
 
 Reference owners: [Language Specification
-1.3.0](language-specification-1.3.0.md), [Language evolution
+1.4.0](language-specification-1.4.0.md), [Language evolution
 policy](../../contribute/reference/language-evolution.md).
 
 ## Related

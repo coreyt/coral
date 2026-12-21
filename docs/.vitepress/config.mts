@@ -68,7 +68,7 @@ export default defineConfig({
         {
           text: 'API reference', items: [
             { text: 'Language API', link: '/embed/reference/language-api' },
-            { text: 'Language Specification 1.3.0', link: '/embed/reference/language-specification-1.3.0' },
+            { text: 'Language Specification 1.4.0', link: '/embed/reference/language-specification-1.4.0' },
             { text: 'Render API', link: '/embed/reference/render-api' },
             { text: 'Viz API', link: '/embed/reference/viz-api' },
             { text: 'MCP server', link: '/embed/reference/mcp-server' },

@@ -22,7 +22,7 @@ Coral without depending on one contributor's local tools.
 
 ## Change the language
 
-- [Language Specification 1.3.0](../embed/reference/language-specification-1.3.0.md)
+- [Language Specification 1.4.0](../embed/reference/language-specification-1.4.0.md)
   defines source, meaning and the supported reader contracts.
 - [Language design and evolution](reference/language-evolution.md) supplies the
   proposal criteria, review process and an existing-decision assessment.

@@ -371,4 +371,62 @@ describe('transpileAndVerifyMermaidToCoral Stage 4B end-to-end verification', ()
     });
     expect(malformed.diagnostics[0]?.lossCategory).toBe('semantic');
   });
+
+  it('verifies targetEdition 0.2.21 class, ER, and state diagrams through Stage 4B and SVG rendering', async () => {
+    const cls = transpileAndVerifyMermaidToCoral([
+      'classDiagram',
+      '  class Status {',
+      '    <<enumeration>>',
+      '    OPEN',
+      '    CLOSED = "closed"',
+      '  }',
+      '  class Base {',
+      '    <<abstract>>',
+      '    +List~String~ tags$',
+      '    +run(x)*',
+      '  }',
+      '  note for Base "Base classifier"',
+    ].join('\n'), { targetEdition: '0.2.21', mode: 'strict' });
+    expect(cls.diagnostics, JSON.stringify(cls.diagnostics)).toEqual([]);
+    expect(cls.ok).toBe(true);
+    expect(cls.targetEdition).toBe('0.2.21');
+    expect(cls.visualRenderable).toBe(true);
+    await renderCoralToSvg(cls.coral!);
+
+    const er = transpileAndVerifyMermaidToCoral([
+      'erDiagram',
+      '  USER {',
+      '    varchar(max) bio "User bio"',
+      '    uuid id PK "Primary key"',
+      '  }',
+    ].join('\n'), { targetEdition: '0.2.21', mode: 'strict' });
+    expect(er.diagnostics, JSON.stringify(er.diagnostics)).toEqual([]);
+    expect(er.ok).toBe(true);
+    expect(er.targetEdition).toBe('0.2.21');
+    expect(er.visualRenderable).toBe(true);
+    await renderCoralToSvg(er.coral!);
+
+    const state = transpileAndVerifyMermaidToCoral([
+      'stateDiagram-v2',
+      '  state h <<history>>',
+      '  state term <<terminate>>',
+      '  Active : entry / start()',
+      '  Active : do / run()',
+      '  Active : exit / stop()',
+      '  state Parallel {',
+      '    [*] --> A',
+      '    --',
+      '    [*] --> B',
+      '  }',
+      '  [*] --> Active',
+      '  Active --> Parallel',
+      '  Parallel --> h',
+      '  h --> term',
+    ].join('\n'), { targetEdition: '0.2.21', mode: 'strict' });
+    expect(state.diagnostics, JSON.stringify(state.diagnostics)).toEqual([]);
+    expect(state.ok).toBe(true);
+    expect(state.targetEdition).toBe('0.2.21');
+    expect(state.visualRenderable).toBe(true);
+    await renderCoralToSvg(state.coral!);
+  });
 });

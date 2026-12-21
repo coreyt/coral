@@ -22,7 +22,7 @@ location. The tool never repairs or replaces the supplied text.
 
 ## Edition and portable boundaries
 
-Language 1.3.0 documents default saved edition 0.2.8 and explicit 0.2.9.
+Language 1.4.0 documents default saved edition 0.2.8 and explicit 0.2.9.
 For `@symbol` content, validate the exact definition, inherited/node-local ports
 and artwork; do not infer semantic meaning from SVG. Selected local symbols
 have effective conformance `none`, while integrity checks still apply.

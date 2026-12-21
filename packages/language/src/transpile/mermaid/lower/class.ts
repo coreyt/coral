@@ -9,13 +9,15 @@ import type {
   CoralClassAttributeIr,
   CoralClassOperationIr,
   CoralEdgeIr,
+  CoralEnumLiteralIr,
   CoralLayoutDirection,
+  CoralMemberModifierIr,
   CoralNodeIr,
   CoralSourceIr,
   TranspileDiagnostic,
   TranspileSourceRange,
 } from '../types.js';
-import { allocateSanitizedId, createNullMap, sanitizeBaseId } from './ids.js';
+import { allocateSanitizedId, allocateUniqueId, createNullMap, sanitizeBaseId } from './ids.js';
 import {
   formatCoralNodeStyle,
   mergeParsedStyles,
@@ -56,13 +58,71 @@ function mapDirection(dir: 'TD' | 'TB' | 'BT' | 'LR' | 'RL'): CoralLayoutDirecti
   }
 }
 
+function convertMermaidGenericType(raw: string): string {
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === '~') {
+      const next = raw[i + 1];
+      if (depth === 0 || (next !== undefined && /[A-Za-z_]/.test(next))) {
+        out += '<';
+        depth++;
+      } else {
+        out += '>';
+        if (depth > 0) depth--;
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function isValidUmlType0221(raw: string): boolean {
+  let pos = 0;
+  const skipWs = () => {
+    while (pos < raw.length && (raw[pos] === ' ' || raw[pos] === '\t')) pos++;
+  };
+  const parseType = (): boolean => {
+    skipWs();
+    const identMatch = /^[A-Za-z_][A-Za-z0-9_]*/.exec(raw.slice(pos));
+    if (!identMatch) return false;
+    pos += identMatch[0].length;
+    if (raw[pos] === '<') {
+      pos++;
+      if (!parseType()) return false;
+      skipWs();
+      while (raw[pos] === ',') {
+        pos++;
+        if (!parseType()) return false;
+        skipWs();
+      }
+      if (raw[pos] !== '>') return false;
+      pos++;
+    }
+    while (raw.startsWith('[]', pos)) {
+      pos += 2;
+    }
+    return true;
+  };
+  if (!parseType()) return false;
+  skipWs();
+  return pos === raw.length;
+}
+
 function sanitizeTypeIdentifier(
   rawType: string,
   diagnostics: TranspileDiagnostic[],
   range: TranspileSourceRange,
+  admits0221 = false,
 ): string {
   const trimmed = rawType.trim();
   if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed)) return trimmed;
+  if (admits0221) {
+    const converted = convertMermaidGenericType(trimmed);
+    if (isValidUmlType0221(converted)) return converted;
+  }
   // Convert `String[]` -> `String_Array`, `List~Order~` -> `List_Order`, `Map~K, V~` -> `Map_K_V`
   const transformed = trimmed
     .replace(/\[\]/g, '_Array')
@@ -81,13 +141,20 @@ function sanitizeTypeIdentifier(
 function parseClassMember(
   line: ClassMemberLine,
   diagnostics: TranspileDiagnostic[],
+  admits0221 = false,
 ): { kind: 'attribute'; attr: CoralClassAttributeIr } | { kind: 'operation'; op: CoralClassOperationIr } | null {
   let text = line.rawText.trim();
   if (!text) return null;
 
   // Strip trailing/inline * (abstract) or $ (static) member classifiers
+  const modifiers: CoralMemberModifierIr[] = [];
+  const addModifier = (ch: string) => {
+    const mod: CoralMemberModifierIr = ch === '*' ? 'abstract' : 'static';
+    if (!modifiers.includes(mod)) modifiers.push(mod);
+  };
   let strippedModifier = false;
   while (text.endsWith('*') || text.endsWith('$')) {
+    addModifier(text[text.length - 1]!);
     text = text.slice(0, -1).trim();
     strippedModifier = true;
   }
@@ -117,10 +184,11 @@ function parseClassMember(
     let afterParen = text.slice(parenClose + 1).trim();
 
     if (afterParen.endsWith('*') || afterParen.endsWith('$')) {
+      addModifier(afterParen[afterParen.length - 1]!);
       afterParen = afterParen.slice(0, -1).trim();
       strippedModifier = true;
     }
-    if (strippedModifier) {
+    if (strippedModifier && !admits0221) {
       diagnostics.push({
         severity: 'warning',
         code: 'mermaid.class.member-modifier.dropped',
@@ -146,7 +214,7 @@ function parseClassMember(
     }
 
     const opName = sanitizeBaseId(rawOpName);
-    const parameters: Array<{ name: string; type: string }> = [];
+    const parameters: Array<{ name: string; type?: string }> = [];
     if (paramsRaw) {
       for (const rawParam of splitTopLevelComma(paramsRaw)) {
         const p = rawParam.trim();
@@ -154,30 +222,34 @@ function parseClassMember(
         const colonIdx = p.indexOf(':');
         if (colonIdx > 0) {
           const pName = sanitizeBaseId(p.slice(0, colonIdx).trim());
-          const pType = sanitizeTypeIdentifier(p.slice(colonIdx + 1).trim(), diagnostics, line.range);
+          const pType = sanitizeTypeIdentifier(p.slice(colonIdx + 1).trim(), diagnostics, line.range, admits0221);
           parameters.push({ name: pName, type: pType });
         } else {
-          const parts = p.split(/\s+/);
-          if (parts.length >= 2) {
-            const pName = sanitizeBaseId(parts[parts.length - 1]!);
-            const pType = sanitizeTypeIdentifier(parts.slice(0, -1).join(' '), diagnostics, line.range);
+          const parts = splitTypeAndName(p);
+          if (parts) {
+            const pName = sanitizeBaseId(parts.name);
+            const pType = sanitizeTypeIdentifier(parts.type, diagnostics, line.range, admits0221);
             parameters.push({ name: pName, type: pType });
           } else {
             const pName = sanitizeBaseId(p);
-            diagnostics.push({
-              severity: 'warning',
-              code: 'mermaid.class.type.defaulted',
-              message: `Untyped parameter "${p}" in operation "${rawOpName}" defaulted to type "Any".`,
-              range: line.range,
-            });
-            parameters.push({ name: pName, type: 'Any' });
+            if (admits0221) {
+              parameters.push({ name: pName });
+            } else {
+              diagnostics.push({
+                severity: 'warning',
+                code: 'mermaid.class.type.defaulted',
+                message: `Untyped parameter "${p}" in operation "${rawOpName}" defaulted to type "Any".`,
+                range: line.range,
+              });
+              parameters.push({ name: pName, type: 'Any' });
+            }
           }
         }
       }
     }
 
     const returnType = returnTypeRaw
-      ? sanitizeTypeIdentifier(returnTypeRaw, diagnostics, line.range)
+      ? sanitizeTypeIdentifier(returnTypeRaw, diagnostics, line.range, admits0221)
       : undefined;
 
     return {
@@ -187,11 +259,12 @@ function parseClassMember(
         name: opName,
         parameters,
         ...(returnType ? { returnType } : {}),
+        ...(admits0221 && modifiers.length > 0 ? { modifiers } : {}),
       },
     };
   }
 
-  if (strippedModifier) {
+  if (strippedModifier && !admits0221) {
     diagnostics.push({
       severity: 'warning',
       code: 'mermaid.class.member-modifier.dropped',
@@ -218,10 +291,10 @@ function parseClassMember(
   }
 
   const attrName = sanitizeBaseId(rawAttrName);
-  let attrType: string;
+  let attrType: string | undefined;
   if (rawAttrType) {
-    attrType = sanitizeTypeIdentifier(rawAttrType, diagnostics, line.range);
-  } else {
+    attrType = sanitizeTypeIdentifier(rawAttrType, diagnostics, line.range, admits0221);
+  } else if (!admits0221) {
     attrType = 'Any';
     diagnostics.push({
       severity: 'warning',
@@ -233,21 +306,29 @@ function parseClassMember(
 
   return {
     kind: 'attribute',
-    attr: { visibility, name: attrName, type: attrType },
+    attr: {
+      visibility,
+      name: attrName,
+      ...(attrType !== undefined ? { type: attrType } : {}),
+      ...(admits0221 && modifiers.length > 0 ? { modifiers } : {}),
+    },
   };
 }
 
 function splitTopLevelComma(s: string): string[] {
   const parts: string[] = [];
   let start = 0;
-  let tildeOpen = false;
+  let tildeDepth = 0;
   let angleDepth = 0;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]!;
-    if (ch === '~') tildeOpen = !tildeOpen;
-    else if (ch === '<') angleDepth++;
+    if (ch === '~') {
+      const next = s[i + 1];
+      if (tildeDepth === 0 || (next !== undefined && /[A-Za-z_]/.test(next))) tildeDepth++;
+      else tildeDepth--;
+    } else if (ch === '<') angleDepth++;
     else if (ch === '>' && angleDepth > 0) angleDepth--;
-    else if (ch === ',' && !tildeOpen && angleDepth === 0) {
+    else if (ch === ',' && tildeDepth === 0 && angleDepth === 0) {
       parts.push(s.slice(start, i));
       start = i + 1;
     }
@@ -257,12 +338,19 @@ function splitTopLevelComma(s: string): string[] {
 }
 
 function splitTypeAndName(text: string): { type: string; name: string } | null {
-  // Handle `Map~K, V~ entries` or `String owner` by finding the last whitespace outside ~...~
-  let tildeOpen = false;
+  // Handle `Map~K, V~ entries`, `Map~String, List~Object~~ entries`, or `String owner`
+  let tildeDepth = 0;
+  let angleDepth = 0;
   let lastSpace = -1;
   for (let i = 0; i < text.length; i++) {
-    if (text[i] === '~') tildeOpen = !tildeOpen;
-    else if (!tildeOpen && (text[i] === ' ' || text[i] === '\t')) lastSpace = i;
+    const ch = text[i]!;
+    if (ch === '~') {
+      const next = text[i + 1];
+      if (tildeDepth === 0 || (next !== undefined && /[A-Za-z_]/.test(next))) tildeDepth++;
+      else tildeDepth--;
+    } else if (ch === '<') angleDepth++;
+    else if (ch === '>' && angleDepth > 0) angleDepth--;
+    else if (tildeDepth === 0 && angleDepth === 0 && (ch === ' ' || ch === '\t')) lastSpace = i;
   }
   if (lastSpace <= 0) return null;
   const type = text.slice(0, lastSpace).trim();
@@ -272,14 +360,16 @@ function splitTypeAndName(text: string): { type: string; name: string } | null {
 
 export function lowerClassDiagram(
   ast: ClassAst,
-  options: { comments: string[] },
+  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
+  const admits0221 = options.targetEdition === '0.2.21';
   const idMap = createNullMap<string>();
   const classifiers = new Map<string, ClassifierRecord>();
   const namespaces = new Map<string, NamespaceRecord>();
   const rootOrder: Array<{ kind: 'namespace' | 'classifier'; rawId: string }> = [];
   const relations: ClassRelationStmt[] = [];
+  const notes: Array<{ forClass?: string; rawText: string; range: TranspileSourceRange }> = [];
   const classDefs = new Map<string, ParsedCssNodeStyle>();
   const cssClassAssignments = new Map<string, string[]>();
   const inlineStyles = new Map<string, ParsedCssNodeStyle>();
@@ -326,12 +416,14 @@ export function lowerClassDiagram(
       rec.kind = 'enum';
     } else if (lower === 'abstract') {
       rec.isAbstract = true;
-      diagnostics.push({
-        severity: 'warning',
-        code: 'mermaid.class.modifier.abstract.dropped',
-        message: `Classifier modifier "<<abstract>>" on "${rec.rawId}" has no Coral 0.2.14 saved-source equivalent and was omitted.`,
-        range,
-      });
+      if (!admits0221) {
+        diagnostics.push({
+          severity: 'warning',
+          code: 'mermaid.class.modifier.abstract.dropped',
+          message: `Classifier modifier "<<abstract>>" on "${rec.rawId}" has no Coral 0.2.14 saved-source equivalent and was omitted.`,
+          range,
+        });
+      }
     } else {
       const cleanStereo = normalizeMermaidText(rawStereo, diagnostics, range, { unquote: false });
       rec.customStereotypes.push(`<<${cleanStereo}>>`);
@@ -439,12 +531,21 @@ export function lowerClassDiagram(
           break;
         }
         case 'note':
-          diagnostics.push({
-            severity: 'warning',
-            code: 'mermaid.class.note.dropped',
-            message: 'Class diagram note has no Coral 0.2.14 saved-source equivalent and was omitted.',
-            range: stmt.range,
-          });
+          if (admits0221) {
+            if (stmt.forClass) ensureClassifier(stmt.forClass, stmt.range, nsKey);
+            notes.push({
+              ...(stmt.forClass ? { forClass: stmt.forClass } : {}),
+              rawText: stmt.rawText,
+              range: stmt.range,
+            });
+          } else {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'mermaid.class.note.dropped',
+              message: 'Class diagram note has no Coral 0.2.14 saved-source equivalent and was omitted.',
+              range: stmt.range,
+            });
+          }
           break;
         case 'classDef':
           classDefs.set(stmt.name, parseCssStyleString(stmt.rawStyle, diagnostics, stmt.range));
@@ -510,20 +611,52 @@ export function lowerClassDiagram(
   const buildClassifierNode = (rec: ClassifierRecord): CoralNodeIr => {
     const attributes: CoralClassAttributeIr[] = [];
     const operations: CoralClassOperationIr[] = [];
+    const literals: CoralEnumLiteralIr[] = [];
 
     if (rec.kind === 'enum') {
       if (rec.rawMembers.length > 0) {
-        diagnostics.push({
-          severity: 'warning',
-          code: 'mermaid.class.enum-literals.dropped',
-          message: `Enum literal body on "${rec.rawId}" (${rec.rawMembers.length} entries) is not yet admitted in Coral 0.2.14 saved source and was omitted.`,
-          range: rec.rawMembers[0]!.range,
-        });
+        if (admits0221) {
+          const seenLiterals = new Set<string>();
+          for (const m of rec.rawMembers) {
+            const rawLine = m.rawText.trim();
+            if (!rawLine) continue;
+            const litMatch = /^([A-Za-z0-9_-]+)(?:\s*=\s*(.+))?$/.exec(rawLine);
+            if (!litMatch) continue;
+            const name = sanitizeBaseId(litMatch[1]!);
+            if (seenLiterals.has(name)) {
+              diagnostics.push({
+                severity: 'warning',
+                code: 'mermaid.class.member.duplicate.dropped',
+                message: `Duplicate enum literal "${name}" on "${rec.rawId}" was omitted.`,
+                range: m.range,
+              });
+              continue;
+            }
+            seenLiterals.add(name);
+            let value: string | undefined;
+            if (litMatch[2] !== undefined) {
+              const rawVal = litMatch[2].trim();
+              const unquoted = (rawVal.startsWith('"') && rawVal.endsWith('"') && rawVal.length >= 2)
+                || (rawVal.startsWith("'") && rawVal.endsWith("'") && rawVal.length >= 2)
+                ? rawVal.slice(1, -1)
+                : rawVal;
+              value = normalizeMermaidText(unquoted, diagnostics, m.range, { unquote: false });
+            }
+            literals.push({ name, ...(value !== undefined ? { value } : {}) });
+          }
+        } else {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'mermaid.class.enum-literals.dropped',
+            message: `Enum literal body on "${rec.rawId}" (${rec.rawMembers.length} entries) is not yet admitted in Coral 0.2.14 saved source and was omitted.`,
+            range: rec.rawMembers[0]!.range,
+          });
+        }
       }
     } else {
       const seenMembers = new Set<string>();
       for (const m of rec.rawMembers) {
-        const parsed = parseClassMember(m, diagnostics);
+        const parsed = parseClassMember(m, diagnostics, admits0221);
         if (!parsed) continue;
         if (parsed.kind === 'attribute') {
           if (seenMembers.has(parsed.attr.name)) {
@@ -569,11 +702,13 @@ export function lowerClassDiagram(
     return {
       id: rec.localCoralId,
       kind: rec.kind,
+      ...(admits0221 && rec.isAbstract ? { classifierModifiers: ['abstract' as const] } : {}),
       ...(label !== undefined ? { label } : {}),
       ...(description ? { description } : {}),
       ...(styleStr ? { style: styleStr } : {}),
       ...(attributes.length > 0 ? { attributes } : {}),
       ...(operations.length > 0 ? { operations } : {}),
+      ...(literals.length > 0 ? { literals } : {}),
     };
   };
 
@@ -757,10 +892,30 @@ export function lowerClassDiagram(
     });
   }
 
+  if (admits0221 && notes.length > 0) {
+    let noteSeq = 0;
+    for (const note of notes) {
+      const noteId = allocateUniqueId(`note_${++noteSeq}`, rootTaken);
+      const text = normalizeMermaidText(note.rawText, diagnostics, note.range);
+      nodes.push({ id: noteId, kind: 'note', label: text });
+      if (note.forClass) {
+        const target = classifiers.get(note.forClass);
+        if (target) {
+          edges.push({
+            source: noteId,
+            target: target.qualifiedCoralId,
+            operator: '->',
+            relation: 'annotation',
+          });
+        }
+      }
+    }
+  }
+
   return {
     ir: {
       notation: 'uml-class',
-      edition: '0.2.14',
+      edition: admits0221 ? '0.2.21' : '0.2.14',
       ...(ast.direction ? { direction: mapDirection(ast.direction) } : {}),
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       nodes,

@@ -1,5 +1,5 @@
 {
-  "languageVersion": "1.3.0",
+  "languageVersion": "1.4.0",
   "behaviors": [
     {
       "id": "graph-header",
@@ -763,6 +763,37 @@
       ],
       "entryPoint": "source-format",
       "edition": "0.2.8",
+      "currentStatus": "supported"
+    },
+    {
+      "id": "saved-source-0221",
+      "syntax": "@coralVersion \"0.2.21\" additive syntax across infrastructure, uml-class, uml-state, erd, and uml-sequence",
+      "graphir": [
+        "Classifier.modifiers",
+        "ClassifierCompartment.literals",
+        "GraphNode.stateBehaviors",
+        "InteractionMessageSuccessor"
+      ],
+      "referenceImplementation": "Version-gated additive syntax under @coralVersion \"0.2.21\"; older editions unchanged.",
+      "parser": "saved-source edition 0.2.21 admission",
+      "printer": "exact source save; opt-in printSuccessorSource028 and print(..., { sourceEdition: \"0.2.21\" })",
+      "fixtures": [
+        "source-0221-edition"
+      ],
+      "diagnosticCodes": [
+        "coral.uml.modifier.invalid",
+        "coral.state.behaviors.scope",
+        "coral.sequence.missing-end.kind-mismatch"
+      ],
+      "treeSitter": "syntax-only independent corpus",
+      "llmSubset": null,
+      "consumers": [
+        "language",
+        "render",
+        "tree-sitter-coral"
+      ],
+      "entryPoint": "saved-source-0221",
+      "edition": "0.2.21",
       "currentStatus": "supported"
     }
   ],

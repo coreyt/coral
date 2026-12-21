@@ -99,6 +99,10 @@
         {
           "type": "identifier",
           "named": true
+        },
+        {
+          "type": "member_modifiers",
+          "named": true
         }
       ]
     }
@@ -172,6 +176,10 @@
         {
           "type": "spatial_constraint",
           "named": true
+        },
+        {
+          "type": "state_region",
+          "named": true
         }
       ]
     }
@@ -193,6 +201,10 @@
           "named": true
         },
         {
+          "type": "enum_literal_line",
+          "named": true
+        },
+        {
           "type": "erd_column_line",
           "named": true
         },
@@ -202,6 +214,10 @@
         },
         {
           "type": "operation_line",
+          "named": true
+        },
+        {
+          "type": "state_behavior_line",
           "named": true
         },
         {
@@ -393,7 +409,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "identifier",
@@ -401,6 +417,44 @@
         },
         {
           "type": "node_reference",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "enum_literal",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "quoted",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "enum_literal_line",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "enum_literal",
           "named": true
         }
       ]
@@ -424,6 +478,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "label",
           "named": true
         }
       ]
@@ -612,6 +670,26 @@
     }
   },
   {
+    "type": "member_modifier",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "member_modifiers",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "member_modifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "node",
     "named": true,
     "fields": {},
@@ -683,7 +761,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "quoted",
@@ -785,6 +863,10 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "member_modifiers",
           "named": true
         },
         {
@@ -1358,6 +1440,63 @@
     }
   },
   {
+    "type": "state_behavior",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "quoted",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "state_behavior_line",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "state_behavior",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "state_region",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "node_body",
+          "named": true
+        },
+        {
+          "type": "quoted",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "statement_line",
     "named": true,
     "fields": {},
@@ -1558,6 +1697,10 @@
     "named": false
   },
   {
+    "type": "*",
+    "named": false
+  },
+  {
     "type": ",",
     "named": false
   },
@@ -1570,7 +1713,15 @@
     "named": false
   },
   {
+    "type": "<",
+    "named": false
+  },
+  {
     "type": "=",
+    "named": false
+  },
+  {
+    "type": ">",
     "named": false
   },
   {
@@ -1626,11 +1777,19 @@
     "named": false
   },
   {
+    "type": "[]",
+    "named": false
+  },
+  {
     "type": "]",
     "named": false
   },
   {
     "type": "above",
+    "named": false
+  },
+  {
+    "type": "abstract",
     "named": false
   },
   {
@@ -1671,6 +1830,10 @@
   },
   {
     "type": "bar",
+    "named": false
+  },
+  {
+    "type": "behaviors",
     "named": false
   },
   {
@@ -1726,6 +1889,10 @@
     "named": false
   },
   {
+    "type": "derived",
+    "named": false
+  },
+  {
     "type": "description",
     "named": false
   },
@@ -1743,6 +1910,10 @@
   },
   {
     "type": "direction",
+    "named": false
+  },
+  {
+    "type": "do",
     "named": false
   },
   {
@@ -1767,6 +1938,10 @@
   },
   {
     "type": "end",
+    "named": false
+  },
+  {
+    "type": "entry",
     "named": false
   },
   {
@@ -1863,6 +2038,10 @@
   },
   {
     "type": "license",
+    "named": false
+  },
+  {
+    "type": "literals",
     "named": false
   },
   {
@@ -1994,6 +2173,10 @@
     "named": true
   },
   {
+    "type": "readonly",
+    "named": false
+  },
+  {
     "type": "rectangle",
     "named": false
   },
@@ -2055,6 +2238,10 @@
   },
   {
     "type": "start",
+    "named": false
+  },
+  {
+    "type": "static",
     "named": false
   },
   {

@@ -7,7 +7,7 @@ export type MermaidTop5Kind = 'flowchart' | 'sequence' | 'class' | 'er' | 'state
 
 export type FlowchartTargetNotation = 'flowchart' | 'block' | 'architecture';
 
-export type StateTargetEdition = '0.2.17' | '0.2.8';
+export type StateTargetEdition = '0.2.21' | '0.2.17' | '0.2.8';
 
 export type TranspileMode = 'best-effort' | 'strict';
 
@@ -27,7 +27,7 @@ export type CoralTargetNotation =
   | 'erd'
   | 'uml-state';
 
-export type CoralTargetEdition = '0.2.8' | '0.2.14' | '0.2.17';
+export type CoralTargetEdition = '0.2.8' | '0.2.14' | '0.2.17' | '0.2.21';
 
 export interface MermaidTranspileOptions {
   /** Default: 'best-effort'. */
@@ -38,6 +38,8 @@ export interface MermaidTranspileOptions {
   edgeStyleMode?: EdgeStyleMode;
   /** Target Coral edition for Mermaid stateDiagram. Default: '0.2.17' (visual & hierarchical). */
   stateTargetEdition?: StateTargetEdition;
+  /** Optional target Coral edition override (e.g. '0.2.21' for lossless class/ER/state additions). */
+  targetEdition?: '0.2.14' | '0.2.17' | '0.2.21';
   /** Preserve Mermaid %% comments as Coral // comments where grammatically valid. Default: false. */
   preserveComments?: boolean;
   /** Maximum input size in UTF-16 code units (DoS guard). Default: 524_288 (512 KB). */
@@ -116,23 +118,38 @@ export interface MermaidTranspileResult {
 
 export type CoralLayoutDirection = 'DOWN' | 'UP' | 'RIGHT' | 'LEFT';
 
+export type CoralMemberModifierIr = 'abstract' | 'static' | 'readonly' | 'derived';
+
+export interface CoralEnumLiteralIr {
+  name: string;
+  value?: string;
+}
+
+export interface CoralStateBehaviorIr {
+  kind: 'entry' | 'do' | 'exit';
+  text: string;
+}
+
 export interface CoralClassAttributeIr {
   visibility: '+' | '-' | '#' | '~';
   name: string;
-  type: string;
+  type?: string;
+  modifiers?: CoralMemberModifierIr[];
 }
 
 export interface CoralClassOperationIr {
   visibility: '+' | '-' | '#' | '~';
   name: string;
-  parameters: Array<{ name: string; type: string }>;
+  parameters: Array<{ name: string; type?: string }>;
   returnType?: string;
+  modifiers?: CoralMemberModifierIr[];
 }
 
 export interface CoralErdColumnIr {
   name: string;
   type: string;
   flags: string[];
+  comment?: string;
 }
 
 export interface CoralNodeIr {
@@ -144,10 +161,14 @@ export interface CoralNodeIr {
   variant?: string;
   description?: string;
   style?: string;
+  classifierModifiers?: Array<'abstract' | 'static'>;
   children?: CoralNodeIr[];
   attributes?: CoralClassAttributeIr[];
   operations?: CoralClassOperationIr[];
+  literals?: CoralEnumLiteralIr[];
+  behaviors?: CoralStateBehaviorIr[];
   columns?: CoralErdColumnIr[];
+  isOrthogonalRegion?: boolean;
 }
 
 export interface CoralEdgeIr {

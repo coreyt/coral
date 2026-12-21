@@ -110,7 +110,7 @@ highlighting:
   `0.2.14` (Crow's Foot ERD, expanded architecture, cloud infrastructure,
   freeform blocks, and inline styles), or `0.2.17` (visual UML State).
 - **Language specification:** the
-  [Language 1.3.0 reference](docs/embed/reference/language-specification-1.3.0.md)
+  [Language 1.4.0 reference](docs/embed/reference/language-specification-1.4.0.md)
   and [evolution policy](docs/contribute/reference/language-evolution.md)
   define the language contract independently of package versions.
 - **Examples:** browse editable diagrams in the

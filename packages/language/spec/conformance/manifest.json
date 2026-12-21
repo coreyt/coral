@@ -1,5 +1,5 @@
 {
-  "languageVersion": "1.3.0",
+  "languageVersion": "1.4.0",
   "requiredCoverage": [
     "ordinary-graph",
     "preferred-relative-all-directions",
@@ -3295,16 +3295,36 @@
           "line": 4,
           "column": 3,
           "range": {
-            "start": { "line": 4, "column": 3, "offset": 45 },
-            "end": { "line": 4, "column": 7, "offset": 49 }
+            "start": {
+              "line": 4,
+              "column": 3,
+              "offset": 45
+            },
+            "end": {
+              "line": 4,
+              "column": 7,
+              "offset": 49
+            }
           },
           "related": [
             {
               "message": "Edge sourcePort repeated by data \"sourcePort\"",
-              "position": { "line": 4, "column": 27, "offset": 69 },
+              "position": {
+                "line": 4,
+                "column": 27,
+                "offset": 69
+              },
               "range": {
-                "start": { "line": 4, "column": 27, "offset": 69 },
-                "end": { "line": 4, "column": 39, "offset": 81 }
+                "start": {
+                  "line": 4,
+                  "column": 27,
+                  "offset": 69
+                },
+                "end": {
+                  "line": 4,
+                  "column": 39,
+                  "offset": 81
+                }
               }
             }
           ]
@@ -3314,16 +3334,36 @@
           "line": 4,
           "column": 13,
           "range": {
-            "start": { "line": 4, "column": 13, "offset": 55 },
-            "end": { "line": 4, "column": 20, "offset": 62 }
+            "start": {
+              "line": 4,
+              "column": 13,
+              "offset": 55
+            },
+            "end": {
+              "line": 4,
+              "column": 20,
+              "offset": 62
+            }
           },
           "related": [
             {
               "message": "Edge targetPort repeated by data \"targetPort\"",
-              "position": { "line": 4, "column": 48, "offset": 90 },
+              "position": {
+                "line": 4,
+                "column": 48,
+                "offset": 90
+              },
               "range": {
-                "start": { "line": 4, "column": 48, "offset": 90 },
-                "end": { "line": 4, "column": 60, "offset": 102 }
+                "start": {
+                  "line": 4,
+                  "column": 48,
+                  "offset": 90
+                },
+                "end": {
+                  "line": 4,
+                  "column": 60,
+                  "offset": 102
+                }
               }
             }
           ]
@@ -3345,6 +3385,37 @@
       "historicalStatus": "reject",
       "evidence": "packages/language/test/language-1-conformance.test.ts",
       "treeSitterHistory": "not-asserted"
+    },
+    {
+      "id": "source-0221-edition",
+      "category": "valid",
+      "source": "valid/source-0221-edition.coral",
+      "requirements": [
+        "REQ-A1",
+        "REQ-A2"
+      ],
+      "graphir": [
+        "Classifier.modifiers",
+        "ClassifierCompartment.literals"
+      ],
+      "expectedDiagnostics": [],
+      "expectedHeaderDiagnostics": [],
+      "coverage": [
+        "saved-source-classes",
+        "saved-source-exact-bytes"
+      ],
+      "typescript": "supported",
+      "treeSitter": "not-asserted",
+      "llmSafeSubset": false,
+      "entryPoint": "saved-source-0221",
+      "edition": "0.2.21",
+      "representation": "source-document",
+      "exactSource": true,
+      "staging": "available",
+      "historicalStatus": "pass",
+      "evidence": "packages/language/test/language-1-conformance.test.ts",
+      "treeSitterHistory": "syntax-only",
+      "expectedGraphIR": "valid/source-0221-edition.graphir.json"
     }
   ],
   "entryPoints": {
@@ -3355,7 +3426,7 @@
       ],
       "edition": "0.2.8",
       "grammar": "grammar-028.ebnf",
-      "grammarSha256": "93626a780a79e4654d3aaf98ee67f91797d31df06ab608c34acbe620e0d5905d",
+      "grammarSha256": "a5ecfde2e4dd0ac3adabb010f69e53200b22a02c62f31429dccf8a3631bac6ad",
       "representation": "source-document",
       "runtime": "HeaderRuntime028: installed manifest, currentVersion, and trusted catalog digests are required",
       "guarantee": "Exact authored bytes and recovered syntax; optional GraphIR 3 staging is not portable successor validation."
@@ -3404,6 +3475,17 @@
       "representation": "source-document",
       "runtime": "HeaderRuntime028: the same installed manifest, currentVersion, and trusted catalog digests; @coralVersion \"0.2.9\" selects the edition",
       "guarantee": "Edition 0.2.9 @symbol definitions and port label and maxConnections: exact authored bytes including raw artwork, which only the header scanner delimits; GraphIR 3 staging is withheld. Resolution, admission and geometry are later checks."
+    },
+    "saved-source-0221": {
+      "exports": [
+        "@coral-viz/language#parse",
+        "@coral-viz/language#parseDocument028"
+      ],
+      "edition": "0.2.21",
+      "grammar": "grammar-028.ebnf",
+      "representation": "source-document",
+      "runtime": "HeaderRuntime028: the same installed manifest, currentVersion, and trusted catalog digests; @coralVersion \"0.2.21\" selects the edition",
+      "guarantee": "Edition 0.2.21 additive syntax (provider k8s, UML enum literals/generics/arrays/modifiers/note, state behaviors/orthogonal regions/pseudostates, ERD column comments, sequence lost/found); exact authored bytes preserved."
     }
   }
 }

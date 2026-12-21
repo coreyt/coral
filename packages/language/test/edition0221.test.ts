@@ -4,6 +4,7 @@ import {
   parseDocument028,
   print,
   repairCoralDsl,
+  transpileMermaidToCoral,
   type HeaderRuntime028,
 } from '../src/index.js';
 import { parse as parseInterchange } from '../src/parser/index.js';
@@ -380,5 +381,102 @@ Order -> Status [annotation] as "has"
       expect(result.unresolved, name).toEqual([]);
       expect(errorCodes(result.fixed), name).toEqual([]);
     }
+  });
+});
+
+describe('AC-40.4: Mermaid transpiler Edition 0.2.21 lossless target', () => {
+  it('transpiles class diagrams with enum literals, abstract, modifiers, nested generics/arrays, untyped members, and notes in strict mode', () => {
+    const src = [
+      'classDiagram',
+      '  class Status {',
+      '    <<enumeration>>',
+      '    OPEN',
+      '    CLOSED = "closed"',
+      '  }',
+      '  class Base {',
+      '    <<abstract>>',
+      '    +List~Item~ items$',
+      '    +Map~String, List~Object~~ index',
+      '    +String[] tags',
+      '    +rawField',
+      '    +run(raw)*',
+      '  }',
+      '  note for Base "Core base type"',
+    ].join('\n');
+    const result = transpileMermaidToCoral(src, { targetEdition: '0.2.21', mode: 'strict' });
+    expect(result.diagnostics, JSON.stringify(result.diagnostics)).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.targetEdition).toBe('0.2.21');
+    expect(result.lossSummary.lossy).toBe(false);
+    expect(result.coral).toContain('@coralVersion "0.2.21"');
+    expect(result.coral).toContain('literals {');
+    expect(result.coral).toContain('CLOSED = "closed"');
+    expect(result.coral).toContain('[abstract]');
+    expect(result.coral).toContain('List<Item> [static]');
+    expect(result.coral).toContain('Map<String, List<Object>>');
+    expect(result.coral).toContain('String[]');
+    expect(result.coral).toContain('+ rawField\n');
+    expect(result.coral).toContain('+ run(raw) [abstract]');
+    expect(result.coral).toContain('note_1 note as "Core base type"');
+    expect(result.coral).toContain('note_1 -> Base [annotation]');
+  });
+
+  it('transpiles ER diagrams with column comments and varchar(max) in strict mode', () => {
+    const src = [
+      'erDiagram',
+      '  USER {',
+      '    varchar(max) bio "Primary bio"',
+      '    string email "Primary address"',
+      '  }',
+    ].join('\n');
+    const result = transpileMermaidToCoral(src, { targetEdition: '0.2.21', mode: 'strict' });
+    expect(result.diagnostics, JSON.stringify(result.diagnostics)).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.targetEdition).toBe('0.2.21');
+    expect(result.lossSummary.lossy).toBe(false);
+    expect(result.coral).toContain('@coralVersion "0.2.21"');
+    expect(result.coral).toContain('bio varchar(max) as "Primary bio"');
+    expect(result.coral).toContain('email string as "Primary address"');
+  });
+
+  it('transpiles state diagrams with entry/do/exit behaviors, orthogonal regions, and 5 new pseudostates in strict mode', () => {
+    const src = [
+      'stateDiagram-v2',
+      '  state h <<history>>',
+      '  state hs <<deepHistory>>',
+      '  state ep <<entryPoint>>',
+      '  state xp <<exitPoint>>',
+      '  state term <<terminate>>',
+      '  Active : entry / startTimer()',
+      '  Active : do / pollQueue()',
+      '  Active : exit / stopTimer()',
+      '  state Parallel {',
+      '    [*] --> A',
+      '    --',
+      '    [*] --> B',
+      '  }',
+      '  ep --> Active',
+      '  Active --> h',
+      '  h --> hs',
+      '  Parallel --> xp',
+      '  xp --> term',
+    ].join('\n');
+    const result = transpileMermaidToCoral(src, { targetEdition: '0.2.21', mode: 'strict' });
+    expect(result.diagnostics, JSON.stringify(result.diagnostics)).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.targetEdition).toBe('0.2.21');
+    expect(result.lossSummary.lossy).toBe(false);
+    expect(result.coral).toContain('@coralVersion "0.2.21"');
+    expect(result.coral).toContain('behaviors {');
+    expect(result.coral).toContain('entry "startTimer()"');
+    expect(result.coral).toContain('do "pollQueue()"');
+    expect(result.coral).toContain('exit "stopTimer()"');
+    expect(result.coral).toContain('region_1 = region {');
+    expect(result.coral).toContain('region_2 = region {');
+    expect(result.coral).toContain('h history');
+    expect(result.coral).toContain('hs deepHistory');
+    expect(result.coral).toContain('ep entryPoint');
+    expect(result.coral).toContain('xp exitPoint');
+    expect(result.coral).toContain('term terminate');
   });
 });

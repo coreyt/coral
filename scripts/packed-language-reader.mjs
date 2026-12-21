@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export async function verifyLanguageReader028(language, { root, packageDirectory }) {
-  assert.equal(language.CORAL_LANGUAGE_VERSION, '1.3.0', 'Packed public language version');
+  assert.equal(language.CORAL_LANGUAGE_VERSION, '1.4.0', 'Packed public language version');
   const manifest = JSON.parse(readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
   const sourceDirectory = path.join(root, 'packages/language');
   for (const file of ['SPEC.md', 'spec/grammar.ebnf', 'spec/grammar-028.ebnf',
@@ -29,7 +29,7 @@ export async function verifyLanguageReader028(language, { root, packageDirectory
   };
   for (const file of manifest.files.filter(file => file === 'SPEC.md' || file.startsWith('spec/'))) compareAsset(file);
   assert.match(readFileSync(path.join(packageDirectory, 'SPEC.md'), 'utf8'),
-    /^# Coral Language Specification 1\.3\.0\b/);
+    /^# Coral Language Specification 1\.4\.0\b/);
   for (const file of ['behavior-matrix.json', 'implementation-deltas.json', 'conformance/manifest.json']) {
     assert.equal(JSON.parse(readFileSync(path.join(packageDirectory, 'spec', file), 'utf8')).languageVersion,
       language.CORAL_LANGUAGE_VERSION, file);

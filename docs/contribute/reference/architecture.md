@@ -49,7 +49,7 @@ runtime ELK construction belongs to the additive
 
 The TypeScript saved-source reader in `@coral-viz/language` retains the 0.2.8
 source/header edition in 0.2.9 packages; explicit graph-only interchange uses a
-separate entry. [Language Specification 1.3.0](../../embed/reference/language-specification-1.3.0.md)
+separate entry. [Language Specification 1.4.0](../../embed/reference/language-specification-1.4.0.md)
 defines both contracts; language, source/header and package versions remain
 independent.
 `tree-sitter-coral` is independent syntax tooling and does not replace that
@@ -102,7 +102,7 @@ source/document/SVG downloads and editor handoffs derive from that catalog.
 A linked example requires explicit opening; replacement, recovery and history
 remain editor responsibilities. The catalog refuses incompatible editions.
 
-Language Specification 1.3.0 owns language contracts; package declarations own
+Language Specification 1.4.0 owns language contracts; package declarations own
 generated API signatures. Use, Embed and Contribute explain tasks and link to
 those owners. Runtime admission, notation checks and target support remain
 separate: a parse, rendered preview or generated API signature alone does not

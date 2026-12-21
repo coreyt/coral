@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { HEADER_MANIFEST_028, parseDocument028 } from '../src/index.js';
 import { parse } from '../src/parser/index.js';
 import { printWithDiagnostics } from '../src/printer/index.js';
 import type { GraphIR } from '../src/types.js';
@@ -15,7 +16,13 @@ import type { GraphIR } from '../src/types.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'spec', 'conformance');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')) as {
-  cases: Array<{ id: string; expectedGraphIR?: string }>;
+  cases: Array<{ id: string; entryPoint?: string; expectedGraphIR?: string }>;
+};
+const sourceRuntime = {
+  manifest: HEADER_MANIFEST_028,
+  currentVersion: '0.2.8',
+  trustedDigests: Object.fromEntries(Object.values(HEADER_MANIFEST_028).flatMap((ed) =>
+    Object.values(ed).flatMap((entry) => entry.catalogs.map((c) => [`${c.id}@${c.version}`, c.digest])))),
 };
 
 function base(): GraphIR {
@@ -51,6 +58,13 @@ describe('print validity', () => {
     for (const fixture of manifest.cases.filter(({ expectedGraphIR }) => expectedGraphIR)) {
       it(fixture.id, () => {
         const graph = JSON.parse(readFileSync(join(root, fixture.expectedGraphIR!), 'utf8')) as GraphIR;
+        if (fixture.entryPoint === 'saved-source-0221') {
+          const printed = printWithDiagnostics(graph, { sourceEdition: '0.2.21' });
+          expect(printed.diagnostics).toEqual([]);
+          const reparsed = parseDocument028(printed.text, sourceRuntime);
+          expect([...reparsed.header.diagnostics, ...reparsed.syntax.diagnostics]).toEqual([]);
+          return;
+        }
         const printed = printWithDiagnostics(graph);
         expect(printed.diagnostics).toEqual([]);
         expect(parse(printed.text).diagnostics).toEqual([]);

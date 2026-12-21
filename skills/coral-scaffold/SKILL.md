@@ -14,7 +14,7 @@ portable type, symbol, relation, or render capability.
 1. Read `PLAN.md`, the active release plan and its recorded author decisions.
    Confirm that the requested meaning is approved for the current release.
    AI/voice and new deterministic Mermaid-to-editable-Coral conversion are
-   deferred to 0.2.10. Language 1.3.0 in `packages/language/SPEC.md` owns the
+   deferred to 0.2.10. Language 1.4.0 in `packages/language/SPEC.md` owns the
    current source editions; do not treat implementation acceptance as approval.
 2. Read `packages/language/spec/grammar-028.ebnf`, the production
    `packages/language/src/parser/candidate028.ts`, and the packaged

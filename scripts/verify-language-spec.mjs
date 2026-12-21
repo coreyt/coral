@@ -221,7 +221,6 @@ export function validateSuccessorProvenance(successor, schemaText, core, typesTe
   unique(successor.dispositions.map(({ pointer }) => pointer), 'successor field disposition');
   for (const pointer of expected) if (!actual.has(pointer)) fail(`successor field matrix is missing: ${pointer}`);
   for (const item of successor.dispositions) {
-    if (/(?:InteractionMessageSuccessor\/oneOf\/[12]\/|ClassifierCompartment\/oneOf\/3\/|Classifier\/allOf\/2\/)/.test(item.pointer) && item.text !== 'unsupported') fail(`reserved successor branch has an authored claim: ${item.pointer}`);
     const record = item.pointer.match(/^#\/\$defs\/([^/]+)/)?.[1] ?? 'GraphIR';
     if (item.record !== record || item.field !== item.pointer.split('/').at(-1)) fail(`successor field identity drift: ${item.pointer}`);
     if (!expected.has(item.pointer) || !['authored', 'derived', 'non-semantic', 'unsupported'].includes(item.text) ||

@@ -553,3 +553,58 @@ a service [symbol: "local.dot"]
     (node_fields
       (node_field
         (quoted)))))
+
+==================
+Edition 0.2.21 enum literals, generics, and modifiers
+==================
+@diagram uml-class
+@coralVersion "0.2.21"
+Status enum {
+  literals {
+    OPEN
+    CLOSED = "closed"
+  }
+}
+Order class [abstract] {
+  attributes {
+    - items: List<String> [readonly]
+  }
+}
+---
+
+(source_file
+  (diagram_line
+    (diagram_type))
+  (directive_line
+    (quoted))
+  (statement_line
+    (node
+      (identifier)
+      (node_kind
+        (identifier))
+      (node_body
+        (body_line
+          (compartment
+            (enum_literal_line
+              (enum_literal
+                (identifier)))
+            (enum_literal_line
+              (enum_literal
+                (identifier)
+                (quoted))))))))
+  (node
+    (identifier)
+    (node_kind
+      (identifier))
+    (node_fields
+      (node_field))
+    (node_body
+      (body_line
+        (compartment
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)
+              (identifier)
+              (member_modifiers
+                (member_modifier)))))))))

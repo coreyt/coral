@@ -31,3 +31,8 @@
 (raw_block) @string
 (symbol_line) @property
 (anchor_field) @property
+
+; Edition 0.2.21 modifiers, behaviors, and enum literals.
+(member_modifier) @keyword
+(state_behavior) @property
+(enum_literal) @constant

@@ -46,7 +46,7 @@ the next planned milestones are:
   primary `Show HN` integrated workflow launch (`0.2.26`).
 
 Package version `0.2.20` identifies the current released baseline. Language
-Specification `1.3.0` and saved-source editions `0.2.8`, `0.2.9`, `0.2.14` and
+Specification `1.4.0` and saved-source editions `0.2.8`, `0.2.9`, `0.2.14` and
 `0.2.17` retain their independent immutable identities.
 
 Current [requirements](dev/requirements.md),

@@ -5,7 +5,7 @@ description: Read and write installed saved Coral source using the current gramm
 
 # /coral-dsl
 
-Use `packages/language/SPEC.md` and its normative assets for Language 1.3.0.
+Use `packages/language/SPEC.md` and its normative assets for Language 1.4.0.
 `grammar-028.ebnf` describes saved editions 0.2.8 and explicit 0.2.9; the
 separate `@graph` grammar describes deliberate graph interchange. Check the
 installed catalog before claiming profile meaning. A parser implementation

@@ -13,7 +13,7 @@ export interface StateAliasStmt {
 export interface StatePseudostateStmt {
   kind: 'pseudostate';
   rawId: string;
-  pseudoKind: 'choice' | 'fork' | 'join';
+  pseudoKind: 'choice' | 'fork' | 'join' | 'history' | 'deepHistory' | 'entryPoint' | 'exitPoint' | 'terminate';
   range: TranspileSourceRange;
 }
 
@@ -260,13 +260,19 @@ export function parseStateDiagram(
       // 6. `state ...`
       if (/^state\s+/i.test(trimmed)) {
         const rest = trimmed.slice('state'.length).trim();
-        // `state id <<choice|fork|join>>` or `[[choice|fork|join]]`
-        const pseudoMatch = /^(\S+)\s+(?:<<|\[\[)(choice|fork|join)(?:>>|\]\])$/i.exec(rest);
+        // `state id <<choice|fork|join|history|deepHistory|entryPoint|exitPoint|terminate>>` or `[[...]]`
+        const pseudoMatch = /^(\S+)\s+(?:<<|\[\[)(choice|fork|join|history|deepHistory|entryPoint|exitPoint|terminate)(?:>>|\]\])$/i.exec(rest);
         if (pseudoMatch) {
+          const rawPseudo = pseudoMatch[2]!.toLowerCase();
+          const pseudoKind: StatePseudostateStmt['pseudoKind'] =
+            rawPseudo === 'deephistory' ? 'deepHistory'
+              : rawPseudo === 'entrypoint' ? 'entryPoint'
+                : rawPseudo === 'exitpoint' ? 'exitPoint'
+                  : rawPseudo as StatePseudostateStmt['pseudoKind'];
           currentBody.push({
             kind: 'pseudostate',
             rawId: pseudoMatch[1]!,
-            pseudoKind: pseudoMatch[2]!.toLowerCase() as 'choice' | 'fork' | 'join',
+            pseudoKind,
             range: stmtRange,
           });
           continue;

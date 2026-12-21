@@ -3,7 +3,7 @@
 Install a clean Coral checkout and run the local verification chain. Browser,
 delivery and controlled performance checks have separate commands.
 
-For language work, begin with [Specification 1.3.0](../embed/reference/language-specification-1.3.0.md)
+For language work, begin with [Specification 1.4.0](../embed/reference/language-specification-1.4.0.md)
 and the [evolution policy](reference/language-evolution.md).
 
 ## Before you start

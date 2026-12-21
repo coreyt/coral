@@ -206,7 +206,7 @@ test('escaped backticks do not hide live links', () => {
 });
 
 test('canonical language references permit only their exact native includes and live owners', () => {
-  const specPage = 'docs/embed/reference/language-specification-1.3.0.md';
+  const specPage = 'docs/embed/reference/language-specification-1.4.0.md';
   const policyPage = 'docs/contribute/reference/language-evolution.md';
   const specOwner = 'packages/language/SPEC.md';
   const policyOwner = 'dev/designs/language-design-and-evolution.md';

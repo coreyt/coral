@@ -122,7 +122,8 @@ export function transpileMermaidToCoral(
   const mode = options.mode ?? 'best-effort';
   const flowchartTarget = options.flowchartTarget ?? 'flowchart';
   const edgeStyleMode = options.edgeStyleMode ?? 'visual-safe';
-  const stateTargetEdition = options.stateTargetEdition ?? '0.2.17';
+  const targetEdition = options.targetEdition;
+  const stateTargetEdition = options.stateTargetEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
   const preserveComments = options.preserveComments ?? false;
   const maxInputLength = options.maxInputLength ?? 524_288;
   const maxNestingDepth = options.maxNestingDepth ?? 32;
@@ -149,28 +150,28 @@ export function transpileMermaidToCoral(
   switch (kind) {
     case 'flowchart': {
       const ast = parseFlowchart(pre.bodyLines, pre.headerDirection, pre.lineIndex, diagnostics, maxNestingDepth);
-      const lowered = lowerFlowchart(ast, { flowchartTarget, edgeStyleMode, comments: pre.comments }, diagnostics);
+      const lowered = lowerFlowchart(ast, { flowchartTarget, edgeStyleMode, targetEdition, comments: pre.comments }, diagnostics);
       ir = lowered.ir;
       idMap = lowered.idMap;
       break;
     }
     case 'sequence': {
       const ast = parseSequence(pre.bodyLines, pre.lineIndex, diagnostics, maxNestingDepth);
-      const lowered = lowerSequence(ast, { mode, maxNestingDepth, comments: pre.comments }, diagnostics);
+      const lowered = lowerSequence(ast, { mode, maxNestingDepth, targetEdition, comments: pre.comments }, diagnostics);
       ir = lowered.ir;
       idMap = lowered.idMap;
       break;
     }
     case 'class': {
       const ast = parseClassDiagram(pre.bodyLines, pre.lineIndex, diagnostics, maxNestingDepth);
-      const lowered = lowerClassDiagram(ast, { comments: pre.comments }, diagnostics);
+      const lowered = lowerClassDiagram(ast, { targetEdition, comments: pre.comments }, diagnostics);
       ir = lowered.ir;
       idMap = lowered.idMap;
       break;
     }
     case 'er': {
       const ast = parseErDiagram(pre.bodyLines, pre.lineIndex, diagnostics, maxNestingDepth);
-      const lowered = lowerErDiagram(ast, { comments: pre.comments }, diagnostics);
+      const lowered = lowerErDiagram(ast, { targetEdition, comments: pre.comments }, diagnostics);
       ir = lowered.ir;
       idMap = lowered.idMap;
       break;

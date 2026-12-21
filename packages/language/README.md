@@ -43,7 +43,7 @@ if (result.header.diagnostics.length || result.syntax.diagnostics.length)
   throw new Error('Invalid Coral source');
 ```
 
-Language Specification **1.3.0** owns syntax, meaning and declared entry-point
+Language Specification **1.4.0** owns syntax, meaning and declared entry-point
 contracts. `CORAL_LANGUAGE_VERSION` exposes that identity independently of
 package 0.2.20 and source/header editions 0.2.8, 0.2.9, 0.2.14, and 0.2.17.
 The TypeScript reader implements the saved contract; its optional GraphIR 3
@@ -72,11 +72,11 @@ exercised by parser tests. The native Tree-sitter grammar recognizes the saved
 0.2.8/0.2.9/0.2.14/0.2.17 syntax and is checked against the runtime reader;
 semantic interpretation and runtime diagnostics remain implemented by the
 TypeScript reader. `SPEC.md`
-and the versioned `spec/` assets form the joined Language 1.3.0 contract, including
+and the versioned `spec/` assets form the joined Language 1.4.0 contract, including
 entry-point conformance, current support and exact schema/field dispositions.
 
 See the
-[Language Specification 1.3.0](https://coreyt.github.io/coral/docs/embed/reference/language-specification-1.3.0),
+[Language Specification 1.4.0](https://coreyt.github.io/coral/docs/embed/reference/language-specification-1.4.0),
 [Language API](https://coreyt.github.io/coral/docs/embed/reference/language-api)
 and the executable
 [rendering workflow](https://coreyt.github.io/coral/docs/embed/how-to/render-a-diagram).

@@ -63,7 +63,7 @@ global. Keep that asset version aligned with the installed package.
 
 Reference owners: [Shared examples and editable
 source](../../use/how-to/start-from-an-example.md), [Language Specification
-1.3.0](../reference/language-specification-1.3.0.md), [Language evolution
+1.4.0](../reference/language-specification-1.4.0.md), [Language evolution
 policy](../../contribute/reference/language-evolution.md).
 
 ## Related

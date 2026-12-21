@@ -292,6 +292,7 @@ export function lowerFlowchart(
   options: {
     flowchartTarget: FlowchartTargetNotation;
     edgeStyleMode: EdgeStyleMode;
+    targetEdition?: '0.2.14' | '0.2.17' | '0.2.21';
     comments: string[];
   },
   diagnostics: TranspileDiagnostic[],
@@ -896,7 +897,7 @@ export function lowerFlowchart(
   return {
     ir: {
       notation: options.flowchartTarget,
-      edition: '0.2.14',
+      edition: options.targetEdition === '0.2.21' ? '0.2.21' : '0.2.14',
       ...(direction ? { direction } : {}),
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       nodes,

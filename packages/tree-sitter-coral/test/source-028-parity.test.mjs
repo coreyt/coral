@@ -413,8 +413,6 @@ for (const [name, source, runtimeCode] of [
     '"A" -> "B"\n', 'coral.syntax.statement.invalid'],
   ['unsupported enum literal body', '@diagram uml-class\nStatus enum {\n  READY\n}\n',
     'coral.syntax.node.body.invalid'],
-  ['unsupported classifier modifier', '@diagram uml-class\nOrder class [abstract]\n',
-    'coral.syntax.node.field.invalid'],
   ['named symbolic operation', '@diagram uml-class\nOrder class {\n  operations {\n' +
     '    saveOp = + save()\n  }\n}\n', 'coral.uml.member.named-symbolic-unsupported'],
   ['activation crossing alternatives', '@diagram uml-sequence\na participant\nb participant\n' +
@@ -573,4 +571,32 @@ test('native grammar accepts a final definition without a line ending, as the re
   const tree = parser.parse(source);
   assert.equal(tree.rootNode.hasError, false, tree.rootNode.toString());
   assert.equal(tree.rootNode.descendantsOfType('symbol_definition').length, 1);
+});
+
+test('native grammar accepts Edition 0.2.21 syntax while 0.2.8 runtime still gates classifier modifiers', () => {
+  const modSource = '@diagram uml-class\nOrder class [abstract]\n';
+  assert.equal(parser.parse(modSource).rootNode.hasError, false);
+  const oldDoc = parseDocument028(modSource, runtime);
+  assert.ok(oldDoc.syntax.diagnostics.some((d) => d.code === 'coral.syntax.node.field.invalid'));
+
+  const trustedAll = Object.fromEntries(Object.values(HEADER_MANIFEST_028).flatMap((edition) =>
+    Object.values(edition).flatMap((entry) => entry.catalogs.map((c) => [`${c.id}@${c.version}`, c.digest]))));
+  const runtimeAll = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8', trustedDigests: trustedAll };
+
+  const cases = [
+    ['keyword-named provider service', '@diagram infrastructure\n@coralVersion "0.2.21"\nprovider service [provider: "k8s"] as "K8s"\n'],
+    ['ERD varchar(max), column comment, and as column name', '@diagram erd\n@coralVersion "0.2.21"\nusers entity {\n  columns {\n    bio varchar(max) as "Bio"\n    as text\n  }\n}\n'],
+    ['UML enum literals, generics, arrays, optional types, modifiers, and note',
+      '@diagram uml-class\n@coralVersion "0.2.21"\nStatus enum {\n  literals {\n    OPEN\n    CLOSED = "closed"\n  }\n}\nOrder class [abstract, static] {\n  attributes {\n    - items: List<OrderItem> [static, readonly]\n    + tags: String[] [derived]\n    + rawTag\n  }\n  operations {\n    + snapshot(keys: String[], raw): Map<String, List<Object>> [abstract]\n  }\n}\nn1 note as "Immutable"\nn1 -> Status [annotation]\n'],
+    ['UML state behaviors, orthogonal region, leaf region node, and 5 pseudostates',
+      '@diagram uml-state\n@coralVersion "0.2.21"\nActive state {\n  behaviors {\n    entry "start()"\n    do "run()"\n    exit "stop()"\n  }\n}\nSuper composite {\n  h history\n  hs deepHistory\n  ep entryPoint\n  xp exitPoint\n  term terminate\n  r1 = region "Net" {\n    Connected state\n  }\n  region {\n    Flushing state\n  }\n}\nregion state as "US-East"\n'],
+    ['UML sequence lost and found wildcard messages',
+      '@diagram uml-sequence\n@coralVersion "0.2.21"\nclient participant\nm1 = client -> * as "dropped"\nm2 = * -> client as "external"\nm3 = client -> * [lost]\nm4 = * -> client [found]\n'],
+  ];
+  for (const [name, source] of cases) {
+    const doc = parseDocument028(source, runtimeAll);
+    assert.deepEqual([...doc.header.diagnostics, ...doc.syntax.diagnostics], [], name);
+    const tree = parser.parse(source);
+    assert.equal(tree.rootNode.hasError, false, `${name}: ${tree.rootNode.toString()}`);
+  }
 });
