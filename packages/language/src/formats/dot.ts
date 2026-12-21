@@ -15,6 +15,8 @@ import type {
   GraphIR,
   GraphNode,
   GraphEdge,
+  Port,
+  PortSide,
   ParseResult,
   LayoutOptions,
   EdgeStyle,
@@ -62,7 +64,28 @@ interface TokenStream {
 
 const REPRESENTED_GRAPH_ATTRS = new Set(['rankdir', 'label']);
 const REPRESENTED_NODE_ATTRS = new Set(['label', 'shape']);
-const REPRESENTED_EDGE_ATTRS = new Set(['label', 'style']);
+const REPRESENTED_EDGE_ATTRS = new Set(['label', 'style', 'tailport', 'headport']);
+
+const COMPASS_POINTS = new Set(['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'c', '_']);
+const CARDINAL_COMPASS_TO_SIDE: Readonly<Record<string, PortSide>> = {
+  n: 'NORTH',
+  s: 'SOUTH',
+  e: 'EAST',
+  w: 'WEST',
+};
+const DIAGONAL_COMPASS_TO_SIDE: Readonly<Record<string, PortSide>> = {
+  ne: 'NORTH',
+  nw: 'NORTH',
+  se: 'SOUTH',
+  sw: 'SOUTH',
+};
+
+interface NodeRef {
+  id: string;
+  port?: string;
+  compass?: string;
+  position: SourcePosition;
+}
 
 /** Where the token the stream is looking at begins. */
 function positionAt(stream: TokenStream): SourcePosition {
@@ -363,8 +386,8 @@ function tokenize(source: string): TokenizeResult {
       }
     }
 
-    // Single-character delimiters
-    if ('{};[],='.includes(char)) {
+    // Single-character delimiters (including ':' for DOT node:port:compass syntax)
+    if ('{};[],=:'.includes(char)) {
       flushCurrent();
       pushSingle(char, i, line, col);
       continue;
@@ -537,7 +560,8 @@ function parseStatement(
   if (lower === 'subgraph' || token === '{') {
     const members = parseSubgraphBlock(stream, ctx, defaults, parentId, parentNode);
     if (peek(stream) === '->' || peek(stream) === '--') {
-      const chainMembers = parseEdgeChain(stream, ctx, members, defaults, parentId, parentNode);
+      const refs: NodeRef[] = members.map((id) => ({ id, position: positionAt(stream) }));
+      const chainMembers = parseEdgeChain(stream, ctx, refs, defaults, parentId, parentNode);
       if (peek(stream) === ';') consume(stream);
       return chainMembers;
     }
@@ -564,7 +588,7 @@ function parseStatement(
   }
 
   // Stray punctuation is not a statement (R-009 AC-8)
-  if (';,]}='.includes(token) && token.length === 1) {
+  if (';,]}=:'.includes(token) && token.length === 1) {
     ctx.diagnostics.push(
       parseDiagnostic({
         severity: token === ';' ? 'info' : 'error',
@@ -578,7 +602,7 @@ function parseStatement(
     return [];
   }
 
-  // Parse node ID or graph-level key=value statement
+  // Parse node ID (optionally with :port[:compass]) or graph-level key=value statement
   const stmtPos = positionAt(stream);
   const id = parseId(stream);
 
@@ -591,9 +615,11 @@ function parseStatement(
     return [];
   }
 
-  // Edge chain starting from a single node
+  const firstRef = parseNodeRefTail(stream, id, stmtPos);
+
+  // Edge chain starting from a single node (optionally with port/compass)
   if (peek(stream) === '->' || peek(stream) === '--') {
-    const touched = parseEdgeChain(stream, ctx, [id], defaults, parentId, parentNode);
+    const touched = parseEdgeChain(stream, ctx, [firstRef], defaults, parentId, parentNode);
     if (peek(stream) === ';') consume(stream);
     return touched;
   }
@@ -606,9 +632,9 @@ function parseStatement(
     reportUnrepresentedAttributes(ctx, 'node', attrs, REPRESENTED_NODE_ATTRS, attrPos);
   }
 
-  ensureNode(ctx, id, attrs, defaults.node, parentId);
+  ensureNode(ctx, firstRef.id, attrs, defaults.node, parentId);
   if (peek(stream) === ';') consume(stream);
-  return [id];
+  return [firstRef.id];
 }
 
 function parseId(stream: TokenStream): string {
@@ -677,49 +703,88 @@ function parseAttributeLists(stream: TokenStream): Record<string, string> {
   return attrs;
 }
 
+function parseNodeRefTail(stream: TokenStream, id: string, position: SourcePosition): NodeRef {
+  const ref: NodeRef = { id, position };
+  if (peek(stream) !== ':') return ref;
+
+  consume(stream); // ':'
+  const first = parseId(stream);
+  if (peek(stream) === ':') {
+    consume(stream); // second ':'
+    const second = parseId(stream);
+    ref.port = first;
+    ref.compass = second.toLowerCase();
+  } else if (COMPASS_POINTS.has(first.toLowerCase())) {
+    ref.compass = first.toLowerCase();
+  } else {
+    ref.port = first;
+  }
+  return ref;
+}
+
+function parsePortAttrValue(value: string): { port?: string; compass?: string } {
+  const trimmed = value.trim();
+  if (!trimmed) return {};
+  const colonIdx = trimmed.indexOf(':');
+  if (colonIdx !== -1) {
+    const first = trimmed.slice(0, colonIdx);
+    const second = trimmed.slice(colonIdx + 1).toLowerCase();
+    return { port: first || undefined, compass: second || undefined };
+  }
+  const lower = trimmed.toLowerCase();
+  if (COMPASS_POINTS.has(lower)) {
+    return { compass: lower };
+  }
+  return { port: trimmed };
+}
+
 function parseEdgeEndpoint(
   stream: TokenStream,
   ctx: ParseContext,
   defaults: ScopeDefaults,
   parentId?: string,
   parentNode?: GraphNode
-): string[] {
+): NodeRef[] {
   const next = peek(stream);
   if (next === '{' || next?.toLowerCase() === 'subgraph') {
-    return parseSubgraphBlock(stream, ctx, defaults, parentId, parentNode);
+    const members = parseSubgraphBlock(stream, ctx, defaults, parentId, parentNode);
+    const pos = positionAt(stream);
+    return members.map((id) => ({ id, position: pos }));
   }
+  const pos = positionAt(stream);
   const id = parseId(stream);
-  ensureNode(ctx, id, {}, defaults.node, parentId);
-  return [id];
+  const ref = parseNodeRefTail(stream, id, pos);
+  ensureNode(ctx, ref.id, {}, defaults.node, parentId);
+  return [ref];
 }
 
 function parseEdgeChain(
   stream: TokenStream,
   ctx: ParseContext,
-  firstGroup: string[],
+  firstGroup: NodeRef[],
   defaults: ScopeDefaults,
   parentId?: string,
   parentNode?: GraphNode
 ): string[] {
   const touched: string[] = [];
   const touchedSet = new Set<string>();
-  const addTouched = (ids: string[]) => {
-    for (const id of ids) {
-      if (!touchedSet.has(id)) {
-        touchedSet.add(id);
-        touched.push(id);
+  const addTouched = (refs: NodeRef[]) => {
+    for (const ref of refs) {
+      if (!touchedSet.has(ref.id)) {
+        touchedSet.add(ref.id);
+        touched.push(ref.id);
       }
     }
   };
 
-  for (const id of firstGroup) {
-    ensureNode(ctx, id, {}, defaults.node, parentId);
+  for (const ref of firstGroup) {
+    ensureNode(ctx, ref.id, {}, defaults.node, parentId);
   }
   addTouched(firstGroup);
 
   interface EdgeHop {
-    sources: string[];
-    targets: string[];
+    sources: NodeRef[];
+    targets: NodeRef[];
     position: SourcePosition;
     inlineAttrs?: Record<string, string>;
   }
@@ -770,11 +835,91 @@ function parseEdgeChain(
   return touched;
 }
 
+function registerNodePort(
+  ctx: ParseContext,
+  nodeId: string,
+  portId: string,
+  side: PortSide,
+  hasExplicitCompass: boolean,
+  compass?: string
+): void {
+  const node = ctx.nodeMap.get(nodeId);
+  if (!node) return;
+  if (!node.ports) node.ports = [];
+  const existing = node.ports.find((p) => p.id === portId);
+  if (existing) {
+    if (hasExplicitCompass) {
+      existing.side = side;
+      if (compass) {
+        existing.properties = { ...(existing.properties ?? {}), dotCompass: compass };
+      }
+    }
+    return;
+  }
+  const port: Port = { id: portId, side };
+  if (compass) {
+    port.properties = { dotCompass: compass };
+  }
+  node.ports.push(port);
+}
+
+function resolvePortRef(
+  ctx: ParseContext,
+  nodeId: string,
+  portName: string | undefined,
+  compass: string | undefined,
+  role: 'source' | 'target',
+  position: SourcePosition
+): { portId?: string; compass?: string } {
+  if (!portName && !compass) return {};
+
+  let side: PortSide = role === 'source' ? 'EAST' : 'WEST';
+  let hasExplicitCompass = false;
+
+  if (compass) {
+    if (compass in CARDINAL_COMPASS_TO_SIDE) {
+      side = CARDINAL_COMPASS_TO_SIDE[compass];
+      hasExplicitCompass = true;
+    } else if (compass in DIAGONAL_COMPASS_TO_SIDE) {
+      side = DIAGONAL_COMPASS_TO_SIDE[compass];
+      hasExplicitCompass = true;
+      ctx.diagnostics.push(
+        parseDiagnostic({
+          severity: 'info',
+          code: 'dot.port.compass-approximated',
+          message: `Diagonal DOT compass point ':${compass}' on '${nodeId}' approximated to ${side} port side`,
+          position,
+        })
+      );
+    } else if (compass === 'c' || compass === '_') {
+      if (compass === 'c') {
+        ctx.diagnostics.push(
+          parseDiagnostic({
+            severity: 'info',
+            code: 'dot.port.compass-center',
+            message: `Center DOT compass point ':c' on '${nodeId}' has no fixed side; leaving port unconstrained`,
+            position,
+          })
+        );
+      }
+      if (!portName) {
+        return { compass };
+      }
+    }
+  }
+
+  const portId = portName ?? (compass && compass !== 'c' && compass !== '_' ? compass : undefined);
+  if (portId) {
+    registerNodePort(ctx, nodeId, portId, side, hasExplicitCompass, compass);
+  }
+  return { portId, compass };
+}
+
 function emitEdgeHops(
   ctx: ParseContext,
   hops: Array<{
-    sources: string[];
-    targets: string[];
+    sources: NodeRef[];
+    targets: NodeRef[];
     position: SourcePosition;
     inlineAttrs?: Record<string, string>;
   }>,
@@ -790,15 +935,34 @@ function emitEdgeHops(
 
     const parsedStyle = effectiveAttrs.style ? parseEdgeStyle(effectiveAttrs.style) : undefined;
     const hasLineStyle = Boolean(parsedStyle?.lineStyle);
+    const tailAttrPort = effectiveAttrs.tailport ? parsePortAttrValue(effectiveAttrs.tailport) : undefined;
+    const headAttrPort = effectiveAttrs.headport ? parsePortAttrValue(effectiveAttrs.headport) : undefined;
 
-    for (const source of hop.sources) {
-      for (const target of hop.targets) {
+    for (const sourceRef of hop.sources) {
+      for (const targetRef of hop.targets) {
+        const srcResolved = resolvePortRef(
+          ctx,
+          sourceRef.id,
+          sourceRef.port ?? tailAttrPort?.port,
+          sourceRef.compass ?? tailAttrPort?.compass,
+          'source',
+          sourceRef.position
+        );
+        const tgtResolved = resolvePortRef(
+          ctx,
+          targetRef.id,
+          targetRef.port ?? headAttrPort?.port,
+          targetRef.compass ?? headAttrPort?.compass,
+          'target',
+          targetRef.position
+        );
+
         if (ctx.isStrict) {
           const key = ctx.isDirected
-            ? `${source}\0${target}`
-            : source <= target
-              ? `${source}\0${target}`
-              : `${target}\0${source}`;
+            ? `${sourceRef.id}\0${targetRef.id}`
+            : sourceRef.id <= targetRef.id
+              ? `${sourceRef.id}\0${targetRef.id}`
+              : `${targetRef.id}\0${sourceRef.id}`;
           const existing = ctx.strictEdgeKeys.get(key);
           if (existing) {
             if (!existing.label && effectiveAttrs.label) {
@@ -811,21 +975,37 @@ function emitEdgeHops(
               parseDiagnostic({
                 severity: 'info',
                 code: 'dot.strict.duplicate-edge',
-                message: `Collapsed parallel edge '${source}' ${ctx.isDirected ? '->' : '--'} '${target}' in strict graph`,
+                message: `Collapsed parallel edge '${sourceRef.id}' ${ctx.isDirected ? '->' : '--'} '${targetRef.id}' in strict graph`,
                 position: hop.position,
               })
             );
             continue;
           }
 
-          const edge = buildEdge(ctx, source, target, effectiveAttrs, hasLineStyle ? parsedStyle : undefined);
+          const edge = buildEdge(
+            ctx,
+            sourceRef.id,
+            targetRef.id,
+            effectiveAttrs,
+            hasLineStyle ? parsedStyle : undefined,
+            srcResolved,
+            tgtResolved
+          );
           ctx.edges.push(edge);
           ctx.strictEdgeKeys.set(key, edge);
           continue;
         }
 
         ctx.edges.push(
-          buildEdge(ctx, source, target, effectiveAttrs, hasLineStyle ? parsedStyle : undefined)
+          buildEdge(
+            ctx,
+            sourceRef.id,
+            targetRef.id,
+            effectiveAttrs,
+            hasLineStyle ? parsedStyle : undefined,
+            srcResolved,
+            tgtResolved
+          )
         );
       }
     }
@@ -837,7 +1017,9 @@ function buildEdge(
   source: string,
   target: string,
   attrs: Record<string, string>,
-  style?: EdgeStyle
+  style?: EdgeStyle,
+  srcPort?: { portId?: string; compass?: string },
+  tgtPort?: { portId?: string; compass?: string }
 ): GraphEdge {
   const edge: GraphEdge = {
     id: `edge_${++ctx.edgeCounter}`,
@@ -845,12 +1027,26 @@ function buildEdge(
     target,
   };
 
+  if (srcPort?.portId) {
+    edge.sourcePort = srcPort.portId;
+  }
+  if (tgtPort?.portId) {
+    edge.targetPort = tgtPort.portId;
+  }
+
   if (attrs.label) {
     edge.label = attrs.label;
   }
 
   if (style && Object.keys(style).length > 0) {
     edge.style = { ...style };
+  }
+
+  const edgeProps: Record<string, unknown> = {};
+  if (srcPort?.compass) edgeProps.dotSourceCompass = srcPort.compass;
+  if (tgtPort?.compass) edgeProps.dotTargetCompass = tgtPort.compass;
+  if (Object.keys(edgeProps).length > 0) {
+    edge.properties = edgeProps;
   }
 
   return edge;

@@ -545,3 +545,122 @@ digraph G {
     });
   });
 });
+
+describe('IMP-02: DOT compass ports and named ports', () => {
+  it('parses bare cardinal compass ports (n/s/e/w) onto edge sourcePort/targetPort and node ports', () => {
+    const source = `
+digraph G {
+  A:e -> B:w [label="east-to-west"];
+  B:s -> C:n;
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    expect(result.graph?.nodes.map((n) => n.id)).toEqual(['A', 'B', 'C']);
+    expect(result.graph?.edges[0]).toMatchObject({
+      source: 'A',
+      target: 'B',
+      sourcePort: 'e',
+      targetPort: 'w',
+      label: 'east-to-west',
+    });
+    expect(result.graph?.edges[1]).toMatchObject({
+      source: 'B',
+      target: 'C',
+      sourcePort: 's',
+      targetPort: 'n',
+    });
+    expect(result.graph?.nodes.find((n) => n.id === 'A')?.ports).toEqual([
+      expect.objectContaining({ id: 'e', side: 'EAST' }),
+    ]);
+    expect(result.graph?.nodes.find((n) => n.id === 'B')?.ports).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'w', side: 'WEST' }),
+        expect.objectContaining({ id: 's', side: 'SOUTH' }),
+      ])
+    );
+  });
+
+  it('parses named ports and named port + diagonal compass (node:port:sw) with honest approximation diagnostic', () => {
+    const source = `
+digraph G {
+  struct1 [label="Struct 1"];
+  struct2 [label="Struct 2"];
+  struct1:f1:ne -> struct2:f0:sw [label="ptr"];
+  struct1:f2 -> struct2:f0;
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    expect(result.graph?.nodes.map((n) => n.id)).toEqual(['struct1', 'struct2']);
+    expect(result.graph?.edges[0]).toMatchObject({
+      source: 'struct1',
+      target: 'struct2',
+      sourcePort: 'f1',
+      targetPort: 'f0',
+      label: 'ptr',
+      properties: expect.objectContaining({
+        dotSourceCompass: 'ne',
+        dotTargetCompass: 'sw',
+      }),
+    });
+    expect(result.graph?.edges[1]).toMatchObject({
+      source: 'struct1',
+      target: 'struct2',
+      sourcePort: 'f2',
+      targetPort: 'f0',
+    });
+    expect(result.graph?.nodes.find((n) => n.id === 'struct1')?.ports).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'f1', side: 'NORTH' }),
+        expect.objectContaining({ id: 'f2', side: 'EAST' }),
+      ])
+    );
+    expect(
+      result.diagnostics.some((d) => d.code === 'dot.port.compass-approximated' && d.severity === 'info')
+    ).toBe(true);
+  });
+
+  it('handles quoted node IDs with ports, center/auto compass (:c, :_), and tailport/headport attributes', () => {
+    const source = `
+digraph G {
+  "node-1":"out port":e -> "node-2":c;
+  "node-2" -> "node-3" [tailport=s, headport=nw];
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    expect(result.graph?.nodes.map((n) => n.id)).toEqual(['node-1', 'node-2', 'node-3']);
+    expect(result.graph?.edges[0]).toMatchObject({
+      source: 'node-1',
+      target: 'node-2',
+      sourcePort: 'out port',
+    });
+    expect(result.graph?.edges[0].targetPort).toBeUndefined();
+    expect(result.diagnostics.some((d) => d.code === 'dot.port.compass-center')).toBe(true);
+    expect(result.graph?.edges[1]).toMatchObject({
+      source: 'node-2',
+      target: 'node-3',
+      sourcePort: 's',
+      targetPort: 'nw',
+    });
+  });
+
+  it('preserves colons inside quoted strings and URLs without treating them as ports', () => {
+    const source = `
+digraph G {
+  "api:8080" [label="http://localhost:8080"];
+  "api:8080" -> db;
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    expect(result.graph?.nodes.find((n) => n.id === 'api:8080')?.label).toBe('http://localhost:8080');
+    expect(result.graph?.edges[0]).toMatchObject({ source: 'api:8080', target: 'db' });
+    expect(result.graph?.edges[0].sourcePort).toBeUndefined();
+  });
+});

@@ -125,7 +125,7 @@ Statuses: `queued` | `in-progress` | `ready-for-release` | `merged` |
 | ID | Format | Scope | Primary Files | Target IR / Notation | Status | Commit |
 | --- | --- | --- | --- | --- | --- | --- |
 | `IMP-01` | DOT | Support `strict digraph` / `strict graph`, `#` comments, chained edge attrs (`A -> B -> C [attrs]`), subgraph edge endpoints (`A -> { B C }`), scoped `graph`/`node`/`edge` defaults, string `+` concat, and `O(N)` tokenization | `packages/language/src/formats/dot.ts` | GraphIR 3 | `ready-for-release` | `chore/importers` |
-| `IMP-02` | DOT | Support compass ports (`node:ne`, `node:port:sw`) mapped to edge port hints / metadata with honest diagnostics | `packages/language/src/formats/dot.ts` | GraphIR 3 | `queued` | — |
+| `IMP-02` | DOT | Support compass ports (`node:ne`, `node:port:sw`) and `tailport`/`headport` mapped to GraphIR `ports[]` and `sourcePort`/`targetPort` with honest diagnostics | `packages/language/src/formats/dot.ts` | GraphIR 3 | `ready-for-release` | `chore/importers` |
 | `IMP-03` | DOT | Support `record` / `Mrecord` shapes and HTML-like `<table>` labels lowered into structured labels / fields with loss diagnostics for unsupported styling | `packages/language/src/formats/dot.ts` | GraphIR 3 | `queued` | — |
 | `IMP-04` | DOT | Expand Graphviz shape mapping (`box3d`, `component`, `folder`, `note`, `tab`, `cylinder`, `parallelogram`, `hexagon`, `doublecircle`, `diamond`) + DOT corpus fixture suite | `packages/language/src/formats/dot.ts` | GraphIR 3 | `queued` | — |
 | `IMP-05` | PlantUML | Lower C4-PlantUML architecture macros (`Person`, `System`, `System_Ext`, `Container`, `ContainerDb`, `Component`, `System_Boundary`, `Container_Boundary`, `Rel`, `Rel_D`/`_R`/`_L`/`_U`) into Coral `architecture` GraphIR 3 | `packages/language/src/formats/plantuml.ts` | GraphIR 3 (`architecture`) | `queued` | — |
@@ -153,4 +153,5 @@ to cherry-pick into an open `dev/0.2.x` release branch:
 
 | Date | Item ID | Commit | Summary | Bundle Delta (IIFE gzip-9) | Target Release |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-21 | `IMP-01` | `chore/importers` (`IMP-01`) | DOT `strict` dedup, `#` comments, chain-wide edge attrs, subgraph endpoints, scoped `graph`/`node`/`edge` defaults, `O(N)` tokenizer (`150/152` black-box corpus pass, `0` bogus brace nodes) | `0 B` (`832.08 KiB`, tree-shaken) | `dev/0.2.21` / `0.2.22` |
+| 2026-12-21 | `IMP-01` | `725b8908` | DOT `strict` dedup, `#` comments, chain-wide edge attrs, subgraph endpoints, scoped `graph`/`node`/`edge` defaults, `O(N)` tokenizer (`150/152` black-box corpus pass, `0` bogus brace nodes) | `0 B` (`832.08 KiB`, tree-shaken) | `dev/0.2.21` / `0.2.22` |
+| 2026-12-21 | `IMP-02` | `chore/importers` (`IMP-02`) | DOT compass & named ports (`node:port:compass`, `tailport`/`headport`) mapped to GraphIR `ports[]` & `sourcePort`/`targetPort` (`86` corpus port edges) | `0 B` (tree-shaken) | `dev/0.2.21` / `0.2.22` |
