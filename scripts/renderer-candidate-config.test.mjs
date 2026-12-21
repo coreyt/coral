@@ -10,13 +10,13 @@ import { manifestPaths, validatePublicationReadiness } from './release-guard.mjs
 
 const { sha, manifest, manifestBytes, env, needs, attemptJobs: jobs } = finalCandidateFixture();
 
-test('active 0.2.21 candidate holds pre-HITL publicationAuthorized=false lock with public dependencies', () => {
+test('active 0.2.21 candidate records author-approved publication with public dependencies', () => {
   const publicManifests = manifestPaths.map(path => JSON.parse(readFileSync(path, 'utf8')))
     .filter(manifest => !manifest.private);
   assert.equal(publicManifests.length, 6);
-  assert.equal(RENDERER_CANDIDATE.publicationAuthorized, false);
-  assert.throws(() => validatePublicationReadiness(RENDERER_CANDIDATE, publicManifests), /not authorized/);
-  assert.doesNotThrow(() => validatePublicationReadiness({ ...RENDERER_CANDIDATE, publicationAuthorized: true }, publicManifests));
+  assert.doesNotThrow(() => validatePublicationReadiness(RENDERER_CANDIDATE, publicManifests));
+  assert.equal(RENDERER_CANDIDATE.publicationAuthorized, true);
+  assert.throws(() => validatePublicationReadiness({ ...RENDERER_CANDIDATE, publicationAuthorized: false }, publicManifests), /not authorized/);
   assert.equal(RENDERER_CANDIDATE.candidateRef, 'refs/heads/release/0.2.21');
   assert.equal(RENDERER_CANDIDATE.integrationRef, RENDERER_CANDIDATE.candidateRef);
   assert.equal(RENDERER_CANDIDATE.mergeTarget, RENDERER_CANDIDATE.candidateRef);
