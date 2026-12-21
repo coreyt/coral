@@ -35,7 +35,19 @@ export interface DotParseOptions {
 
 interface ScopeDefaults {
   node: Record<string, string>;
+  nodeHtmlKeys: Set<string>;
   edge: Record<string, string>;
+  edgeHtmlKeys: Set<string>;
+}
+
+interface ParsedAttrs {
+  values: Record<string, string>;
+  htmlKeys: Set<string>;
+}
+
+interface RecordField {
+  port?: string;
+  text: string;
 }
 
 interface ParseContext {
@@ -201,10 +213,30 @@ function stripComments(source: string): string {
   let i = 0;
   let inString = false;
   let stringChar = '';
+  let htmlDepth = 0;
+  let htmlTagQuote = '';
   let atLineStart = true;
 
   while (i < source.length) {
     const ch = source[i];
+
+    // Preserve HTML-like strings (< ... >) verbatim so '//', '/*', '#' inside HTML are untouched
+    if (htmlDepth > 0) {
+      chars[i] = ch;
+      if (htmlTagQuote) {
+        if (ch === htmlTagQuote) htmlTagQuote = '';
+      } else if (htmlDepth >= 2 && (ch === '"' || ch === "'")) {
+        htmlTagQuote = ch;
+      } else if (ch === '<') {
+        htmlDepth++;
+      } else if (ch === '>') {
+        htmlDepth--;
+        if (htmlDepth === 0) atLineStart = false;
+      }
+      if (ch === '\n') atLineStart = true;
+      i++;
+      continue;
+    }
 
     if (inString) {
       chars[i] = ch;
@@ -226,6 +258,15 @@ function stripComments(source: string): string {
     if (ch === '"' || ch === "'") {
       inString = true;
       stringChar = ch;
+      atLineStart = false;
+      chars[i] = ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '<') {
+      htmlDepth = 1;
+      htmlTagQuote = '';
       atLineStart = false;
       chars[i] = ch;
       i++;
@@ -353,6 +394,42 @@ function tokenize(source: string): TokenizeResult {
       continue;
     }
 
+    // HTML-like string token delimited by balanced angle brackets < ... >
+    if (char === '<') {
+      flushCurrent();
+      const htmlStartOffset = i;
+      const htmlStartLine = line;
+      const htmlStartCol = col;
+      let depth = 1;
+      let tagQuote = '';
+      let buf = '<';
+      i++;
+      while (i < cleaned.length && depth > 0) {
+        const hc = cleaned[i];
+        buf += hc;
+        if (hc === '\n') {
+          line++;
+          lineStart = i + 1;
+        }
+        if (tagQuote) {
+          if (hc === tagQuote) tagQuote = '';
+        } else if (depth >= 2 && (hc === '"' || hc === "'")) {
+          tagQuote = hc;
+        } else if (hc === '<') {
+          depth++;
+        } else if (hc === '>') {
+          depth--;
+        }
+        i++;
+      }
+      if (depth > 0) {
+        throw new Error('Unterminated HTML-like label');
+      }
+      pushSingle(buf, htmlStartOffset, htmlStartLine, htmlStartCol);
+      i--; // compensate for loop increment
+      continue;
+    }
+
     if (char === ' ' || char === '\t' || char === '\r' || char === '\n' || char === '\f' || char === '\v') {
       flushCurrent();
       if (char === '\n') {
@@ -438,10 +515,16 @@ function isQuotedToken(token: string | undefined): boolean {
   );
 }
 
+function isHtmlToken(token: string | undefined): boolean {
+  return Boolean(token && token.length >= 2 && token.startsWith('<') && token.endsWith('>'));
+}
+
 function cloneDefaults(defaults: ScopeDefaults): ScopeDefaults {
   return {
     node: { ...defaults.node },
+    nodeHtmlKeys: new Set(defaults.nodeHtmlKeys),
     edge: { ...defaults.edge },
+    edgeHtmlKeys: new Set(defaults.edgeHtmlKeys),
   };
 }
 
@@ -469,7 +552,12 @@ function parseRootGraph(stream: TokenStream, ctx: ParseContext): void {
 
   expect(stream, '{');
 
-  const rootDefaults: ScopeDefaults = { node: {}, edge: {} };
+  const rootDefaults: ScopeDefaults = {
+    node: {},
+    nodeHtmlKeys: new Set(),
+    edge: {},
+    edgeHtmlKeys: new Set(),
+  };
   while (peek(stream) && peek(stream) !== '}') {
     parseStatement(stream, ctx, rootDefaults);
   }
@@ -573,15 +661,23 @@ function parseStatement(
   if ((lower === 'graph' || lower === 'node' || lower === 'edge') && stream.tokens[stream.pos + 1] === '[') {
     const attrPos = positionAt(stream);
     consume(stream); // keyword
-    const attrs = parseAttributeLists(stream);
+    const parsed = parseAttributeLists(stream);
     if (lower === 'graph') {
-      applyGraphAttributes(attrs, ctx, parentNode, attrPos);
+      applyGraphAttributes(parsed.values, ctx, parentNode, attrPos, parsed.htmlKeys);
     } else if (lower === 'node') {
-      Object.assign(defaults.node, attrs);
-      reportUnrepresentedAttributes(ctx, 'node', attrs, REPRESENTED_NODE_ATTRS, attrPos);
+      Object.assign(defaults.node, parsed.values);
+      for (const key of Object.keys(parsed.values)) {
+        if (parsed.htmlKeys.has(key)) defaults.nodeHtmlKeys.add(key);
+        else defaults.nodeHtmlKeys.delete(key);
+      }
+      reportUnrepresentedAttributes(ctx, 'node', parsed.values, REPRESENTED_NODE_ATTRS, attrPos);
     } else {
-      Object.assign(defaults.edge, attrs);
-      reportUnrepresentedAttributes(ctx, 'edge', attrs, REPRESENTED_EDGE_ATTRS, attrPos);
+      Object.assign(defaults.edge, parsed.values);
+      for (const key of Object.keys(parsed.values)) {
+        if (parsed.htmlKeys.has(key)) defaults.edgeHtmlKeys.add(key);
+        else defaults.edgeHtmlKeys.delete(key);
+      }
+      reportUnrepresentedAttributes(ctx, 'edge', parsed.values, REPRESENTED_EDGE_ATTRS, attrPos);
     }
     if (peek(stream) === ';') consume(stream);
     return [];
@@ -609,8 +705,10 @@ function parseStatement(
   // Graph attribute assignment: key = value
   if (peek(stream) === '=') {
     consume(stream); // =
-    const value = parseId(stream);
-    applyGraphAttributes({ [id]: value }, ctx, parentNode, stmtPos);
+    const valIsHtml = isHtmlToken(peek(stream));
+    const value = parseAttrValue(stream);
+    const htmlKeys = valIsHtml ? new Set([id.toLowerCase()]) : undefined;
+    applyGraphAttributes({ [id]: value }, ctx, parentNode, stmtPos, htmlKeys);
     if (peek(stream) === ';') consume(stream);
     return [];
   }
@@ -625,14 +723,15 @@ function parseStatement(
   }
 
   // Node declaration
-  let attrs: Record<string, string> = {};
+  let attrs: ParsedAttrs = { values: {}, htmlKeys: new Set() };
+  let attrPos = stmtPos;
   if (peek(stream) === '[') {
-    const attrPos = positionAt(stream);
+    attrPos = positionAt(stream);
     attrs = parseAttributeLists(stream);
-    reportUnrepresentedAttributes(ctx, 'node', attrs, REPRESENTED_NODE_ATTRS, attrPos);
+    reportUnrepresentedAttributes(ctx, 'node', attrs.values, REPRESENTED_NODE_ATTRS, attrPos);
   }
 
-  ensureNode(ctx, firstRef.id, attrs, defaults.node, parentId);
+  ensureNode(ctx, firstRef.id, attrs, defaults, parentId, attrPos);
   if (peek(stream) === ';') consume(stream);
   return [firstRef.id];
 }
@@ -652,6 +751,15 @@ function parseId(stream: TokenStream): string {
   }
 
   return token;
+}
+
+function parseAttrValue(stream: TokenStream): string {
+  const next = peek(stream);
+  if (isHtmlToken(next)) {
+    const raw = consume(stream);
+    return raw.slice(1, -1);
+  }
+  return parseId(stream);
 }
 
 function unescapeString(str: string): string {
@@ -676,8 +784,9 @@ function unescapeString(str: string): string {
  * Parse one or more consecutive DOT attribute lists: `[a=1, b=2][c=3; d=4]`.
  * Attribute keys are normalized to lowercase for lookup.
  */
-function parseAttributeLists(stream: TokenStream): Record<string, string> {
-  const attrs: Record<string, string> = {};
+function parseAttributeLists(stream: TokenStream): ParsedAttrs {
+  const values: Record<string, string> = {};
+  const htmlKeys = new Set<string>();
 
   while (peek(stream) === '[') {
     expect(stream, '[');
@@ -690,8 +799,11 @@ function parseAttributeLists(stream: TokenStream): Record<string, string> {
       const key = parseId(stream).toLowerCase();
       if (peek(stream) === '=') {
         consume(stream); // =
-        const value = parseId(stream);
-        attrs[key] = value;
+        const valueIsHtml = isHtmlToken(peek(stream));
+        const value = parseAttrValue(stream);
+        values[key] = value;
+        if (valueIsHtml) htmlKeys.add(key);
+        else htmlKeys.delete(key);
       }
       if (peek(stream) === ',' || peek(stream) === ';') {
         consume(stream);
@@ -700,7 +812,7 @@ function parseAttributeLists(stream: TokenStream): Record<string, string> {
     expect(stream, ']');
   }
 
-  return attrs;
+  return { values, htmlKeys };
 }
 
 function parseNodeRefTail(stream: TokenStream, id: string, position: SourcePosition): NodeRef {
@@ -754,7 +866,7 @@ function parseEdgeEndpoint(
   const pos = positionAt(stream);
   const id = parseId(stream);
   const ref = parseNodeRefTail(stream, id, pos);
-  ensureNode(ctx, ref.id, {}, defaults.node, parentId);
+  ensureNode(ctx, ref.id, { values: {}, htmlKeys: new Set() }, defaults, parentId, pos);
   return [ref];
 }
 
@@ -778,7 +890,7 @@ function parseEdgeChain(
   };
 
   for (const ref of firstGroup) {
-    ensureNode(ctx, ref.id, {}, defaults.node, parentId);
+    ensureNode(ctx, ref.id, { values: {}, htmlKeys: new Set() }, defaults, parentId, ref.position);
   }
   addTouched(firstGroup);
 
@@ -786,7 +898,7 @@ function parseEdgeChain(
     sources: NodeRef[];
     targets: NodeRef[];
     position: SourcePosition;
-    inlineAttrs?: Record<string, string>;
+    inlineAttrs?: ParsedAttrs;
   }
 
   const hops: EdgeHop[] = [];
@@ -810,12 +922,12 @@ function parseEdgeChain(
     if (peek(stream) === '[') {
       const attrPos = positionAt(stream);
       const parsed = parseAttributeLists(stream);
-      reportUnrepresentedAttributes(ctx, 'edge', parsed, REPRESENTED_EDGE_ATTRS, attrPos);
+      reportUnrepresentedAttributes(ctx, 'edge', parsed.values, REPRESENTED_EDGE_ATTRS, attrPos);
       if (peek(stream) === '->' || peek(stream) === '--') {
         hop.inlineAttrs = parsed;
       } else {
         hops.push(hop);
-        emitEdgeHops(ctx, hops, defaults.edge, parsed);
+        emitEdgeHops(ctx, hops, defaults, parsed);
         return touched;
       }
     }
@@ -824,14 +936,14 @@ function parseEdgeChain(
     currentGroup = nextGroup;
   }
 
-  let trailingAttrs: Record<string, string> = {};
+  let trailingAttrs: ParsedAttrs = { values: {}, htmlKeys: new Set() };
   if (peek(stream) === '[') {
     const attrPos = positionAt(stream);
     trailingAttrs = parseAttributeLists(stream);
-    reportUnrepresentedAttributes(ctx, 'edge', trailingAttrs, REPRESENTED_EDGE_ATTRS, attrPos);
+    reportUnrepresentedAttributes(ctx, 'edge', trailingAttrs.values, REPRESENTED_EDGE_ATTRS, attrPos);
   }
 
-  emitEdgeHops(ctx, hops, defaults.edge, trailingAttrs);
+  emitEdgeHops(ctx, hops, defaults, trailingAttrs);
   return touched;
 }
 
@@ -921,17 +1033,38 @@ function emitEdgeHops(
     sources: NodeRef[];
     targets: NodeRef[];
     position: SourcePosition;
-    inlineAttrs?: Record<string, string>;
+    inlineAttrs?: ParsedAttrs;
   }>,
-  defaultEdgeAttrs: Record<string, string>,
-  chainAttrs: Record<string, string>
+  defaults: ScopeDefaults,
+  chainAttrs: ParsedAttrs
 ): void {
   for (const hop of hops) {
     const effectiveAttrs: Record<string, string> = {
-      ...defaultEdgeAttrs,
-      ...chainAttrs,
-      ...(hop.inlineAttrs ?? {}),
+      ...defaults.edge,
+      ...chainAttrs.values,
+      ...(hop.inlineAttrs?.values ?? {}),
     };
+
+    const labelIsHtml = hop.inlineAttrs && 'label' in hop.inlineAttrs.values
+      ? hop.inlineAttrs.htmlKeys.has('label')
+      : 'label' in chainAttrs.values
+        ? chainAttrs.htmlKeys.has('label')
+        : defaults.edgeHtmlKeys.has('label');
+
+    if (labelIsHtml && effectiveAttrs.label) {
+      const html = parseHtmlLabel(effectiveAttrs.label);
+      effectiveAttrs.label = html.label;
+      if (html.hasDroppedStyling) {
+        ctx.diagnostics.push(
+          parseDiagnostic({
+            severity: 'info',
+            code: 'dot.html-label.styling-dropped',
+            message: 'DOT HTML-like edge label formatting/styling was simplified to plain text',
+            position: hop.position,
+          })
+        );
+      }
+    }
 
     const parsedStyle = effectiveAttrs.style ? parseEdgeStyle(effectiveAttrs.style) : undefined;
     const hasLineStyle = Boolean(parsedStyle?.lineStyle);
@@ -1055,25 +1188,99 @@ function buildEdge(
 function ensureNode(
   ctx: ParseContext,
   id: string,
-  attrs: Record<string, string>,
-  defaultNodeAttrs: Record<string, string>,
-  parentId?: string
+  parsedAttrs: ParsedAttrs,
+  defaults: ScopeDefaults,
+  parentId?: string,
+  position: SourcePosition = { line: 1, column: 0, offset: 0 }
 ): void {
-  if (ctx.nodeMap.has(id)) {
-    const node = ctx.nodeMap.get(id)!;
-    if (attrs.label && attrs.label !== '\\N') node.label = attrs.label;
-    if (attrs.shape) node.type = shapeToType(attrs.shape);
+  const attrs = parsedAttrs.values;
+  const existing = ctx.nodeMap.get(id);
+  const effectiveShape = attrs.shape ?? (existing ? (existing.properties?.dotShape as string | undefined) : undefined) ?? defaults.node.shape;
+  const isRecordShape = effectiveShape?.toLowerCase() === 'record' || effectiveShape?.toLowerCase() === 'mrecord';
+
+  const hasExplicitLabel = 'label' in attrs;
+  const rawLabel = hasExplicitLabel ? attrs.label : (existing ? undefined : defaults.node.label);
+  const labelIsHtml = hasExplicitLabel
+    ? parsedAttrs.htmlKeys.has('label')
+    : (!existing && defaults.nodeHtmlKeys.has('label'));
+
+  const applyLabelAndShape = (node: GraphNode) => {
+    if (attrs.shape) {
+      node.type = shapeToType(attrs.shape);
+      if (isRecordShape) {
+        node.properties = { ...(node.properties ?? {}), dotShape: attrs.shape };
+      }
+    } else if (!existing && effectiveShape && isRecordShape) {
+      node.properties = { ...(node.properties ?? {}), dotShape: effectiveShape };
+    }
+
+    if (rawLabel !== undefined && rawLabel !== '\\N') {
+      if (labelIsHtml) {
+        const html = parseHtmlLabel(rawLabel);
+        node.label = html.label || id;
+        for (const portId of html.ports) {
+          registerNodePort(ctx, id, portId, 'EAST', false);
+        }
+        if (html.isTable) {
+          node.properties = {
+            ...(node.properties ?? {}),
+            dotLabelFormat: 'html-table',
+            dotHtmlRows: html.rows,
+          };
+        } else {
+          node.properties = {
+            ...(node.properties ?? {}),
+            dotLabelFormat: 'html',
+          };
+        }
+        if (html.hasDroppedStyling) {
+          ctx.diagnostics.push(
+            parseDiagnostic({
+              severity: 'info',
+              code: 'dot.html-label.styling-dropped',
+              message: `DOT HTML-like label styling on '${id}' was simplified to structured text`,
+              position,
+            })
+          );
+        }
+      } else if (isRecordShape) {
+        const rec = parseRecordLabel(rawLabel);
+        node.label = rec.label || id;
+        for (const field of rec.fields) {
+          if (field.port) {
+            registerNodePort(ctx, id, field.port, 'EAST', false);
+          }
+        }
+        node.properties = {
+          ...(node.properties ?? {}),
+          dotShape: effectiveShape,
+          dotRecordFields: rec.fields,
+        };
+        if (rec.hasNestedGroups) {
+          ctx.diagnostics.push(
+            parseDiagnostic({
+              severity: 'info',
+              code: 'dot.record.layout-simplified',
+              message: `Nested DOT record groups on '${id}' were flattened into structured fields`,
+              position,
+            })
+          );
+        }
+      } else {
+        node.label = rawLabel;
+      }
+    }
+  };
+
+  if (existing) {
+    applyLabelAndShape(existing);
     return;
   }
-
-  const effectiveShape = attrs.shape ?? defaultNodeAttrs.shape;
-  const rawLabel = attrs.label ?? defaultNodeAttrs.label;
-  const effectiveLabel = rawLabel && rawLabel !== '\\N' ? rawLabel : id;
 
   const node: GraphNode = {
     id,
     type: shapeToType(effectiveShape),
-    label: effectiveLabel,
+    label: id,
   };
 
   if (parentId) {
@@ -1085,6 +1292,7 @@ function ensureNode(
   }
 
   ctx.nodeMap.set(id, node);
+  applyLabelAndShape(node);
 }
 
 function shapeToType(shape?: string): string {
@@ -1097,6 +1305,8 @@ function shapeToType(shape?: string): string {
     case 'doublecircle':
       return 'actor';
     case 'diamond':
+    case 'record':
+    case 'mrecord':
       return 'module';
     case 'box':
     case 'rect':
@@ -1105,6 +1315,168 @@ function shapeToType(shape?: string): string {
     default:
       return 'service';
   }
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#([0-9]+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
+function cleanHtmlTextFragment(fragment: string): string {
+  const withBreaks = fragment.replace(/<br\b[^>]*\/?>/gi, '\n');
+  const withoutTags = withBreaks.replace(/<[^>]+>/g, '');
+  const decoded = decodeHtmlEntities(withoutTags);
+  return decoded
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter((line, idx, arr) => line.length > 0 || (idx > 0 && idx < arr.length - 1))
+    .join('\n')
+    .trim();
+}
+
+function parseHtmlLabel(rawInner: string): {
+  label: string;
+  rows: string[][];
+  ports: string[];
+  isTable: boolean;
+  hasDroppedStyling: boolean;
+} {
+  const ports: string[] = [];
+  const portSet = new Set<string>();
+  const portRe = /\bport\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
+  let pm: RegExpExecArray | null;
+  while ((pm = portRe.exec(rawInner)) !== null) {
+    const portId = pm[1] ?? pm[2] ?? pm[3];
+    if (portId && !portSet.has(portId)) {
+      portSet.add(portId);
+      ports.push(portId);
+    }
+  }
+
+  const hasDroppedStyling =
+    /<(?:b|i|u|o|s|sub|sup|font|hr|vr)\b/i.test(rawInner) ||
+    /\b(?:border|cellborder|bgcolor|color|cellpadding|cellspacing|align|valign|face|point-size|style)\s*=/i.test(
+      rawInner
+    );
+
+  const hasTable = /<tr\b/i.test(rawInner) && /<td\b/i.test(rawInner);
+  if (hasTable) {
+    const rows: string[][] = [];
+    const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+    let trMatch: RegExpExecArray | null;
+    while ((trMatch = trRe.exec(rawInner)) !== null) {
+      const cells: string[] = [];
+      const tdRe = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+      let tdMatch: RegExpExecArray | null;
+      while ((tdMatch = tdRe.exec(trMatch[1])) !== null) {
+        const text = cleanHtmlTextFragment(tdMatch[1]);
+        if (text) cells.push(text);
+      }
+      if (cells.length > 0) rows.push(cells);
+    }
+    const label = rows.map((row) => row.join(' | ')).join('\n');
+    return { label, rows, ports, isTable: true, hasDroppedStyling };
+  }
+
+  return {
+    label: cleanHtmlTextFragment(rawInner),
+    rows: [],
+    ports,
+    isTable: false,
+    hasDroppedStyling,
+  };
+}
+
+function parseRecordLabel(raw: string): {
+  label: string;
+  fields: RecordField[];
+  hasNestedGroups: boolean;
+} {
+  const fields: RecordField[] = [];
+  let hasNestedGroups = false;
+  let i = 0;
+
+  const parseSegment = (depth: number): string[] => {
+    const parts: string[] = [];
+
+    while (i < raw.length) {
+      if (raw[i] === '}') {
+        break;
+      }
+
+      // Skip leading whitespace before a nested group or field
+      while (i < raw.length && (raw[i] === ' ' || raw[i] === '\t')) i++;
+
+      if (i < raw.length && raw[i] === '{') {
+        hasNestedGroups = true;
+        i++; // consume '{'
+        const nested = parseSegment(depth + 1);
+        if (i < raw.length && raw[i] === '}') i++; // consume '}'
+        const joined = nested.filter(Boolean).join(depth % 2 === 0 ? ' | ' : '\n');
+        if (joined) parts.push(joined);
+        while (i < raw.length && (raw[i] === ' ' || raw[i] === '\t')) i++;
+        if (i < raw.length && raw[i] === '|') i++;
+        continue;
+      }
+
+      let port: string | undefined;
+      if (i < raw.length && raw[i] === '<') {
+        const closeIdx = raw.indexOf('>', i + 1);
+        if (closeIdx !== -1) {
+          port = raw.slice(i + 1, closeIdx).trim();
+          i = closeIdx + 1;
+        }
+      }
+
+      let text = '';
+      while (i < raw.length && raw[i] !== '|' && raw[i] !== '}') {
+        if (raw[i] === '\\' && i + 1 < raw.length) {
+          const next = raw[i + 1];
+          if (next === 'n' || next === 'l' || next === 'r') {
+            text += '\n';
+            i += 2;
+            continue;
+          }
+          if ('|{}<>\\ '.includes(next)) {
+            text += next;
+            i += 2;
+            continue;
+          }
+        }
+        text += raw[i];
+        i++;
+      }
+
+      const cleaned = text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line, idx, arr) => line.length > 0 || (idx > 0 && idx < arr.length - 1))
+        .join('\n')
+        .trim();
+
+      if (port || cleaned) {
+        fields.push(port ? { port, text: cleaned } : { text: cleaned });
+        if (cleaned) parts.push(cleaned);
+      }
+
+      if (i < raw.length && raw[i] === '|') {
+        i++;
+      }
+    }
+
+    return parts;
+  };
+
+  const topParts = parseSegment(0);
+  const label = topParts.join(hasNestedGroups ? '\n' : ' | ');
+  return { label, fields, hasNestedGroups };
 }
 
 function parseEdgeStyle(style: string): EdgeStyle {
@@ -1124,7 +1496,8 @@ function applyGraphAttributes(
   attrs: Record<string, string>,
   ctx: ParseContext,
   parentNode?: GraphNode,
-  position?: SourcePosition
+  position?: SourcePosition,
+  htmlKeys?: ReadonlySet<string>
 ): void {
   const normalized: Record<string, string> = {};
   for (const [k, v] of Object.entries(attrs)) {
@@ -1142,10 +1515,25 @@ function applyGraphAttributes(
   }
 
   if (normalized.label) {
+    let label = normalized.label;
+    if (htmlKeys?.has('label')) {
+      const html = parseHtmlLabel(label);
+      label = html.label;
+      if (html.hasDroppedStyling && position) {
+        ctx.diagnostics.push(
+          parseDiagnostic({
+            severity: 'info',
+            code: 'dot.html-label.styling-dropped',
+            message: 'DOT HTML-like graph label formatting/styling was simplified to plain text',
+            position,
+          })
+        );
+      }
+    }
     if (parentNode) {
-      parentNode.label = normalized.label;
+      parentNode.label = label;
     } else {
-      ctx.graphLabel = normalized.label;
+      ctx.graphLabel = label;
     }
   }
 

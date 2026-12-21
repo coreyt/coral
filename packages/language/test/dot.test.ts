@@ -664,3 +664,88 @@ digraph G {
     expect(result.graph?.edges[0].sourcePort).toBeUndefined();
   });
 });
+
+describe('IMP-03: DOT record shapes and HTML-like table labels', () => {
+  it('parses record and Mrecord shapes, extracting named <port> fields and readable labels', () => {
+    const source = `
+digraph structs {
+  node [shape=record];
+  struct1 [label="<f0> left|<f1> mid dle|<f2> right"];
+  struct2 [shape=Mrecord, label="Header|{<p1> fieldA\\l|<p2> fieldB\\r}"];
+  struct1:f1 -> struct2:p1;
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    const s1 = result.graph?.nodes.find((n) => n.id === 'struct1');
+    const s2 = result.graph?.nodes.find((n) => n.id === 'struct2');
+
+    expect(s1?.type).toBe('module');
+    expect(s1?.label).toBe('left | mid dle | right');
+    expect(s1?.ports?.map((p) => p.id)).toEqual(expect.arrayContaining(['f0', 'f1', 'f2']));
+    expect(s1?.properties).toMatchObject({
+      dotShape: 'record',
+      dotRecordFields: [
+        { port: 'f0', text: 'left' },
+        { port: 'f1', text: 'mid dle' },
+        { port: 'f2', text: 'right' },
+      ],
+    });
+
+    expect(s2?.type).toBe('module');
+    expect(s2?.label).toBe('Header\nfieldA | fieldB');
+    expect(s2?.ports?.map((p) => p.id)).toEqual(expect.arrayContaining(['p1', 'p2']));
+    expect(result.diagnostics.some((d) => d.code === 'dot.record.layout-simplified')).toBe(true);
+    expect(result.graph?.edges[0]).toMatchObject({
+      source: 'struct1',
+      target: 'struct2',
+      sourcePort: 'f1',
+      targetPort: 'p1',
+    });
+  });
+
+  it('parses HTML-like <table> labels with ports, entities, and brackets inside cells', () => {
+    const source = `
+digraph Git {
+  branches [
+    label=<<table border="0" cellborder="1">
+      <tr><td port="hdr"><b>local branches</b></td></tr>
+      <tr><td align="left" port="cmd"><i>To view:</i><br/>git branch [--list] &amp; status</td></tr>
+    </table>>
+    shape=plain
+  ];
+  HEAD:switch -> branches:hdr [label="checkout"];
+}
+`;
+    const result = parseDot(source);
+
+    expect(result.success).toBe(true);
+    const branches = result.graph?.nodes.find((n) => n.id === 'branches');
+    expect(branches).toBeDefined();
+    expect(branches?.label).toContain('local branches');
+    expect(branches?.label).toContain('git branch [--list] & status');
+    expect(branches?.ports?.map((p) => p.id)).toEqual(expect.arrayContaining(['hdr', 'cmd']));
+    expect(branches?.properties).toMatchObject({
+      dotLabelFormat: 'html-table',
+      dotHtmlRows: [['local branches'], ['To view:\ngit branch [--list] & status']],
+    });
+    expect(result.diagnostics.some((d) => d.code === 'dot.html-label.styling-dropped')).toBe(true);
+    expect(result.graph?.edges[0]).toMatchObject({
+      source: 'HEAD',
+      target: 'branches',
+      sourcePort: 'switch',
+      targetPort: 'hdr',
+    });
+  });
+
+  it('parses inline HTML-like labels without tables and reports unterminated HTML labels cleanly', () => {
+    const ok = parseDot('digraph G { A [label=<<b>API</b><br/>v2 &gt; v1>]; }');
+    expect(ok.success).toBe(true);
+    expect(ok.graph?.nodes[0].label).toBe('API\nv2 > v1');
+
+    const bad = parseDot('digraph G {\n  A [label=<<table><tr><td>unclosed];\n}');
+    expect(bad.success).toBe(false);
+    expect(bad.errors[0].message).toContain('Unterminated HTML');
+  });
+});
