@@ -1,10 +1,23 @@
 # Importers Ongoing Chore Track
 
 This ongoing chore track incrementally expands and hardens Coral's external
-format importers (Mermaid, Graphviz DOT, PlantUML, and external architecture
-DSLs such as C4-PlantUML and Structurizr) alongside active `0.2.x` releases.
+format importers (open-source Mermaid.js, Graphviz DOT, PlantUML, and external
+architecture DSLs such as C4-PlantUML and Structurizr) alongside active `0.2.x`
+releases.
 
-## 1. Track Identity and Hybrid Execution Model
+## 1. Track Identity, Acceptance Criteria, and Hybrid Execution Model
+
+- **Acceptance criterion — semantic correctness in Coral:** Importer increments
+  are evaluated on producing a **semantically correct diagram in Coral**
+  (preserving nodes, containers, relationships, roles, cardinalities, control
+  flow, and honest conversion-loss diagnostics), **not** on generating an image
+  visually identical to the native renderer. The gitignored harvest corpus under
+  `data/importer-harvest/` provides paired native text and renders solely as
+  structural and semantic ground truth.
+- **Mermaid scope — open `mermaid.js` only:** Mermaid importer work targets
+  open-source **Mermaid.js** (`mermaid-js/mermaid` / `mermaid.js.org`)
+  exclusively, and does not chase proprietary Mermaid Chart or `mermaid.ai`
+  diagram types or extensions.
 
 | Field | Value |
 | --- | --- |

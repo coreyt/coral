@@ -26,6 +26,11 @@ Use this playbook for both **manual passes** (hybrid Phase 1) and **scheduled
    - Add failing unit tests and realistic external-format fixtures first
      (including malformed/unsupported inputs that must emit positioned loss
      diagnostics rather than throwing or silently dropping content).
+   - Verify semantic correctness in Coral (using the gitignored corpus in
+     `data/importer-harvest/` as ground truth) rather than pixel-for-pixel
+     visual parity with native renderers; for Mermaid, target open-source
+     `mermaid.js` syntax only (never Mermaid Chart / `mermaid.ai` proprietary
+     extensions).
    - Implement the minimal additive change in `packages/language/src/formats/*`
      (and, if explicitly scoped, `packages/language/src/transpile/*`).
    - Respect all guardrails in [README.md](README.md): zero Coral notation
