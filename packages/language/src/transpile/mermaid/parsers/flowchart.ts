@@ -629,7 +629,10 @@ function findInlineShaftRun(
       else if (s[j] === 'o') { endKind = 'circle'; nextIndex = j + 1; }
       else if (s[j] === 'x') { endKind = 'cross'; nextIndex = j + 1; }
       const after = s[nextIndex];
-      if ((endKind !== 'none' || runLength >= 3) && (after === undefined || after === ' ' || after === '\t')) {
+      if (
+        (endKind !== 'none' || runLength >= 3) &&
+        (after === undefined || after === ' ' || after === '\t' || /[A-Za-z0-9_"]/.test(after))
+      ) {
         return { start: i, runLength, endKind, nextIndex };
       }
       i = j - 1;

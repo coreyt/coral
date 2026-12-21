@@ -1202,3 +1202,11 @@ describe('IMP-11: Mermaid C4 macros lowered to editable Coral @diagram architect
     expect(res.diagnostics.find((d) => d.code === 'mermaid.c4.style.dropped')?.lossCategory).toBe('cosmetic');
   });
 });
+
+describe('IMP-12: Mermaid v11.3+ inline open-link spacing and edge IDs in transpiler', () => {
+  it('handles tight inline open links like A-- This is the text! ---B', () => {
+    const res = transpileMermaidToCoral('flowchart LR\n  A-- This is the text! ---B');
+    expect(res.ok).toBe(true);
+    expect(res.coral).toContain('as "This is the text!"');
+  });
+});

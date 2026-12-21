@@ -39,10 +39,10 @@ by Coral's importers and deterministic transpilers, maintained alongside the
 | --- | --- | --- |
 | Basic nodes | Supported | `A`, `A[text]` |
 | Round / stadium / subroutine / DB / circle / diamond / hexagon / double circle | Supported | `A(text)`, `A([text])`, `A[[text]]`, `A[(text)]`, `A((text))`, `A{text}`, `A{{text}}`, `A(((text)))` |
-| New shapes (v11.3+) | Partial | `A@{ shape: cloud }` (full catalog queued in `IMP-12`) |
-| Arrow / open / dotted / thick / circle / cross / invisible links | Supported | `-->`, `---`, `-.->`, `==>`, `--o`, `--x`, `~~~` |
-| Edge labels | Supported | `--\|text\|` |
-| Edge IDs | Partial | `e1@A --> B` (full support queued in `IMP-12`) |
+| New shapes (v11.3+) | Supported (`IMP-12`) | `A@{ shape: ..., label: ... }` across both `formats/mermaid.ts` (`20/20` corpus pass) and `transpile/mermaid/` |
+| Arrow / open / dotted / thick / circle / cross / invisible links | Supported | `-->`, `---`, `-.->`, `==>`, `--o`, `--x`, `~~~`, inline `-- text -->` / `-- text ---` / `== text ==>` |
+| Edge labels | Supported | `--\|text\|`, `-- text -->`, `-- text ---` |
+| Edge IDs | Supported (`IMP-12`) | `A e1@--> B`, `e1@{ curve: linear, step: 1, animate: true }` across both `formats/mermaid.ts` and `transpile/mermaid/` |
 | Subgraphs and direction | Supported | `subgraph ... end`, `TB`, `TD`, `BT`, `LR`, `RL` |
 | Styling (`style`, `classDef`) | Loss-reported | Classified as `cosmetic` / `layout` diagnostics in `transpile/mermaid/` |
 

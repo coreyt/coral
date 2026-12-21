@@ -556,4 +556,48 @@ UpdateLayoutConfig($c4ShapeInRow="3")`);
       expect(result.diagnostics.some((d) => d.code === 'mermaid.c4.layout.dropped')).toBe(true);
     });
   });
+
+  describe('IMP-12: Mermaid v11.3+ expanded node shapes and edge IDs', () => {
+    it('parses A@{ shape, label }, e1@--> edge IDs, edge config blocks, and inline link labels', () => {
+      const result = parseMermaid(`flowchart LR
+  A@{ shape: db, label: "Orders DB" }
+  B@{ shape: cloud, label: "Partner API" }
+  C@{ shape: manual-file, label: "Audit Log" }
+  A e1@==> B
+  B e2@-- syncs ---C
+  e1@{ curve: linear, step: 1 }
+  e2@{ curve: natural }`);
+
+      expect(result.success).toBe(true);
+      expect(result.graph?.nodes.find((n) => n.id === 'A')).toMatchObject({
+        type: 'database',
+        label: 'Orders DB',
+        properties: { mermaidShape: 'db' },
+      });
+      expect(result.graph?.nodes.find((n) => n.id === 'B')).toMatchObject({
+        type: 'external_api',
+        label: 'Partner API',
+      });
+      expect(result.graph?.nodes.find((n) => n.id === 'C')).toMatchObject({
+        type: 'module',
+        label: 'Audit Log',
+      });
+      expect(result.graph?.edges).toHaveLength(2);
+      expect(result.graph?.edges[0]).toMatchObject({
+        id: 'e1',
+        source: 'A',
+        target: 'B',
+        style: expect.objectContaining({ routing: 'polyline' }),
+        properties: { step: '1' },
+      });
+      expect(result.graph?.edges[1]).toMatchObject({
+        id: 'e2',
+        source: 'B',
+        target: 'C',
+        label: 'syncs',
+        style: expect.objectContaining({ routing: 'spline' }),
+      });
+      expect(result.diagnostics.some((d) => d.code === 'mermaid.flowchart.edge-config.degraded')).toBe(true);
+    });
+  });
 });
