@@ -50,7 +50,10 @@ export function isPlantUmlSequenceSource(source: string): boolean {
   for (const raw of lines) {
     const t = raw.trim();
     if (!t || t.startsWith("'")) continue;
-    if (/^(?:participant|autonumber|activate|deactivate|alt|opt|loop|par|critical|break)\b/i.test(t)) {
+    if (/^(?:participant|autonumber|activate|deactivate|alt|opt|loop|par|critical)\b/i.test(t)) {
+      return true;
+    }
+    if (/^break\s+\S/i.test(t) && !hasNonSeqConstruct) {
       return true;
     }
     if (/^ref\s+over\b/i.test(t)) return true;

@@ -30,6 +30,7 @@ import {
   parsePlantUmlEr,
   parsePlantUmlState,
 } from './plantumlStateEr.js';
+import { isPlantUmlActivitySource, parsePlantUmlActivity } from './plantumlActivity.js';
 
 export type PlantUmlParseOptions = ParseOptions;
 
@@ -78,7 +79,6 @@ const DROPPED_DIRECTIVES: ReadonlyArray<[RegExp, string, string]> = [
 /** Marker constructs for diagram kinds this importer cannot yet represent. */
 const UNSUPPORTED_MARKERS: ReadonlyArray<[RegExp, string, string]> = [
   [/^@start(mindmap|gantt|json|salt|wbs|yaml|ditaa|math)\b/i, 'plantuml.diagram.unsupported', 'not a UML diagram'],
-  [/^(start|stop|:.*;)\s*$/i, 'plantuml.activity.unsupported', 'activity diagrams are not supported'],
 ];
 
 interface C4ElementSpec {
@@ -694,6 +694,9 @@ export function parsePlantUml(source: string, options: PlantUmlParseOptions = {}
   }
   if (isPlantUmlStateSource(source)) {
     return parsePlantUmlState(source, options);
+  }
+  if (isPlantUmlActivitySource(source)) {
+    return parsePlantUmlActivity(source, options);
   }
   if (isPlantUmlClassSource(source)) {
     return parsePlantUmlClass(source, options);
