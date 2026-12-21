@@ -131,26 +131,31 @@ waypoint gestures (`0.2.26`).
 
 ## 5. Release sequence and launch timing
 
-The existing even-numbered release train stays intact, augmented with the
-`0.2.18` audit fixes and the standing per-release core diagram craft pillar:
+The `0.2.20`–`0.2.26` train now pulls all public-readiness observations
+(human-markup ergonomics, AI harness adoption, `#8b`–`#10` workbench
+consolidation, dense `25–40+` node cross-group routing, and staged uncoached
+usability checks) into `0.2.22`–`0.2.26`:
 
 | Release | Primary objective | Key scope |
 | --- | --- | --- |
-| **0.2.20** | First-use credibility and portable `.coral` workflow | Primary `.coral` Save (`Ctrl+S`), `Save Workspace` (`.coral.json`), `Copy CLI Render Command`, CLI `.coral.json` diagnostics, CI-generated website samples, grounded comparison copy, transparent info/semantic/layout loss reporting, drag-and-drop stencil palette (Step 2), lightweight `#8a` Firefox/Safari & `<800px` read-only view, and forked website launch for targeted technical preview (`lobste.rs`, MCP directories, early evaluators). |
-| **0.2.22** | Reproducible repository publishing and shared mutation design | Official GitHub Action (`.coral` -> SVG/ASCII + conformance + stale check), Markdown integration, anchor-aligned PR visual diffs, internal dogfooding on Coral's own docs, browser payload budgeting, and shared mutation-kernel design (promoting `coral-plan/1` to `@coral-viz/language`). |
-| **0.2.24** | Preservation-first agent editing | `coral_apply_plan` over stdio using the promoted mutation kernel, stale-revision guards, and joint human+agent acceptance fixtures. |
-| **0.2.26** | Complete visual precision editing and primary `Show HN` launch | Saved-source canvas waypoint gestures compiling through the shared mutation kernel, end-to-end 8-step human+agent verification, and the primary `Show HN` announcement demonstrating developers and AI agents editing the same diagram without losing manual layout. |
-| **0.2.28–0.3.0** | Workbench consolidation | Source/diagram navigation, sequence visual edits, keyboard/accessibility catch-up, broader browser coverage, and `coral serve` local runner. |
-| **0.8.0 (Public Beta)** | Credible public beta | Pass the five beta blockers, the 8-step flagship acceptance test, and lightweight independent usability checks (3–5 engineers) in [08-mermaid-launch-acceptance.md](08-mermaid-launch-acceptance.md). |
+| **0.2.20** | First-use credibility and portable `.coral` workflow (Released) | Primary `.coral` Save (`Ctrl+S`), `Save Workspace` (`.coral.json`), `Copy CLI Render Command`, CLI `.coral.json` diagnostics, CI-generated website samples, grounded comparison copy, transparent info/semantic/layout loss reporting, drag-and-drop stencil palette (Step 2), and lightweight `#8a` Firefox/Safari & `<800px` read-only view. |
+| **0.2.21** | Core Diagram Craft & Anti-Forking (Released) | Track 1 anti-forking backbone and Anemone v2 visual craft (4-layer paint order, deferred edge labels, live-canvas `<defs>` parity, duotone/card glyphs, WCAG fixes, `POLYLINE`/`SPLINES` reconciliation, `repairCoralDsl`, `SPEC.md` `1.4.0`), additive `@coralVersion "0.2.21"` (`@graph-ir/core@0.2.5`, `provider: "k8s"`, UML enums/generics/modifiers, `uml-state@1.2.0`, `lost`/`found` sequence dots), and official MCP Registry `io.github.coreyt/coral@0.2.21`. |
+| **0.2.22** | Reproducible repository publishing, shared mutation design & initial usability loop | Official GitHub Action (`.coral` -> SVG/ASCII + conformance + stale check), Markdown/docs plugins (`#5`), anchor-aligned PR visual diffs, internal dogfooding on Coral's own docs, browser payload budgeting (`816 KiB` target), shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`), MCP GraphIR `4.0.0` optional-`profile` hardening, latest-edition `@coralVersion` templates + unpinned fix diagnostics, and initial uncoached `V1`/`V2`/`V4` sessions (`13`-notation freeze through `0.2.26`). |
+| **0.2.23** | AI / LLM harness adoption, forgiving authoring hints & local workbench | Updated `0.2.21+` Agent Skill + 1-click plugin bundle (Skill + MCP + MCP App viewer), short `coral` CLI (`render`, `guide`, `from-mermaid`) + `#10` local offline `coral serve` workbench runner, catalog-backed `coral_notation_guide` / MCP resources, `anemone` MCP default + compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl`, actionable "did you mean" diagnostics + notation-aware editor autocomplete, Mermaid-in -> Anemone-out editor deep link, and standalone front door alongside optional `tectra + coral`. |
+| **0.2.24** | Preservation-first agent editing, human markup ergonomics & source navigation | `coral_apply_plan` (`#4`) over stdio using the promoted `@coral-viz/language` mutation kernel with stale-revision guards and joint human+agent fixtures; additive human-markup ergonomics edition (optional/inferred binding IDs in `uml-sequence` and `uml-class`, concise node shorthand where ID matches type, streamlined default-edition authoring without breaking frozen `0.2.8`–`0.2.21` files); and `#9a` bidirectional `Show in Diagram` / `Show in Source` navigation. |
+| **0.2.26** | Complete visual precision, sequence editing, Edge/a11y catch-up, dense routing & primary `Show HN` | `#6` saved-source canvas waypoints and `#9b` visual sequence diagram editing compiling through the shared mutation kernel; `#8b` full Microsoft Edge + keyboard-only (`UN-12`/`REQ-C3`) and NVDA/VoiceOver accessibility catch-up; dense `25–40+` node cross-group routing polish (`T5`); full uncoached `V1`–`V4` usability sign-off + 8-step human+agent flagship verification; and the primary `Show HN` announcement. |
+| **0.8.0 (Public Beta)** | Credible public beta | Directly follows `0.2.26` once the five beta blockers, 8-step flagship acceptance test, `T1`–`T7`, and uncoached `V1`–`V4` usability checks pass ([08-mermaid-launch-acceptance.md](08-mermaid-launch-acceptance.md)). |
 
 ### Launch timing decision
 
 Reserve the primary `Show HN` announcement for **`0.2.26`** when the full
 human-plus-agent two-PR workflow (*"Coral lets developers and AI agents edit
-the same diagrams without losing manual layout"*) is live end-to-end. Use
-**`0.2.20`** for the forked website launch, MCP directory listings, a focused
-`lobste.rs` technical write-up, and targeted outreach to collect early
-evaluator feedback and difficult real-world diagrams ahead of `0.2.22`–`0.2.26`.
+the same diagrams without losing manual layout"*), human-markup ergonomics,
+local `coral serve`, visual sequence editing, and Edge/accessibility parity are
+live end-to-end. Use **`0.2.22`** for the public developer preview (GitHub
+Action, docs plugins, MCP Registry, targeted technical outreach) and run the
+first uncoached `V1`/`V2`/`V4` cohort to feed real friction into
+`0.2.23`–`0.2.26`.
 
 ## 6. Working definition of Coral 0.8.0 readiness
 
@@ -160,6 +165,9 @@ evaluator feedback and difficult real-world diagrams ahead of `0.2.22`–`0.2.26
 > existing development workflow, and confidently hand it to another engineer or
 > agent for future modification.
 
+Freeze total notation count at **`13`** through `0.2.26`, investing notation
+craft in depth and authoring ergonomics on flagship everyday notations
+(`architecture`, `infrastructure`, `erd`, `flowchart`, and `uml-sequence`).
 Defer general DOT/PlantUML batch parity, blended visual similarity scoring,
 additional notation families, PDF export, real-time cloud collaboration,
 enterprise administration, full mobile editing, and proprietary model

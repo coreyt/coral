@@ -453,13 +453,10 @@ interaction fixes.
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 released | Full Track 1 anti-forking backbone & visual craft plus additive `@coralVersion "0.2.21"` edition (`@graph-ir/core@0.2.5`, Language Spec `1.4.0`, MCP Registry `io.github.coreyt/coral@0.2.21`). |
-| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting & shared mutation design | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`), and optional-`profile` GraphIR `4.0.0` hardening in `@coral-viz/mcp-server`. |
-| — | Zero-friction AI / LLM harness adoption & agent-native tooling | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI entry, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl` helper, Mermaid-in -> Anemone-out wedge with editor deep link, and standalone Coral front door alongside optional `tectra + coral` governed workflows. |
-| 4 | MCP preservation-first semantic edits | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes, comments, pins, and authored routes over stdio with stale-revision rejection and joint human+agent fixtures. |
-| 6 | Canvas bends saved into Coral routes & primary `Show HN` launch | 0.2.26 | Bend gestures compile through the shared mutation kernel into saved route blocks, pass the 8-step human+agent flagship acceptance test, and anchor the primary `Show HN` integrated workflow launch. |
-| 8b | Full Edge & screen-reader accessibility audit | 0.2.28+ / 0.3.0 | Full non-Chrome browser matrix and NVDA/VoiceOver assistive tech evidence verified. |
-| 9 | Source/diagram navigation and sequence editing | 0.2.28+ / 0.3.0 | Explicit navigation works on large diagrams and sequence mutations survive save/reopen. |
-| 10 | Local workbench runner (`coral serve`) | 0.2.28+ / 0.3.0 | A local CLI server supports documented offline authoring without external resource requests. |
+| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting, shared mutation design & initial usability loop | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`), optional-`profile` GraphIR `4.0.0` hardening in `@coral-viz/mcp-server`, latest-edition `@coralVersion` templates + unpinned fix diagnostics, and initial uncoached `V1`/`V2`/`V4` sessions (`13`-notation freeze through `0.2.26`). |
+| 10 | Zero-friction AI / LLM harness adoption, short `coral` CLI, forgiving hints & local `coral serve` workbench | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI + `#10` offline `coral serve` local workbench, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl`, actionable "did you mean" diagnostics + editor autocomplete, Mermaid-in -> Anemone-out editor deep link, and standalone Coral front door alongside optional `tectra + coral`. |
+| 4, 9a | MCP preservation-first semantic edits, additive human-markup ergonomics & source/diagram navigation | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes/comments/pins/routes over stdio with stale-revision rejection; additive human-markup edition eliminates boilerplate (optional/inferred UML sequence/class IDs, concise node shorthand, streamlined default-edition authoring without breaking frozen `0.2.8`–`0.2.21` files); and `#9` bidirectional `Show in Diagram` / `Show in Source` navigation works on large diagrams. |
+| 6, 8b, 9b | Canvas bends, visual sequence editing, Edge + a11y catch-up, dense routing & primary `Show HN` launch | 0.2.26 | `#6` canvas bend gestures and `#9` visual sequence edits compile through the shared mutation kernel and survive save/reopen; `#8b` full Edge + keyboard (`UN-12`/`REQ-C3`) + NVDA/VoiceOver audit passes; dense `25–40+` node cross-group routing (`T5`) is tuned; full uncoached `V1`–`V4` + 8-step human+agent flagship test pass ahead of the primary `Show HN` launch. |
 
 The 0.2.17 text renderer adds paginated document and code-comment workflows to
 the first two priorities. All 13 notation adapters are included in 0.2.17.
@@ -737,6 +734,18 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   sibling `@coral-viz/mcp-server` GraphIR `4.0.0` `.profile` accesses (such as
   `layout.ts:198` and other tool handlers), and add regression unit tests for
   profileless GraphIR `4.0.0` inputs.
+- **`@coralVersion` scaffolding & unpinned-file diagnostics:** Default new-file
+  templates across the editor, CLI scaffolding, and MCP examples to the latest
+  saved-source edition, and emit a clear single-line fix diagnostic whenever an
+  unpinned `.coral` file invokes post-`0.2.8` notations or features.
+- **Initial uncoached human usability cohort (`V1`, `V2`, `V4`):** Run initial
+  uncoached sessions with 3–5 unfamiliar engineers on `0.2.22` so first-5-minute
+  authoring, CLI validation, and PR-handoff friction feeds directly into
+  `0.2.23`–`0.2.26`.
+- **Standing `13`-notation focus guardrail (`0.2.22`–`0.2.26`):** Freeze total
+  notation count at `13` through `0.2.26`, directing all notation craft into
+  depth and authoring ergonomics on flagship everyday notations (`architecture`,
+  `infrastructure`, `erd`, `flowchart`, and `uml-sequence`).
 
 ## Planned for 0.2.23
 
@@ -746,10 +755,13 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   validate-before-return guidance, and the Mermaid-upgrade workflow) and package
   the Skill, MCP server, and MCP App viewer as one installable plugin across
   Claude Code (`.claude-plugin`), Antigravity Marketplace, and Codex/Cursor.
-- **Frictionless ad-hoc CLI entry (`coral` short command):** Provide a concise
-  zero-setup CLI entry (`coral render --style anemone`, `coral render --format
-  txt`, `coral guide <notation>`, `coral from-mermaid`) so bash-capable coding
-  agents invoke Coral in one call with zero MCP configuration.
+- **Frictionless ad-hoc CLI entry (`coral` short command) & local workbench
+  (`#10`, `coral serve`):** Provide a concise zero-setup CLI entry
+  (`coral render --style anemone`, `coral render --format txt`,
+  `coral guide <notation>`, `coral from-mermaid`) so bash-capable coding agents
+  invoke Coral in one call with zero MCP configuration, paired with `#10`
+  `coral serve` (pulled forward from `0.2.28+`) for local offline browser
+  authoring with live file reload and zero external resource requests.
 - **Agent-native `@coral-viz/mcp-server` & interactive MCP App UI:** Serve
   auto-generated catalog-backed notation guides (`coral_notation_guide` and MCP
   `resources` using deterministic prompt-curriculum principles); add an
@@ -758,6 +770,11 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   compact, file-output, or `txt` responses for text-only hosts; fix the
   `coral_generate` regex-heuristic footgun via structured spec input or explicit
   scoping; and expose opt-in `repairCoralDsl` for single-hop recovery.
+- **Actionable vocabulary hints & editor autocomplete:** Add "did you mean"
+  diagnostics for unknown node types, symbols, and relation kinds (for example,
+  `[http]` -> `[sync]` in `infrastructure`) across parser, CLI, MCP, and editor,
+  paired with notation-aware editor autocomplete for valid types, relations, and
+  symbols.
 - **Mermaid-in -> Anemone-out wedge & editor deep-link handoff:** Make
   deterministic Mermaid-to-Coral upgrade (editable `.coral`, `anemone` SVG/HTML,
   and ASCII PR comment) a first-class CLI, MCP, and skill entry path that
@@ -775,6 +792,18 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   `@coral-viz/mcp-server` over stdio with stale-revision detection, atomic
   rejection, exact byte/comment/pin/route preservation outside targeted spans,
   and shared human+agent test fixtures.
+- **Human markup ergonomics (additive edition):** Reduce hand-authoring
+  boilerplate while keeping `100%` backward compatibility with frozen
+  `0.2.8`–`0.2.21` files: allow omitted/inferred binding IDs on `uml-sequence`
+  messages, activations, and fragments as well as `uml-class` attributes,
+  operations, and edges; support concise node shorthand when identifier matches
+  type (for example, `vpc` instead of `vpc vpc`); and streamline default-edition
+  authoring ergonomics for new files, with canonical printer and
+  `tree-sitter-coral` parity.
+- **Bidirectional source <-> diagram navigation (`#9a`, pulled forward from
+  `0.2.28+`):** Add click-to-jump `Show in Diagram` and `Show in Source`
+  navigation so authors navigate large diagrams cleanly between canvas elements
+  and exact `.coral` source spans.
 
 ## Planned for 0.2.26
 
@@ -786,14 +815,33 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   and anchor the primary `Show HN` integrated workflow launch demonstrating
   developers and AI agents editing the same architecture diagrams without
   losing manual layout.
+- **Visual sequence diagram editing (`#9b`, pulled forward from `0.2.28+`):**
+  Add direct visual participant, message, and fragment edits on sequence
+  diagrams compiling through the shared `@coral-viz/language` mutation kernel
+  and surviving save/reopen cleanly.
+- **Full Microsoft Edge & keyboard/screen-reader accessibility catch-up (`#8b`,
+  `UN-12` / `REQ-C3`, pulled forward from `0.2.28+`):** Complete the scheduled
+  P4 Catch-Up Release covering full Microsoft Edge browser verification,
+  mouse-unplugged keyboard workflows (`VAC-12.1`, `VAC-12.2`), and NVDA /
+  VoiceOver screen-reader assistive-tech verification.
+- **Dense `25–40+` node cross-group routing polish (`T5`):** Expand routing and
+  legibility verification to realistic `25–40+` node cross-group architecture
+  and infrastructure diagrams, tune auto-routing clearance and crossing
+  avoidance where dense wiring crowds labels, and verify smooth handoff into
+  `#6` saved-source canvas bends.
+- **Full uncoached human usability sign-off (`V1`–`V4`):** Complete uncoached
+  `V1`–`V4` sessions with 3–5 independent engineers (`0` workarounds) alongside
+  the 8-step flagship acceptance test ahead of `Show HN`.
 
 ## Toward 0.8.0 (Public Beta)
 
-Following `0.2.28`–`0.3.0` workbench consolidation (`#8b`–`#10`), Coral enters
-`0.8.0` public beta once the five beta release blockers (**Integrity**,
-**Usability**, **Continuity**, **Publication**, **Honesty**), the 8-step
-flagship acceptance test, automated gates `T1`–`T6`, and lightweight uncoached
-usability observations with 3–5 independent engineers pass. See
+With workbench consolidation (`#8b`–`#10`), human-markup ergonomics, dense
+routing polish, and full `V1`–`V4` uncoached usability checks folded into
+`0.2.22`–`0.2.26`, Coral `0.2.26` directly satisfies the `0.8.0` public beta
+readiness bar once the five beta release blockers (**Integrity**, **Usability**,
+**Continuity**, **Publication**, **Honesty**), the 8-step flagship acceptance
+test, automated gates `T1`–`T7`, and uncoached usability observations with 3–5
+independent engineers pass. See
 [07-mermaid-replacement-readiness.md](designs/early-market-strategy/07-mermaid-replacement-readiness.md)
 and
 [08-mermaid-launch-acceptance.md](designs/early-market-strategy/08-mermaid-launch-acceptance.md).

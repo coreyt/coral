@@ -116,9 +116,9 @@ unrelated comments, quotes, explicit defaults and whitespace. In `0.2.18`,
 the `coral-plan/1` typed mutation executor lives inside
 `@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`); the
 planned `0.2.22`–`0.2.26` architecture promotes that pure source-preserving
-mutation kernel into `@coral-viz/language` so MCP `coral_apply_plan` (`0.2.24`)
-and saved-source canvas waypoint gestures (`0.2.26`) share one deterministic
-mutation contract.
+mutation kernel into `@coral-viz/language` so MCP `coral_apply_plan` (`0.2.24`),
+saved-source canvas waypoint gestures (`0.2.26`), and visual sequence editing
+(`0.2.26`) share one deterministic mutation contract.
 
 Public `@graph-ir/core@0.2.4` is the selected registry dependency. Declaration,
 registry source/integrity, lock and installed/packed inputs must agree; equal

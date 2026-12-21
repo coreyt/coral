@@ -316,10 +316,12 @@ Verification Acceptance Criteria (`VerAC`).
 
 ### REQ-C3: Keyboard Operability, Focus Management and Accessible Semantics
 
-- **Traces to:** `UN-12` | **Gate:** **Catch-Up (Non-Blocking)**
+- **Traces to:** `UN-12` | **Gate:** **Catch-Up (`Target 0.2.26`, Non-Blocking
+  Prior)**
 - **Release Gating Note:** Satisfies Persona P4 (`UN-12`). Tracked and tested
-  continuously, with formal sign-off gated in dedicated accessibility catch-up
-  releases; does not block regular feature releases.
+  continuously, with formal sign-off gated in the scheduled **`0.2.26`**
+  accessibility catch-up release (`#8b`, including Microsoft Edge and
+  NVDA/VoiceOver); does not block `0.2.22`–`0.2.24`.
 - **Requirement:** All editor authoring, navigation, dialog, export, and opt-in
   AI workflows are operable by keyboard; nodes and edges expose accessible
   names and states, dialogs restore focus on close, and status changes announce

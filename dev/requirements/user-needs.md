@@ -363,11 +363,12 @@ context, solution-neutral outcome, and Validation Acceptance Criteria (`VAC`).
 ## UN-12: Complete Keyboard Operability and Honest Accessibility Semantics
 
 - **Persona:** P4 (Keyboard / Accessibility-First Author) | **Gate Class:**
-  **Secondary — Catch-Up Releases (Non-Blocking)**
+  **Secondary — Catch-Up Release (`Target 0.2.26`, Non-Blocking Prior)**
 - **Release Gating Note:** `UN-12`, its derived `REQ-C3`, and `VAC-12.*` are
   maintained continuously so accessibility debt stays visible and structured,
-  and are formally validated during dedicated accessibility catch-up releases.
-  They do **not** block regular feature releases.
+  and are formally validated in the scheduled **`0.2.26`** accessibility
+  catch-up release (`#8b`, covering keyboard-only workflows, Microsoft Edge,
+  and NVDA/VoiceOver verification). They do **not** block `0.2.22`–`0.2.24`.
 - **Need:** An author working without a mouse needs to create, select, connect,
   edit, review, undo, and export diagrams entirely via keyboard with
   predictable focus management and clear status announcements.

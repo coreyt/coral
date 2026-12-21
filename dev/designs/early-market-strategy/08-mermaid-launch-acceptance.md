@@ -16,7 +16,7 @@ capability truth (`REQ-H1`) stays exact.
 
 | Evidence | 0.8.0 public beta | Toward 1.0 |
 | --- | --- | --- |
-| Automated system verification (`VerAC` + T1–T6) | Required | Required |
+| Automated system verification (`VerAC` + T1–T7) | Required | Required |
 | Source integrity and migration honesty | Required | Required |
 | Complete primary journeys (flagship 8-step test) | Required | Required |
 | Independent usability observations | 3–5 engineers (no coaching) | Broader representative validation |
@@ -79,10 +79,13 @@ authoring, visual precision, agent editing, publishing, and team handoff:
 
 ## 4. Tier 1 human validation checks (3–5 independent engineers)
 
-Record each session using the
+Run an **initial uncoached cohort (`V1`, `V2`, `V4`) in `0.2.22`** so real
+cold-start, CLI, and PR-handoff friction feeds into `0.2.23`–`0.2.26`, and
+complete **full `V1`–`V4` sign-off in `0.2.26`** ahead of `Show HN`. Record
+each session using the
 [Tier 1 evidence template](../../requirements/user-needs.md#validation-evidence-record-template).
 A human workaround disqualifies the task and triggers a follow-up fix before
-beta sign-off.
+`0.2.26` / beta sign-off.
 
 | ID | Traces to | Uncoached session | Beta sign-off focus |
 | --- | --- | --- | --- |
@@ -91,7 +94,7 @@ beta sign-off.
 | **V3** | `UN-03`, `UN-04`, `UN-09` (P1/P3) | Execute the flagship human+agent editing loop (pinning, bending, MCP `coral_apply_plan`, Reflow, reopen) on a 15–30 node architecture diagram with realistic labels. | Zero lost pins/bends, zero unrelated diff churn, and clear diagnostics on stale or conflicting edits. |
 | **V4** | `UN-13`, `UN-14` (P1/P6) | Publish one `.coral` diagram to a repository PR (linked SVG + alt text + source link + stale check), then hand the PR to a second engineer to review and make a follow-up edit. | Second engineer reads the rendered change quickly and completes a follow-up edit and regeneration without author assistance. |
 
-## 5. Tier 2 automated verification gates (T1–T6)
+## 5. Tier 2 automated verification gates (T1–T7)
 
 These machine-checked gates map directly onto `dev/requirements/system-requirements.md`:
 
@@ -137,12 +140,14 @@ These machine-checked gates map directly onto `dev/requirements/system-requireme
   from Reflow alone, stale-revision rejection with zero mutation, and clean
   Git merges of disjoint edits.
 
-### T5 · Publication-size legibility and routing resilience (`UN-04`, `UN-14`, `REQ-B2`, `REQ-B3`, `REQ-B5`, `REQ-E1`)
+### T5 · Publication-size legibility and dense routing resilience (`UN-04`, `UN-14`, `REQ-B2`, `REQ-B3`, `REQ-B5`, `REQ-E1`)
 
-- Exercise grouped long-label architecture and flowchart fixtures (cycles,
-  cross-group edges, self-loops, both flow directions) in editor, CLI SVG, and
-  Markdown preview at `800 px` width in light and dark contexts.
+- Exercise grouped long-label architecture, infrastructure, and flowchart
+  fixtures—including dense `25–40+` node cross-group diagrams (`0.2.26`) with
+  cycles, cross-group edges, self-loops, and both flow directions—in editor,
+  CLI SVG, and Markdown preview at `800 px` width in light and dark contexts.
 - Verify zero clipped/missing labels, zero accidental node/caption collisions,
+  tuned auto-routing clearance paired cleanly with `#6` canvas waypoints,
   explicit diagnostics beyond scale limits, and compliance with
   [budgets-and-ceilings.md](../../requirements/specs/budgets-and-ceilings.md).
 
@@ -156,6 +161,20 @@ These machine-checked gates map directly onto `dev/requirements/system-requireme
   not produce noisy full-frame pixel shifts.
 - Verify zero document uploads during ordinary offline-capable rendering and
   real desktop Firefox/Safari smoke coverage before broadening browser claims.
+
+### T7 · Human markup ergonomics, local workbench & accessibility parity by `0.2.26` (`UN-02`, `UN-03`, `UN-12`, `REQ-A1`, `REQ-C3`, `REQ-D1`)
+
+- Verify latest-edition `@coralVersion` templates and single-line unpinned fix
+  diagnostics (`0.2.22`), actionable "did you mean" type/symbol/relation hints
+  plus notation-aware editor autocomplete (`0.2.23`), and additive human-markup
+  ergonomics (`0.2.24`: omitted/inferred UML sequence/class IDs, concise node
+  shorthand, and streamlined default authoring with zero break to frozen
+  `0.2.8`–`0.2.21` editions).
+- Verify `#10` offline `coral serve` (`0.2.23`, zero external network
+  requests), `#9a` bidirectional `Show in Diagram` / `Show in Source`
+  navigation (`0.2.24`), `#9b` visual sequence edits surviving save/reopen
+  (`0.2.26`), and `#8b` Microsoft Edge + keyboard-only (`VAC-12.1`, `VAC-12.2`)
+  + NVDA/VoiceOver assistive-tech sign-off (`0.2.26`).
 
 ## 6. Post-beta market and adoption research (non-blocking for 0.8.0)
 
