@@ -143,4 +143,55 @@ describe('coral_layout: successor-only Coral sources and GraphIR 4 JSON', () => 
     expect(refused.isError).toBe(true);
     expect(JSON.stringify(refused)).toContain('mcp.layout.sequence.unsupported');
   });
+
+  it('refuses invalid JSON, invalid GraphIR 4/3, syntax errors, and Coral sequence sources', async () => {
+    const badJson = await handleLayout({ content: '{not json' });
+    expect(badJson.isError).toBe(true);
+
+    const bad4 = await handleLayout({
+      content: JSON.stringify({
+        version: '4.0.0',
+        id: 'bad',
+        profile: { id: 'architecture', version: '1.0.0' },
+        nodes: [{ id: 'a', type: 'service', label: 'A' }],
+        edges: [{ id: 'e', first: { node: 'missing' }, second: { node: 'a' }, direction: 'first-to-second' }],
+      }),
+    });
+    expect(bad4.isError).toBe(true);
+    expect(JSON.stringify(bad4)).toContain('mcp.input.graphir.invalid');
+
+    const badSyntax = await handleLayout({ content: '@diagram flowchart\na process as "Unclosed' });
+    expect(badSyntax.isError).toBe(true);
+
+    const coralSeq = await handleLayout({
+      content: '@diagram uml-sequence\n@coralVersion "0.2.21"\na participant\nb participant\na -#> b\n',
+    });
+    expect(coralSeq.isError).toBe(true);
+    expect(JSON.stringify(coralSeq)).toContain('mcp.layout.sequence.unsupported');
+
+    const graph3Seq = await handleLayout({
+      content: JSON.stringify({
+        version: '3.0.0',
+        id: 'seq3',
+        profile: { id: 'uml', kind: 'sequence', version: '1.0.0' },
+        metadata: { notation: 'uml-sequence' },
+        nodes: [{ id: 'a', type: 'participant', label: 'A' }],
+        edges: [],
+        interaction: { participants: [{ id: 'a', nodeId: 'a' }], participantOrder: ['a'], messages: [], messageOrder: [] },
+      }),
+    });
+    expect(graph3Seq.isError).toBe(true);
+    expect(JSON.stringify(graph3Seq)).toContain('mcp.layout.sequence.unsupported');
+
+    const bad3 = await handleLayout({
+      content: JSON.stringify({ version: '3.0.0', id: 'bad3', nodes: [{ id: 'a' }], edges: [{ id: 'e', source: 'missing', target: 'a' }] }),
+    });
+    expect(bad3.isError).toBe(true);
+    expect(JSON.stringify(bad3)).toContain('mcp.input.graphir.invalid');
+
+    const badPortRef = await handleLayout({
+      content: '@diagram architecture\n@coralVersion "0.2.21"\na service\nb service\na:missing -> b\n',
+    });
+    expect(badPortRef.isError).toBe(true);
+  });
 });

@@ -199,4 +199,57 @@ describe('coral_generate: explicit relations and modern notations (Slice 70)', (
     const parsed = JSON.parse(generatedSource(json));
     expect(parsed.version).toBe('4.0.0');
   });
+
+  it.each([
+    ['infrastructure', '@coralVersion "0.2.14"', 'detailed'],
+    ['erd', '@coralVersion "0.2.14"', 'detailed'],
+    ['uml-state', '@coralVersion "0.2.17"', 'minimal'],
+    ['uml-class', '@coralVersion "0.2.21"', 'detailed'],
+    ['uml-sequence', '@coralVersion "0.2.21"', 'minimal'],
+    ['flowchart', '@coralVersion "0.2.21"', 'minimal'],
+    ['block', '@coralVersion "0.2.21"', 'minimal'],
+    ['architecture', '@diagram architecture', 'detailed'],
+  ] as const)('selects default edition for %s (%s)', async (notation, marker, style) => {
+    const r = await handleGenerate({
+      description: 'Client talks to Load Balancer. Load Balancer calls Orders Service. Orders Service queries Orders Database. Events Group sends Payment Event. Check Ready? decision.',
+      notation,
+      style,
+      format: 'dsl',
+    });
+    expect(r.isError, textOf(r)).toBeFalsy();
+    expect(generatedSource(r)).toContain(marker);
+  });
+
+  it('covers architecture 0.2.21 node and edge variants', async () => {
+    const r = await handleGenerate({
+      description: 'Client calls API Service. API Service queries Orders Database. API Service emits Order Event. Core Group.',
+      notation: 'architecture',
+      edition: '0.2.21',
+      style: 'detailed',
+      format: 'dsl',
+    });
+    expect(r.isError, textOf(r)).toBeFalsy();
+    const source = generatedSource(r);
+    expect(source).toContain('@coralVersion "0.2.21"');
+    expect(source).toContain('[sync]');
+    expect(source).toContain('[data]');
+  });
+
+  it('covers infrastructure 0.2.21 load balancer, actor, group, and database kinds', async () => {
+    const r = await handleGenerate({
+      description: 'Users calls Load Balancer. Load Balancer calls API Service. API Service queries Users Database. API Service emits Audit Event. Cloud Group.',
+      notation: 'infrastructure',
+      edition: '0.2.21',
+      style: 'detailed',
+      format: 'dsl',
+    });
+    expect(r.isError, textOf(r)).toBeFalsy();
+    const source = generatedSource(r);
+    expect(source).toContain('provider: "generic"');
+    expect(source).toContain('loadBalancer');
+    expect(source).toContain('users');
+    expect(source).toContain('[sync]');
+    expect(source).toContain('[data]');
+    expect(source).toContain('[async]');
+  });
 });

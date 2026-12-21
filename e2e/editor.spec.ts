@@ -182,7 +182,8 @@ test('selected portable font survives full recovery and matches vector/raster ex
   await openDiagramSettings(page);
 
   const sceneText = page.locator('[data-coral-scene-kind="spatial"] text.coral-font-text, '
-    + '[data-coral-scene-node] text.coral-font-text, [data-coral-scene-edge] text.coral-font-text');
+    + '[data-coral-scene-node] text.coral-font-text, [data-coral-scene-edge] text.coral-font-text, '
+    + '[data-coral-scene-edge-labels] text.coral-font-text');
   const graphPositions = async () => {
     const exported = await downloadThroughPalette(page, /export graphir 4 candidate/i);
     const graph = JSON.parse(await readFile(exported.path, 'utf8'));
@@ -289,7 +290,14 @@ test('selected portable font survives full recovery and matches vector/raster ex
         family: part.getAttribute('font-family'),
       };
     return owners.map((owner) => {
+      const edgeId = owner.getAttribute('data-coral-scene-edge');
       const live = Array.from(owner.querySelectorAll('path[data-coral-part-id], text[data-coral-part-id]'));
+      if (edgeId) {
+        const labelGroup = document.querySelector(`[data-coral-scene-edge-labels="${edgeId}"]`);
+        if (labelGroup) {
+          live.push(...Array.from(labelGroup.querySelectorAll('path[data-coral-part-id], text[data-coral-part-id]')));
+        }
+      }
       return live.map((part) => {
         const partId = part.getAttribute('data-coral-part-id')!;
         const rendered = Array.from(exported.querySelectorAll('[data-coral-part-id]'))

@@ -353,8 +353,8 @@ function emitModernCoral(
         lines.push(`edge${i} = ${edge.source} -> ${edge.target} [flow]${label}`);
       } else if (notation === 'infrastructure') {
         const infraRel = edge.relation === 'data_flow' ? 'data'
-          : edge.relation === 'http_request' ? 'http'
-            : edge.relation === 'event' ? 'event' : undefined;
+          : edge.relation === 'http_request' ? 'sync'
+            : edge.relation === 'event' ? 'async' : undefined;
         lines.push(`edge${i} = ${edge.source} -> ${edge.target}${infraRel ? ` [${infraRel}]` : ''}${label}`);
       } else if (notation === 'block') {
         lines.push(`edge${i} = ${edge.source} -> ${edge.target} [flow]${label}`);

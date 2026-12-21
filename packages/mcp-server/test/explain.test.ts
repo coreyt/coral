@@ -345,4 +345,152 @@ describe('coral_explain: Slice 70 notation, hierarchy, and 0.2.14-0.2.21 coverag
     expect(text).toContain('API');
     expect(text).toContain('k8s');
   });
+
+  it('explains legacy GraphIR 3 interaction diagrams with fragments, notes, activations, and focus', async () => {
+    const graph3 = {
+      version: '3.0.0',
+      id: 'legacy-seq',
+      profile: { id: 'uml', kind: 'sequence', version: '1.0.0' },
+      metadata: { notation: 'uml-sequence' },
+      nodes: [
+        { id: 'c', type: 'actor', label: 'Client' },
+        { id: 's', type: 'participant', label: 'Server' },
+        { id: 'idle', type: 'participant', label: 'Idle' },
+      ],
+      edges: [
+        { id: 'e1', source: 'c', target: 's', type: 'sync', label: 'ping' },
+        { id: 'e2', source: 's', target: 'c', type: 'return', label: 'pong' },
+        { id: 'e3', source: 'c', target: 's', type: 'async', label: 'ack' },
+      ],
+      interaction: {
+        participants: [
+          { id: 'c', nodeId: 'c' },
+          { id: 's', nodeId: 's' },
+          { id: 'idle', nodeId: 'idle' },
+        ],
+        participantOrder: ['c', 's', 'idle'],
+        messages: [
+          { id: 'm1', kind: 'synchronous', sourceParticipantId: 'c', targetParticipantId: 's', edgeId: 'e1' },
+          { id: 'm2', kind: 'return', sourceParticipantId: 's', targetParticipantId: 'c', edgeId: 'e2' },
+          { id: 'm3', sourceParticipantId: 'c', targetParticipantId: 's', edgeId: 'e3' },
+        ],
+        messageOrder: ['m1', 'm2', 'm3'],
+        fragments: [
+          {
+            id: 'f1',
+            kind: 'alt',
+            operands: [
+              { id: 'op1', guard: { id: 'g1', text: 'ok' }, messageIds: ['m2'] },
+              { id: 'op2', guard: { id: 'g2', text: 'retry' }, messageIds: ['m3'] },
+            ],
+          },
+        ],
+        notes: [
+          { id: 'n1', text: 'Heartbeat trace', participantIds: ['c'], messageIds: ['m1'] },
+        ],
+        activations: [
+          { id: 'a1', participantId: 's', startMessageId: 'm1', endMessageId: 'm2' },
+        ],
+      },
+    };
+    const detailed = await handleExplain({ content: JSON.stringify(graph3), level: 'detailed' });
+    expect(detailed.isError, textOf(detailed)).toBeFalsy();
+    const dText = textOf(detailed);
+    expect(dText).toContain('Heartbeat trace');
+    expect(dText).toContain('alt');
+    expect(dText).toContain('ok');
+    expect(dText).toContain('ping');
+    expect(dText).toContain('pong');
+
+    const focusedActive = await handleExplain({ content: JSON.stringify(graph3), level: 'standard', focus: 's' });
+    expect(focusedActive.isError, textOf(focusedActive)).toBeFalsy();
+    expect(textOf(focusedActive)).toContain('ping');
+    expect(textOf(focusedActive)).toContain('Activations: a1');
+
+    const focusedNote = await handleExplain({ content: JSON.stringify(graph3), level: 'standard', focus: 'c' });
+    expect(focusedNote.isError, textOf(focusedNote)).toBeFalsy();
+    expect(textOf(focusedNote)).toContain('Heartbeat trace');
+
+    const focusedIdle = await handleExplain({ content: JSON.stringify(graph3), level: 'standard', focus: 'idle' });
+    expect(focusedIdle.isError, textOf(focusedIdle)).toBeFalsy();
+    expect(textOf(focusedIdle)).toContain('No sequence messages involve this participant');
+
+    const missing = await handleExplain({ content: JSON.stringify(graph3), level: 'standard', focus: 'nope' });
+    expect(missing.isError).toBeFalsy();
+    expect(textOf(missing)).toContain("Node 'nope' not found in diagram.");
+  });
+
+  it('explains rich 0.2.21 sequence groups, regions, lost/found, create/destroy, and focus', async () => {
+    const source = [
+      '@diagram uml-sequence',
+      '@coralVersion "0.2.21"',
+      'client actor as "Client"',
+      'worker participant as "Worker"',
+      'team = participants client, worker [label: "Edge"]',
+      'm_found = * -> client as "External"',
+      'm_create = client -> worker [create] as "spawn()"',
+      'reg = region "Critical" {',
+      '  m_call = client -#> worker [sync] as "work()"',
+      '  m_lost = worker -> * as "Dropped"',
+      '}',
+      'note "Guard rail" on client, worker',
+      'm_destroy = client -> worker [destroy] as "stop()"',
+    ].join('\n');
+    const standard = await handleExplain({ content: source, level: 'standard' });
+    expect(standard.isError, textOf(standard)).toBeFalsy();
+    expect(textOf(standard)).toContain('Edge');
+    expect(textOf(standard)).toContain('Critical');
+    expect(textOf(standard)).toContain('External');
+    expect(textOf(standard)).toContain('Dropped');
+
+    const focused = await handleExplain({ content: source, level: 'standard', focus: 'client' });
+    expect(focused.isError, textOf(focused)).toBeFalsy();
+    expect(textOf(focused)).toContain('External');
+    expect(textOf(focused)).toContain('Guard rail');
+  });
+
+  it('explains semantic ports, spatial constraints, edge metadata, bottlenecks, orphans, and shared DBs', async () => {
+    const source = [
+      '@diagram architecture',
+      '@coralVersion "0.2.21"',
+      'edge group as "Edge" {',
+      '  gw service [technology: "Envoy"] as "Gateway" {',
+      '    httpsOut port [direction: out, anchor: E, label: "HTTPS", maxConnections: 4]',
+      '  }',
+      '}',
+      'a service as "Svc A"',
+      'b service as "Svc B"',
+      'c service as "Svc C"',
+      'orphan service as "Orphan"',
+      'db database as "Shared DB"',
+      'edge.gw:httpsOut -> db [technology: "TLS", description: "Primary read"]',
+      'a -> db',
+      'b -> db',
+      'c -> db',
+      'constraint align: node a left of node b',
+      'constraint rel: node a above node b [preferred, gap: 16]',
+      'order = arrange row: node a, node b, node c [gap: 24]',
+      'constraint bnd: node edge.gw at the top of group edge [inset: 12]',
+    ].join('\n');
+    for (const level of ['brief', 'standard', 'detailed'] as const) {
+      const r = await handleExplain({ content: source, level });
+      expect(r.isError, `${level}: ${textOf(r)}`).toBeFalsy();
+    }
+    const detailed = textOf(await handleExplain({ content: source, level: 'detailed' }));
+    expect(detailed).toContain('Shared DB');
+    expect(detailed).toContain('potential bottleneck');
+    expect(detailed).toContain('Orphan');
+    expect(detailed).toContain('ports:');
+    expect(detailed).toContain('technology: TLS');
+    expect(detailed).toContain('description: Primary read');
+
+    const focusedContainer = textOf(await handleExplain({ content: source, level: 'standard', focus: 'edge' }));
+    expect(focusedContainer).toContain('Contains:');
+    const focusedPorted = textOf(await handleExplain({ content: source, level: 'standard', focus: 'edge.gw' }));
+    expect(focusedPorted).toContain('Contained in: `edge`');
+    expect(focusedPorted).toContain('Ports: httpsOut');
+    expect(focusedPorted).toContain('Outgoing Connections');
+    const focusedDb = textOf(await handleExplain({ content: source, level: 'standard', focus: 'db' }));
+    expect(focusedDb).toContain('Incoming Connections');
+  });
 });

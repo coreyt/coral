@@ -124,7 +124,7 @@ for (const name of fixtures) for (const theme of ['light', 'dark'] as const) {
           const chain: string[] = [];
           for (let parent = element.parentElement; parent && parent.tagName.toLowerCase() !== 'svg';
             parent = parent.parentElement) {
-            if (parent.hasAttribute('data-coral-scene-edge')) {
+            if (parent.hasAttribute('data-coral-scene-edge') || parent.hasAttribute('data-coral-scene-edge-labels')) {
               // SVGTransformList exposes float32 translations. Read the exact
               // authored translate while still refusing any non-translation.
               const translated = parent.getAttribute('transform')?.match(
