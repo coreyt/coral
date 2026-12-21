@@ -102,7 +102,17 @@ export interface EndPart {
 }
 export interface EndAnnotation { start: number; text: string; parts: EndPart[] }
 export interface ReferenceSpan { start: number; text: string; value: string }
-export interface EdgePrefix { source: ReferenceSpan; target: ReferenceSpan; sourceEnds: EndAnnotation[]; targetEnds: EndAnnotation[]; end: number }
+export interface EdgePrefix {
+  source: ReferenceSpan;
+  target: ReferenceSpan;
+  sourcePort?: ReferenceSpan;
+  targetPort?: ReferenceSpan;
+  sourcePortError?: { start: number; text: string };
+  targetPortError?: { start: number; text: string };
+  sourceEnds: EndAnnotation[];
+  targetEnds: EndAnnotation[];
+  end: number;
+}
 
 /** Quote-aware prefix cursor, also used by source-analysis consumers through their own bounded scanner. */
 export function scanEdgePrefix(line: string): EdgePrefix | undefined {
@@ -180,17 +190,53 @@ export function scanEdgePrefix(line: string): EdgePrefix | undefined {
     }
     return annotations;
   };
+  const port = (): { span?: ReferenceSpan; error?: { start: number; text: string } } => {
+    if (line[cursor] !== ':') return {};
+    const colonStart = cursor;
+    cursor++;
+    const match = line.slice(cursor).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    const afterIndex = cursor + (match?.[0].length ?? 0);
+    const next = line[afterIndex];
+    const validTerminator = next === undefined || /[\s(]/.test(next) || line.startsWith('->', afterIndex);
+    if (!match || !validTerminator) {
+      while (cursor < line.length && !/[\s(]/.test(line[cursor]) && !line.startsWith('->', cursor)) {
+        if (line[cursor] === '"') {
+          cursor++;
+          while (cursor < line.length && line[cursor] !== '"') {
+            if (line[cursor] === '\\') cursor++;
+            cursor++;
+          }
+          if (cursor < line.length) cursor++;
+        } else {
+          cursor++;
+        }
+      }
+      return { error: { start: colonStart, text: line.slice(colonStart, cursor) } };
+    }
+    const text = match[0];
+    cursor += text.length;
+    return { span: { start: colonStart, text: `:${text}`, value: text } };
+  };
   const source = reference();
   if (!source) return undefined;
+  const sourcePort = port();
   const sourceEnds = ends();
   if (!sourceEnds || !line.startsWith('->', cursor)) return undefined;
   cursor += 2;
   const target = reference();
   if (!target) return undefined;
+  const targetPort = port();
   const targetEnds = ends();
   if (!targetEnds) return undefined;
   // Preserve whitespace before existing trailing clauses.
   let end = cursor;
   while (end > 0 && /\s/.test(line[end - 1])) end--;
-  return { source, target, sourceEnds, targetEnds, end };
+  return {
+    source, target,
+    ...(sourcePort.span ? { sourcePort: sourcePort.span } : {}),
+    ...(targetPort.span ? { targetPort: targetPort.span } : {}),
+    ...(sourcePort.error ? { sourcePortError: sourcePort.error } : {}),
+    ...(targetPort.error ? { targetPortError: targetPort.error } : {}),
+    sourceEnds, targetEnds, end,
+  };
 }

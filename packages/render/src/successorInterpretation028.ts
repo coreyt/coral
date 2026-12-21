@@ -1,5 +1,5 @@
 import { approvedNotationTypeWords028, approvedNotationTypeWords0214, approvedNotationTypeWords0217,
-  notationCatalogIdentity028, notationCatalogIdentity0214, notationCatalogIdentity0217, notationRegistry,
+  notationCatalogIdentity028, notationCatalogIdentity0214, notationCatalogIdentity0217, notationCatalogIdentity0221, notationRegistry,
   resolveNotationNode028 } from './notations/index.js';
 import { HEADER_MANIFEST_028 } from '@coral-viz/language';
 import type { NodeInterpretation028, NodeInterpretationInput028 } from './interpretation028.js';
@@ -106,20 +106,27 @@ export function successorCatalogSnapshot028(graph: SuccessorGraphView028): Succe
   const notation = notationRegistry.get(id)!;
   const expected0214 = notationCatalogIdentity0214(id);
   const expected0217 = notationCatalogIdentity0217(id);
-  const use0217 = Boolean(expected0217 && graph.catalog?.version === expected0217.version &&
+  const expected0221 = notationCatalogIdentity0221(id);
+  const use0221 = Boolean(expected0221 && graph.catalog?.version === expected0221.version &&
+    graph.catalog?.digest === expected0221.digest &&
+    (expected0221.version !== expected0217?.version || expected0221.digest !== expected0217?.digest));
+  const use0217 = !use0221 && Boolean(expected0217 && graph.catalog?.version === expected0217.version &&
     graph.catalog?.digest === expected0217.digest &&
     expected0217.version !== expected0214?.version);
-  const use0214 = !use0217 && Boolean(expected0214 && graph.catalog?.version === expected0214.version &&
+  const use0214 = !use0221 && !use0217 && Boolean(expected0214 && graph.catalog?.version === expected0214.version &&
     graph.catalog?.digest === expected0214.digest &&
     (id === 'infrastructure' || id === 'erd' || expected0214.version !== notationCatalogIdentity028(id)?.version));
-  const catalogForEdition = use0217 ? documentCatalog029(id, [], '0.2.17')
+  const catalogForEdition = use0221 ? documentCatalog029(id, [], '0.2.21')
+    : use0217 ? documentCatalog029(id, [], '0.2.17')
     : use0214 ? documentCatalog029(id, [], '0.2.14') : undefined;
-  const allAllowedSymbols = use0217
+  const allAllowedSymbols = use0221
+    ? [...notation.symbols, ...(notation.symbols0214 ?? []), ...(notation.symbols0217 ?? []), ...(notation.symbols0221 ?? [])]
+    : use0217
     ? [...notation.symbols, ...(notation.symbols0214 ?? []), ...(notation.symbols0217 ?? [])]
     : use0214 ? [...notation.symbols, ...(notation.symbols0214 ?? [])] : [...notation.symbols];
   const typeSymbols: Record<string, string> = {};
   for (const symbolId of allAllowedSymbols) typeSymbols[symbolId] = symbolId;
-  for (const word of use0217 ? approvedNotationTypeWords0217(id)
+  for (const word of use0221 || use0217 ? approvedNotationTypeWords0217(id)
     : use0214 ? approvedNotationTypeWords0214(id) : approvedNotationTypeWords028(id)) {
     const symbolId = resolveNotationNode028({ id: 'catalog-probe', type: word }, id, catalogForEdition).effectiveSymbolId;
     if (!symbolId) throw new Error(`Installed type word ${word} has no symbol`);
@@ -156,10 +163,12 @@ export function successorCoreValidationInput029<G extends SuccessorGraphView028 
   userSymbols029?: readonly SuccessorUserSymbol029[] }>(graph: G, { limits = false }: { limits?: boolean } = {}): {
   graph: Omit<G, 'userSymbols029'> & { documentCatalog?: DocumentSymbolDefinition[] };
   snapshot: SuccessorCatalogSnapshotView028;
-  options: { artworkAdmission: readonly ArtworkAdmissionCheck[] };
+  options: { artworkAdmission: readonly ArtworkAdmissionCheck[]; interactionCapabilities?: readonly ('missing-end')[] };
 } {
   const snapshot = successorCatalogSnapshot028(graph);
   const { userSymbols029: symbols, ...rest } = graph;
+  const hasMissingEnd = Boolean((graph as { interaction?: { messages?: ReadonlyArray<{ kind?: string }> } })
+    .interaction?.messages?.some((m) => m.kind === 'lost' || m.kind === 'found'));
   const strip = <N extends CoreValidationNode029>(nodes: readonly N[]): N[] => nodes.map((node) => ({
     ...node,
     ...(node.semanticPorts ? { semanticPorts: node.semanticPorts.map(({ maxConnections: _limit, ...port }) => {
@@ -176,7 +185,8 @@ export function successorCoreValidationInput029<G extends SuccessorGraphView028 
   return { graph: { ...rest, ...(limits ? {} : { nodes: strip(graph.nodes) }),
     ...(symbols?.length ? { documentCatalog: symbols.map(documentSymbolDefinition029) } : {}) } as
     Omit<G, 'userSymbols029'> & { documentCatalog?: DocumentSymbolDefinition[] },
-  snapshot, options: { artworkAdmission: [svgArtworkAdmissionCheck029] } };
+  snapshot, options: { artworkAdmission: [svgArtworkAdmissionCheck029],
+    ...(hasMissingEnd ? { interactionCapabilities: ['missing-end'] as const } : {}) } };
 }
 
 /**
@@ -191,18 +201,26 @@ export function resolveSuccessorGraphNodes028(graph: SuccessorGraphView028): Rea
   const expected028 = notationCatalogIdentity028(id);
   const expected0214 = notationCatalogIdentity0214(id);
   const expected0217 = notationCatalogIdentity0217(id);
-  const matches0217 = Boolean(expected0217 &&
+  const expected0221 = notationCatalogIdentity0221(id);
+  const matches0221 = Boolean(expected0221 &&
+    graph.catalog.id === expected0221.id &&
+    graph.catalog.version === expected0221.version &&
+    graph.catalog.digest === expected0221.digest &&
+    (expected0221.version !== expected0217?.version || expected0221.digest !== expected0217?.digest) &&
+    HEADER_MANIFEST_028['0.2.21']?.[id]?.enabled !== false);
+  const matches0217 = !matches0221 && Boolean(expected0217 &&
     graph.catalog.id === expected0217.id &&
     graph.catalog.version === expected0217.version &&
     graph.catalog.digest === expected0217.digest &&
     expected0217.version !== expected0214?.version &&
     HEADER_MANIFEST_028['0.2.17']?.[id]?.enabled !== false);
-  const matches0214 = !matches0217 && Boolean(expected0214 &&
+  const matches0214 = !matches0221 && !matches0217 && Boolean(expected0214 &&
     graph.catalog.id === expected0214.id &&
     graph.catalog.version === expected0214.version &&
     graph.catalog.digest === expected0214.digest &&
     HEADER_MANIFEST_028['0.2.14']?.[id]?.enabled !== false);
-  const edition = matches0217 ? HEADER_MANIFEST_028['0.2.17']?.[id]
+  const edition = matches0221 ? HEADER_MANIFEST_028['0.2.21']?.[id]
+    : matches0217 ? HEADER_MANIFEST_028['0.2.17']?.[id]
     : matches0214 ? HEADER_MANIFEST_028['0.2.14']?.[id] : HEADER_MANIFEST_028['0.2.8']?.[id];
   if (edition?.enabled === false) throw new Error(`Coral notation ${id} is disabled in 0.2.8`);
   if (!edition?.profiles.some((profile) => profile.id === graph.profile!.id &&
@@ -213,7 +231,7 @@ export function resolveSuccessorGraphNodes028(graph: SuccessorGraphView028): Rea
     profileVersion === graph.profile!.version && catalogVersion === graph.catalog!.version)) {
     throw new Error(`Coral profile/catalog pair mismatch for ${id}`);
   }
-  const expected = matches0217 ? expected0217 : matches0214 ? expected0214 : expected028;
+  const expected = matches0221 ? expected0221 : matches0217 ? expected0217 : matches0214 ? expected0214 : expected028;
   if (!expected || !notationRegistry.has(id)) throw new Error(`Coral notation ${id} is not installed`);
   if (graph.catalog.id !== expected.id || graph.catalog.version !== expected.version ||
     graph.catalog.digest !== expected.digest) {
@@ -221,7 +239,7 @@ export function resolveSuccessorGraphNodes028(graph: SuccessorGraphView028): Rea
   }
   const results = new Map<string, NodeInterpretation028>();
   const catalog = documentCatalog029(id, graph.userSymbols029 ?? [],
-    matches0217 ? '0.2.17' : matches0214 ? '0.2.14' : undefined);
+    matches0221 ? '0.2.21' : matches0217 ? '0.2.17' : matches0214 ? '0.2.14' : undefined);
   const visit = (nodes: readonly SuccessorNodeView028[]): void => {
     for (const node of nodes) {
       if (results.has(node.id)) throw new Error(`Duplicate successor node ${node.id}`);

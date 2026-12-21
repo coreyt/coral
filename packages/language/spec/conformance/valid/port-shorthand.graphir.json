@@ -1,0 +1,37 @@
+{
+  "version": "3.0.0",
+  "id": "port-shorthand",
+  "nodes": [
+    {
+      "id": "api",
+      "type": "service",
+      "label": "API",
+      "ports": [
+        {
+          "id": "out",
+          "side": "EAST"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "DB",
+      "ports": [
+        {
+          "id": "access",
+          "side": "WEST"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "api_to_db",
+      "source": "api",
+      "target": "db",
+      "sourcePort": "out",
+      "targetPort": "access"
+    }
+  ]
+}

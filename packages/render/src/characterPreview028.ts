@@ -321,6 +321,7 @@ function admitCharacterSource028(source: string,
   // successor endpoints are the independent proof of message direction.
   if (graph.interaction && document.graph?.interaction) {
     for (const message of graph.interaction.messages) {
+      if (message.kind === 'lost' || message.kind === 'found') continue;
       const staged = document.graph.interaction.messages.find(item => item.id === message.id);
       if (!staged || staged.sourceParticipantId !== message.senderParticipantId ||
           staged.targetParticipantId !== message.receiverParticipantId) {

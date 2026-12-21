@@ -260,7 +260,8 @@
       "syntax": "edge data.sourcePort",
       "operation": "preserve and validate",
       "spellings": [
-        "data:sourcePort"
+        "data:sourcePort",
+        "compact:port"
       ]
     },
     {
@@ -270,7 +271,8 @@
       "syntax": "edge data.targetPort",
       "operation": "preserve and validate",
       "spellings": [
-        "data:targetPort"
+        "data:targetPort",
+        "compact:port"
       ]
     },
     {

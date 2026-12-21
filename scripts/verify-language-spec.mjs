@@ -20,7 +20,7 @@ export const SOURCE_DIAGNOSTIC_OWNERS = Object.freeze([
 const SUCCESSOR_CORE_REVISION = '47d8475d96137725fc1af656479e211356ce0ba9';
 const SOURCE_TYPES_SHA256 = 'c7af47656ba3c6eabc78ddba23247e2cf2a1d89d90367b08d6af43b0bba0755c';
 const DISPOSITIONS = new Set(['dropped', 'degraded', 'unparsed', 'unsupported', 'invalid', 'rejected',
-  'unsatisfied', 'duplicate', 'required', 'quote-required', 'unterminated']);
+  'unsatisfied', 'duplicate', 'conflict', 'required', 'quote-required', 'unterminated']);
 
 function fail(message) {
   throw new Error(`language spec: ${message}`);
@@ -346,7 +346,7 @@ export function validateSpellingCollisionFixtures(matrix, cases) {
   const rows = new Set(matrix.dispositions.filter((row) => (row.spellings?.length ?? 0) > 1)
     .map(({ record, field }) => `${record}.${field}`));
   const named = new Set(cases.filter((fixture) => fixture.category === 'invalid' &&
-    expectedCodes(fixture).some((code) => code.endsWith('.field.duplicate')))
+    expectedCodes(fixture).some((code) => code.endsWith('.field.duplicate') || code.endsWith('.conflict')))
     .flatMap(({ collides = [] }) => collides));
   for (const fixture of cases) {
     for (const row of fixture.collides ?? []) if (!rows.has(row)) fail(`fixture ${fixture.id} collides names ${row}, which has one spelling`);
@@ -647,8 +647,9 @@ function unquote(value) {
 /** Parentheses inside quoted roles do not terminate endpoint annotations. */
 function edgeDeclarationMatch(line) {
   const reference = '("(?:[^"\\\\]|\\\\.)*"|[A-Za-z_]\\w*)';
+  const port = '(?::[A-Za-z_]\\w*)?';
   const end = '(?:\\s*\\((?:[^"()]|"(?:[^"\\\\]|\\\\.)*")*\\))?';
-  return line.match(new RegExp(`^${reference}${end}\\s*->\\s*${reference}${end}(?:\\s+as\\s+${reference})?`));
+  return line.match(new RegExp(`^${reference}${port}${end}\\s*->\\s*${reference}${port}${end}(?:\\s+as\\s+${reference})?`));
 }
 
 function validateSourceGoldenCorrespondence(source, graph, label) {

@@ -14,6 +14,7 @@ type Direction028 = SourceEdgeDirection028;
 
 export type SuccessorSourceNode028 = Omit<GraphNode, 'ports' | 'children'> & {
   semanticPorts?: SuccessorNodeView028['semanticPorts'];
+  stateBehaviors?: Array<{ kind: 'entry' | 'do' | 'exit'; text: string }>;
   children?: SuccessorSourceNode028[];
 };
 
@@ -49,12 +50,17 @@ type SuccessorSourceFragment028 =
       operands: [SuccessorSourceFragmentOperand028, SuccessorSourceFragmentOperand028,
         ...SuccessorSourceFragmentOperand028[]] };
 
+export type SuccessorSourceMessage028 =
+  | { id: string; edgeId: string; kind: SourceMessageKind028;
+      senderParticipantId: string; receiverParticipantId: string }
+  | { id: string; kind: 'lost'; senderParticipantId: string; missingReceiver: true; label?: string }
+  | { id: string; kind: 'found'; missingSender: true; receiverParticipantId: string; label?: string };
+
 export interface SuccessorSourceInteraction028 {
   participants: Array<{ id: string; nodeId: string;
     createdByMessageId?: string; destroyedByMessageId?: string }>;
   participantOrder: string[];
-  messages: Array<{ id: string; edgeId: string; kind: SourceMessageKind028;
-    senderParticipantId: string; receiverParticipantId: string }>;
+  messages: SuccessorSourceMessage028[];
   fragments?: SuccessorSourceFragment028[];
   notes?: Array<{ id: string; text: string; participantIds?: string[]; messageIds?: string[] }>;
   activations?: Array<{ id: string; participantId: string }>;
@@ -98,12 +104,24 @@ export interface SuccessorSourceProjection028 {
 }
 
 function projectNode028(node: GraphNode, authoredLabels: ReadonlyMap<string,string>): SuccessorSourceNode028 | undefined {
-  const { ports, children, label: _label, ...rest } = node;
+  const { ports, children, label: _label, properties, ...rest } = node;
   void _label;
   if (ports !== undefined) return undefined; // GraphIR 3 ports are geometric.
   const projectedChildren = children?.map(child=>projectNode028(child,authoredLabels));
   if (projectedChildren?.some((child) => child === undefined)) return undefined;
-  return { ...rest, ...(authoredLabels.has(node.id)?{label:authoredLabels.get(node.id)!}:{}),
+  let stateBehaviors: SuccessorSourceNode028['stateBehaviors'];
+  let nextProperties = properties;
+  if (properties && Object.hasOwn(properties, 'stateBehaviors0221')) {
+    const { stateBehaviors0221, ...restProps } = properties;
+    if (Array.isArray(stateBehaviors0221)) {
+      stateBehaviors = structuredClone(stateBehaviors0221) as SuccessorSourceNode028['stateBehaviors'];
+    }
+    nextProperties = Object.keys(restProps).length ? restProps : undefined;
+  }
+  return { ...rest,
+    ...(nextProperties !== undefined ? { properties: nextProperties } : {}),
+    ...(stateBehaviors?.length ? { stateBehaviors } : {}),
+    ...(authoredLabels.has(node.id)?{label:authoredLabels.get(node.id)!}:{}),
     ...(projectedChildren ? { children: projectedChildren as SuccessorSourceNode028[] } : {}) };
 }
 
@@ -205,6 +223,26 @@ function projectSequenceSyntax028(
       message: `Duplicate edge ID: ${id}`, range: (syntax.id ?? syntax.source).range });
     edgeIds.add(id);
     edgeIdBySyntax.set(syntax, id);
+    const sourceWild = syntax.source.raw === '*';
+    const targetWild = syntax.target.raw === '*';
+    if (sourceWild || targetWild) {
+      const realToken = sourceWild ? syntax.target : syntax.source;
+      if (!nodeIds.has(realToken.value)) diagnostics.push({
+        code: sourceWild ? 'coral.reference.edge.target.unresolved' : 'coral.reference.edge.source.unresolved',
+        message: `Unresolved ${sourceWild ? 'target' : 'source'} endpoint: ${realToken.value}`, range: realToken.range,
+      });
+      if (sourceWild) {
+        messages.push({ id, kind: 'found', missingSender: true,
+          receiverParticipantId: syntax.target.value,
+          ...(syntax.label ? { label: syntax.label.value } : {}) });
+      } else {
+        messages.push({ id, kind: 'lost', senderParticipantId: syntax.source.value,
+          missingReceiver: true,
+          ...(syntax.label ? { label: syntax.label.value } : {}) });
+      }
+      if (syntax.id) namedMessageIds.add(id);
+      continue;
+    }
     if (!nodeIds.has(syntax.source.value)) diagnostics.push({
       code: 'coral.reference.edge.source.unresolved',
       message: `Unresolved source endpoint: ${syntax.source.value}`, range: syntax.source.range,
@@ -314,6 +352,7 @@ function projectSequenceSyntax028(
         const id = edgeIdBySyntax.get(item);
         if (id) result.push({ kind: 'message', id });
         for (const participant of new Set([item.source.value, item.target.value])) {
+          if (participant === '*') continue;
           const destruction = destructionByParticipant.get(participant);
           if (destruction && item.operator.range.start.offset > destruction.offset)
             diagnostics.push({ code: 'coral.sequence.message.outside-participant-lifetime',

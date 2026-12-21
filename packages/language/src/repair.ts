@@ -37,6 +37,9 @@
  */
 
 import { parse } from './parser/index.js';
+import { parseDocument028 } from './parser/document028.js';
+import { HEADER_MANIFEST_028 } from './parser/header-manifest028.js';
+import type { HeaderRuntime028 } from './parser/header028.js';
 import type { ParseDiagnostic } from './diagnostics.js';
 import type { Diagnostic } from './diagnostics.js';
 
@@ -70,8 +73,176 @@ export interface RepairResult {
   unresolved: Diagnostic[];
 }
 
+const SAVED_SOURCE_RE = /^(?:\ufeff)?(?:[ \t]*(?:\/\/[^\r\n]*)?\r?\n)*[ \t]*@diagram\b/;
+
+function buildManifestRuntime(): HeaderRuntime028 {
+  const trustedDigests: Record<string, string> = {};
+  for (const edition of Object.values(HEADER_MANIFEST_028)) {
+    for (const entry of Object.values(edition)) {
+      for (const catalog of entry.catalogs) {
+        trustedDigests[`${catalog.id}@${catalog.version}`] = catalog.digest;
+      }
+    }
+  }
+  return { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8', trustedDigests };
+}
+
+const SAVED_RUNTIME = buildManifestRuntime();
+
+function collectSavedErrors(source: string): Diagnostic[] {
+  const doc = parseDocument028(source, SAVED_RUNTIME);
+  const headerErrors: Diagnostic[] = doc.header.diagnostics.map((d) => ({
+    severity: 'error',
+    code: d.code,
+    message: d.message,
+    position: d.range.start,
+    range: d.range,
+  }));
+  const syntaxErrors: Diagnostic[] = doc.syntax.diagnostics.filter((d) => d.severity === 'error');
+  return [...headerErrors, ...syntaxErrors];
+}
+
+function repairSavedSource(source: string): RepairResult {
+  let current = source;
+  const appliedFixes: AppliedFix[] = [];
+  const MAX_PASSES = 30;
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    const errors = collectSavedErrors(current);
+    if (errors.length === 0) return { fixed: current, appliedFixes, unresolved: [] };
+    let progressed = false;
+    for (const diag of errors) {
+      const attempt = repairSavedDiagnostic(current, diag, errors.length);
+      if (attempt) {
+        current = attempt.text;
+        appliedFixes.push(attempt.fix);
+        progressed = true;
+        break;
+      }
+    }
+    if (!progressed) break;
+  }
+  return { fixed: current, appliedFixes, unresolved: collectSavedErrors(current) };
+}
+
+function repairSavedDiagnostic(
+  text: string,
+  diag: Diagnostic,
+  originalErrorCount: number,
+): { text: string; fix: AppliedFix } | null {
+  const startOffset = diag.range?.start.offset;
+  const endOffset = diag.range?.end.offset;
+  const tryCandidate = (
+    candidate: string,
+    defectType: SyntaxDefectType,
+    description: string,
+  ): { text: string; fix: AppliedFix } | null => {
+    if (candidate === text) return null;
+    if (collectSavedErrors(candidate).length >= originalErrorCount) return null;
+    return {
+      text: candidate,
+      fix: {
+        defectType,
+        location: { line: diag.position?.line ?? 1, column: diag.position?.column ?? 0 },
+        description,
+      },
+    };
+  };
+
+  if (diag.code === 'coral.syntax.spacing.invalid' && startOffset !== undefined && endOffset !== undefined) {
+    const candidate = text.slice(0, startOffset) + ' ' + text.slice(endOffset);
+    return tryCandidate(candidate, 'stray-character', 'replaced non-ASCII whitespace with ASCII space');
+  }
+  if (diag.code === 'coral.syntax.token.invalid' && startOffset !== undefined && endOffset !== undefined) {
+    const ch = text.slice(startOffset, endOffset);
+    const replacement = ch === '\u201C' || ch === '\u201D' ? '"'
+      : ch === '\u2018' || ch === '\u2019' ? "'" : undefined;
+    if (replacement) {
+      const candidate = text.slice(0, startOffset) + replacement + text.slice(endOffset);
+      return tryCandidate(candidate, 'unicode-lookalike-quote', `replaced curly quote with ${replacement}`);
+    }
+  }
+  if (diag.code === 'coral.syntax.spacing.required' && startOffset !== undefined) {
+    const candidate = text.slice(0, startOffset) + ' ' + text.slice(startOffset);
+    return tryCandidate(candidate, 'missing-space-after-type', 'inserted required horizontal space');
+  }
+  if (diag.code.endsWith('.trailing-comma') && startOffset !== undefined && endOffset !== undefined) {
+    const candidate = text.slice(0, startOffset) + text.slice(endOffset);
+    return tryCandidate(candidate, 'trailing-comma', 'removed trailing comma');
+  }
+  if (diag.code.endsWith('.comma-required') && startOffset !== undefined) {
+    const commaCandidate = text.slice(0, startOffset) + ', ' + text.slice(startOffset);
+    const commaFixed = tryCandidate(commaCandidate, 'missing-comma', 'inserted missing comma');
+    if (commaFixed) return commaFixed;
+    let insertAt = startOffset;
+    while (insertAt > 0 && (text[insertAt - 1] === ' ' || text[insertAt - 1] === '\t')) insertAt--;
+    const closeCandidate = text.slice(0, insertAt) + ']' + text.slice(insertAt);
+    return tryCandidate(closeCandidate, 'unbalanced-bracket', 'inserted missing closing bracket ]');
+  }
+  if ((diag.code === 'coral.syntax.node.field.invalid' || diag.code === 'coral.syntax.bracket.invalid-field') && diag.position) {
+    const lines = text.split('\n');
+    const idx = diag.position.line - 1;
+    const line = lines[idx];
+    if (line !== undefined) {
+      const rewritten = line.replace(/(\[[^\]]*?\b[A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*/, '$1: ');
+      if (rewritten !== line) {
+        const nextLines = lines.slice();
+        nextLines[idx] = rewritten;
+        return tryCandidate(nextLines.join('\n'), 'colon-to-equals-attribute', 'replaced = with : inside bracket field');
+      }
+    }
+  }
+  if (diag.code === 'coral.syntax.bracket.relation-hyphen' && startOffset !== undefined && endOffset !== undefined) {
+    const raw = text.slice(startOffset, endOffset);
+    const parts = raw.split('-');
+    if (parts.length === 2 && parts[0] && parts[1]) {
+      const camel = parts[0] + parts[1][0]!.toUpperCase() + parts[1].slice(1);
+      const candidate = text.slice(0, startOffset) + camel + text.slice(endOffset);
+      return tryCandidate(candidate, 'bare-bracket-attribute', `rewrote hyphenated relation "${raw}" to "${camel}"`);
+    }
+  }
+  if (diag.code === 'coral.syntax.string.unclosed' && startOffset !== undefined && diag.position) {
+    const quote = text[startOffset];
+    if (quote === '"' || quote === "'") {
+      const lines = text.split('\n');
+      const idx = diag.position.line - 1;
+      const line = lines[idx];
+      if (line !== undefined) {
+        const hasCr = line.endsWith('\r');
+        const body = hasCr ? line.slice(0, -1) : line;
+        const commentAt = body.indexOf('//', Math.max(0, (diag.position.column ?? 0) + 1));
+        const nextBody = commentAt >= 0
+          ? body.slice(0, commentAt).replace(/[ \t]+$/, '') + quote + ' ' + body.slice(commentAt)
+          : body + quote;
+        const nextLines = lines.slice();
+        nextLines[idx] = nextBody + (hasCr ? '\r' : '');
+        return tryCandidate(nextLines.join('\n'), 'missing-closing-quote', `appended missing closing ${quote} quote`);
+      }
+    }
+  }
+  if (/(?:\.bracket\.unclosed|\.port\.unclosed|\.column\.bracket-unclosed)$/.test(diag.code) && diag.position) {
+    const lines = text.split('\n');
+    const idx = diag.position.line - 1;
+    const line = lines[idx];
+    if (line !== undefined) {
+      const hasCr = line.endsWith('\r');
+      const body = hasCr ? line.slice(0, -1) : line;
+      const tailMatch = /[ \t]+(?:as[ \t]+["']|\{|\/\/)/.exec(body.slice(diag.position.column));
+      const insertAt = tailMatch ? diag.position.column + tailMatch.index : body.length;
+      const nextLines = lines.slice();
+      nextLines[idx] = body.slice(0, insertAt) + ']' + body.slice(insertAt) + (hasCr ? '\r' : '');
+      return tryCandidate(nextLines.join('\n'), 'unbalanced-bracket', 'inserted missing closing bracket ]');
+    }
+  }
+  if (diag.code.endsWith('.unclosed')) {
+    const suffix = text.endsWith('\n') ? '}\n' : '\n}';
+    return tryCandidate(text + suffix, 'missing-closing-brace', 'appended missing closing brace }');
+  }
+  return null;
+}
+
 /** Repair every grammar-level syntax defect `repairCoralDsl` knows how to find. */
 export function repairCoralDsl(source: string): RepairResult {
+  if (SAVED_SOURCE_RE.test(source)) return repairSavedSource(source);
   let current = source;
   const appliedFixes: AppliedFix[] = [];
 

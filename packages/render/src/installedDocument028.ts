@@ -11,7 +11,7 @@ import type { PortReferenceRanges028 } from './graphPortReferences028.js';
 import type { SourceRange028 } from './portReferences028.js';
 import type { SuccessorWrittenPortRanges028 } from './successorSourcePortReferences028.js';
 import type { ConformanceReport, ConformanceRequest, RuleFinding } from './conformance028.js';
-import { notationCatalogIdentity028, notationCatalogIdentity0214, notationCatalogIdentity0217, notationRegistry } from './notations/index.js';
+import { notationCatalogIdentity028, notationCatalogIdentity0214, notationCatalogIdentity0217, notationCatalogIdentity0221, notationRegistry } from './notations/index.js';
 import type { NodeInterpretation028 } from './interpretation028.js';
 import { sourceEdgeDirection028 } from './sourceDirection028.js';
 
@@ -26,6 +26,8 @@ function installedHeaderRuntime028(): HeaderRuntime028 {
     if (identity0214) trustedDigests[`${identity0214.id}@${identity0214.version}`] = identity0214.digest;
     const identity0217 = notationCatalogIdentity0217(notation.id);
     if (identity0217) trustedDigests[`${identity0217.id}@${identity0217.version}`] = identity0217.digest;
+    const identity0221 = notationCatalogIdentity0221(notation.id);
+    if (identity0221) trustedDigests[`${identity0221.id}@${identity0221.version}`] = identity0221.digest;
   }
   return { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8', trustedDigests };
 }

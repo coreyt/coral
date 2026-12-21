@@ -3251,6 +3251,100 @@
         "saved-source-symbol-diagnostics"
       ],
       "staging": "withheld"
+    },
+    {
+      "id": "valid-port-shorthand",
+      "category": "valid",
+      "source": "valid/port-shorthand.coral",
+      "expectedGraphIR": "valid/port-shorthand.graphir.json",
+      "requirements": [
+        "REQ-A3"
+      ],
+      "graphir": [
+        "GraphEdge.sourcePort",
+        "GraphEdge.targetPort"
+      ],
+      "expectedDiagnostics": [],
+      "coverage": [
+        "ordinary-graph"
+      ],
+      "typescript": "supported",
+      "treeSitter": "not-asserted",
+      "llmSafeSubset": false,
+      "entryPoint": "graph-interchange",
+      "edition": "graph-interchange-v1",
+      "representation": "graphir-3",
+      "historicalStatus": "accept",
+      "evidence": "packages/language/test/language-1-conformance.test.ts",
+      "treeSitterHistory": "not-asserted"
+    },
+    {
+      "id": "invalid-port-shorthand-conflict",
+      "category": "invalid",
+      "source": "invalid/port-shorthand-conflict.coral",
+      "requirements": [
+        "REQ-A3"
+      ],
+      "graphir": [
+        "GraphEdge.sourcePort",
+        "GraphEdge.targetPort"
+      ],
+      "expectedDiagnostics": [
+        {
+          "code": "coral.edge.port.conflict",
+          "line": 4,
+          "column": 3,
+          "range": {
+            "start": { "line": 4, "column": 3, "offset": 45 },
+            "end": { "line": 4, "column": 7, "offset": 49 }
+          },
+          "related": [
+            {
+              "message": "Edge sourcePort repeated by data \"sourcePort\"",
+              "position": { "line": 4, "column": 27, "offset": 69 },
+              "range": {
+                "start": { "line": 4, "column": 27, "offset": 69 },
+                "end": { "line": 4, "column": 39, "offset": 81 }
+              }
+            }
+          ]
+        },
+        {
+          "code": "coral.edge.port.conflict",
+          "line": 4,
+          "column": 13,
+          "range": {
+            "start": { "line": 4, "column": 13, "offset": 55 },
+            "end": { "line": 4, "column": 20, "offset": 62 }
+          },
+          "related": [
+            {
+              "message": "Edge targetPort repeated by data \"targetPort\"",
+              "position": { "line": 4, "column": 48, "offset": 90 },
+              "range": {
+                "start": { "line": 4, "column": 48, "offset": 90 },
+                "end": { "line": 4, "column": 60, "offset": 102 }
+              }
+            }
+          ]
+        }
+      ],
+      "coverage": [
+        "spelling-collisions"
+      ],
+      "collides": [
+        "GraphEdge.sourcePort",
+        "GraphEdge.targetPort"
+      ],
+      "typescript": "supported",
+      "treeSitter": "not-asserted",
+      "llmSafeSubset": false,
+      "entryPoint": "graph-interchange",
+      "edition": "graph-interchange-v1",
+      "representation": "graphir-3",
+      "historicalStatus": "reject",
+      "evidence": "packages/language/test/language-1-conformance.test.ts",
+      "treeSitterHistory": "not-asserted"
     }
   ],
   "entryPoints": {

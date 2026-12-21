@@ -1,0 +1,6 @@
+@graph {"id":"port-shorthand"}
+
+service "API" as api data {"ports":[{"id":"out","side":"EAST"}]}
+database "DB" as db data {"ports":[{"id":"access","side":"WEST"}]}
+
+api:out -> db:access

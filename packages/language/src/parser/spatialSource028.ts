@@ -435,7 +435,7 @@ export function resolveSpatial028(
       token.groupOnly &&
       (owner.kind !== 'node' ||
         !(owner.nodeKind.value === 'group' ||
-          (admits0221 && isContainerKind028(profile, owner.nodeKind.value, admits0214, admits0217))))
+          (admits0221 && isContainerKind028(profile, owner.nodeKind.value, admits0214, admits0217, admits0221))))
     ) {
       spatialIssue028(
         errors,

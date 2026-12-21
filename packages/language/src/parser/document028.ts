@@ -37,12 +37,15 @@ export function parseDocument028(source: string, runtime: HeaderRuntime028,
   // GraphIR 3 ports are geometric and cannot carry a port label or limit.
   const hasSuccessorOnlyPort = syntax.statements.some((item) => item.kind === 'port' &&
     (item.label !== undefined || item.maxConnections !== undefined));
+  const hasSuccessorOnlyMissingEnd = syntax.statements.some((item) => item.kind === 'edge' &&
+    (item.source.raw === '*' || item.target.raw === '*'));
   const hasSuccessorOnlySpatial = syntax.statements.some(item=>item.kind==='constraint'||item.kind==='layout'||item.kind==='arrangement'&&(item.parameters!==undefined||item.subjects.some(t=>'referenceKind' in t))||item.kind==='route'&&item.waypoints.some(w=>w.anchorWaypoint));
   return { header, syntax,
     ...(parsedDefinitions ? { definitions: parsedDefinitions.definitions } : {}),
     // GraphIR 3 has no slot for a document symbol catalog.
     ...(header.header && !regions && !hasSuccessorOnlyStyle && !hasSuccessorOnlyNote &&
       !hasSuccessorOnlyActivation && !hasSuccessorOnlyRegion && !hasSuccessorOnlyGroup && !hasSuccessorOnlySpatial && !hasSuccessorOnlyPort &&
+      !hasSuccessorOnlyMissingEnd &&
       !syntax.diagnostics.some((item) => item.severity === 'error')
       ? { graph: syntax.graph } : {}) };
 }

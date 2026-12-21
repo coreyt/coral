@@ -257,6 +257,7 @@ function reportEdgeFieldLoss(
  */
 export function printWithDiagnostics(graph: GraphIR, options: PrintOptions = {}): PrintResult {
   if (options.edition === '0.2.8-preview') return printPreview028(graph, options);
+  if (options.sourceEdition !== undefined) return printSavedSourceEdition(graph, options);
   const diagnostics: Diagnostic[] = [];
   const text = renderGraph(graph, options, diagnostics);
   return { text, diagnostics };
@@ -367,12 +368,12 @@ function renderGraph(graph: GraphIR, options: PrintOptions, diagnostics: Diagnos
   if ((graph.nodes.length > 0 || constraintProjection.lines.length > 0) && graph.edges.length > 0) lines.push('');
 
   if (fragmentPlan) {
-    lines.push(...printSequenceMessages(graph, fragmentPlan, (edge) => printEdge(edge, diagnostics, explicitEdges), indent));
+    lines.push(...printSequenceMessages(graph, fragmentPlan, (edge) => printEdge(edge, diagnostics, explicitEdges, options.portShorthand), indent));
     const statements = printSequenceStatements(graph.interaction!);
     if (statements.length) lines.push('', ...statements);
   } else {
     for (const edge of graph.edges) {
-      lines.push(printEdge(edge, diagnostics, explicitEdges));
+      lines.push(printEdge(edge, diagnostics, explicitEdges, options.portShorthand));
     }
   }
 
@@ -382,6 +383,10 @@ function renderGraph(graph: GraphIR, options: PrintOptions, diagnostics: Diagnos
 export interface PrintOptions {
   /** Explicit draft-0.2.8 body trial until the saved header is settled. */
   edition?: '0.2.8-preview';
+  /** Opt-in bare `:port` shorthand on the Graph-Interchange path (defaults to false). */
+  portShorthand?: boolean;
+  /** Opt-in saved-source emitter for Coral editions 0.2.14, 0.2.17, and 0.2.21. */
+  sourceEdition?: '0.2.14' | '0.2.17' | '0.2.21';
   /** Indentation string (default: 2 spaces) */
   indent?: string;
   /** Include comments with metadata */
@@ -429,6 +434,192 @@ function previewConnectorOperator028(edge: GraphEdge, notation?: string): string
   if (second.kind === 'bar' && second.fill === 'unspecified') return '--|';
   if (second.kind === 'crow-foot' && second.fill === 'unspecified') return '--{';
   return undefined;
+}
+
+function formatNodeStyle0214(style: Record<string, unknown> | undefined): string | undefined {
+  if (!style) return undefined;
+  const terms: string[] = [];
+  if (typeof style.lineStyle === 'string') terms.push(style.lineStyle);
+  if (typeof style.strokeWeight === 'string') terms.push(style.strokeWeight);
+  if (typeof style.strokeColor === 'string') terms.push(`stroke: ${style.strokeColor}`);
+  if (typeof style.fillColor === 'string') terms.push(`fill: ${style.fillColor}`);
+  if (typeof style.accentColor === 'string') terms.push(`accent: ${style.accentColor}`);
+  return terms.length ? terms.join(', ') : undefined;
+}
+
+function formatEdgeStyle0214(style: GraphEdge['style'] & { strokeColor?: string; strokeWeight?: string; motion?: { kind: string; direction?: string } } | undefined): string | undefined {
+  if (!style) return undefined;
+  const terms: string[] = [];
+  if (typeof style.lineStyle === 'string') terms.push(style.lineStyle);
+  if (typeof style.strokeWeight === 'string') terms.push(style.strokeWeight);
+  if (typeof style.strokeColor === 'string') terms.push(style.strokeColor);
+  if (style.motion?.kind === 'static') terms.push('static');
+  else if (style.motion?.kind === 'animated') {
+    terms.push(style.motion.direction === 'first-to-second' ? 'animated:forward'
+      : style.motion.direction === 'second-to-first' ? 'animated:reverse' : 'animated');
+  }
+  return terms.length ? terms.join(', ') : undefined;
+}
+
+function printSavedSourceEdition(graph: GraphIR, options: PrintOptions): PrintResult {
+  const diagnostics: Diagnostic[] = [];
+  const sourceEdition = options.sourceEdition!;
+  const is0221 = sourceEdition === '0.2.21';
+  const indent = options.indent ?? '  ';
+  const notation = graph.metadata?.notation ??
+    (graph.profile?.id === 'uml' ? `uml-${graph.profile.kind}` : graph.profile?.id ?? 'flowchart');
+  const reject = (kind: 'graph' | 'node' | 'edge', id: string, message: string): void => {
+    diagnostics.push(printDiagnostic({ severity: 'error', code: `coral.print.${kind}.unsupported`,
+      message, subject: { kind, id } }));
+  };
+  const lines: string[] = [`@diagram ${notation}`, `@coralVersion "${sourceEdition}"`, ''];
+  const localId = (id: string, parent: string | undefined) =>
+    parent && id.startsWith(`${parent}.`) ? id.slice(parent.length + 1) : id;
+  const visSign: Record<string, string> = { public: '+', private: '-', protected: '#', package: '~' };
+  const sortMods = (mods: readonly string[] | undefined, order: readonly string[]): string => {
+    if (!mods?.length) return '';
+    const sorted = [...mods].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    return ` [${sorted.join(', ')}]`;
+  };
+  const emitNode = (node: GraphNode, depth: number, parent?: string): void => {
+    const pad = indent.repeat(depth);
+    const id = localId(node.id, parent);
+    const props = (node.properties && typeof node.properties === 'object' ? node.properties : {}) as Record<string, unknown>;
+    if (is0221 && notation === 'uml-state' && node.type === 'region') {
+      const label = node.label && node.label !== id ? ` "${escapeString(node.label)}"` : '';
+      if (node.children?.length) {
+        lines.push(`${pad}${id} = region${label} {`);
+        for (const child of node.children) emitNode(child, depth + 1, node.id);
+        lines.push(`${pad}}`);
+      } else {
+        lines.push(`${pad}${id} = region${label} {}`);
+      }
+      return;
+    }
+    const fields: string[] = [];
+    if (is0221 && notation === 'uml-class' && node.classifier?.modifiers?.length) {
+      const sorted = [...node.classifier.modifiers].sort((a, b) =>
+        ['abstract', 'static'].indexOf(a) - ['abstract', 'static'].indexOf(b));
+      fields.push(...sorted);
+    }
+    if (node.symbol) fields.push(`symbol: "${escapeString(node.symbol)}"`);
+    if (node.variant) fields.push(`variant: "${escapeString(node.variant)}"`);
+    if (typeof props.technology === 'string') fields.push(`technology: "${escapeString(props.technology)}"`);
+    if (typeof node.description === 'string') fields.push(`description: "${escapeString(node.description)}"`);
+    if (typeof props.provider === 'string') fields.push(`provider: "${escapeString(props.provider)}"`);
+    const styleText = formatNodeStyle0214(props.coralStyle0214 as Record<string, unknown> | undefined);
+    if (styleText) fields.push(`style: "${escapeString(styleText)}"`);
+    const bracket = fields.length ? ` [${fields.join(', ')}]` : '';
+    const label = node.label !== undefined && node.label !== node.id ? ` as "${escapeString(node.label)}"` : '';
+    const placement = node.labelPlacement
+      ? ` label ${node.labelPlacement.side}${node.labelPlacement.offset === undefined ? '' : ` offset ${node.labelPlacement.offset}`}`
+      : '';
+    const pos = node.position ? ` @ (${node.position.x}, ${node.position.y})` : '';
+    const pinned = node.pinned && node.position ? ' pinned' : '';
+    const head = `${pad}${id} ${node.type}${bracket}${label}${placement}${pos}${pinned}`;
+    const behaviors = is0221 && notation === 'uml-state' && Array.isArray(props.stateBehaviors0221)
+      ? props.stateBehaviors0221 as Array<{ kind: string; text: string }> : [];
+    const columns = notation === 'erd' && Array.isArray(props.erdColumns0214)
+      ? props.erdColumns0214 as Array<{ name: string; type: string; flags?: string[]; comment?: string }> : [];
+    const compartments = notation === 'uml-class' && node.classifier
+      ? node.classifier.compartments.filter((part) => part.kind !== 'name' &&
+          (part.kind !== 'literals' || is0221))
+      : [];
+    const hasBody = Boolean(behaviors.length || columns.length || compartments.length || node.children?.length);
+    if (!hasBody) {
+      lines.push(head);
+      return;
+    }
+    lines.push(`${head} {`);
+    if (behaviors.length) {
+      lines.push(`${pad}${indent}behaviors {`);
+      for (const b of behaviors) lines.push(`${pad}${indent}${indent}${b.kind} "${escapeString(b.text)}"`);
+      lines.push(`${pad}${indent}}`);
+    }
+    if (columns.length) {
+      lines.push(`${pad}${indent}columns {`);
+      for (const col of columns) {
+        const flags = col.flags?.length ? ` [${col.flags.join(', ')}]` : '';
+        const comment = is0221 && col.comment !== undefined ? ` as "${escapeString(col.comment)}"` : '';
+        lines.push(`${pad}${indent}${indent}${col.name} ${col.type}${flags}${comment}`);
+      }
+      lines.push(`${pad}${indent}}`);
+    }
+    for (const part of compartments) {
+      if (!('items' in part)) continue;
+      lines.push(`${pad}${indent}${part.kind} {`);
+      for (const member of part.items) {
+        if (member.kind === 'literal') {
+          const val = member.value === undefined ? '' : ` = "${escapeString(member.value)}"`;
+          lines.push(`${pad}${indent}${indent}${member.name}${val}`);
+        } else if (member.kind === 'attribute') {
+          const vis = visSign[member.visibility ?? 'public'] ?? '+';
+          const ty = member.type !== undefined ? `: ${member.type}` : '';
+          const mods = is0221 ? sortMods(member.modifiers, ['abstract', 'derived', 'readonly', 'static']) : '';
+          if (!is0221 && member.modifiers?.length) {
+            reject('node', node.id, `Attribute modifiers on ${member.name} require sourceEdition "0.2.21"`);
+          }
+          lines.push(`${pad}${indent}${indent}${vis} ${member.name}${ty}${mods}`);
+        } else if (member.kind === 'operation') {
+          const vis = visSign[member.visibility ?? 'public'] ?? '+';
+          const params = member.parameters.map((p) => `${p.name}${p.type !== undefined ? `: ${p.type}` : ''}`).join(', ');
+          const ret = member.returnType !== undefined ? `: ${member.returnType}` : '';
+          const mods = is0221 ? sortMods(member.modifiers, ['abstract', 'derived', 'readonly', 'static']) : '';
+          if (!is0221 && member.modifiers?.length) {
+            reject('node', node.id, `Operation modifiers on ${member.name} require sourceEdition "0.2.21"`);
+          }
+          lines.push(`${pad}${indent}${indent}${vis} ${member.name}(${params})${ret}${mods}`);
+        }
+      }
+      lines.push(`${pad}${indent}}`);
+    }
+    for (const child of node.children ?? []) emitNode(child, depth + 1, node.id);
+    lines.push(`${pad}}`);
+  };
+  for (const node of graph.nodes) emitNode(node, 0);
+  if (graph.nodes.length && graph.edges.length) lines.push('');
+  for (const edge of graph.edges) {
+    const props = (edge.properties && typeof edge.properties === 'object' ? edge.properties : {}) as Record<string, unknown>;
+    const op = previewConnectorOperator028(edge, notation) ?? '->';
+    const fields: string[] = [];
+    if (edge.type) fields.push(`type: ${edge.type}`);
+    if (typeof props.technology === 'string') fields.push(`technology: "${escapeString(props.technology)}"`);
+    if (typeof edge.description === 'string') fields.push(`description: "${escapeString(edge.description)}"`);
+    if (typeof props.firstLabel === 'string') fields.push(`firstLabel: "${escapeString(props.firstLabel)}"`);
+    if (typeof props.secondLabel === 'string') fields.push(`secondLabel: "${escapeString(props.secondLabel)}"`);
+    const styleText = formatEdgeStyle0214(edge.style as GraphEdge['style'] & { strokeColor?: string; strokeWeight?: string });
+    if (styleText && !(op.includes('-.') && styleText === 'dashed')) {
+      fields.push(`style: "${escapeString(styleText)}"`);
+    }
+    const bracket = fields.length ? ` [${fields.join(', ')}]` : '';
+    const label = edge.label !== undefined ? ` as "${escapeString(edge.label)}"` : '';
+    const placement = edge.labelPlacement
+      ? ` label ${edge.labelPlacement.side}${edge.labelPlacement.at === undefined ? '' : ` at ${edge.labelPlacement.at}`}${edge.labelPlacement.offset === undefined ? '' : ` offset ${edge.labelPlacement.offset}`}`
+      : '';
+    const src = `${edge.source}${edge.sourcePort ? `:${edge.sourcePort}` : ''}`;
+    const dst = `${edge.target}${edge.targetPort ? `:${edge.targetPort}` : ''}`;
+    const idPrefix = /^edge-\d+$/.test(edge.id) ? '' : `${edge.id} = `;
+    lines.push(`${idPrefix}${src} ${op} ${dst}${bracket}${label}${placement}`);
+  }
+  for (const edge of graph.edges) {
+    if (!edge.routeIntent?.waypoints?.length) continue;
+    lines.push(`route edge ${edge.id} {`);
+    for (const wp of edge.routeIntent.waypoints) {
+      const p = wp.placement;
+      if (p.kind === 'absolute') {
+        lines.push(`${indent}${wp.id} = waypoint at (${p.position.x}, ${p.position.y})`);
+      } else {
+        const a = p.anchor;
+        const phrase = a.kind === 'source' ? 'first'
+          : a.kind === 'target' ? 'second'
+            : a.kind === 'node' ? `node ${a.nodeId}`
+              : `port ${a.nodeId}:${a.portId}`;
+        lines.push(`${indent}${wp.id} = waypoint relative to ${phrase} offset (${p.offset.x}, ${p.offset.y})`);
+      }
+    }
+    lines.push('}');
+  }
+  return { text: diagnostics.some((d) => d.severity === 'error') ? '' : lines.join('\n') + '\n', diagnostics };
 }
 
 function printPreview028(graph: GraphIR, options: PrintOptions): PrintResult {
@@ -1052,14 +1243,18 @@ function printNode(
 /**
  * Print a single edge
  */
-function printEdge(edge: GraphEdge, out: DiagnosticSink, explicit: ReadonlySet<string>): string {
+function printEdge(edge: GraphEdge, out: DiagnosticSink, explicit: ReadonlySet<string>, portShorthand = false): string {
   const properties = propertyEntries('edge', edge.id, edge.properties, out);
   reportEdgeFieldLoss(edge, properties, out);
   const ends = Object.fromEntries((['sourceEnd', 'targetEnd'] as const).map(field => {
     const validation = edge[field] === undefined ? undefined : validateRelationshipEnd(edge[field], field);
     return [field, validation?.valid ? formatCompactEnd(validation.value) : undefined];
   }));
-  const parts = [`${quoteIfNeeded(edge.source)}${ends.sourceEnd ? ` ${ends.sourceEnd}` : ''} -> ${quoteIfNeeded(edge.target)}${ends.targetEnd ? ` ${ends.targetEnd}` : ''}`];
+  const barePort = (value: unknown): value is string =>
+    portShorthand && typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+  const sourcePortShort = barePort(edge.sourcePort) ? `:${edge.sourcePort}` : '';
+  const targetPortShort = barePort(edge.targetPort) ? `:${edge.targetPort}` : '';
+  const parts = [`${quoteIfNeeded(edge.source)}${sourcePortShort}${ends.sourceEnd ? ` ${ends.sourceEnd}` : ''} -> ${quoteIfNeeded(edge.target)}${targetPortShort}${ends.targetEnd ? ` ${ends.targetEnd}` : ''}`];
   if (explicit.has(edge.id)) parts.push(`as ${quoteIfNeeded(edge.id)}`);
 
   // Build attributes
@@ -1106,6 +1301,8 @@ function printEdge(edge: GraphEdge, out: DiagnosticSink, explicit: ReadonlySet<s
   for (const field of ['sourcePort', 'targetPort'] as const) {
     const value = edge[field];
     if (value === undefined) continue;
+    if (field === 'sourcePort' && sourcePortShort) continue;
+    if (field === 'targetPort' && targetPortShort) continue;
     if (typeof value === 'string') data[field] = value;
     else reportFieldLoss('edge', edge.id, field, out);
   }

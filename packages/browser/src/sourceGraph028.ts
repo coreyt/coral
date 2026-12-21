@@ -14,6 +14,7 @@ type CoralSourcePort028 = {
 
 type CoralSourceNode028 = Omit<GraphNode, 'ports' | 'children'> & {
   semanticPorts?: readonly CoralSourcePort028[];
+  stateBehaviors?: Array<{ kind: 'entry' | 'do' | 'exit'; text: string }>;
   children?: CoralSourceNode028[];
 };
 
@@ -47,6 +48,9 @@ type CoralSourceFragment028 =
   | { id: string; kind: 'loop' | 'opt' | 'critical' | 'break'; operands: [CoralSourceOperand028] }
   | { id: string; kind: 'alt' | 'par';
       operands: [CoralSourceOperand028, CoralSourceOperand028, ...CoralSourceOperand028[]] };
+export type CoralMissingEndMessage0221 =
+  | { id: string; kind: 'lost'; senderParticipantId: string; missingReceiver: true; label?: string }
+  | { id: string; kind: 'found'; missingSender: true; receiverParticipantId: string; label?: string };
 type CoralSourceInteraction028 = {
   participants: Array<{ id: string; nodeId: string;
     createdByMessageId?: string; destroyedByMessageId?: string }>;
@@ -55,6 +59,7 @@ type CoralSourceInteraction028 = {
     kind: NonNullable<InteractionMessage['kind']> &
       ('synchronous' | 'asynchronous' | 'return' | 'create' | 'destroy');
     senderParticipantId: string; receiverParticipantId: string }>;
+  missingEndMessages?: CoralMissingEndMessage0221[];
   fragments?: CoralSourceFragment028[];
   notes?: Array<{ id: string; text: string; participantIds?: string[]; messageIds?: string[] }>;
   activations?: Array<{ id: string; participantId: string }>;
@@ -79,9 +84,18 @@ export type CoralSourceGraphView028 = Omit<GraphIR,
 };
 
 // Build-time bidirectional check: the standalone declaration must track the
-// source compiler contract until the private successor has a public package.
+// source compiler contract for linked messages while keeping `messages` additive.
+type LinkedSuccessorInteraction028 = Omit<NonNullable<SuccessorSourceGraph028['interaction']>, 'messages'> & {
+  messages: Array<Extract<NonNullable<SuccessorSourceGraph028['interaction']>['messages'][number], { edgeId: string }>>;
+};
+type LinkedSuccessorSourceGraph028 = Omit<SuccessorSourceGraph028, 'interaction'> & {
+  interaction?: LinkedSuccessorInteraction028;
+};
+type LinkedBrowserSourceGraph028 = Omit<CoralSourceGraphView028, 'interaction'> & {
+  interaction?: Omit<CoralSourceInteraction028, 'missingEndMessages'>;
+};
 type AssertAssignable<Actual extends Expected, Expected> = Actual;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- compile-time contract assertion
-type _CompilerToBrowser = AssertAssignable<SuccessorSourceGraph028, CoralSourceGraphView028>;
+type _CompilerToBrowser = AssertAssignable<LinkedSuccessorSourceGraph028, LinkedBrowserSourceGraph028>;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- compile-time contract assertion
-type _BrowserToCompiler = AssertAssignable<CoralSourceGraphView028, SuccessorSourceGraph028>;
+type _BrowserToCompiler = AssertAssignable<LinkedBrowserSourceGraph028, LinkedSuccessorSourceGraph028>;

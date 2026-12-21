@@ -1,0 +1,4 @@
+service "API" as api
+database "DB" as db
+
+api:out -> db:access data {"sourcePort":"other","targetPort":"other"}

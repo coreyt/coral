@@ -585,6 +585,7 @@ function spellingName(spelling: string, path: string): string {
   if (spelling === 'token:line-style') return 'a line-style token';
   if (spelling === 'token:strength') return 'a strength flag';
   if (spelling === 'token:relation') return 'the relation token';
+  if (spelling === 'compact:port') return '":port" shorthand';
   return `the ${name} clause`;
 }
 
@@ -607,7 +608,10 @@ function reportDuplicateFields(
         // A whole-end collision (FIX-1 D52-1): never merge parts across spellings.
         ? 'write the whole end in one spelling: one compact annotation, or whole-end data only when the compact form cannot express it'
         : 'state it once';
-    reportAt(ctx, `coral.${kind}.field.duplicate`, `${field} is given more than once by ${forms.join(' and ')}; ${guidance}`, first.token,
+    const isPortConflict = (first.path === 'sourcePort' || first.path === 'targetPort') &&
+      group.some(item => item.spelling === 'compact:port') &&
+      group.some(item => item.spelling === `data:${first.path}`);
+    reportAt(ctx, isPortConflict ? 'coral.edge.port.conflict' : `coral.${kind}.field.duplicate`, `${field} is given more than once by ${forms.join(' and ')}; ${guidance}`, first.token,
       later.map(item => ({ message: `${field} repeated by ${spellingName(item.spelling, item.path)}`, ...tokenLocation(ctx, item.token) })));
   }
 }
@@ -2024,6 +2028,24 @@ function parseEdgeDeclaration(
     tokenAt(lineNumber, baseColumn + prefix.target.start, prefix.target.text));
   retainReference(ctx, edge, 'source', tokenAt(lineNumber, baseColumn + prefix.source.start, prefix.source.text));
   retainReference(ctx, edge, 'target', tokenAt(lineNumber, baseColumn + prefix.target.start, prefix.target.text));
+  if (prefix.sourcePortError) {
+    reportAt(ctx, 'coral.edge.port.invalid',
+      `Invalid source port shorthand "${prefix.sourcePortError.text}"; use a bare identifier (:port) or data {"sourcePort":...}`,
+      tokenAt(lineNumber, baseColumn + prefix.sourcePortError.start, prefix.sourcePortError.text));
+  }
+  if (prefix.targetPortError) {
+    reportAt(ctx, 'coral.edge.port.invalid',
+      `Invalid target port shorthand "${prefix.targetPortError.text}"; use a bare identifier (:port) or data {"targetPort":...}`,
+      tokenAt(lineNumber, baseColumn + prefix.targetPortError.start, prefix.targetPortError.text));
+  }
+  if (prefix.sourcePort) {
+    assign(occurrences, edge, 'sourcePort', ['GraphEdge.sourcePort', 'compact:port'],
+      prefix.sourcePort.value, tokenAt(lineNumber, baseColumn + prefix.sourcePort.start, prefix.sourcePort.text));
+  }
+  if (prefix.targetPort) {
+    assign(occurrences, edge, 'targetPort', ['GraphEdge.targetPort', 'compact:port'],
+      prefix.targetPort.value, tokenAt(lineNumber, baseColumn + prefix.targetPort.start, prefix.targetPort.text));
+  }
   for (const annotation of prefix.sourceEnds) applyCompactEnd(edge, occurrences, 'sourceEnd', annotation, ctx, lineNumber, baseColumn);
   for (const annotation of prefix.targetEnds) applyCompactEnd(edge, occurrences, 'targetEnd', annotation, ctx, lineNumber, baseColumn);
 

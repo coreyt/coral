@@ -137,6 +137,11 @@ edition0217['uml-state'] = {
 };
 manifest['0.2.17'] = edition0217;
 
+/** Edition 0.2.21 starts with the exact 0.2.17 catalog identities in Slice 40
+ * (finalized with uml-state@1.2.0, uml-class@1.1.0, and Option B clipart in Slice 50). */
+const edition0221 = JSON.parse(JSON.stringify(edition0217)) as HeaderManifest028[string];
+manifest['0.2.21'] = edition0221;
+
 function freezeDeep(value: unknown): void {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
   for (const child of Object.values(value)) freezeDeep(child);

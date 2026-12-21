@@ -190,11 +190,14 @@ function sequenceView028(source: SuccessorSourceGraph028, messageOrder: string[]
         id: participant.id, nodeId: participant.nodeId,
       })),
       participantOrder: [...source.interaction.participantOrder],
-      messages: source.interaction.messages.map((message) => ({
-        id: message.id, edgeId: message.edgeId, kind: message.kind,
-        sourceParticipantId: message.senderParticipantId,
-        targetParticipantId: message.receiverParticipantId,
-      })),
+      messages: source.interaction.messages
+        .filter((message): message is Extract<typeof message, { edgeId: string }> =>
+          message.kind !== 'lost' && message.kind !== 'found')
+        .map((message) => ({
+          id: message.id, edgeId: message.edgeId, kind: message.kind,
+          sourceParticipantId: message.senderParticipantId,
+          targetParticipantId: message.receiverParticipantId,
+        })),
       messageOrder,
       ...(fragments?.length ? { fragments } : {}),
     },
@@ -215,7 +218,7 @@ export function successorSequenceDisplay028(source: SuccessorSourceGraph028): Gr
     const checked = validateGraphIRSuccessorWithCatalog(core.graph, core.snapshot, core.options);
     if (!checked.valid) throw new Error(`Invalid successor sequence: ${checked.errors.map((item) => item.message).join('; ')}`);
   }
-  if (interaction && (interaction.messages.some((message) => message.kind === 'destroy') || interaction.notes?.length || interaction.activations?.length || interaction.regions?.length || interaction.groups?.length ||
+  if (interaction && (interaction.messages.some((message) => message.kind === 'destroy' || message.kind === 'lost' || message.kind === 'found') || interaction.notes?.length || interaction.activations?.length || interaction.regions?.length || interaction.groups?.length ||
     interaction.fragments?.some((fragment) => fragment.kind !== 'alt' ||
       fragment.operands.some((operand) => operand.items.length === 0 || operand.guard === undefined)))) {
     assertSupportedTimeline028(interaction);
@@ -277,6 +280,12 @@ function verifiedMessageOrder028(source: SuccessorSourceGraph028, verifyGuards =
       if (item.kind === 'message') {
         const message = messages.get(item.id);
         if (!message || seenMessages.has(item.id)) throw new Error('Invalid sequence message reference');
+        if (message.kind === 'lost' || message.kind === 'found') {
+          const realId = message.kind === 'lost' ? message.senderParticipantId : message.receiverParticipantId;
+          if (!participants.has(realId)) throw new Error('Invalid missing-end sequence message participant');
+          seenMessages.add(item.id);
+          continue;
+        }
         const edge = edges.get(message.edgeId);
         const sender = participants.get(message.senderParticipantId);
         const receiver = participants.get(message.receiverParticipantId);
@@ -330,10 +339,13 @@ function verifiedMessageOrder028(source: SuccessorSourceGraph028, verifyGuards =
       throw new Error('A sequence activation crosses an operand boundary');
   };
   visit(interaction.items);
+  const linkedMessages = interaction.messages.filter(
+    (message): message is Extract<typeof message, { edgeId: string }> =>
+      message.kind !== 'lost' && message.kind !== 'found');
   if (seenMessages.size !== messages.size || seenFragments.size !== fragments.size || seenRegions.size !== regions.size ||
-    messages.size !== edges.size || seenNotes.size !== notes.size ||
+    linkedMessages.length !== edges.size || seenNotes.size !== notes.size ||
     started.size !== activations.size || ended.size !== activations.size ||
-    new Set(interaction.messages.map((message) => message.edgeId)).size !== edges.size)
+    new Set(linkedMessages.map((message) => message.edgeId)).size !== edges.size)
     throw new Error('The successor sequence timeline omits or repeats meaning');
   return order;
 }

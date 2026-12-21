@@ -15,7 +15,26 @@ import { assessGraphPortReferences028, assessSuccessorSourcePortReferences028,
 import { sequenceFragmentDisplayDiagnostics028, sequenceSourcePortCapabilityDiagnostics028 } from '@coral-viz/render';
 import type { CandidateFragmentSyntax, CandidateNodeSyntax, CandidatePortSyntax } from '@coral-viz/language';
 import type { SuccessorSourceGraph028 } from '@coral-viz/render';
-import type { CoralSourceGraphView028 } from './sourceGraph028.js';
+import type { CoralMissingEndMessage0221, CoralSourceGraphView028 } from './sourceGraph028.js';
+
+function toBrowserSourceGraph028(
+  graph: NonNullable<ReturnType<typeof projectInstalledSourceToSuccessor028>['graph']>,
+): CoralSourceGraphView028 {
+  const interaction = graph.interaction;
+  if (!interaction?.messages.some((m) => m.kind === 'lost' || m.kind === 'found')) {
+    return graph as unknown as CoralSourceGraphView028;
+  }
+  const messages = interaction.messages.filter(
+    (m): m is Extract<typeof m, { edgeId: string }> => m.kind !== 'lost' && m.kind !== 'found',
+  );
+  const missingEndMessages = interaction.messages.filter(
+    (m): m is CoralMissingEndMessage0221 => m.kind === 'lost' || m.kind === 'found',
+  );
+  return {
+    ...graph,
+    interaction: { ...interaction, messages, missingEndMessages },
+  } as unknown as CoralSourceGraphView028;
+}
 import { layoutGraphForSvg } from '@coral-viz/render/svg-layout';
 import { CoralRenderError, type CoralDiagnostic } from './errors.js';
 
@@ -362,5 +381,5 @@ export async function render(source: string, options?: CoralRenderOptions): Prom
     }]);
   }
   return { svg, graph, diagnostics,
-    ...(sourceProjection?.graph ? { sourceGraph: sourceProjection.graph } : {}) };
+    ...(sourceProjection?.graph ? { sourceGraph: toBrowserSourceGraph028(sourceProjection.graph) } : {}) };
 }

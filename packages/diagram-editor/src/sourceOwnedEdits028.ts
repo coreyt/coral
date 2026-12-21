@@ -1108,6 +1108,7 @@ export function appendSourceOwnedEdge028(source: string, input: SourceOwnedConne
     const expectedKind = input.type === 'sync' ? 'synchronous'
       : input.type === 'return' ? 'return' : 'asynchronous';
     if (!next || !message || !inserted || message.id !== inserted.id ||
+      message.kind === 'lost' || message.kind === 'found' ||
       message.edgeId !== message.id ||
       message.senderParticipantId !== input.sourceId ||
       message.receiverParticipantId !== input.targetId || message.kind !== expectedKind)

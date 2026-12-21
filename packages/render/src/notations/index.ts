@@ -412,8 +412,14 @@ export function notationCatalogIdentity0217(notationId: string): CatalogSnapshot
   return notation ? { ...snapshotFor0217(notation).identity } : undefined;
 }
 
+/** Exact installed catalog identity for edition 0.2.21 (delegates to 0.2.17 until Slice 50 catalogs land). */
+export function notationCatalogIdentity0221(notationId: string): CatalogSnapshot028['identity'] | undefined {
+  return notationCatalogIdentity0217(notationId);
+}
+
 /** Edition-aware installed catalog identity selector. */
 export function notationCatalogIdentityForEdition(notationId: string, edition?: string): CatalogSnapshot028['identity'] | undefined {
+  if (edition !== undefined && editionAdmits0221(edition)) return notationCatalogIdentity0221(notationId);
   if (edition !== undefined && editionAdmits0217(edition)) return notationCatalogIdentity0217(notationId);
   if (edition !== undefined && editionAdmits0214(edition)) return notationCatalogIdentity0214(notationId);
   return notationCatalogIdentity028(notationId);
@@ -440,8 +446,14 @@ export function installedCatalogSnapshot0217(notationId: string): CatalogSnapsho
   return snapshotFor0217(notation);
 }
 
+/** The edition 0.2.21 installed snapshot for a notation (delegates to 0.2.17 until Slice 50 catalogs land). */
+export function installedCatalogSnapshot0221(notationId: string): CatalogSnapshot028 {
+  return installedCatalogSnapshot0217(notationId);
+}
+
 /** Edition-aware installed snapshot selector (defaults to 0.2.8 when omitted). */
 export function installedCatalogSnapshotForEdition(notationId: string, edition?: string): CatalogSnapshot028 {
+  if (edition !== undefined && editionAdmits0221(edition)) return installedCatalogSnapshot0221(notationId);
   if (edition !== undefined && editionAdmits0217(edition)) return installedCatalogSnapshot0217(notationId);
   if (edition !== undefined && editionAdmits0214(edition)) return installedCatalogSnapshot0214(notationId);
   return installedCatalogSnapshot028(notationId);
