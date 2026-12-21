@@ -1,123 +1,131 @@
 # Format Specifications Tracking
 
-This document tracks the versions and specifications of external diagram formats supported by Coral importers.
+This document tracks the external diagram formats and feature subsets supported
+by Coral's importers and deterministic transpilers, maintained alongside the
+[importers ongoing chore track](../../../../dev/chores/importers/README.md).
 
-> **Last Updated**: 2026-01-31
+> **Last Updated:** 2026-12-20 (`0.2.20` baseline / `dev/0.2.21` @ `6afbf1cf`)
 
 ---
 
 ## Mermaid
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | **Spec Version** | 11.12.2 |
 | **Spec Date** | November 2025 |
-| **Reference** | https://mermaid.js.org/intro/syntax-reference.html |
-| **Changelog** | https://github.com/mermaid-js/mermaid/blob/develop/CHANGELOG.md |
-| **Releases** | https://github.com/mermaid-js/mermaid/releases |
+| **Reference** | [Mermaid Syntax Reference](https://mermaid.js.org/intro/syntax-reference.html) |
+| **Changelog** | [Mermaid Changelog](https://github.com/mermaid-js/mermaid/blob/develop/CHANGELOG.md) |
+| **Releases** | [Mermaid Releases](https://github.com/mermaid-js/mermaid/releases) |
+| **Coral Surfaces** | GraphIR importer (`formats/mermaid.ts`) + 5-stage deterministic Coral transpiler (`transpile/mermaid/`) with `semantic`/`layout`/`cosmetic` loss accounting |
 
-### Supported Diagram Types
+### Supported Mermaid Diagram Types
 
-| Type | Status | Notes |
-|------|--------|-------|
-| Flowchart | ✅ Supported | `flowchart`, `graph` |
-| Sequence | ✅ Supported | `sequenceDiagram` |
-| Class | ✅ Supported | `classDiagram` |
-| State | ✅ Supported | `stateDiagram`, `stateDiagram-v2` |
-| ER | ✅ Supported | `erDiagram` |
-| Timeline | ✅ Supported | `timeline` |
-| Block | ✅ Supported | `block-beta` |
-| Packet | ✅ Supported | `packet-beta` |
-| Kanban | ✅ Supported | `kanban` |
-| Architecture | ✅ Supported | `architecture-beta` |
-| Gantt | ❌ Not supported | Project scheduling |
-| Pie | ❌ Not supported | Proportional data |
-| Quadrant | ❌ Not supported | 2x2 matrix |
-| Requirement | ❌ Not supported | Requirements tracking |
-| GitGraph | ❌ Not supported | Git history |
-| C4 | ❌ Not supported | C4 architecture model |
-| Mindmap | ❌ Not supported | Hierarchical concepts |
-| ZenUML | ❌ Not supported | Sequence alternative |
-| Sankey | ❌ Not supported | Flow diagrams |
-| XY Chart | ❌ Not supported | Scatter/line plots |
-| Radar | ❌ Not supported | Multi-dimensional |
-| Treemap | ❌ Not supported | Hierarchical proportion |
+| Type | GraphIR Import | Editable Coral Transpile | Notes |
+| --- | --- | --- | --- |
+| Flowchart | Supported | Supported (`flowchart`, opt-in `block`/`architecture`) | `flowchart`, `graph` |
+| Sequence | Supported | Supported (`uml-sequence`) | `sequenceDiagram`; recursive fragments, notes, activations |
+| Class | Supported | Supported (`uml-class`) | `classDiagram`; `0.2.21` Slice 40 expands enum/modifiers/generics |
+| State | Supported | Supported (`uml-state`, `0.2.17` default / `0.2.8` opt-in) | `stateDiagram`, `stateDiagram-v2` |
+| ER | Supported | Supported (`erd`) | `erDiagram`; legacy `formats/mermaid.ts` ER cardinality migration queued |
+| Timeline | Supported | Not supported | `timeline` |
+| Block | Supported | Not supported | `block-beta` |
+| Packet | Supported | Not supported | `packet-beta` |
+| Kanban | Supported | Not supported | `kanban` |
+| Architecture | Supported | Not supported | `architecture-beta` (editable `@diagram architecture` queued in `IMP-13`) |
+| Mermaid C4 macros | Not supported | Not supported | External C4 input macros lowered to Coral `architecture` queued in `IMP-11` |
+| Gantt / Pie / Quadrant / Requirement / GitGraph / Mindmap / ZenUML / Sankey / XY Chart / Radar / Treemap | Not supported | Not supported | Refused cleanly with diagnostics |
 
-### Flowchart Features
+### Mermaid Flowchart Features
 
 | Feature | Status | Syntax |
-|---------|--------|--------|
-| Basic nodes | ✅ | `A`, `A[text]` |
-| Round edges | ✅ | `A(text)` |
-| Stadium | ✅ | `A([text])` |
-| Subroutine | ✅ | `A[[text]]` |
-| Cylindrical (DB) | ✅ | `A[(text)]` |
-| Circle | ✅ | `A((text))` |
-| Diamond | ✅ | `A{text}` |
-| Hexagon | ✅ | `A{{text}}` |
-| Double circle | ✅ | `A(((text)))` |
-| New shapes (v11.3+) | ⚠️ Partial | `A@{ shape: cloud }` |
-| Arrow edge | ✅ | `-->` |
-| Open link | ✅ | `---` |
-| Dotted | ✅ | `-.->` |
-| Thick | ✅ | `==>` |
-| Circle edge | ✅ | `--o` |
-| Cross edge | ✅ | `--x` |
-| Invisible | ✅ | `~~~` |
-| Edge labels | ✅ | `--\|text\|` |
-| Edge IDs | ⚠️ Partial | `e1@A --> B` |
-| Subgraphs | ✅ | `subgraph ... end` |
-| Direction | ✅ | `TB`, `TD`, `BT`, `LR`, `RL` |
-| Styling | ❌ | `style`, `classDef` |
+| --- | --- | --- |
+| Basic nodes | Supported | `A`, `A[text]` |
+| Round / stadium / subroutine / DB / circle / diamond / hexagon / double circle | Supported | `A(text)`, `A([text])`, `A[[text]]`, `A[(text)]`, `A((text))`, `A{text}`, `A{{text}}`, `A(((text)))` |
+| New shapes (v11.3+) | Partial | `A@{ shape: cloud }` (full catalog queued in `IMP-12`) |
+| Arrow / open / dotted / thick / circle / cross / invisible links | Supported | `-->`, `---`, `-.->`, `==>`, `--o`, `--x`, `~~~` |
+| Edge labels | Supported | `--\|text\|` |
+| Edge IDs | Partial | `e1@A --> B` (full support queued in `IMP-12`) |
+| Subgraphs and direction | Supported | `subgraph ... end`, `TB`, `TD`, `BT`, `LR`, `RL` |
+| Styling (`style`, `classDef`) | Loss-reported | Classified as `cosmetic` / `layout` diagnostics in `transpile/mermaid/` |
 
 ---
 
 ## Graphviz DOT
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | **Spec Version** | 14.1.2 |
 | **Spec Date** | January 24, 2026 |
-| **Reference** | https://graphviz.org/doc/info/lang.html |
-| **Shapes Reference** | https://graphviz.org/doc/info/shapes.html |
-| **Releases** | https://gitlab.com/graphviz/graphviz/-/releases |
+| **Reference** | [DOT Language Grammar](https://graphviz.org/doc/info/lang.html) |
+| **Shapes Reference** | [Graphviz Node Shapes](https://graphviz.org/doc/info/shapes.html) |
+| **Releases** | [Graphviz Releases](https://gitlab.com/graphviz/graphviz/-/releases) |
+| **Coral Surface** | GraphIR 3 importer (`formats/dot.ts`) |
 
-### Supported Features
+### Supported Graphviz DOT Features
 
 | Feature | Status | Notes |
-|---------|--------|-------|
-| digraph | ✅ Supported | Directed graphs |
-| graph | ✅ Supported | Undirected graphs |
-| subgraph | ✅ Supported | Including clusters |
-| Node labels | ✅ Supported | `label` attribute |
-| Edge labels | ✅ Supported | `label` attribute |
-| Basic shapes | ✅ Supported | box, ellipse, circle, diamond |
-| Database shapes | ✅ Supported | cylinder |
-| Edge styles | ✅ Supported | dashed, dotted |
-| rankdir | ✅ Supported | TB, BT, LR, RL |
-| HTML labels | ❌ Not supported | `<table>` syntax |
-| Record shapes | ❌ Not supported | Structured cells |
-| Compass ports | ❌ Not supported | `node:ne` syntax |
-| Advanced shapes | ❌ Not supported | box3d, component, etc. |
-| Strict mode | ❌ Not supported | `strict digraph` |
+| --- | --- | --- |
+| `digraph` and `graph` | Supported | Directed and undirected graphs |
+| `subgraph` / `cluster_*` | Supported | Nested group nodes and subgraph `label` |
+| Node and edge `label` | Supported | Quoted and unquoted values |
+| Basic shapes | Supported | `box`, `rect`, `rectangle`, `square`, `ellipse`, `circle`, `doublecircle`, `diamond`, `cylinder`, `Mcylinder` |
+| Edge styles (`dashed`, `dotted`) | Supported | Mapped to GraphIR `lineStyle` |
+| `rankdir` | Supported | `TB`, `BT`, `LR`, `RL` |
+| `strict` mode & chained edges | Queued (`IMP-01`) | `strict digraph`, `A -> B -> C`, default `node`/`edge` attributes |
+| Compass ports | Queued (`IMP-02`) | `node:ne`, `node:port:sw` |
+| HTML `<table>` labels & `record` shapes | Queued (`IMP-03`) | Structured cell lowering with explicit loss diagnostics |
+| Extended shape mappings | Queued (`IMP-04`) | `box3d`, `component`, `folder`, `note`, `tab`, `parallelogram`, `hexagon` |
+
+---
+
+## PlantUML
+
+| Field | Value |
+| --- | --- |
+| **Reference** | [PlantUML Language Reference](https://plantuml.com/) |
+| **Coral Surface** | GraphIR 3 structured diagnostic importer (`formats/plantuml.ts`) |
+
+### Supported PlantUML Features
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Component, deployment, and use-case elements | Supported | `component`, `node`, `rectangle`, `agent`, `artifact`, `file`, `folder`, `frame`, `package`, `card`, `cloud`, `database`, `storage`, `queue`, `stack`, `collections`, `actor`, `person`, `usecase`, `interface`, `boundary`, `control`, `entity` |
+| Nested containers and arrows | Supported | Braced groups and typed/labeled arrows |
+| Dropped directives (`skinparam`, `!include`, `note`, `legend`, `hide`/`show`, `scale`, `header`/`footer`) | Diagnostic-reported | Reported explicitly rather than silently ignored |
+| C4-PlantUML architecture macros (`Person`, `System`, `Container`, `Component`, `Rel`) | Queued (`IMP-05`) | Currently refused by name (`plantuml.c4.unsupported`); queued to lower to Coral `architecture` |
+| Sequence diagrams | Queued (`IMP-06`) | Currently refused by name (`plantuml.sequence.unsupported`) |
+| Class diagrams | Queued (`IMP-07`) | Currently refused by name (`plantuml.class.unsupported`) |
+| State and ER diagrams | Queued (`IMP-08`) | Currently refused by name (`plantuml.state.unsupported` / `plantuml.er.unsupported`) |
+| Activity diagrams | Queued (`IMP-09`) | Currently refused by name (`plantuml.activity.unsupported`) |
+
+---
+
+## External Architecture DSLs
+
+| Format | Status | Target Coral Notation | Notes |
+| --- | --- | --- | --- |
+| C4-PlantUML macros | Queued (`IMP-05`) | `architecture` | Lowered via `formats/plantuml.ts` |
+| Structurizr DSL | Queued (`IMP-10`) | `architecture` | New additive importer `formats/structurizr.ts` |
+| Mermaid C4 macros | Queued (`IMP-11`) | `architecture` | Gated on `dev/0.2.21` Slice 40/70 rebase |
 
 ---
 
 ## Update Checklist
 
-When updating format support:
+When landing an importer increment on `chore/importers`:
 
-1. Check latest version at source repository
-2. Review changelog for new syntax/features
-3. Update "Spec Version" and "Spec Date" above
-4. Add new features to the status tables
-5. Implement and test new features
-6. Update this document with implementation status
+1. Verify latest syntax reference and edge cases for the targeted construct.
+2. Add failing tests and realistic fixtures (including loss-diagnostic cases).
+3. Implement the minimal additive change respecting GraphIR 3 / `0.2.5` rules.
+4. Update the status tables and version history below.
+5. Update `dev/chores/importers/README.md` with commit SHA and bundle delta.
 
 ---
 
 ## Version History
 
-| Date | Mermaid | Graphviz | Changes |
-|------|---------|----------|---------|
-| 2026-01-31 | 11.12.2 | 14.1.2 | Initial tracking, 10 Mermaid diagram types |
+| Date | Mermaid | Graphviz | PlantUML / Other | Changes |
+| --- | --- | --- | --- | --- |
+| 2026-01-31 | 11.12.2 | 14.1.2 | — | Initial tracking, 10 Mermaid diagram types |
+| 2026-12-20 | 11.12.2 | 14.1.2 | PlantUML bounded subset + external architecture DSLs tracked | Refreshed to `0.2.20` / `dev/0.2.21` baseline; added `transpile/mermaid/`, PlantUML, and `chore/importers` queue mapping |
