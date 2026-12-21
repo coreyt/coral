@@ -126,7 +126,7 @@ export function alignFlowchartSpine0211(
 ): FlowchartSpineAlignResult0211 {
   const { leafIds, parentOf, childrenOf, orderOf } = collectHierarchy(graph.nodes);
   const validLeafSet = new Set(leafIds.filter((id) => rects.has(id)));
-  if (validLeafSet.size < 3 || validLeafSet.size > 80) return { aligned: false, spineIds: new Set() };
+  if (validLeafSet.size < 3 || validLeafSet.size > 200) return { aligned: false, spineIds: new Set() };
 
   const horiz = direction === 'RIGHT' || direction === 'LEFT';
   const sign = direction === 'RIGHT' || direction === 'DOWN' ? 1 : -1;
@@ -270,9 +270,9 @@ export function alignFlowchartSpine0211(
   // Step 2: Position short feedback/exception nodes consistently on ONE side of
   // the spine (above in RIGHT/LEFT, left in DOWN/UP when small feedback loops).
   const feedbackBand = offSpine.filter((id) => isFeedbackOrShortException.has(id));
-  if (horiz && feedbackBand.length > 0 && feedbackBand.length <= Math.max(4, Math.ceil(validLeafSet.size * 0.45))) {
-    // Place all short feedback/exception nodes cleanly ABOVE the spine band on
-    // a shared horizontal centerline so the happy path sits on one straight line.
+  if (feedbackBand.length > 0 && feedbackBand.length <= Math.max(4, Math.ceil(validLeafSet.size * 0.45))) {
+    // Place all short feedback/exception nodes cleanly on the negative side of
+    // the spine (above in RIGHT/LEFT, left in DOWN/UP) on a shared centerline.
     const maxFbHalf = Math.max(...feedbackBand.map((id) => crossSpan(rects.get(id)!) / 2));
     const fbCenter = spineCoord - maxSpineCrossHalf - gap - maxFbHalf;
     for (const id of feedbackBand) {
@@ -302,7 +302,7 @@ export function alignFlowchartSpine0211(
           const origO = saved.get(otherId)!.abs;
           const origRC = (horiz ? origR.y : origR.x) + crossSpan(r) / 2;
           const origOC = (horiz ? origO.y : origO.x) + crossSpan(o) / 2;
-          const pushNegative = (horiz && isFeedbackOrShortException.has(id) && spineSet.has(otherId))
+          const pushNegative = (isFeedbackOrShortException.has(id) && spineSet.has(otherId))
             ? true
             : (origRC < origOC - 1 ? true : origRC > origOC + 1 ? false : crossCenter(r) < crossCenter(o));
           const targetCenter = pushNegative
@@ -322,7 +322,7 @@ export function alignFlowchartSpine0211(
 
   // Cascade 1-to-1 alignment along off-spine sub-chains (e.g. Validate schema -> Mapping clean?).
   for (const id of offSpine) {
-    if (horiz && isFeedbackOrShortException.has(id)) continue;
+    if (isFeedbackOrShortException.has(id)) continue;
     const parents = fwdIn.get(id)!;
     if (parents.length !== 1) continue;
     const parentId = parents[0]!.source;

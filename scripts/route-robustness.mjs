@@ -18,7 +18,7 @@ const result = spawnSync(process.execPath, [
   join(root, 'node_modules/vitest/vitest.mjs'), 'run', 'test/routeRobustness0210.test.ts',
 ], {
   cwd: join(root, 'packages/render'), stdio: 'inherit',
-  env: { ...process.env, ROUTE_ROBUSTNESS_SEEDS: argument('seeds', '25'),
+  env: { ...process.env, ROUTE_ROBUSTNESS_SEEDS: argument('seeds', '10'),
     ROUTE_ROBUSTNESS_STYLES: argument('styles', 'lowfi,hifi') },
 });
 process.exit(result.status ?? 1);

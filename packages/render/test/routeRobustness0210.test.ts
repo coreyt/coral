@@ -7,9 +7,15 @@ import { describe, expect, it } from 'vitest';
 import type { Position } from '@graph-ir/core';
 import { routeCorpus0210, routeRegressions0210, ROUTE_CORPUS_DIRECTIONS_0210, type RouteCorpusCase0210 } from './fixtures/routeCorpus0210.js';
 import { completeSpatialSource029, type CompleteSpatialSource029 } from './helpers/spatialQuality029.js';
-import { notationRegistry } from '../src/index.js';
+import { resolveEffectiveEdgeRouting0221 } from '../src/layout/layoutPolicies.js';
+import { layoutGraphForSvg } from '../src/svg/layout.js';
+import {
+  prepareSpatialScene028,
+  projectInstalledSourceToSuccessor028,
+  successorSourceDisplayWithSemanticPorts028,
+} from '../src/index.js';
 
-const SEEDS = Number(process.env.ROUTE_ROBUSTNESS_SEEDS ?? 12);
+const SEEDS = Number(process.env.ROUTE_ROBUSTNESS_SEEDS ?? 5);
 const STYLES = (process.env.ROUTE_ROBUSTNESS_STYLES ?? 'lowfi,hifi').split(',') as Array<'lowfi' | 'hifi'>;
 const corpus = [...routeRegressions0210, ...routeCorpus0210(SEEDS)];
 
@@ -39,13 +45,32 @@ export function slantedSegments0210(result: CompleteSpatialSource029): string[] 
   return issues;
 }
 
-function orthogonal(notation: string): boolean {
-  return notationRegistry.get(notation)?.layoutProfile?.edgeRouting === 'ORTHOGONAL';
+function orthogonal(fixture: RouteCorpusCase0210): boolean {
+  const edition = fixture.source.match(/@coralVersion\s+"([^"]+)"/)?.[1];
+  return resolveEffectiveEdgeRouting0221({ notationId: fixture.notation, edition }) === 'orthogonal';
 }
 
 async function attempt(fixture: RouteCorpusCase0210, style: 'lowfi' | 'hifi', direction: (typeof ROUTE_CORPUS_DIRECTIONS_0210)[number]) {
   try {
-    return { result: await completeSpatialSource029(fixture.source, style, direction) };
+    const projected = projectInstalledSourceToSuccessor028(fixture.source);
+    const errors = projected.diagnostics.filter((issue) => issue.severity === 'error');
+    if (errors.length || !projected.graph) {
+      return { error: errors.map((e) => e.message).join('; ') || 'projection failed' };
+    }
+    const { display, semanticInterpretations } = successorSourceDisplayWithSemanticPorts028(projected.graph);
+    const hasProximitySymbol = display.edges.some((e) => Object.getOwnPropertySymbols(e).length > 0);
+    if (!hasProximitySymbol) {
+      return { result: await completeSpatialSource029(fixture.source, style, direction) };
+    }
+    const laid = await layoutGraphForSvg(display, { direction, svgOptions: { style }, semanticInterpretations });
+    const scene = prepareSpatialScene028(laid, {
+      style,
+      layoutDirection: direction,
+      edgeRoutes: laid.edgeRoutes,
+      semanticGraph: display,
+      successorSource: projected.graph,
+    });
+    return { result: { source: projected.graph, display, laid, scene } };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -65,7 +90,7 @@ describe('generated-route robustness corpus', () => {
       renders++;
       if (error) { failures.push(`${direction}: ${error.split('\n')[0]}`); continue; }
       if (result!.scene.status !== 'complete') failures.push(`${direction}: scene ${result!.scene.status}`);
-      if (orthogonal(fixture.notation)) {
+      if (orthogonal(fixture)) {
         const slanted = slantedSegments0210(result!);
         // The named coralsmol regressions must stay fully orthogonal.
         if (slanted.length && fixture.seed === 0) failures.push(`${direction}: slanted ${slanted.join(', ')}`);

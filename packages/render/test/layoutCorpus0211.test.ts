@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LAYOUT_CORPUS_0211, SEQUENCE_CORPUS_0220 } from './fixtures/layoutCorpus0211.js';
 import { completeSpatialSource029 } from './helpers/spatialQuality029.js';
 import { evaluatePreparedSceneQuality0211 } from '../src/quality/diagramQuality0211.js';
+import { resolveEffectiveEdgeRouting0221 } from '../src/layout/layoutPolicies.js';
+import type { LayoutDirection } from '../src/layout/types.js';
 import { layoutGraphForSvg } from '../src/svg/layout.js';
 import {
   getAvailableNotations0217,
@@ -13,7 +15,7 @@ import {
   type SequenceGraph,
 } from '../src/index.js';
 
-async function completeCorpusEntry(sourceText: string, style: 'lowfi' | 'hifi', direction: 'RIGHT' | 'DOWN') {
+async function completeCorpusEntry(sourceText: string, style: 'lowfi' | 'hifi', direction: LayoutDirection) {
   const projected = projectInstalledSourceToSuccessor028(sourceText);
   expect(projected.diagnostics.filter((issue) => issue.severity === 'error')).toEqual([]);
   expect(projected.graph).toBeDefined();
@@ -41,7 +43,7 @@ async function completeCorpusEntry(sourceText: string, style: 'lowfi' | 'hifi', 
 
 describe('Slice 20 & Slice 50: Canonical 13-notation Coral layout verification corpus', () => {
   it('meets stratification coverage targets across all 13 supported notations (12 spatial + uml-sequence)', () => {
-    expect(LAYOUT_CORPUS_0211.length).toBeGreaterThanOrEqual(46);
+    expect(LAYOUT_CORPUS_0211.length).toBeGreaterThanOrEqual(54);
     const ids = new Set(LAYOUT_CORPUS_0211.map((c) => c.id));
     expect(ids.size).toBe(LAYOUT_CORPUS_0211.length);
 
@@ -67,7 +69,7 @@ describe('Slice 20 & Slice 50: Canonical 13-notation Coral layout verification c
     expect(scales).toEqual(new Set(['small', 'medium', 'large', 'stress']));
 
     const directions = new Set(LAYOUT_CORPUS_0211.map((c) => c.direction));
-    expect(directions).toEqual(new Set(['RIGHT', 'DOWN']));
+    expect(directions).toEqual(new Set(['RIGHT', 'DOWN', 'LEFT', 'UP']));
 
     const grouped = LAYOUT_CORPUS_0211.filter((c) => c.source.includes(' group as '));
     expect(grouped.length).toBeGreaterThanOrEqual(8);
@@ -80,7 +82,8 @@ describe('Slice 20 & Slice 50: Canonical 13-notation Coral layout verification c
     async (entry) => {
       const { scene } = await completeCorpusEntry(entry.source, entry.style, entry.direction);
       expect(scene.status).toBe('complete');
-      const orthogonal = !['block', 'sketch'].includes(entry.notation);
+      const edition = entry.source.match(/@coralVersion\s+"([^"]+)"/)?.[1];
+      const orthogonal = resolveEffectiveEdgeRouting0221({ notationId: entry.notation, edition }) === 'orthogonal';
       const report = evaluatePreparedSceneQuality0211(scene, {
         id: entry.id,
         direction: entry.direction,

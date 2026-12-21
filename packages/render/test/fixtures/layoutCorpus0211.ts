@@ -1702,6 +1702,260 @@ e4 = active.paused -> closing as "abort"
 e5 = closing -> stopped as "done"
 `,
   },
+  // =========================================================================
+  // SLICE 60 STRATIFIED LEFT / UP DIRECTION CASES (9)
+  // =========================================================================
+  {
+    id: 'c47-fc-feedback-up',
+    title: 'Retry Approval Flow with Feedback Band (UP)',
+    notation: 'flowchart',
+    scale: 'small',
+    direction: 'UP',
+    style: 'hifi',
+    stressors: ['up-direction', 'feedback-loop', 'vertical-spine'],
+    source: `@diagram flowchart
+start terminal as "Submit request"
+draft process as "Prepare payload"
+check decision as "Valid?"
+fix process as "Revise fields"
+approve process as "Approve request"
+done terminal as "Published"
+e1 = start -> draft [flow]
+e2 = draft -> check [flow]
+e3 = check -> fix [flow] as "No"
+e4 = fix -> draft [flow] as "Retry"
+e5 = check -> approve [flow] as "Yes"
+e6 = approve -> done [flow]
+`,
+  },
+  {
+    id: 'c48-fc-feedback-left',
+    title: 'Incident Triage Loop (LEFT)',
+    notation: 'flowchart',
+    scale: 'small',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'feedback-loop', 'horizontal-spine'],
+    source: `@diagram flowchart
+alert terminal as "Alert fired"
+triage process as "Triage severity"
+gate decision as "Mitigated?"
+patch process as "Apply mitigation"
+verify process as "Verify SLO"
+close terminal as "Resolved"
+e1 = alert -> triage [flow]
+e2 = triage -> gate [flow]
+e3 = gate -> patch [flow] as "No"
+e4 = patch -> triage [flow] as "Recheck"
+e5 = gate -> verify [flow] as "Yes"
+e6 = verify -> close [flow]
+`,
+  },
+  {
+    id: 'c49-arch-grouped-left',
+    title: 'Grouped API Gateway Architecture (LEFT)',
+    notation: 'architecture',
+    scale: 'medium',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'grouped-containers', 'cross-boundary'],
+    source: `@diagram architecture
+@coralVersion "0.2.21"
+client actor [symbol: "arch-actor"] as "Browser"
+edge group as "Edge Tier" {
+  cdn cdn [symbol: "arch-cdn"] as "Edge CDN"
+  lb loadBalancer [symbol: "arch-load-balancer"] as "Ingress LB"
+}
+core group as "Core Tier" {
+  api service [symbol: "arch-service"] as "API Service"
+  worker service [symbol: "arch-service"] as "Async Worker"
+  db database [symbol: "arch-database"] as "Postgres"
+}
+e1 = client -> edge.cdn [sync]
+e2 = edge.cdn -> edge.lb [sync]
+e3 = edge.lb -> core.api [sync]
+e4 = core.api -> core.db [data]
+e5 = core.api -> core.worker [async]
+e6 = core.worker -> core.db [data]
+`,
+  },
+  {
+    id: 'c50-infra-vpc-cycle-left',
+    title: 'Nested VPC Subnet Cycle Topology (LEFT)',
+    notation: 'infrastructure',
+    scale: 'medium',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'nested-vpc-subnets', 'container-cycle'],
+    source: `@diagram infrastructure
+@coralVersion "0.2.21"
+users users as "External Users"
+vpc vpc [provider: "aws", technology: "10.0.0.0/16"] as "App VPC" {
+  pub subnet [variant: "public"] as "Public Subnet" {
+    alb loadBalancer [provider: "aws", technology: "ALB"] as "Ingress ALB"
+    nat gateway [provider: "aws", technology: "NAT"] as "NAT Gateway"
+  }
+  priv subnet [variant: "private"] as "Private Subnet" {
+    api container [provider: "aws", technology: "ECS"] as "API Tasks"
+    worker container [provider: "aws", technology: "ECS"] as "Worker Tasks"
+    db database [provider: "aws", technology: "RDS"] as "Primary DB"
+  }
+}
+e1 = users -> vpc.pub.alb [network] as "HTTPS"
+e2 = vpc.pub.alb -> vpc.priv.api [sync] as "Forward"
+e3 = vpc.priv.api -> vpc.priv.db [data] as "Query"
+e4 = vpc.priv.api -> vpc.priv.worker [async] as "Enqueue"
+e5 = vpc.priv.worker -> vpc.pub.nat [network] as "Egress"
+`,
+  },
+  {
+    id: 'c51-aiml-cyclic-left',
+    title: 'Iterative Training & Evaluation Loop (LEFT)',
+    notation: 'aiml',
+    scale: 'medium',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'retry-cycle', 'skip-layer'],
+    source: `@diagram aiml
+@coralVersion "0.2.21"
+data dataset [symbol: "aiml-dataset"] as "Raw corpus"
+tok embedding [symbol: "aiml-embedding"] as "Tokenizer"
+train training [symbol: "aiml-training"] as "Fine-tune"
+mdl model [symbol: "aiml-model"] as "Checkpoint"
+ev evaluator [symbol: "aiml-evaluator"] as "Eval suite"
+serve inference [symbol: "aiml-inference"] as "Serve"
+e1 = data -> tok [embedding]
+e2 = tok -> train [training]
+e3 = train -> mdl [training]
+e4 = mdl -> ev [inference]
+e5 = ev -> train [training] as "retry"
+e6 = ev -> serve [inference] as "promote"
+e7 = data -> ev [inference] as "golden"
+`,
+  },
+  {
+    id: 'c52-erd-billing-up',
+    title: 'Billing Relational Schema (0.2.21, UP)',
+    notation: 'erd',
+    scale: 'medium',
+    direction: 'UP',
+    style: 'hifi',
+    stressors: ['up-direction', 'edition-0221', 'crows-foot-markers'],
+    source: `@diagram erd
+@coralVersion "0.2.21"
+tenants entity as "Tenants" {
+  columns {
+    id uuid [pk]
+    name varchar(120) [not null]
+  }
+}
+plans entity as "Plans" {
+  columns {
+    id uuid [pk]
+    code varchar(32) [uk, not null]
+  }
+}
+subs entity as "Subscriptions" {
+  columns {
+    id uuid [pk]
+    tenant_id uuid [fk, not null]
+    plan_id uuid [fk, not null]
+  }
+}
+invoices entity as "Invoices" {
+  columns {
+    id uuid [pk]
+    sub_id uuid [fk, not null]
+  }
+}
+lines weakEntity as "Invoice Lines" {
+  columns {
+    id uuid [pk]
+    invoice_id uuid [fk, not null]
+  }
+}
+e1 = tenants ||--o{ subs [firstLabel: "1", secondLabel: "0..*"] as "holds"
+e2 = plans ||--o{ subs [firstLabel: "1", secondLabel: "0..*"] as "backs"
+e3 = subs ||--o{ invoices [firstLabel: "1", secondLabel: "0..*"] as "bills"
+e4 = invoices ||--|{ lines [firstLabel: "1", secondLabel: "1..*"] as "items"
+e5 = tenants ||--o{ invoices [firstLabel: "1", secondLabel: "0..*"] as "owns"
+`,
+  },
+  {
+    id: 'c53-uml-state-0221-left',
+    title: 'Deployment State Machine (0.2.21, LEFT)',
+    notation: 'uml-state',
+    scale: 'medium',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'edition-0221', 'pseudostates'],
+    source: `@diagram uml-state
+@coralVersion "0.2.21"
+start initial
+queued state as "Queued"
+active composite as "Deploying" {
+  init initial
+  rollout state as "Rolling Out"
+  canary state as "Canary Check"
+  ok final
+  i1 = init -> rollout
+  i2 = rollout -> canary as "sample"
+  i3 = canary -> ok as "pass"
+}
+ready state as "Serving"
+failed state as "Failed"
+stopped final
+e1 = start -> queued
+e2 = queued -> active as "start"
+e3 = active -> ready as "healthy"
+e4 = active -> failed as "rollback"
+e5 = ready -> stopped as "retire"
+e6 = failed -> stopped as "archive"
+`,
+  },
+  {
+    id: 'c54-uml-class-0221-up',
+    title: 'Notification Class Hierarchy (0.2.21, UP)',
+    notation: 'uml-class',
+    scale: 'medium',
+    direction: 'UP',
+    style: 'hifi',
+    stressors: ['up-direction', 'edition-0221', 'protected-markers'],
+    source: `@diagram uml-class
+@coralVersion "0.2.21"
+sender interface [symbol: "uml-interface"] as "Sender"
+email cls [symbol: "uml-class"] as "EmailSender"
+sms cls [symbol: "uml-class"] as "SmsSender"
+msg cls [symbol: "uml-class"] as "Message"
+queue cls [symbol: "uml-class"] as "DispatchQueue"
+e1 = email -> sender [realization]
+e2 = sms -> sender [realization]
+e3 = queue -> sender [aggregation]
+e4 = queue -> msg [composition]
+e5 = sms -> queue [dependency]
+`,
+  },
+  {
+    id: 'c55-sketch-splines-left',
+    title: 'Product Discovery Sketch (SPLINES, LEFT)',
+    notation: 'sketch',
+    scale: 'small',
+    direction: 'LEFT',
+    style: 'hifi',
+    stressors: ['left-direction', 'splines-routing', 'feedback-loop'],
+    source: `@diagram sketch
+spark cloud [symbol: "sketch-cloud"] as "Idea spark"
+notes step [symbol: "sketch-step"] as "User interviews"
+mock box [symbol: "sketch-box"] as "Wireframe"
+check decision [symbol: "sketch-decision"] as "Validated?"
+ship box [symbol: "sketch-box"] as "Ship MVP"
+e1 = spark -> notes
+e2 = notes -> mock
+e3 = mock -> check
+e4 = check -> notes as "Iterate"
+e5 = check -> ship as "Build"
+`,
+  },
 ];
 
 export const SEQUENCE_CORPUS_0220: readonly SequenceCorpusCase0220[] = [

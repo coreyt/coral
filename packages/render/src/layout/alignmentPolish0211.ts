@@ -183,6 +183,9 @@ export function alignGroupColumns0211(
       list.push(r);
       secClusterMap.set(root, list);
     }
+    const directAll = (container.children ?? [])
+      .map((ch) => rects.get(ch.id))
+      .filter((r): r is AlignableRect => Boolean(r));
     for (const cluster of secClusterMap.values()) {
       if (cluster.length < 2) continue;
       // Skip if any two nodes in the cluster share the same primary rank (would cause collision).
@@ -214,6 +217,8 @@ export function alignGroupColumns0211(
         const plainCenters = plain.map(secondaryCenter);
         target = (Math.min(...plainCenters) + Math.max(...plainCenters)) / 2;
       }
+      const clusterSaved = cluster.map((r) => ({ r, x: r.absolutePosition.x, y: r.absolutePosition.y }));
+      let clusterMoved = false;
       for (const r of cluster) {
         const m = metrics.get(r.id)!;
         const nextSec = target - (horiz ? m.centerOffsetY : m.centerOffsetX);
@@ -221,16 +226,32 @@ export function alignGroupColumns0211(
         if (Math.abs(nextSec - curSec) <= 0.25) continue;
         if (horiz) r.absolutePosition = { x: r.absolutePosition.x, y: nextSec };
         else r.absolutePosition = { x: nextSec, y: r.absolutePosition.y };
-        groupMoved = true;
+        clusterMoved = true;
+      }
+      if (clusterMoved) {
+        let clusterCollides = false;
+        for (const r of cluster) {
+          for (const other of directAll) {
+            if (other.id !== r.id && boxesOverlap(r, other, 6)) {
+              clusterCollides = true;
+              break;
+            }
+          }
+          if (clusterCollides) break;
+        }
+        if (clusterCollides) {
+          for (const { r, x, y } of clusterSaved) {
+            r.absolutePosition = { x, y };
+          }
+        } else {
+          groupMoved = true;
+        }
       }
     }
 
     if (!groupMoved) continue;
 
     // Verify no overlap among direct siblings inside this container.
-    const directAll = (container.children ?? [])
-      .map((ch) => rects.get(ch.id))
-      .filter((r): r is AlignableRect => Boolean(r));
     let invalid = false;
     for (let i = 0; i < directAll.length && !invalid; i++) {
       for (let j = i + 1; j < directAll.length; j++) {

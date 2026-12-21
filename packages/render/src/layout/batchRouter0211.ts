@@ -44,6 +44,8 @@ export interface BatchRouterContext0211 {
   rects: Map<string, AlignableRect>;
   nodeInfo: (id: string) => BatchNodeInfo0211 | undefined;
   isFixedPort: (nodeId: string, portId: string | undefined) => boolean;
+  /** Optional per-edge endpoint lock (e.g. UML classifier triangle/diamond heads). */
+  isProtectedEndpoint?: (edgeId: string, end: 'source' | 'target') => boolean;
   /** Optional contour projection callback (falls back to shape frame projection). */
   contourContact?: (nodeId: string, side: PortSide, along: number) => Point | undefined;
   direction: LayoutDirection;
@@ -975,20 +977,513 @@ function permutations<T>(arr: readonly T[]): T[][] {
   return out;
 }
 
+export interface BatchFallbackEdge0221 {
+  readonly id: string;
+  readonly sourceId: string;
+  readonly targetId: string;
+  readonly sourcePoint: Point;
+  readonly targetPoint: Point;
+  readonly sourceDirection: CardinalDirection;
+  readonly targetDirection: CardinalDirection;
+  readonly srcFrame?: Rect0211;
+  readonly tgtFrame?: Rect0211;
+  readonly exemptObstacleIds?: ReadonlySet<string>;
+}
+
+const BATCH_FALLBACK_MIN_EDGES = 2;
+const BATCH_FALLBACK_MAX_EDGES = 16;
+const BATCH_FALLBACK_MAX_OBSTACLES = 64;
+const BATCH_FALLBACK_PADDING = 120;
+const NON_ORTHO_CLEARANCE = 14;
+const MIN_INTERIOR_ANGLE_DEG = 30;
+
+function compactPolyline(pts: readonly Point[]): Point[] {
+  const out: Point[] = [];
+  for (const p of pts) {
+    const prev = out[out.length - 1];
+    if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 0.25) {
+      out.push({ x: p.x, y: p.y });
+    }
+  }
+  return out;
+}
+
+function interiorAngleDeg(a: Point, b: Point, c: Point): number {
+  const ux = a.x - b.x;
+  const uy = a.y - b.y;
+  const vx = c.x - b.x;
+  const vy = c.y - b.y;
+  const lu = Math.hypot(ux, uy);
+  const lv = Math.hypot(vx, vy);
+  if (lu <= 1e-6 || lv <= 1e-6) return 0;
+  const cos = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (lu * lv)));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
+function polylineLength(pts: readonly Point[]): number {
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    len += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+  }
+  return len;
+}
+
+function setPolylinePoints(route: ResolvedEdgeRoute, pts: readonly Point[]): void {
+  const clean = compactPolyline(pts);
+  if (clean.length < 2) return;
+  route.sections = [{
+    startPoint: clean[0]!,
+    bendPoints: clean.slice(1, -1),
+    endPoint: clean[clean.length - 1]!,
+  }];
+}
+
+function sceneAnchoredHitsObstacles0221(
+  pts: readonly Point[],
+  boxes: readonly Rect0211[],
+  srcFrame: Rect0211 | undefined,
+  tgtFrame: Rect0211 | undefined,
+  margin: number,
+  srcFree: boolean,
+  tgtFree: boolean,
+): boolean {
+  if (pathHitsObstacles(pts, boxes, margin)) return true;
+  if (pts.length < 2) return false;
+  // Mirror scene.ts:971-995: a diagonal terminal leg on a free endpoint is
+  // re-anchored onto the ray from the endpoint center to the adjacent point.
+  const p0 = pts[0]!;
+  const p1 = pts[1]!;
+  if (srcFree && srcFrame && Math.abs(p0.x - p1.x) > 0.5 && Math.abs(p0.y - p1.y) > 0.5) {
+    const sc: Point = { x: srcFrame.x + srcFrame.width / 2, y: srcFrame.y + srcFrame.height / 2 };
+    for (const box of boxes) {
+      if (sc.x >= box.x - margin && sc.x <= box.x + box.width + margin
+        && sc.y >= box.y - margin && sc.y <= box.y + box.height + margin) continue;
+      if (segIntersectsBox(sc, p1, box, margin)) return true;
+    }
+  }
+  const pn = pts[pts.length - 1]!;
+  const pm = pts[pts.length - 2]!;
+  if (tgtFree && tgtFrame && Math.abs(pn.x - pm.x) > 0.5 && Math.abs(pn.y - pm.y) > 0.5) {
+    const tc: Point = { x: tgtFrame.x + tgtFrame.width / 2, y: tgtFrame.y + tgtFrame.height / 2 };
+    for (const box of boxes) {
+      if (tc.x >= box.x - margin && tc.x <= box.x + box.width + margin
+        && tc.y >= box.y - margin && tc.y <= box.y + box.height + margin) continue;
+      if (segIntersectsBox(pm, tc, box, margin)) return true;
+    }
+  }
+  return false;
+}
+
+function repairHairpins0221(
+  pts: readonly Point[],
+  boxes: readonly Rect0211[],
+  srcFrame: Rect0211 | undefined,
+  tgtFrame: Rect0211 | undefined,
+  srcFree = true,
+  tgtFree = true,
+): Point[] {
+  let cur = compactPolyline(pts);
+  for (let pass = 0; pass < 8 && cur.length >= 3; pass++) {
+    let changed = false;
+    for (let i = 1; i < cur.length - 1; i++) {
+      if (interiorAngleDeg(cur[i - 1]!, cur[i]!, cur[i + 1]!) >= MIN_INTERIOR_ANGLE_DEG) continue;
+      const dropped = [...cur.slice(0, i), ...cur.slice(i + 1)];
+      if (!sceneAnchoredHitsObstacles0221(dropped, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+        && !pathReentersEndNodes(dropped, srcFrame, tgtFrame)) {
+        cur = compactPolyline(dropped);
+        changed = true;
+        break;
+      }
+      // Try shifting the hairpin vertex slightly along the outward normal of the chord a->c.
+      const a = cur[i - 1]!;
+      const b = cur[i]!;
+      const c = cur[i + 1]!;
+      const cdx = c.x - a.x;
+      const cdy = c.y - a.y;
+      const clen = Math.hypot(cdx, cdy);
+      if (clen > 1) {
+        const nx = -cdy / clen;
+        const ny = cdx / clen;
+        const mx = (a.x + c.x) / 2;
+        const my = (a.y + c.y) / 2;
+        const sign = (b.x - mx) * nx + (b.y - my) * ny >= 0 ? 1 : -1;
+        for (const offset of [16, 28, -16, -28]) {
+          const moved: Point = { x: mx + sign * nx * offset, y: my + sign * ny * offset };
+          const cand = [...cur.slice(0, i), moved, ...cur.slice(i + 1)];
+          if (interiorAngleDeg(a, moved, c) >= MIN_INTERIOR_ANGLE_DEG
+            && !sceneAnchoredHitsObstacles0221(cand, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+            && !pathReentersEndNodes(cand, srcFrame, tgtFrame)) {
+            cur = compactPolyline(cand);
+            changed = true;
+            break;
+          }
+        }
+        if (changed) break;
+      }
+    }
+    if (!changed) break;
+  }
+  return cur;
+}
+
+function checkOrthogonalEndDirection(
+  pts: readonly Point[],
+  direction: CardinalDirection,
+  end: 'source' | 'target',
+): boolean {
+  if (pts.length < 2) return false;
+  const a = end === 'source' ? pts[0]! : pts[pts.length - 2]!;
+  const b = end === 'source' ? pts[1]! : pts[pts.length - 1]!;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const minLen = pts.length >= 3 ? 5.5 : 1;
+  switch (direction) {
+    case 'right': return dx >= minLen && Math.abs(dy) <= 1;
+    case 'left': return -dx >= minLen && Math.abs(dy) <= 1;
+    case 'down': return dy >= minLen && Math.abs(dx) <= 1;
+    case 'up': return -dy >= minLen && Math.abs(dx) <= 1;
+  }
+}
+
 /**
- * Stage 3 + Stage 4 unified batch route coordinator.
- * Mutates `routes` in-place for generated orthogonal connectors only.
+ * Bounded single-call `libavoided-js` batch fallback for Phase B orthogonal detours (Slice 60, AC-60.4).
+ *
+ * Enforces `2 <= edges <= 16`, filters obstacles to the union bounding box padded
+ * by `120 px`, requires `localObstacles <= 64`, and individually validates every
+ * returned path against orthogonality, end directions, obstacles, and self-reentry.
  */
-export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
-  if (ctx.routingStyle !== 'orthogonal' || !ctx.routes.length) return;
+export function routeOrthogonalBatchFallback0221(
+  requests: readonly BatchFallbackEdge0221[],
+  obstacles: readonly Obstacle[],
+): Map<string, Point[]> {
+  const accepted = new Map<string, Point[]>();
+  if (requests.length < BATCH_FALLBACK_MIN_EDGES || requests.length > BATCH_FALLBACK_MAX_EDGES) {
+    return accepted;
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const req of requests) {
+    for (const p of [req.sourcePoint, req.targetPoint]) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  minX -= BATCH_FALLBACK_PADDING;
+  minY -= BATCH_FALLBACK_PADDING;
+  maxX += BATCH_FALLBACK_PADDING;
+  maxY += BATCH_FALLBACK_PADDING;
+
+  const seenObstacleIds = new Set<string>();
+  const libObstacles: Obstacle[] = [];
+  for (const obs of obstacles) {
+    if (seenObstacleIds.has(obs.id)) continue;
+    seenObstacleIds.add(obs.id);
+    if (obs.x + obs.width < minX || obs.x > maxX || obs.y + obs.height < minY || obs.y > maxY) continue;
+    libObstacles.push(obs);
+  }
+  if (libObstacles.length > BATCH_FALLBACK_MAX_OBSTACLES) return accepted;
+
+  const reqById = new Map(requests.map((r) => [r.id, r]));
+  try {
+    const out = routeEdges(
+      {
+        obstacles: libObstacles,
+        edges: requests.map((req) => ({
+          id: req.id,
+          sourceId: req.sourceId,
+          targetId: req.targetId,
+          sourcePoint: req.sourcePoint,
+          targetPoint: req.targetPoint,
+          sourceDirection: req.sourceDirection,
+          targetDirection: req.targetDirection,
+        })),
+      },
+      {
+        obstacleMargin: 10,
+        edgeSpacing: TARGET_CORRIDOR_GAP,
+        bendPenalty: 50,
+        crossingPenalty: 200,
+        sharedSegmentPenalty: 500,
+        preserveEndpoints: true,
+      } as Parameters<typeof routeEdges>[1],
+    );
+    for (const routed of out.edges) {
+      const req = reqById.get(routed.id);
+      const sec = routed.sections[0];
+      if (!req || !sec) continue;
+      const pts = compactOrthogonal([sec.startPoint, ...sec.bendPoints, sec.endPoint]);
+      if (pts.length < 2) continue;
+      if (!isPathOrthogonal(pts)) continue;
+      if (!checkOrthogonalEndDirection(pts, req.sourceDirection, 'source')) continue;
+      if (!checkOrthogonalEndDirection(pts, req.targetDirection, 'target')) continue;
+      const edgeLocalBoxes = libObstacles.filter(
+        (obs) => obs.id !== req.sourceId && obs.id !== req.targetId && !req.exemptObstacleIds?.has(obs.id),
+      );
+      if (pathHitsObstacles(pts, edgeLocalBoxes, 0.5)) continue;
+      if (pathReentersEndNodes(pts, req.srcFrame, req.tgtFrame)) continue;
+      accepted.set(req.id, pts);
+    }
+  } catch {
+    // Callers fall back to per-edge routing for any missing edge id.
+  }
+  return accepted;
+}
+
+/**
+ * Native coordinator for `'polyline'` and `'splines'` routing modes (Slice 60, AC-60.3).
+ *
+ * Spreads multi-edge contacts via `allocateSidePortSlots0211` (`>= 12 px` pitch),
+ * repairs obstacle/contour penetrations with `14 px` clearance, eliminates sharp
+ * `< 30°` interior hairpins, and runs `coordinateSelfLoops0220` for self-loops.
+ */
+export function coordinateNonOrthogonalRoutes0221(ctx: BatchRouterContext0211): void {
+  if ((ctx.routingStyle !== 'polyline' && ctx.routingStyle !== 'splines') || !ctx.routes.length) return;
   const edgeById = new Map(ctx.graph.edges.map((e) => [e.id, e]));
+  const staticCache = buildStaticNodeCache0211(ctx.rects, ctx.nodeInfo);
+  const collectObstacles = createObstacleCollector0211(staticCache);
+  const { containers, containerCaptionBoxes } = staticCache;
+  const isEndLocked = (edge: GraphEdge, end: 'source' | 'target'): boolean => {
+    const nodeId = end === 'source' ? edge.source : edge.target;
+    const portId = end === 'source' ? edge.sourcePort : edge.targetPort;
+    return Boolean(portId || ctx.isFixedPort(nodeId, portId) || ctx.isProtectedEndpoint?.(edge.id, end));
+  };
   const editable = (edge: GraphEdge | undefined): edge is GraphEdge =>
     Boolean(edge && !edge.routeIntent && !edge.labelPlacement && edge.source !== edge.target);
+
+  // 1. Slot spreading on shared node sides (>= 12 px pitch via contourContact).
+  interface PolyEndpointRef {
+    route: ResolvedEdgeRoute;
+    edge: GraphEdge;
+    end: 'source' | 'target';
+    nodeId: string;
+    side: PortSide;
+    farCoord: number;
+  }
+  const byNodeSide = new Map<string, PolyEndpointRef[]>();
+  for (const route of ctx.routes) {
+    const edge = edgeById.get(route.id);
+    if (!editable(edge)) continue;
+    const pts = sectionPoints(route.sections);
+    if (pts.length < 2) continue;
+    for (const end of ['source', 'target'] as const) {
+      if (isEndLocked(edge, end)) continue;
+      const nodeId = end === 'source' ? edge.source : edge.target;
+      const info = ctx.nodeInfo(nodeId);
+      if (!info || info.isContainer) continue;
+      const pt = end === 'source' ? pts[0]! : pts[pts.length - 1]!;
+      const side = inferContactSide(pt, info.frame);
+      const horizSide = side === 'NORTH' || side === 'SOUTH';
+      const otherId = end === 'source' ? edge.target : edge.source;
+      const otherInfo = ctx.nodeInfo(otherId);
+      const farCoord = otherInfo
+        ? (horizSide ? otherInfo.frame.x + otherInfo.frame.width / 2 : otherInfo.frame.y + otherInfo.frame.height / 2)
+        : (horizSide ? (end === 'source' ? pts[pts.length - 1]!.x : pts[0]!.x) : (end === 'source' ? pts[pts.length - 1]!.y : pts[0]!.y));
+      const key = `${nodeId}\0${side}`;
+      const list = byNodeSide.get(key) ?? [];
+      list.push({ route, edge, end, nodeId, side, farCoord });
+      byNodeSide.set(key, list);
+    }
+  }
+  for (const group of byNodeSide.values()) {
+    if (group.length < 2) continue;
+    const first = group[0]!;
+    const rect = ctx.rects.get(first.nodeId);
+    const info = ctx.nodeInfo(first.nodeId);
+    if (!rect || !info) continue;
+    group.sort((a, b) => a.farCoord - b.farCoord || a.edge.id.localeCompare(b.edge.id));
+    const allocation = allocateSidePortSlots0211(info.shapeId, first.side, group.length, rect.width, rect.height, {
+      notationId: info.notationId,
+      symbolId: info.symbolId,
+      preferredPitchPx: MIN_PORT_PITCH,
+      minPitchPx: MIN_PORT_PITCH,
+      hasBottomCaption: info.hasBottomCaption,
+      hasRightCaption: info.hasRightCaption,
+      layoutDirection: ctx.direction,
+    });
+    for (let i = 0; i < group.length; i++) {
+      const ref = group[i]!;
+      const slot = allocation.slots[Math.min(i, allocation.slots.length - 1)]!;
+      const fallback = { x: rect.absolutePosition.x + slot.localPoint.x, y: rect.absolutePosition.y + slot.localPoint.y };
+      const isH = ref.side === 'NORTH' || ref.side === 'SOUTH';
+      const contact = ctx.contourContact?.(ref.nodeId, ref.side, isH ? fallback.x : fallback.y) ?? fallback;
+      const pts = compactPolyline(sectionPoints(ref.route.sections));
+      if (pts.length < 2) continue;
+      if (ref.end === 'source') pts[0] = contact;
+      else pts[pts.length - 1] = contact;
+      const { boxes, srcFrame, tgtFrame } = collectObstacles(ref.edge);
+      const srcFree = !ref.edge.sourcePort;
+      const tgtFree = !ref.edge.targetPort;
+      if (!sceneAnchoredHitsObstacles0221(pts, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+        && !pathReentersEndNodes(pts, srcFrame, tgtFrame)) {
+        setPolylinePoints(ref.route, pts);
+      }
+    }
+  }
+
+  // 2. Obstacle/contour clearance detours (14 px margin) and anti-hairpin (< 30°) repair.
+  for (const route of ctx.routes) {
+    const edge = edgeById.get(route.id);
+    if (!editable(edge)) continue;
+    let pts = compactPolyline(sectionPoints(route.sections));
+    if (pts.length < 2) continue;
+    const { boxes, libObstacles, srcFrame, tgtFrame } = collectObstacles(edge);
+    const srcFree = !edge.sourcePort;
+    const tgtFree = !edge.targetPort;
+    if (sceneAnchoredHitsObstacles0221(pts, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+      || pathReentersEndNodes(pts, srcFrame, tgtFrame)) {
+      const hitBoxes = boxes.filter((box) =>
+        sceneAnchoredHitsObstacles0221(pts, [box], srcFrame, tgtFrame, 2.0, srcFree, tgtFree));
+      const start = pts[0]!;
+      const end = pts[pts.length - 1]!;
+      let best: { pts: Point[]; len: number } | undefined;
+      if (hitBoxes.length > 0) {
+        const minX = Math.min(...hitBoxes.map((b) => b.x)) - NON_ORTHO_CLEARANCE;
+        const maxX = Math.max(...hitBoxes.map((b) => b.x + b.width)) + NON_ORTHO_CLEARANCE;
+        const minY = Math.min(...hitBoxes.map((b) => b.y)) - NON_ORTHO_CLEARANCE;
+        const maxY = Math.max(...hitBoxes.map((b) => b.y + b.height)) + NON_ORTHO_CLEARANCE;
+        const cands: Point[][] = [
+          [start, { x: start.x, y: minY }, { x: end.x, y: minY }, end],
+          [start, { x: start.x, y: maxY }, { x: end.x, y: maxY }, end],
+          [start, { x: minX, y: start.y }, { x: minX, y: end.y }, end],
+          [start, { x: maxX, y: start.y }, { x: maxX, y: end.y }, end],
+          [start, { x: (start.x + end.x) / 2, y: minY }, end],
+          [start, { x: (start.x + end.x) / 2, y: maxY }, end],
+          [start, { x: minX, y: (start.y + end.y) / 2 }, end],
+          [start, { x: maxX, y: (start.y + end.y) / 2 }, end],
+          [start, { x: start.x, y: maxY }, { x: minX, y: maxY }, { x: minX, y: minY }, { x: end.x, y: minY }, end],
+          [start, { x: start.x, y: maxY }, { x: maxX, y: maxY }, { x: maxX, y: minY }, { x: end.x, y: minY }, end],
+          [start, { x: start.x, y: minY }, { x: minX, y: minY }, { x: minX, y: maxY }, { x: end.x, y: maxY }, end],
+          [start, { x: start.x, y: minY }, { x: maxX, y: minY }, { x: maxX, y: maxY }, { x: end.x, y: maxY }, end],
+        ];
+        for (const cand of cands) {
+          if (sceneAnchoredHitsObstacles0221(cand, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+            || pathReentersEndNodes(cand, srcFrame, tgtFrame)) continue;
+          const len = polylineLength(cand);
+          if (!best || len < best.len) best = { pts: cand, len };
+        }
+      }
+      if (!best) {
+        try {
+          const out = routeEdges(
+            {
+              obstacles: [...libObstacles],
+              edges: [{
+                id: edge.id,
+                sourceId: edge.source,
+                targetId: edge.target,
+                sourcePoint: start,
+                targetPoint: end,
+                routingStyle: 'polyline',
+              }],
+            },
+            {
+              routingStyle: 'polyline',
+              obstacleMargin: NON_ORTHO_CLEARANCE,
+              edgeSpacing: TARGET_CORRIDOR_GAP,
+              bendPenalty: 50,
+              crossingPenalty: 200,
+              sharedSegmentPenalty: 500,
+              preserveEndpoints: true,
+            } as Parameters<typeof routeEdges>[1],
+          );
+          const sec = out.edges[0]?.sections[0];
+          if (sec) {
+            const routed = compactPolyline([sec.startPoint, ...sec.bendPoints, sec.endPoint]);
+            if (!sceneAnchoredHitsObstacles0221(routed, boxes, srcFrame, tgtFrame, 2.0, srcFree, tgtFree)
+              && !pathReentersEndNodes(routed, srcFrame, tgtFrame)) {
+              best = { pts: routed, len: polylineLength(routed) };
+            }
+          }
+        } catch {
+          // Leave existing route if fallback fails.
+        }
+      }
+      if (best) {
+        pts = best.pts;
+        setPolylinePoints(route, pts);
+      }
+    }
+
+    const smoothed = repairHairpins0221(pts, boxes, srcFrame, tgtFrame, srcFree, tgtFree);
+    if (smoothed.length !== pts.length || smoothed.some((p, i) => p.x !== pts[i]!.x || p.y !== pts[i]!.y)) {
+      setPolylinePoints(route, smoothed);
+    }
+  }
+
+  // 3. Self-loop clearance coordination.
+  const finalPts = ctx.routes.map((r) => sectionPoints(r.sections));
+  const routeGrid = new SpatialIndex0211(finalPts, 128);
+  coordinateSelfLoops0220(ctx, routeGrid, {
+    edgeById,
+    finalPts,
+    collectObstacles,
+    containers,
+    containerCaptionBoxes,
+  });
+}
+
+/**
+ * Stage 3 + Stage 4 unified batch route coordinator.
+ * Mutates `routes` in-place for generated connectors (`orthogonal`, `polyline`, or `splines`).
+ */
+export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
+  if (!ctx.routes.length) return;
+  if (ctx.routingStyle === 'polyline' || ctx.routingStyle === 'splines') {
+    coordinateNonOrthogonalRoutes0221(ctx);
+    return;
+  }
+  if (ctx.routingStyle !== 'orthogonal') return;
+  const edgeById = new Map(ctx.graph.edges.map((e) => [e.id, e]));
+  const isEndLocked = (edge: GraphEdge, end: 'source' | 'target'): boolean => {
+    const nodeId = end === 'source' ? edge.source : edge.target;
+    const portId = end === 'source' ? edge.sourcePort : edge.targetPort;
+    return Boolean(portId || ctx.isFixedPort(nodeId, portId) || ctx.isProtectedEndpoint?.(edge.id, end));
+  };
 
   // Pre-cache static per-node frames, container boxes, and caption boxes once per batch run.
   const staticCache = buildStaticNodeCache0211(ctx.rects, ctx.nodeInfo);
   const collectObstacles = createObstacleCollector0211(staticCache);
   const { containers, containerCaptionBoxes } = staticCache;
+
+  // Allow `labelPlacement` edges (without `routeIntent`) into batch routing only when
+  // they actually have a conflict (obstacle hit, collinear overlap, or contact < 12 px).
+  const labelConflictIds = new Set<string>();
+  const initialPtsForLabels = ctx.routes.map((r) => sectionPoints(r.sections));
+  const labelInitGrid = new SpatialIndex0211(initialPtsForLabels, 128);
+  for (let i = 0; i < ctx.routes.length; i++) {
+    const edge = edgeById.get(ctx.routes[i]!.id);
+    if (!edge || edge.routeIntent || !edge.labelPlacement || edge.source === edge.target) continue;
+    const pts = initialPtsForLabels[i]!;
+    if (pts.length < 2) continue;
+    const { boxes } = collectObstacles(edge);
+    let conflict = pathHitsObstacles(pts, boxes, 1.5);
+    if (!conflict) {
+      const sPt = pts[0]!;
+      const tPt = pts[pts.length - 1]!;
+      for (const k of labelInitGrid.query(pts, MIN_CORRIDOR_GAP)) {
+        if (k === i) continue;
+        const pk = initialPtsForLabels[k]!;
+        if (pk.length < 2) continue;
+        if (hasCollinearOverlap(pts, pk, 3.5)) { conflict = true; break; }
+        const ek = edgeById.get(ctx.routes[k]!.id);
+        if (!ek) continue;
+        if ((ek.source === edge.source && Math.hypot(sPt.x - pk[0]!.x, sPt.y - pk[0]!.y) < MIN_CORRIDOR_GAP)
+          || (ek.target === edge.source && Math.hypot(sPt.x - pk[pk.length - 1]!.x, sPt.y - pk[pk.length - 1]!.y) < MIN_CORRIDOR_GAP)
+          || (ek.source === edge.target && Math.hypot(tPt.x - pk[0]!.x, tPt.y - pk[0]!.y) < MIN_CORRIDOR_GAP)
+          || (ek.target === edge.target && Math.hypot(tPt.x - pk[pk.length - 1]!.x, tPt.y - pk[pk.length - 1]!.y) < MIN_CORRIDOR_GAP)) {
+          conflict = true;
+          break;
+        }
+      }
+    }
+    if (conflict) labelConflictIds.add(edge.id);
+  }
+  const editable = (edge: GraphEdge | undefined): edge is GraphEdge =>
+    Boolean(edge && !edge.routeIntent && edge.source !== edge.target && (!edge.labelPlacement || labelConflictIds.has(edge.id)));
   const incidentRoutesByNode = new Map<string, number[]>();
   for (let i = 0; i < ctx.routes.length; i++) {
     const e = edgeById.get(ctx.routes[i]!.id);
@@ -1028,8 +1523,8 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
       for (const end of ['source', 'target'] as const) {
         const nodeId = end === 'source' ? edge.source : edge.target;
         const portId = end === 'source' ? edge.sourcePort : edge.targetPort;
-        // Preserve named ports (authored or shared semantic free ports) untouched.
-        if (portId || ctx.isFixedPort(nodeId, portId)) continue;
+        // Preserve named ports (authored or shared semantic free ports) and protected heads untouched.
+        if (isEndLocked(edge, end)) continue;
         const info = ctx.nodeInfo(nodeId);
         if (!info || info.isContainer) continue;
         const pt = end === 'source' ? pts[0]! : pts[pts.length - 1]!;
@@ -1428,13 +1923,22 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
   // ---------------------------------------------------------------------------
   // Phase B (Stage 4): Strict terminal & segment orthogonalization (DRQ-12)
   // ---------------------------------------------------------------------------
+  const batchFallbackQueue: Array<{
+    route: ResolvedEdgeRoute;
+    edge: GraphEdge;
+    req: BatchFallbackEdge0221;
+    sSide: PortSide;
+    eSide: PortSide;
+    boxes: readonly Rect0211[];
+    libObstacles: Obstacle[];
+  }> = [];
   for (const route of ctx.routes) {
     const edge = edgeById.get(route.id);
     if (!editable(edge)) continue;
     const pts = sectionPoints(route.sections);
     if (pts.length < 2 || isPathOrthogonal(pts)) continue;
 
-    const { boxes, libObstacles } = collectObstacles(edge);
+    const { boxes, libObstacles, srcFrame, tgtFrame } = collectObstacles(edge);
     const srcInfo = ctx.nodeInfo(edge.source);
     const tgtInfo = ctx.nodeInfo(edge.target);
 
@@ -1442,14 +1946,14 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     if (pts.length === 2 && srcInfo && tgtInfo) {
       const a = pts[0]!, b = pts[1]!;
       const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
-      if (dy <= 6 && dx > dy && !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort)) {
+      if (dy <= 6 && dx > dy && !isEndLocked(edge, 'target')) {
         const candPt = ctx.contourContact?.(edge.target, inferContactSide(b, tgtInfo.frame), a.y) ?? { x: b.x, y: a.y };
         if (Math.abs(candPt.y - a.y) <= EPS && !pathHitsObstacles([a, candPt], boxes)) {
           setRoutePoints(route, [a, candPt]);
           continue;
         }
       }
-      if (dx <= 6 && dy > dx && !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort)) {
+      if (dx <= 6 && dy > dx && !isEndLocked(edge, 'target')) {
         const candPt = ctx.contourContact?.(edge.target, inferContactSide(b, tgtInfo.frame), a.x) ?? { x: a.x, y: b.y };
         if (Math.abs(candPt.x - a.x) <= EPS && !pathHitsObstacles([a, candPt], boxes)) {
           setRoutePoints(route, [a, candPt]);
@@ -1507,8 +2011,63 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     } else if (srcInfo && tgtInfo) {
       const sSide = inferContactSide(pts[0]!, srcInfo.frame);
       const eSide = inferContactSide(pts[pts.length - 1]!, tgtInfo.frame);
-      const routed = routeOrthogonalPair(edge, pts[0]!, sSide, pts[pts.length - 1]!, eSide, boxes, libObstacles, allRouteSegments(ctx.routes));
-      if (routed) setRoutePoints(route, routed);
+      batchFallbackQueue.push({
+        route,
+        edge,
+        req: {
+          id: edge.id,
+          sourceId: edge.source,
+          targetId: edge.target,
+          sourcePoint: pts[0]!,
+          targetPoint: pts[pts.length - 1]!,
+          sourceDirection: outwardDirection(sSide),
+          targetDirection: inwardDirection(eSide),
+          ...(srcFrame ? { srcFrame } : {}),
+          ...(tgtFrame ? { tgtFrame } : {}),
+        },
+        sSide,
+        eSide,
+        boxes,
+        libObstacles,
+      });
+    }
+  }
+  if (batchFallbackQueue.length > 0) {
+    const enclosingAny = new Set<string>();
+    for (const item of batchFallbackQueue) {
+      for (const cid of staticCache.enclosingContainersById.get(item.edge.source) ?? []) enclosingAny.add(cid);
+      for (const cid of staticCache.enclosingContainersById.get(item.edge.target) ?? []) enclosingAny.add(cid);
+    }
+    const uniqueObstacles = new Map<string, Obstacle>();
+    for (const obs of staticCache.captionLibObs) uniqueObstacles.set(obs.id, obs);
+    for (const n of staticCache.nonContainerEntries) uniqueObstacles.set(n.libObs.id, n.libObs);
+    for (const c of staticCache.containerEntries) {
+      if (!enclosingAny.has(c.id)) uniqueObstacles.set(c.libObs.id, c.libObs);
+    }
+    const batchAccepted = batchFallbackQueue.length >= BATCH_FALLBACK_MIN_EDGES
+      && batchFallbackQueue.length <= BATCH_FALLBACK_MAX_EDGES
+      ? routeOrthogonalBatchFallback0221(
+        batchFallbackQueue.map((item) => item.req),
+        Array.from(uniqueObstacles.values()),
+      )
+      : new Map<string, Point[]>();
+    for (const item of batchFallbackQueue) {
+      const batchPts = batchAccepted.get(item.edge.id);
+      if (batchPts && !pathHitsObstacles(batchPts, item.boxes, 0.5)) {
+        setRoutePoints(item.route, batchPts);
+        continue;
+      }
+      const routed = routeOrthogonalPair(
+        item.edge,
+        item.req.sourcePoint,
+        item.sSide,
+        item.req.targetPoint,
+        item.eSide,
+        item.boxes,
+        item.libObstacles,
+        allRouteSegments(ctx.routes),
+      );
+      if (routed) setRoutePoints(item.route, routed);
     }
   }
 
@@ -1534,8 +2093,8 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     const end = pts[pts.length - 1]!;
     const check = isInwardApproach(prev, end, tgtInfo.frame);
     const tooShort = check.len < 8 && pts.length >= 3;
-    const freeSource = !edge.sourcePort && !ctx.isFixedPort(edge.source, edge.sourcePort);
-    const freeTarget = !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort);
+    const freeSource = !isEndLocked(edge, 'source');
+    const freeTarget = !isEndLocked(edge, 'target');
     const sDx0 = pts[1]!.x - pts[0]!.x;
     const sDy0 = pts[1]!.y - pts[0]!.y;
     const srcSide0: PortSide = srcInfo.shapeId === 'actor'
@@ -1555,6 +2114,8 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     const edgeObs = collectObstacles(edge);
     const hitsObstacle = pathHitsObstacles(pts, edgeObs.boxes, 1.0);
     const reentersOwn = pathReentersEndNodes(pts, srcInfo.frame, tgtInfo.frame);
+    const badSrcTangent = freeSource && !srcInfo.isContainer && srcInfo.shapeId !== 'actor'
+      && !isInwardApproach(pts[1]!, pts[0]!, srcInfo.frame).ok;
     const fS = srcInfo.frame;
     const horizFlow = ctx.direction === 'RIGHT' || ctx.direction === 'LEFT';
     const flowSign = ctx.direction === 'RIGHT' || ctx.direction === 'DOWN' ? 1 : -1;
@@ -1621,7 +2182,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
       if (oe.source === edge.target && Math.hypot(opts[0]!.x - end.x, opts[0]!.y - end.y) < 10) return true;
       return false;
     });
-    if (check.ok && !tooShort && !badCaptionSouth && !badSrcCaptionSouth && !hitsObstacle && !reentersOwn && !offDiamondVertex && !offDiamondSource && !collidingDiamondTarget) continue;
+    if (check.ok && !tooShort && !badCaptionSouth && !badSrcCaptionSouth && !hitsObstacle && !reentersOwn && !badSrcTangent && !offDiamondVertex && !offDiamondSource && !collidingDiamondTarget) continue;
 
     const srcCx = srcInfo.frame.x + srcInfo.frame.width / 2;
     const srcCy = srcInfo.frame.y + srcInfo.frame.height / 2;
@@ -1700,10 +2261,16 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         } else {
           // Degree > 4 diamond: all 4 cardinal vertices are occupied; pick a clear sloped shoulder >= 13 px from all other contacts.
           const shoulders: Array<{ side: PortSide; pt: Point }> = [
+            { side: 'NORTH', pt: { x: f.x + f.width * 0.30, y: f.y + f.height * 0.20 } },
+            { side: 'NORTH', pt: { x: f.x + f.width * 0.70, y: f.y + f.height * 0.20 } },
             { side: 'NORTH', pt: { x: f.x + f.width * 0.34, y: f.y + f.height * 0.16 } },
             { side: 'NORTH', pt: { x: f.x + f.width * 0.66, y: f.y + f.height * 0.16 } },
-            { side: 'SOUTH', pt: { x: f.x + f.width * 0.34, y: f.y + f.height * 0.84 } },
-            { side: 'SOUTH', pt: { x: f.x + f.width * 0.66, y: f.y + f.height * 0.84 } },
+            ...(tgtInfo.hasBottomCaption ? [] : [
+              { side: 'SOUTH' as PortSide, pt: { x: f.x + f.width * 0.30, y: f.y + f.height * 0.80 } },
+              { side: 'SOUTH' as PortSide, pt: { x: f.x + f.width * 0.70, y: f.y + f.height * 0.80 } },
+              { side: 'SOUTH' as PortSide, pt: { x: f.x + f.width * 0.34, y: f.y + f.height * 0.84 } },
+              { side: 'SOUTH' as PortSide, pt: { x: f.x + f.width * 0.66, y: f.y + f.height * 0.84 } },
+            ]),
           ];
           const bestShoulder = shoulders
             .filter((cand) => usedTargetPts.every((u) => Math.hypot(u.x - cand.pt.x, u.y - cand.pt.y) >= 13))
@@ -1784,7 +2351,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         : startSide === 'SOUTH' ? { x: fS.x + fS.width / 2, y: fS.y + fS.height }
           : startSide === 'WEST' ? { x: fS.x, y: fS.y + fS.height / 2 }
             : { x: fS.x + fS.width, y: fS.y + fS.height / 2 };
-    } else if (reentersOwn) {
+    } else if (reentersOwn || badSrcTangent) {
       startSide = srcSide0;
     } else {
       const sDx = pts[1]!.x - pts[0]!.x;
@@ -2190,8 +2757,8 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         [s, { x: s.x, y: e.y }, e],
         [s, { x: e.x, y: s.y }, e],
       ];
-      const freeTgt = !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort);
-      const freeSrc = !edge.sourcePort && !ctx.isFixedPort(edge.source, edge.sourcePort);
+      const freeTgt = !isEndLocked(edge, 'target');
+      const freeSrc = !isEndLocked(edge, 'source');
       const sidePortFree = (nodeId: string, side: PortSide, pt: Point): boolean => {
         const horizS = side === 'NORTH' || side === 'SOUTH';
         const c = horizS ? pt.x : pt.y;
@@ -2269,6 +2836,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         if (Math.abs(cSecond.x - cStart.x) + Math.abs(cSecond.y - cStart.y) < 8) continue;
         if (Math.abs(cEnd.x - cPrevEnd.x) + Math.abs(cEnd.y - cPrevEnd.y) < 8) continue;
         if (!isInwardApproach(cPrevEnd, cEnd, tgtInfo.frame).ok) continue;
+        if (!isInwardApproach(cSecond, cStart, srcInfo.frame).ok) continue;
         if (pathHitsObstacles(cand, boxes, 2)) continue;
         if (pathReentersEndNodes(cand, srcFrame, tgtFrame)) continue;
         if (pathBorderHugCount(cand, containers, 11.5) > pathBorderHugCount(pts, containers, 11.5)) continue;
@@ -2310,12 +2878,10 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
           if (countOrthogonalCrossings(pA, pB) === 0) continue;
 
           const sharedEnds: Array<{ end: 'source' | 'target'; nodeId: string }> = [];
-          if (eA.target === eB.target && !eA.targetPort && !eB.targetPort
-            && !ctx.isFixedPort(eA.target, eA.targetPort) && !ctx.isFixedPort(eB.target, eB.targetPort)) {
+          if (eA.target === eB.target && !isEndLocked(eA, 'target') && !isEndLocked(eB, 'target')) {
             sharedEnds.push({ end: 'target', nodeId: eA.target });
           }
-          if (eA.source === eB.source && !eA.sourcePort && !eB.sourcePort
-            && !ctx.isFixedPort(eA.source, eA.sourcePort) && !ctx.isFixedPort(eB.source, eB.sourcePort)) {
+          if (eA.source === eB.source && !isEndLocked(eA, 'source') && !isEndLocked(eB, 'source')) {
             sharedEnds.push({ end: 'source', nodeId: eA.source });
           }
           let pairFixed = false;
@@ -2380,7 +2946,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     // is free (e.g. f08 respond.page -> respond.mitigate, a14 mainframe -> vpn, sync -> lake).
     for (let i = 0; i < ctx.routes.length; i++) {
       const edge = edgeById.get(ctx.routes[i]!.id);
-      if (!editable(edge) || edge.targetPort || ctx.isFixedPort(edge.target, edge.targetPort)) continue;
+      if (!editable(edge) || isEndLocked(edge, 'target')) continue;
       const pts = routePts[i]!;
       if (pts.length !== 4) continue;
       const srcInfo = ctx.nodeInfo(edge.source);
@@ -2430,7 +2996,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
           const sk = closeSiblings[0]!;
           const se = edgeById.get(ctx.routes[sk]!.id);
           const spts = routePts[sk]!;
-          if (editable(se) && !se.targetPort && !ctx.isFixedPort(se.target, se.targetPort) && spts.length >= 2) {
+          if (editable(se) && !isEndLocked(se, 'target') && spts.length >= 2) {
             const sEnd = spts[spts.length - 1]!;
             const sSide = inferContactSide(sEnd, tgtInfo.frame);
             if (sSide === eSide) {
@@ -2493,7 +3059,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     // had 2 EAST outputs split off-center, while the upper output turned UP toward Lakehouse).
     for (let i = 0; i < ctx.routes.length; i++) {
       const edge = edgeById.get(ctx.routes[i]!.id);
-      if (!editable(edge) || edge.sourcePort || ctx.isFixedPort(edge.source, edge.sourcePort)) continue;
+      if (!editable(edge) || isEndLocked(edge, 'source')) continue;
       const pts = routePts[i]!;
       if (pts.length !== 4) continue;
       const srcInfo = ctx.nodeInfo(edge.source);
@@ -2542,7 +3108,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         const sk = closeSiblings[0]!;
         const se = edgeById.get(ctx.routes[sk]!.id);
         const spts = routePts[sk]!;
-        if (editable(se) && !se.sourcePort && !ctx.isFixedPort(se.source, se.sourcePort) && spts.length >= 2) {
+        if (editable(se) && !isEndLocked(se, 'source') && spts.length >= 2) {
           const sStart = spts[0]!;
           const oSide = inferContactSide(sStart, srcInfo.frame);
           if (oSide === sSide) {
@@ -2598,7 +3164,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
       const hexNorthRoutes = new Map<string, number[]>();
       for (let i = 0; i < ctx.routes.length; i++) {
         const edge = edgeById.get(ctx.routes[i]!.id);
-        if (!editable(edge) || edge.targetPort || ctx.isFixedPort(edge.target, edge.targetPort)) continue;
+        if (!editable(edge) || isEndLocked(edge, 'target')) continue;
         const tgtInfo = ctx.nodeInfo(edge.target);
         if (!tgtInfo || tgtInfo.shapeId !== 'hexagon') continue;
         const pts = routePts[i]!;
@@ -2788,7 +3354,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
     const last = pts.length - 1;
     const p3 = pts[last - 3]!, p2 = pts[last - 2]!, p1 = pts[last - 1]!, p0 = pts[last]!;
     const tgtInfo = ctx.nodeInfo(edge.target);
-    if (!tgtInfo || edge.targetPort || ctx.isFixedPort(edge.target, edge.targetPort)) continue;
+    if (!tgtInfo || isEndLocked(edge, 'target')) continue;
 
     // Pattern 1: horizontal -> short vertical -> short horizontal reversal into target.
     const v1 = Math.abs(p2.x - p1.x) <= EPS && Math.abs(p1.y - p2.y) <= 45;
@@ -2855,7 +3421,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         if (pts.length < 4) continue;
         const { boxes } = collectObstacles(edge);
         const tgtInfo = ctx.nodeInfo(edge.target);
-        const freeTarget = !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort);
+        const freeTarget = !isEndLocked(edge, 'target');
         const maxSIdx = freeTarget && tgtInfo && !tgtInfo.isContainer ? pts.length - 2 : pts.length - 3;
 
         for (let sIdx = 1; sIdx <= maxSIdx; sIdx++) {
@@ -3105,7 +3671,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
           const end: 'source' | 'target' = si === 0 ? 'source' : 'target';
           const nodeId = end === 'source' ? e1.source : e1.target;
           const portId = end === 'source' ? e1.sourcePort : e1.targetPort;
-          if (portId || ctx.isFixedPort(nodeId, portId)) continue;
+          if (isEndLocked(e1, end)) continue;
           const info = ctx.nodeInfo(nodeId);
           if (!info || info.isContainer || info.shapeId === 'diamond') continue;
           const anchor = end === 'source' ? p1[0]! : p1[p1.length - 1]!;
@@ -3132,7 +3698,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         }
       }
       // Also separate colliding port contacts (< 8.5 px) on the same node & side (DRQ-17).
-      if (!fixedPair && e1.target === e2.target && !e1.targetPort && !ctx.isFixedPort(e1.target, e1.targetPort)) {
+      if (!fixedPair && e1.target === e2.target && !isEndLocked(e1, 'target')) {
         const info = ctx.nodeInfo(e1.target);
         if (info && !info.isContainer && info.shapeId !== 'diamond') {
           const t1 = p1[p1.length - 1]!;
@@ -3592,12 +4158,10 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
           if (countOrthogonalCrossings(pA, pB) === 0) continue;
 
           const sharedEnds: Array<{ end: 'source' | 'target'; nodeId: string }> = [];
-          if (eA.target === eB.target && !eA.targetPort && !eB.targetPort
-            && !ctx.isFixedPort(eA.target, eA.targetPort) && !ctx.isFixedPort(eB.target, eB.targetPort)) {
+          if (eA.target === eB.target && !isEndLocked(eA, 'target') && !isEndLocked(eB, 'target')) {
             sharedEnds.push({ end: 'target', nodeId: eA.target });
           }
-          if (eA.source === eB.source && !eA.sourcePort && !eB.sourcePort
-            && !ctx.isFixedPort(eA.source, eA.sourcePort) && !ctx.isFixedPort(eB.source, eB.sourcePort)) {
+          if (eA.source === eB.source && !isEndLocked(eA, 'source') && !isEndLocked(eB, 'source')) {
             sharedEnds.push({ end: 'source', nodeId: eA.source });
           }
 
@@ -3705,8 +4269,8 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
         const curTgtSide = inferContactSide(curTgtPt, tgtInfo.frame);
         const curSrcPt = orig[0]!;
         const curSrcSide = inferContactSide(curSrcPt, srcInfo.frame);
-        const srcFree = !edge.sourcePort && !ctx.isFixedPort(edge.source, edge.sourcePort);
-        const tgtFree = !edge.targetPort && !ctx.isFixedPort(edge.target, edge.targetPort);
+        const srcFree = !isEndLocked(edge, 'source');
+        const tgtFree = !isEndLocked(edge, 'target');
 
         let best: { pts: Point[]; cross: number; bends: number } | undefined;
         // 3a. Same exact endpoints, cleaner intermediate corridor or outer bypass
@@ -3842,7 +4406,7 @@ export function coordinateBatchRoutes0211(ctx: BatchRouterContext0211): void {
       const srcInfo = ctx.nodeInfo(edge.source);
       const tgtInfo = ctx.nodeInfo(edge.target);
       if (!srcInfo || !tgtInfo || srcInfo.isContainer || tgtInfo.isContainer) continue;
-      if (srcInfo.shapeId !== 'diamond') continue;
+      if (srcInfo.shapeId !== 'diamond' && !srcInfo.hasRightCaption && !srcInfo.hasBottomCaption) continue;
       const sPt = orig[0]!;
       const sNext = orig[1]!;
       const tPt = orig[orig.length - 1]!;
@@ -3918,7 +4482,7 @@ export function coordinateSelfLoops0220(
     containerCaptionBoxes?: readonly Rect0211[];
   },
 ): void {
-  if (ctx.routingStyle !== 'orthogonal' || !ctx.routes.length) return;
+  if (!ctx.routes.length) return;
   const edgeById = cached?.edgeById ?? new Map(ctx.graph.edges.map((e) => [e.id, e]));
   const nodeById = new Map<string, GraphIR['nodes'][number]>();
   const collectNodes = (items: readonly GraphIR['nodes'][number][]): void => {

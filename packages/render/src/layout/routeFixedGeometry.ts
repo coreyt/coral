@@ -106,7 +106,7 @@ export function routeFixedGeometry(request: FixedGeometryRouteRequest): LayoutSe
         sourceId: request.sourceId, targetId: request.targetId,
         sourcePoint: points[index - 1]!, targetPoint: points[index]!, previousPath,
         ...(sourceDirection ? { sourceDirection } : {}), ...(targetDirection ? { targetDirection } : {}),
-      }] }, { routingStyle: request.routingStyle ?? 'orthogonal', obstacleMargin, edgeSpacing: 0 })
+      }] }, { routingStyle: request.routingStyle === 'splines' ? 'polyline' : (request.routingStyle ?? 'orthogonal'), obstacleMargin, edgeSpacing: 0 })
         .edges.find(edge => edge.id === request.id)?.sections;
     const requirements = { sourcePoint: points[index - 1]!, targetPoint: points[index]!,
       sourceDirection, targetDirection, obstacles: request.obstacles, routingStyle: request.routingStyle ?? 'orthogonal' as const };

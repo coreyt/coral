@@ -81,14 +81,31 @@ export function alignVisualFlow0210(
     layer.forEach((r) => layerOf.set(r.id, li));
   });
 
-  // Strict layer advancement guarantees a simple acyclic DAG.
-  const parents = new Map<string, string[]>(ids.map((id) => [id, []]));
-  const children = new Map<string, string[]>(ids.map((id) => [id, []]));
+  // Classify forward, skip-layer, and back/same-layer edges (Slice 60, AC-60.4).
+  // Allow bounded cyclic feedback and skip-layer edges while preserving strict DAG alignment.
+  const adjacentForward: GraphEdge[] = [];
+  const skipForward: GraphEdge[] = [];
+  const backOrSameLayer: GraphEdge[] = [];
   for (const e of graph.edges) {
     const sl = layerOf.get(e.source), tl = layerOf.get(e.target);
-    if (sl === undefined || tl === undefined || sl >= tl) return empty;
+    if (sl === undefined || tl === undefined) return empty;
+    if (tl === sl + 1) adjacentForward.push(e);
+    else if (tl > sl + 1) skipForward.push(e);
+    else backOrSameLayer.push(e);
+  }
+  const forwardEdges = adjacentForward.length + skipForward.length;
+  if (forwardEdges === 0 || backOrSameLayer.length > Math.max(2, Math.floor(forwardEdges * 0.45))) {
+    return empty;
+  }
+  const parents = new Map<string, string[]>(ids.map((id) => [id, []]));
+  const children = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const e of adjacentForward) {
     parents.get(e.target)!.push(e.source);
     children.get(e.source)!.push(e.target);
+  }
+  for (const e of skipForward) {
+    if (parents.get(e.target)!.length === 0) parents.get(e.target)!.push(e.source);
+    if (children.get(e.source)!.length === 0) children.get(e.source)!.push(e.target);
   }
 
   const cBefore = (id: string) => (horiz ? m.get(id)!.centerOffsetY : m.get(id)!.centerOffsetX);

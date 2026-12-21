@@ -41,6 +41,7 @@ const RECORDED: Record<string, string> = {
   // 0.2.11 ADR D1.1: deterministic BRANDES_KOEPF + compact hifi/DOWN side-captions + batchRouter0211 baseline.
   // 0.2.21 Slice 30: edge-label z-order layer + lowfi organic contours.
   // 0.2.21 review fix: renamed deferred label wrapper attr from data-coral-edge to data-coral-edge-label-owner.
+  // 0.2.21 Slice 60: flowchart DOWN spine alignment + uml-class batch routing.
   'architecture-ports.coral RIGHT': '5839a1220b415591',
   'architecture-ports.coral DOWN': '4df7a007ea853250',
   'block-branch.coral RIGHT': '0806a8c6c4250435',
@@ -58,7 +59,7 @@ const RECORDED: Record<string, string> = {
   'bpmn-loop.coral RIGHT': '6e054ca110e172f5',
   'bpmn-loop.coral DOWN': '7526ed74a6ca1658',
   'flowchart-branch.coral RIGHT': '3065a0f70799948e',
-  'flowchart-branch.coral DOWN': '9cfa17b13c74db98',
+  'flowchart-branch.coral DOWN': '7a528b6a26f44b6d',
   'flowchart-cycle.coral RIGHT': '4311c78497b34648',
   'flowchart-cycle.coral DOWN': 'ed5670c7ca06f102',
   'flowchart-draft.coral RIGHT': 'cdf0842b4cf1a8ce',
@@ -68,11 +69,11 @@ const RECORDED: Record<string, string> = {
   'uml-class-chain.coral RIGHT': '8c43e8ebe074a40e',
   'uml-class-chain.coral DOWN': '8679c3285d00fcaa',
   'uml-class-crowded.coral RIGHT': 'error: Classifier Document EAST side needs 140px for 6 open triangle heads; has 120px',
-  'uml-class-crowded.coral DOWN': '5d2012a246e91a0e',
-  'uml-class-fork.coral RIGHT': '703c9631d1c2f634',
-  'uml-class-fork.coral DOWN': '6c628d5293796e54',
-  'uml-class-mixed-anchors.coral RIGHT': '794a0b62a34c264b',
-  'uml-class-mixed-anchors.coral DOWN': '685c1c14b72e796f',
+  'uml-class-crowded.coral DOWN': '265979e49621e938',
+  'uml-class-fork.coral RIGHT': 'f029064b526faed3',
+  'uml-class-fork.coral DOWN': '7a365a557ea66c5b',
+  'uml-class-mixed-anchors.coral RIGHT': '7ffbc60236d37cc7',
+  'uml-class-mixed-anchors.coral DOWN': '7f1f3d0a696f3c3c',
   'uml-class-named.coral RIGHT': '0f903df38fb9266d',
   'uml-class-named.coral DOWN': 'e6087f57e4504bbb',
   'center-only-user-symbol RIGHT': '69ee4e7f50610c5c',

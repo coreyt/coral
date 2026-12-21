@@ -14,7 +14,7 @@ export interface RouteGeometryRequirements {
   waypoints?: readonly Point[];
   /** Unrelated occupied envelopes, with ancestor containers already excluded. */
   obstacles?: readonly RouteObstacle[];
-  routingStyle?: 'orthogonal' | 'polyline';
+  routingStyle?: 'orthogonal' | 'polyline' | 'splines';
   /** Preserve authored zero-length checkpoint joins only within a nondegenerate route. */
   allowCoincidentCheckpoints?: boolean;
 }

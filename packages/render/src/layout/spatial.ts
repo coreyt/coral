@@ -15,6 +15,11 @@ import { userSymbolOutsideLabels029 } from './userSymbolOutsideLabels029.js';
 import { alignGroupColumns0211 } from './alignmentPolish0211.js';
 import { alignFlowchartSpine0211 } from './flowchartSpineAlign0211.js';
 import { coordinateBatchRoutes0211, type BatchNodeInfo0211 } from './batchRouter0211.js';
+import {
+  normalizeEdgeRoutingStyle0221,
+  resolveEffectiveEdgeRouting0221,
+  resolveLayoutPolicy0221,
+} from './layoutPolicies.js';
 import { inkBoundsForFrame0211 } from './shapeInkBounds0211.js';
 import { LayoutExecutionError } from './engine.js';
 import { authoredEdgeLabelBox028, measureEdgeLabel028 } from '../edgeLabelPlacement028.js';
@@ -125,18 +130,12 @@ function indexNodes(nodes: GraphNode[], direction: LayoutDirection,
 /** Shared by direct layout and editor workers before computing candidates. */
 export function codeBranchRoutingDefaults028(notationId: string | undefined,
   effectiveOptions?: Record<string, string | number | boolean>): Record<string, number> {
-  const edgeNodeKey = 'elk.layered.spacing.edgeNodeBetweenLayers';
-  const edgeEdgeKey = 'elk.layered.spacing.edgeEdgeBetweenLayers';
-  if (notationId === 'code') {
-    return effectiveOptions?.[edgeNodeKey] === undefined ? { [edgeNodeKey]: 28 } : {};
+  const defaults = resolveLayoutPolicy0221(notationId).elkSpacingDefaults;
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(defaults)) {
+    if (effectiveOptions?.[key] === undefined) out[key] = value;
   }
-  if (notationId === 'aiml') {
-    return {
-      ...(effectiveOptions?.[edgeNodeKey] === undefined ? { [edgeNodeKey]: 36 } : {}),
-      ...(effectiveOptions?.[edgeEdgeKey] === undefined ? { [edgeEdgeKey]: 16 } : {}),
-    };
-  }
-  return {};
+  return out;
 }
 
 function inputNode(
@@ -166,7 +165,7 @@ function inputNode(
 
 /** Rank UML generalizations from base to subtype without changing authored edge meaning. */
 export function classGeneralizationRankEdges028(graph: GraphIR, notationId?: string): Set<string> {
-  if (notationId !== 'uml-class') return new Set();
+  if (!resolveLayoutPolicy0221(notationId).rankReverseGeneralizations) return new Set();
   const symbols = resolveSymbolIndex(graph.nodes, notationId);
   const generalizations = graph.edges.filter((edge) => {
     const appearance = resolveEdgeAppearance(edge, symbols, notationId, '#000');
@@ -2324,6 +2323,10 @@ function fallbackSelfLoopRoute0220(
   const tgtPort = tgtPortId
     ? record?.node.ports?.find((item) => item.id === tgtPortId) as DerivedPort | undefined : undefined;
   const samePort = Boolean(srcPortId && tgtPortId && srcPortId === tgtPortId);
+  const samePortFreeMovable = samePort && Boolean(
+    srcPort?.attachment === 'free' && !srcPort.attachmentClass
+    && (record?.portIncidence?.get(srcPortId!) ?? 0) === 2,
+  );
   const movable = (portId: string | undefined, port: DerivedPort | undefined): boolean =>
     !samePort && (!portId || Boolean(port?.attachment === 'free' && !port.attachmentClass
       && (record?.portIncidence?.get(portId) ?? 0) === 1));
@@ -2370,31 +2373,6 @@ function fallbackSelfLoopRoute0220(
     return pts;
   };
 
-  if (samePort || (!srcMovable && !tgtMovable && Math.hypot(attachments.source.x - attachments.target.x,
-    attachments.source.y - attachments.target.y) <= 1.5)) {
-    const p = attachments.source;
-    const side = srcPort?.side ?? tgtPort?.side ?? inferRectSide0220(p, rect);
-    for (const offset of [22, 16, 10, 6]) {
-      for (const cand of samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, offset)) {
-        if (candidateValid(cand)) return cand;
-      }
-    }
-    return samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, 8)[0]!;
-  }
-
-  if (!srcMovable && !tgtMovable) {
-    const sSide = srcPort?.side ?? inferRectSide0220(attachments.source, rect);
-    const tSide = tgtPort?.side ?? inferRectSide0220(attachments.target, rect);
-    for (const offset of [22, 16, 10, 6]) {
-      for (const cand of fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
-        rx, ry, rw, rh, fcx, fcy, offset)) {
-        if (candidateValid(cand)) return cand;
-      }
-    }
-    return fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
-      rx, ry, rw, rh, fcx, fcy, 8)[0]!;
-  }
-
   const contactAt = (side: SelfLoopSide0220, frac: number, dist: number): Point => {
     const horiz = side === 'NORTH' || side === 'SOUTH';
     const along = horiz ? fx + frame.width * frac : fy + frame.height * frac;
@@ -2417,6 +2395,53 @@ function fallbackSelfLoopRoute0220(
       || (s === 'WEST' && cap.x + cap.width <= fx + 2) || (s === 'EAST' && cap.x >= fx + fw - 2);
   };
   const sidePenalty = (s: SelfLoopSide0220) => captionSideBlocked(s) ? 1 : 0;
+
+  if (samePort || (!srcMovable && !tgtMovable && Math.hypot(attachments.source.x - attachments.target.x,
+    attachments.source.y - attachments.target.y) <= 1.5)) {
+    const p = attachments.source;
+    const side = srcPort?.side ?? tgtPort?.side ?? inferRectSide0220(p, rect);
+    for (const offset of [22, 16, 10, 6]) {
+      for (const cand of samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, offset)) {
+        if (candidateValid(cand)) return cand;
+      }
+    }
+    if (samePortFreeMovable && record && srcPort) {
+      const altSides = (['NORTH', 'SOUTH', 'EAST', 'WEST'] as SelfLoopSide0220[])
+        .filter((s) => s !== side)
+        .sort((a, b) => sidePenalty(a) - sidePenalty(b));
+      for (const altSide of altSides) {
+        for (const frac of [0.5, 0.35, 0.65]) {
+          const altPt = contactAt(altSide, frac, 24);
+          for (const offset of [22, 16, 10, 6]) {
+            for (const cand of samePointSelfLoopCandidates0220(altPt, altSide, rx, ry, rw, rh, fcx, fcy, offset)) {
+              if (!candidateValid(cand)) continue;
+              const choice = attachmentFromBoundaryPoint(frame, cand[0]!);
+              const accepted = { ...srcPort, ...choice };
+              record.node = {
+                ...record.node,
+                ports: record.node.ports?.map((item) => item.id === srcPort.id ? accepted : item),
+              };
+              return cand;
+            }
+          }
+        }
+      }
+    }
+    return samePointSelfLoopCandidates0220(p, side, rx, ry, rw, rh, fcx, fcy, 8)[0]!;
+  }
+
+  if (!srcMovable && !tgtMovable) {
+    const sSide = srcPort?.side ?? inferRectSide0220(attachments.source, rect);
+    const tSide = tgtPort?.side ?? inferRectSide0220(attachments.target, rect);
+    for (const offset of [22, 16, 10, 6]) {
+      for (const cand of fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
+        rx, ry, rw, rh, fcx, fcy, offset)) {
+        if (candidateValid(cand)) return cand;
+      }
+    }
+    return fixedPairSelfLoopCandidates0220(attachments.source, sSide, attachments.target, tSide,
+      rx, ry, rw, rh, fcx, fcy, 8)[0]!;
+  }
 
   if (!srcMovable || !tgtMovable) {
     const fixedIsSrc = !srcMovable;
@@ -3952,8 +3977,8 @@ export function authoredLabelLayerSpacing028(graph: Pick<GraphIR, 'edges' | 'nod
 function resolveTypedGeometry028(typed: SpatialConstraint028[], graph: GraphIR,
   actual: Map<string, MutableRect>, records: Map<string, NodeRecord>, initialEdges: ResolvedEdgeRoute[],
   options: SpatialLayoutRequest['proximitySceneOptions'], legacy: SpatialConstraint[],
-  direction: LayoutDirection, proximityBaseline: number, routingStyle?: 'orthogonal' | 'polyline',
-  authoredRoutingStyle?: 'orthogonal' | 'polyline') {
+  direction: LayoutDirection, proximityBaseline: number, routingStyle?: 'orthogonal' | 'polyline' | 'splines',
+  authoredRoutingStyle?: 'orthogonal' | 'polyline' | 'splines') {
   const required = typed.filter((item) => item.strength !== 'preferred');
   const requiredLegacy = legacy.filter((item) => item.strength !== 'preferred');
   const initial = cloneRects(actual);
@@ -4264,29 +4289,65 @@ function resolveTypedGeometry028(typed: SpatialConstraint028[], graph: GraphIR,
 
 /** Keep repaired middle legs outside both endpoint frames. Contacts may lie
  * inside aspect-fitted outer boxes; outward escape legs keep them exact. */
-/** Side exits at a captioned icon glyph's mid-height, nearest side first. */
+/** Cardinal contour exits for free endpoints during route-repair fallback, nearest side first.
+ * Uses the fitted glyph center for captioned icons / BPMN flow objects and the node center
+ * for uncaptioned shapes when an adjacent obstacle blocks the initial side escape. */
 function captionSideExits029(rect: MutableRect, records: Map<string, NodeRecord>, toward: Point):
-  Array<{ point: Point; outward: 'left' | 'right' }> {
+  Array<{ point: Point; outward: 'left' | 'right' | 'up' | 'down' }> {
   const record = records.get(rect.id);
   const symbolId = record && renderSymbolId(record.node, record.notationId, record.catalog);
   const shapeId = symbolId ? catalogSymbol029(symbolId, record?.catalog)?.shape : undefined;
   const shape = shapeId ? catalogShape029(shapeId, record?.catalog) : undefined;
   const ctx = record ? { notationId: record.notationId, symbolId, layoutDirection: record.direction } : undefined;
-  if (!shape || !stencilCaptionHeight028(shape.id, ctx)) return [];
-  const fit = stencilFit028(shape, rect.width, rect.height, ctx);
-  const middle = rect.absolutePosition.y + fit.offsetY + fit.fittedHeight / 2;
-  const exits = (['left', 'right'] as const).flatMap((outward) => {
-    const beyond = { x: outward === 'left' ? rect.absolutePosition.x - 1 : rect.absolutePosition.x + rect.width + 1, y: middle };
-    const point = laneAxisPoint029(rect, beyond, 'y', undefined, records);
+  const frameExits = (frame: { x: number; y: number; width: number; height: number }) => {
+    const midX = rect.absolutePosition.x + frame.x + frame.width / 2;
+    const midY = rect.absolutePosition.y + frame.y + frame.height / 2;
+    const candidates: Array<{ point: Point; outward: 'left' | 'right' | 'up' | 'down' }> = [
+      { point: { x: rect.absolutePosition.x + frame.x, y: midY }, outward: 'left' },
+      { point: { x: rect.absolutePosition.x + frame.x + frame.width, y: midY }, outward: 'right' },
+      { point: { x: midX, y: rect.absolutePosition.y + frame.y }, outward: 'up' },
+      { point: { x: midX, y: rect.absolutePosition.y + frame.y + frame.height }, outward: 'down' },
+    ];
+    return candidates.sort((a, b) => Math.hypot(a.point.x - toward.x, a.point.y - toward.y)
+      - Math.hypot(b.point.x - toward.x, b.point.y - toward.y));
+  };
+  if (isBpmnGatewaySymbol028(symbolId)) {
+    return frameExits(bpmnGatewayFrame028(rect.width, rect.height, record?.direction));
+  }
+  if (isBpmnEventSymbol028(symbolId)) {
+    // Keep BPMN event caption-crossing refusals intact for blocked detours.
+    return [];
+  }
+  if (!record) return [];
+  const hasStencilCaption = Boolean(shape && stencilCaptionHeight028(shape.id, ctx));
+  const fit = hasStencilCaption && shape ? stencilFit028(shape, rect.width, rect.height, ctx) : undefined;
+  const middleX = fit
+    ? rect.absolutePosition.x + fit.offsetX + fit.fittedWidth / 2
+    : rect.absolutePosition.x + rect.width / 2;
+  const middleY = fit
+    ? rect.absolutePosition.y + fit.offsetY + fit.fittedHeight / 2
+    : rect.absolutePosition.y + rect.height / 2;
+  const dirs: ReadonlyArray<'left' | 'right' | 'up' | 'down'> = ['left', 'right', 'up', 'down'];
+  const exits = dirs.flatMap((outward) => {
+    const beyond = outward === 'left'
+      ? { x: rect.absolutePosition.x - 1, y: middleY }
+      : outward === 'right'
+        ? { x: rect.absolutePosition.x + rect.width + 1, y: middleY }
+        : outward === 'up'
+          ? { x: middleX, y: rect.absolutePosition.y - 1 }
+          : { x: middleX, y: rect.absolutePosition.y + rect.height + 1 };
+    const axis = outward === 'left' || outward === 'right' ? 'y' : 'x';
+    const point = laneAxisPoint029(rect, beyond, axis, undefined, records);
     return point ? [{ point, outward }] : [];
   });
-  return exits.sort((a, b) => Math.abs(a.point.x - toward.x) - Math.abs(b.point.x - toward.x));
+  return exits.sort((a, b) => Math.hypot(a.point.x - toward.x, a.point.y - toward.y)
+    - Math.hypot(b.point.x - toward.x, b.point.y - toward.y));
 }
 
 function repairGeneratedRoute028(edge: GraphEdge, route: ResolvedEdgeRoute, graph: GraphIR,
   rects: Map<string, MutableRect>, records: Map<string, NodeRecord>,
   obstacles: Array<{ id: string; x: number; y: number; width: number; height: number }>,
-  routingStyle?: 'orthogonal' | 'polyline', sceneOptions?: SpatialLayoutRequest['proximitySceneOptions']): void {
+  routingStyle?: 'orthogonal' | 'polyline' | 'splines', sceneOptions?: SpatialLayoutRequest['proximitySceneOptions']): void {
   const start = route.sections[0]!.startPoint; const end = route.sections.at(-1)!.endPoint;
   const currentNodes = (nodes: GraphNode[]): GraphNode[] => nodes.map((node) => ({
     ...(records.get(node.id)?.node ?? node),
@@ -4307,7 +4368,7 @@ function repairGeneratedRoute028(edge: GraphEdge, route: ResolvedEdgeRoute, grap
   });
   // Preserve an already clear caption corridor when only its terminal join
   // needs an elbow. Exact edge-label placement keeps the global repair path.
-  if (!edge.labelPlacement) for (const candidate of terminalElbowCandidates(route.sections)) {
+  if (!edge.labelPlacement && routingStyle !== 'splines') for (const candidate of terminalElbowCandidates(route.sections)) {
     if (validateRouteSections(candidate, { sourcePoint: start, targetPoint: end,
       sourceDirection: contacts.sourceDirection, targetDirection: contacts.targetDirection,
       obstacles: [...obstacles, ...captions], routingStyle: routingStyle ?? 'orthogonal' }).length) continue;
@@ -4349,7 +4410,8 @@ function repairGeneratedRoute028(edge: GraphEdge, route: ResolvedEdgeRoute, grap
   const routeWith = (extra: typeof captions) => compactGenerated(routeFixedGeometry({ id: edge.id,
     sourceId: edge.source, targetId: edge.target,
     sourcePoint: terminal.start, targetPoint: terminal.end, sourceDirection: terminal.sourceDirection,
-    targetDirection: terminal.targetDirection, obstacles: [...obstacles, ...captions, ...extra], routingStyle,
+    targetDirection: terminal.targetDirection, obstacles: [...obstacles, ...captions, ...extra],
+    routingStyle: routingStyle === 'splines' ? 'polyline' : routingStyle,
     sourceBounds: { id: edge.source, ...source.absolutePosition, width: source.width, height: source.height },
     targetBounds: { id: edge.target, ...target.absolutePosition, width: target.width, height: target.height },
   }).flatMap((section, index) => index
@@ -4360,7 +4422,7 @@ function repairGeneratedRoute028(edge: GraphEdge, route: ResolvedEdgeRoute, grap
     // A captioned icon's bottom contact cannot leave without crossing its own
     // caption. Try the glyph's side exits for free contacts before refusing.
     if (!(error instanceof RouteGeometryError)) throw error;
-    const opposite = { left: 'right', right: 'left' } as const;
+    const opposite = { left: 'right', right: 'left', up: 'down', down: 'up' } as const;
     const sourceExits = edge.sourcePort ? [] : captionSideExits029(source, records, centre(target));
     const targetExits = edge.targetPort ? [] : captionSideExits029(target, records, centre(source));
     const options = [
@@ -4695,14 +4757,14 @@ function orthogonalizeGeneratedRoute029(edge: GraphEdge, route: ResolvedEdgeRout
   rects: Map<string, MutableRect>, records: Map<string, NodeRecord>,
   obstacles: ReadonlyArray<{ x: number; y: number; width: number; height: number }>,
   others: readonly ResolvedEdgeRoute[], edgesById?: ReadonlyMap<string, GraphEdge>,
-  routingStyle?: 'orthogonal' | 'polyline'): void {
+  routingStyle?: 'orthogonal' | 'polyline' | 'splines'): void {
   const points = route.sections.flatMap((section, index) => index
     ? [...section.bendPoints, section.endPoint] : [section.startPoint, ...section.bendPoints, section.endPoint]);
   if (points.length < 2) return;
   const hasCaptionedIcon = isCaptionedIcon029(edge.source, records) || isCaptionedIcon029(edge.target, records);
   // A 2-point straight segment is a deliberate direct shortcut unless a
   // captioned glyph's off-center contour tilted an orthogonal edge (DRQ-12).
-  if (points.length === 2 && !(routingStyle !== 'polyline' && hasCaptionedIcon)) return;
+  if (points.length === 2 && !(routingStyle !== 'polyline' && routingStyle !== 'splines' && hasCaptionedIcon)) return;
   // An all-diagonal multi-segment route is a deliberate polyline; mixed legs are a broken orthogonal route.
   if (points.length >= 3 && !points.slice(1).some((point, index) => close(point.x, points[index]!.x) || close(point.y, points[index]!.y))) return;
   const source = rects.get(edge.source)!, target = rects.get(edge.target)!;
@@ -4848,12 +4910,12 @@ function orthogonalizeGeneratedRoute029(edge: GraphEdge, route: ResolvedEdgeRout
 /** Final routes are checked after every geometry/constraint adjustment. Only
  * generated bends may be repaired; exact authored vertices are never moved. */
 function validateFinalRoutes028(graph: GraphIR, routes: ResolvedEdgeRoute[],
-  rects: Map<string, MutableRect>, records: Map<string, NodeRecord>, routingStyle?: 'orthogonal' | 'polyline',
-  sceneOptions?: SpatialLayoutRequest['proximitySceneOptions'], authoredRoutingStyle?: 'orthogonal' | 'polyline',
+  rects: Map<string, MutableRect>, records: Map<string, NodeRecord>, routingStyle?: 'orthogonal' | 'polyline' | 'splines',
+  sceneOptions?: SpatialLayoutRequest['proximitySceneOptions'], authoredRoutingStyle?: 'orthogonal' | 'polyline' | 'splines',
   batchRouted = false): void {
   const parallelContactClearance = sceneOptions ? (batchRouted ? 12 : 18) : 0;
-  const authoredStyle = ((graph as SpatialSidecar028).layoutOptions028?.edgeRouting ?? graph.layoutOptions?.edgeRouting)?.toUpperCase();
-  authoredRoutingStyle ??= authoredStyle === 'ORTHOGONAL' ? 'orthogonal' : authoredStyle === 'POLYLINE' ? 'polyline' : undefined;
+  const authoredStyle = (graph as SpatialSidecar028).layoutOptions028?.edgeRouting ?? graph.layoutOptions?.edgeRouting;
+  authoredRoutingStyle ??= normalizeEdgeRoutingStyle0221(authoredStyle);
   routingStyle ??= authoredRoutingStyle;
   const byId = new Map(graph.edges.map((edge) => [edge.id, edge]));
   for (const route of routes) {
@@ -4869,8 +4931,8 @@ function validateFinalRoutes028(graph: GraphIR, routes: ResolvedEdgeRoute[],
         startPoint: unique[0]!, bendPoints: unique.slice(1, -1), endPoint: unique.at(-1)!,
       }];
     }
-    // ELK's layered default is orthogonal; only an explicit polyline style opts out.
-    if (!edge.routeIntent && routingStyle !== 'polyline' && route.sections.length)
+    // ELK's layered default is orthogonal; polyline and splines styles opt out.
+    if (!edge.routeIntent && routingStyle !== 'polyline' && routingStyle !== 'splines' && route.sections.length)
       orthogonalizeGeneratedRoute029(edge, route, rects, records, obstacles, routes, byId, routingStyle);
     let issues = validateRouteSections(route.sections, { obstacles,
       routingStyle: edge.routeIntent ? authoredRoutingStyle : routingStyle,
@@ -5079,14 +5141,16 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
   // the straight segments joining exact authored route vertices.
   const explicitRouting = normalizeLayoutOptions(request.options ?? request.graph.layoutOptions,
     { algorithm: 'layered', direction: 'DOWN' }).effectiveOptions['elk.edgeRouting'];
-  const authoredRoutingStyle = explicitRouting === 'ORTHOGONAL' ? 'orthogonal'
-    : explicitRouting === 'POLYLINE' ? 'polyline' : undefined;
+  const authoredRoutingStyle = normalizeEdgeRoutingStyle0221(explicitRouting);
   const requestedDirection = effectiveOptions?.['elk.direction'] ??
     request.defaults?.direction ?? request.graph.layoutOptions?.direction;
   const direction: LayoutDirection = requestedDirection === 'RIGHT' ||
     requestedDirection === 'LEFT' || requestedDirection === 'UP' ||
     requestedDirection === 'DOWN' ? requestedDirection : 'DOWN';
   const notationId = effectiveGraphNotationId028(request.graph);
+  const graphEdition = typeof request.graph.metadata?.custom?.coralEdition === 'string'
+    ? request.graph.metadata.custom.coralEdition : undefined;
+  const layoutPolicy = resolveLayoutPolicy0221(notationId, graphEdition);
   const records = indexNodes(request.graph.nodes, direction, notationId, request.documentCatalog029);
   if (trace.degrade) degradedRouteSink029.set(records, []);
   for (const edge of request.graph.edges) for (const endpoint of ['source', 'target'] as const) {
@@ -5107,7 +5171,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
     records.get(node.id)!.authoredLabelSize = { width: Math.max(...sizes.map((size) => size.width)),
       height: Math.max(...sizes.map((size) => size.height)) };
   }
-  const bpmnSpine = notationId === 'bpmn' && (!request.candidateLayout || Boolean(request.relayoutCandidate))
+  const bpmnSpine = layoutPolicy.bpmnSpineAlign && (!request.candidateLayout || Boolean(request.relayoutCandidate))
     && (direction === 'DOWN' || direction === 'RIGHT' || direction === 'LEFT')
     && effectiveOptions?.['elk.algorithm'] === 'layered'
     && !(request.graph.constraints?.length)
@@ -5125,7 +5189,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
     ? new Set(request.candidateRankReversedEdgeIds ?? [])
     : new Set([
       ...classGeneralizationRankEdges028(request.graph, notationId),
-      ...(notationId === 'architecture' ? nestedContainerCycleBackEdges0211(request.graph) : []),
+      ...(layoutPolicy.breakNestedContainerCycles ? nestedContainerCycleBackEdges0211(request.graph) : []),
     ]);
   const suppliedOptions = request.options ?? request.graph.layoutOptions;
   // GraphIR's public layoutOptions type has no elkOptions field, but existing
@@ -5133,8 +5197,8 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
   // default instead of replacing the whole authored option record.
   const suppliedElkOptions = (suppliedOptions as LayoutOptionInput | undefined)?.elkOptions;
   const cycleBreaking = 'elk.layered.cycleBreaking.strategy';
-  const useSourceOrderForFeedback = (notationId === 'flowchart' ||
-    notationId === 'sketch' && (direction === 'RIGHT' || direction === 'LEFT')) &&
+  const useSourceOrderForFeedback = (layoutPolicy.modelOrderCycleBreaking === 'always' ||
+    layoutPolicy.modelOrderCycleBreaking === 'horizontal-only' && (direction === 'RIGHT' || direction === 'LEFT')) &&
     !request.candidateLayout && hasDirectedCycle(request.graph) &&
     request.defaults?.elkOptions?.[cycleBreaking] === undefined &&
     suppliedElkOptions?.[cycleBreaking] === undefined;
@@ -5218,7 +5282,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
   // 0.2.14 Slice 20: Align off-spine / cyclic / grouped horizontal BPMN pairs
   // (event or gateway adjacent to a task) by their visual glyph center so
   // single horizontal edges attach dead-center instead of 16px off-center.
-  if ((direction === 'RIGHT' || direction === 'LEFT') && notationId === 'bpmn'
+  if ((direction === 'RIGHT' || direction === 'LEFT') && layoutPolicy.bpmnSpineAlign
     && !typed?.length && !constraints.length && !request.candidateLayout
     && [...records.values()].every(({ node }) => !node.position && !node.pinned && !node.labelPlacement)) {
     const spineSet = horizontalBpmnAligned ? new Set(bpmnSpine) : new Set<string>();
@@ -5292,8 +5356,8 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
     && effectiveOptions['elk.algorithm'] === 'layered'
     && effectiveOptions['elk.edgeRouting'] !== 'POLYLINE' && effectiveOptions['elk.edgeRouting'] !== 'SPLINES'
     && !typed?.length && !constraints.length && !request.candidateLayout
-    && notationId !== 'uml-class' && notationId !== 'bpmn'
-    && (notationId === 'aiml' || notationId === 'data-engineering' || [...records.keys()].some((id) => isCaptionedIcon029(id, records)))
+    && !layoutPolicy.excludeVisualFlowAlign
+    && (layoutPolicy.preferVisualFlowAlign || [...records.keys()].some((id) => isCaptionedIcon029(id, records)))
     && request.graph.nodes.every((n) => !n.position && !n.pinned && !n.children?.length && !n.labelPlacement)
     && request.graph.edges.every((e) => !e.routeIntent && !e.labelPlacement && !isFixedPort(e.source, e.sourcePort) && !isFixedPort(e.target, e.targetPort))
     ? alignVisualFlow0210(request.graph, rects, visualMetrics0210, direction,
@@ -5306,7 +5370,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       && close(rect.width, node.width) && close(rect.height, node.height);
   });
   const flowchartSpineAlign = !visualFlowAlign.aligned && !horizontalBpmnAligned
-    && notationId === 'flowchart'
+    && layoutPolicy.flowchartSpineAlign
     && effectiveOptions['elk.algorithm'] === 'layered'
     && effectiveOptions['elk.edgeRouting'] !== 'POLYLINE' && effectiveOptions['elk.edgeRouting'] !== 'SPLINES'
     && !typed?.length && !constraints.length && !request.candidateLayout
@@ -5359,7 +5423,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       || !close(rect.absolutePosition.y, before.absolutePosition.y);
   });
   const useGeneratedRoutes = !geometryChanged || proximityOnlyChanged;
-  const generatedBpmnGraph = notationId === 'bpmn'
+  const generatedBpmnGraph = layoutPolicy.bpmnSpineAlign
     && !(request.graph.constraints?.length)
     && !(typed?.length)
     && request.graph.nodes.every((node) => !node.position && !node.pinned && !node.children?.length);
@@ -5380,7 +5444,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
   }
   const parallelIds = new Set([...parallel.values()].filter(group => group.length > 1 &&
     group[0]!.source !== group[0]!.target).flatMap(group => group.map(edge => edge.id)));
-  const separatedFeedbackPairs = new Set((notationId === 'flowchart' || notationId === 'sketch')
+  const separatedFeedbackPairs = new Set((layoutPolicy.feedbackRouteMode === 'flowchart' || layoutPolicy.feedbackRouteMode === 'sketch')
     ? [...parallel].filter(([, group]) => group.length > 1 && group.some(edge =>
       horizontalGeneratedFeedbackRoute028(edge, request.graph, rects, records, direction)))
       .map(([key]) => key) : []);
@@ -5398,10 +5462,10 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
           path: `edges.${edge.id}.proximityHint`, subject: { kind: 'edge', id: edge.id } }))] };
   };
   let edges: ResolvedEdgeRoute[];
+  const classSymbols = layoutPolicy.classRankLane
+    ? resolveSymbolIndex(request.graph.nodes, notationId) : undefined;
   try {
     const constrainedPortRoutes = applyGeometryBoundFreePortAttachments(request.graph, rects, records);
-    const classSymbols = notationId === 'uml-class'
-      ? resolveSymbolIndex(request.graph.nodes, notationId) : undefined;
     edges = request.graph.edges.map((edge) => {
       if (edge.routeIntent || constrainedPortRoutes.has(edge.id)) {
         return routeEdge(edge, rects, records, coincidentSides.get(edge.id) ?? 0);
@@ -5410,15 +5474,15 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
         ? resolveEdgeAppearance(edge, classSymbols, notationId, '#000') : undefined;
       const classifierHead = appearance?.source.marker?.kind === 'triangle'
         || appearance?.target.marker?.kind === 'triangle';
-      const feedback = notationId === 'flowchart' || notationId === 'sketch'
+      const feedback = layoutPolicy.feedbackRouteMode === 'flowchart' || layoutPolicy.feedbackRouteMode === 'sketch'
         ? horizontalGeneratedFeedbackRoute028(edge, request.graph, rects, records, direction)
-          ?? (notationId === 'flowchart'
+          ?? (layoutPolicy.feedbackRouteMode === 'flowchart'
             ? feedbackSideRoute(edge, request.graph, rects, records, direction) : undefined)
-        : notationId === 'bpmn'
+        : layoutPolicy.feedbackRouteMode === 'bpmn'
           ? feedbackSideRoute(edge, request.graph, rects, records, direction) : undefined;
-      const branch = (notationId === 'flowchart' || notationId === 'bpmn')
+      const branch = layoutPolicy.downwardBranchMode !== 'none'
         ? clearDownwardBranchRoute(edge, request.graph, candidateEdges.get(edge.id) ?? [],
-          candidateEdges, rects, records, direction, notationId) : undefined;
+          candidateEdges, rects, records, direction, layoutPolicy.downwardBranchMode) : undefined;
       const freeBpmn = generatedBpmnGraph && !edge.sourcePort && !edge.targetPort;
       const sourceRect = rects.get(edge.source)!; const targetRect = rects.get(edge.target)!;
       const sourceCenter = flowObjectCenter028(sourceRect, records);
@@ -5434,9 +5498,9 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
         && (!request.candidateLayout || rankReversed.has(edge.id) || freeBpmn || aligned)
         && (useGeneratedRoutes || horizontalBpmnAligned || freeBpmn || actualAlignedGeometry)
         && (!classifierHead || (rankReversed.has(edge.id) && direction === 'DOWN'))
-        ? directFreeRoute(edge, rects, records, direction, rankReversed.has(edge.id), notationId === 'bpmn', actualAlignedGeometry, isOrthogonalDirect)
+        ? directFreeRoute(edge, rects, records, direction, rankReversed.has(edge.id), layoutPolicy.bpmnSpineAlign, actualAlignedGeometry, isOrthogonalDirect)
         : undefined;
-      const lane = notationId === 'uml-class' && !parallelIds.has(edge.id) && !direct && rankReversed.has(edge.id) && useGeneratedRoutes
+      const lane = layoutPolicy.classRankLane && !parallelIds.has(edge.id) && !direct && rankReversed.has(edge.id) && useGeneratedRoutes
         ? straightClassRankLane(edge, rects, records, direction) : undefined;
       const horizontalDetour = horizontalBpmnAligned && !direct
         ? (() => { try { return horizontalBpmnCorridor028(edge, rects, records); } catch { return undefined; } })()
@@ -5468,7 +5532,7 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
         coincidentSides.get(edge.id) ?? 0,
       );
     });
-    if (notationId === 'block') edges = edges.map((route, index) =>
+    if (layoutPolicy.simplifyBlockFeedback) edges = edges.map((route, index) =>
       simplifyBlockFeedback028(request.graph.edges[index]!, route, request.graph,
         rects, records, direction, candidateEdges));
     request.graph.edges.forEach((edge, index) => {
@@ -5531,21 +5595,20 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       throw error;
     }
   }
-  const is0214Graph = typeof request.graph.metadata?.custom?.coralEdition === 'string' &&
-    /^0\.2\.(?:1[4-9]|[2-9]\d)|^[1-9]|^0\.[3-9]/.test(request.graph.metadata.custom.coralEdition);
-  const authoredRouting0214 = request.graph.layoutOptions?.edgeRouting
+  const authoredRouting0214 = request.options?.edgeRouting
+    ?? request.graph.layoutOptions?.edgeRouting
     ?? (request.graph as { layoutOptions028?: { edgeRouting?: string } }).layoutOptions028?.edgeRouting;
-  const resolvedRoutingStyle0211: 'orthogonal' | 'polyline' | 'splines' =
-    (is0214Graph && !authoredRouting0214 && (notationId === 'block' || notationId === 'architecture' || notationId === 'erd'))
-      ? 'orthogonal'
-      : effectiveOptions['elk.edgeRouting'] === 'POLYLINE' || notationId === 'block' ? 'polyline'
-      : effectiveOptions['elk.edgeRouting'] === 'SPLINES' || notationId === 'sketch' ? 'splines'
-      : 'orthogonal';
+  const resolvedRoutingStyle0211 = resolveEffectiveEdgeRouting0221({
+    notationId,
+    edition: graphEdition,
+    authoredEdgeRouting: authoredRouting0214,
+    elkEdgeRouting: effectiveOptions['elk.edgeRouting'],
+  });
   const hasReservedUserLabel = [...records.values()].some((r) => Boolean(r.reservedLabel029));
   let ranBatchRouter0211 = false;
   if (!typed?.length && !request.candidateLayout && !request.execution?.engine
     && !hasReservedUserLabel
-    && notationId !== 'uml-class'
+    && layoutPolicy.enableBatchRouter
     && rects.size <= 160 && edges.length <= 320
     && effectiveOptions['elk.algorithm'] === 'layered') {
     const infoCache = new Map<string, BatchNodeInfo0211>();
@@ -5643,26 +5706,39 @@ async function resolveSpatialLayoutOnce029(request: SpatialLayoutRequest,
       const p = rec?.node.ports?.find((item) => item.id === pId) as DerivedPort | undefined;
       return Boolean(p?.attachmentClass || (rec?.portIncidence?.get(pId) ?? 0) !== 1);
     };
+    const protectedUmlEnds = new Set<string>();
+    if (layoutPolicy.classRankLane && classSymbols) {
+      for (const edge of request.graph.edges) {
+        const app = resolveEdgeAppearance(edge, classSymbols, notationId, '#000');
+        const isProtectedMarker = (m?: { kind?: string }) => m?.kind === 'triangle' || m?.kind === 'diamond';
+        if (isProtectedMarker(app.source.marker)) protectedUmlEnds.add(`${edge.id}\0source`);
+        if (isProtectedMarker(app.target.marker)) protectedUmlEnds.add(`${edge.id}\0target`);
+      }
+    }
     coordinateBatchRoutes0211({
       graph: request.graph,
       routes: edges,
       rects,
       nodeInfo: getNodeInfo,
       isFixedPort: isSelfLoopPortProtected0220,
+      ...(protectedUmlEnds.size
+        ? { isProtectedEndpoint: (edgeId: string, end: 'source' | 'target') => protectedUmlEnds.has(`${edgeId}\0${end}`) }
+        : {}),
       contourContact,
       direction,
       routingStyle: resolvedRoutingStyle0211,
     });
     if (resolvedRoutingStyle0211 === 'orthogonal' && edges.length > 0) ranBatchRouter0211 = true;
   }
+  const finalRoutingStyle0221 = normalizeEdgeRoutingStyle0221(effectiveOptions['elk.edgeRouting']);
   validateFinalRoutes028(request.graph, edges, rects, records,
-    effectiveOptions['elk.edgeRouting'] === 'ORTHOGONAL' ? 'orthogonal' : effectiveOptions['elk.edgeRouting'] === 'POLYLINE' ? 'polyline' : undefined,
+    finalRoutingStyle0221,
     request.proximitySceneOptions, authoredRoutingStyle, ranBatchRouter0211);
   let labelBounds028: ResolvedLayout['labelBounds028'];
   if (typed?.length) {
     const extra = resolveTypedGeometry028(typed, request.graph, rects, records, edges,
       request.proximitySceneOptions, constraints, direction, proximityBaseline,
-      effectiveOptions['elk.edgeRouting'] === 'ORTHOGONAL' ? 'orthogonal' : effectiveOptions['elk.edgeRouting'] === 'POLYLINE' ? 'polyline' : undefined,
+      finalRoutingStyle0221,
       authoredRoutingStyle);
     edges = extra.edges;
     labelBounds028 = extra.labels;

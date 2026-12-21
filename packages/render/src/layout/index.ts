@@ -54,3 +54,9 @@ export { validateRouteSections, segmentIntersectsBox, RouteGeometryError } from 
 export type { RouteObstacle, RouteGeometryRequirements, RouteGeometryIssue, FixedGeometryRouteRequest } from './routeGeometry.js';
 
 export { routeFixedGeometry } from './routeFixedGeometry.js';
+export {
+  normalizeEdgeRoutingStyle0221,
+  resolveEffectiveEdgeRouting0221,
+  resolveLayoutPolicy0221,
+} from './layoutPolicies.js';
+export type { EffectiveEdgeRouting0221, LayoutPolicy0221 } from './layoutPolicies.js';
