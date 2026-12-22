@@ -453,7 +453,7 @@ interaction fixes.
 | — | Notation-scoped drag-and-drop stencil palette (Step 2) & Craft Hardening | 0.2.20 released | Edition-aware (`0.2.8`/`0.2.14`/`0.2.17` + `My Icons`/`@symbol`) `StencilDock` commits exact `@ (x, y)` in one Undo step; Slice 50/60 visual, routing, and self-loop hardening shipped (`318/318` Chromium E2E). |
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 released | Full Track 1 anti-forking backbone & visual craft plus additive `@coralVersion "0.2.21"` edition (`@graph-ir/core@0.2.5`, Language Spec `1.4.0`, MCP Registry `io.github.coreyt/coral@0.2.21`). |
-| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting, shared mutation design & initial usability loop | 0.2.22 | Source renders reproducibly in PRs with stale-output checks, anchor-aligned visual diffs, internal dogfooding on Coral's own docs, VitePress/Astro embeds, browser payload budgeting against `816 KiB`, shared mutation-kernel design (`coral-plan/1` -> `@coral-viz/language`), optional-`profile` GraphIR `4.0.0` hardening in `@coral-viz/mcp-server`, latest-edition `@coralVersion` templates + unpinned fix diagnostics, and initial uncoached `V1`/`V2`/`V4` sessions (`13`-notation freeze through `0.2.26`). |
+| 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting, shared mutation design & initial usability loop | 0.2.22 released | Official Render GitHub Action, `coral publish`/`diff`/`render --out`, pure-XML anchor-aligned diffs, Remark/VitePress/Astro plugins, internal dogfooding, split `@coral-viz/browser` bundles (`./iife <= 855 KiB`, `./iife-modern <= 816 KiB`, `./viewer <= 15 KiB`, eager ESM `<= 280 KiB`), shared mutation-kernel design + joint fixtures, GraphIR `4.0.0` optional-`profile` guards, `@coralVersion "0.2.21"` scaffolding + unpinned fix diagnostics, uncoached `V1`/`V2`/`V4` kit, and upgraded DOT/PlantUML/Structurizr/Mermaid importers (`13`-notation freeze intact). |
 | 10 | Zero-friction AI / LLM harness adoption, short `coral` CLI, forgiving hints & local `coral serve` workbench | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI + `#10` offline `coral serve` local workbench, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl`, actionable "did you mean" diagnostics + editor autocomplete, Mermaid-in -> Anemone-out editor deep link, and standalone Coral front door alongside optional `tectra + coral`. |
 | 4, 9a | MCP preservation-first semantic edits, additive human-markup ergonomics & source/diagram navigation | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes/comments/pins/routes over stdio with stale-revision rejection; additive human-markup edition eliminates boilerplate (optional/inferred UML sequence/class IDs, concise node shorthand, streamlined default-edition authoring without breaking frozen `0.2.8`–`0.2.21` files); and `#9` bidirectional `Show in Diagram` / `Show in Source` navigation works on large diagrams. |
 | 6, 8b, 9b | Canvas bends, visual sequence editing, Edge + a11y catch-up, dense routing & primary `Show HN` launch | 0.2.26 | `#6` canvas bend gestures and `#9` visual sequence edits compile through the shared mutation kernel and survive save/reopen; `#8b` full Edge + keyboard (`UN-12`/`REQ-C3`) + NVDA/VoiceOver audit passes; dense `25–40+` node cross-group routing (`T5`) is tuned; full uncoached `V1`–`V4` + 8-step human+agent flagship test pass ahead of the primary `Show HN` launch. |
@@ -712,40 +712,44 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.21`):
   `packages/mcp-server/package.json` and a companion `server.json` manifest;
   published `io.github.coreyt/coral@0.2.21` via `mcp-publisher 1.8.41`.
 
-## Planned for 0.2.22
+## Released in 0.2.22
+
+The [closure record](releases/0.2.22/closure.md) binds immutable tag `v0.2.22`
+(`4a02f1a7478d11f676a90ec64118a652f86b4dff`) to product commit
+`f068abd3c6a1fb9769778d58fef00a0e2ab30aa5` (`21/21` CI jobs, 6 npm packages,
+production Pages, and MCP Registry `io.github.coreyt/coral@0.2.22`):
 
 - **Render Action, Markdown/docs integration & anchor-aligned PR review
-  (`#5`, `REQ-F5`):** Ship the official GitHub Action (`.coral` -> `.svg`/ASCII,
-  conformance gate, stale-output check, and anchor-aligned PR visual diff so
-  bounding-box shifts do not trigger noisy full-frame pixel diffs), VitePress /
-  Astro / Remark docs plugins, one documented public example repository, and
-  internal dogfooding on Coral's own `dev/` diagrams.
-- **Browser payload budgeting:** Deliver purposeful browser payload attribution
-  and code-splitting against the `0.2.18` `900 KiB` exemption (`816 KiB`
-  pre-`elkjs@0.12.1` baseline).
-- **Shared mutation-kernel design (`0.2.24` + `0.2.26` prework):** Design the
-  promotion of the pure `coral-plan/1` source-preserving mutation engine out of
-  `@coral-viz/diagram-editor` (`packages/diagram-editor/src/llm/plan/`) into
-  `@coral-viz/language`, along with joint human+agent acceptance fixtures.
-- **MCP GraphIR `4.0.0` optional-`profile` hardening:** Guard
-  `successor.profile?.id` in `packages/mcp-server/src/tools/layout.ts` (line
-  `258`, where `readLayoutGraph` currently throws `TypeError` on valid
-  profileless GraphIR `4.0.0` JSON accepted by `@graph-ir/core@0.2.5`), audit
-  sibling `@coral-viz/mcp-server` GraphIR `4.0.0` `.profile` accesses (such as
-  `layout.ts:198` and other tool handlers), and add regression unit tests for
-  profileless GraphIR `4.0.0` inputs.
-- **`@coralVersion` scaffolding & unpinned-file diagnostics:** Default new-file
-  templates across the editor, CLI scaffolding, and MCP examples to the latest
-  saved-source edition, and emit a clear single-line fix diagnostic whenever an
-  unpinned `.coral` file invokes post-`0.2.8` notations or features.
-- **Initial uncoached human usability cohort (`V1`, `V2`, `V4`):** Run initial
-  uncoached sessions with 3–5 unfamiliar engineers on `0.2.22` so first-5-minute
-  authoring, CLI validation, and PR-handoff friction feeds directly into
-  `0.2.23`–`0.2.26`.
-- **Standing `13`-notation focus guardrail (`0.2.22`–`0.2.26`):** Freeze total
-  notation count at `13` through `0.2.26`, directing all notation craft into
-  depth and authoring ergonomics on flagship everyday notations (`architecture`,
-  `infrastructure`, `erd`, `flowchart`, and `uml-sequence`).
+  (`#5`, `REQ-F5`):** Shipped the official composite Render GitHub Action at
+  root `action.yml` (`action/runner.mjs`), `coral publish`, `coral diff`, and
+  `coral render --out` CLI commands, pure-XML (`saxes`) anchor-aligned SVG
+  diffs (`@coral-viz/render/diff`), zero-extra-dependency Remark, VitePress,
+  and Astro plugins (`@coral-viz/render/{remark,vitepress,astro}`), documented
+  example repo (`examples/repo-publishing/`), and internal dogfooding on
+  Coral's own `dev/diagrams/` and `docs/figures/`.
+- **Browser payload budgeting (`@coral-viz/browser`):** Added bundle
+  attribution (`build/bundle-attribution.json`), lazy ESM code-splitting
+  (eager graph `249.78 KiB <= 280 KiB`), retired the `900 KiB` exemption down
+  to `./iife` `845.70 KiB <= 855 KiB` (`2` WOFF2 faces), shipped slim
+  `./iife-modern` (`757.97 KiB <= 816 KiB`), and added XSS-hardened
+  `./viewer` (`5.87 KiB <= 15 KiB`).
+- **Shared mutation-kernel design (`0.2.24` + `0.2.26` prework):** Authored
+  [shared-mutation-kernel.md](designs/shared-mutation-kernel.md) and executable
+  joint human+agent acceptance fixtures for promoting `coral-plan/1` into
+  `@coral-viz/language`.
+- **MCP GraphIR `4.0.0` optional-`profile` hardening & `@coralVersion`
+  scaffolding:** Guarded optional `profile` accesses across
+  `@coral-viz/mcp-server` and `@coral-viz/render`, defaulted new-file templates
+  to `@coralVersion "0.2.21"`, and added single-line `add`/`change`
+  `@coralVersion "0.2.21"` fix diagnostics while preserving frozen `0.2.8`
+  documents.
+- **Initial uncoached human usability cohort kit (`V1`, `V2`, `V4`):** Added
+  the ready-to-run uncoached kit and Tier 1 recording sheets under
+  `dev/releases/0.2.22/usability/`.
+- **Foreign diagram importers & editable `.coral` transpilers:** Upgraded
+  Graphviz DOT, PlantUML, Mermaid v11.3+ / `architecture-beta`, and additive
+  Structurizr importers plus `transpileDotToCoral`,
+  `transpilePlantUmlToCoral`, and `transpileStructurizrToCoral`.
 
 ## Planned for 0.2.23
 

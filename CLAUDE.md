@@ -8,17 +8,17 @@ the [roadmap](dev/ROADMAP.md), and the [active plan](PLAN.md) as the current
 project authorities. `PLAN.md` names the active release and links its release
 plan.
 
-Coral **0.2.21 is the latest published baseline**
-([closure record](dev/releases/0.2.21/closure.md), immutable tag `v0.2.21`,
-building on `0.2.20`'s immutable
-[closure record](dev/releases/0.2.20/closure.md)). Next planned release work
-targets **0.2.22** (see [ROADMAP.md](dev/ROADMAP.md) and
-[PLAN.md](PLAN.md)); browser payload measurement and code-splitting sit in
-**0.2.22** while `0.2.21` retains the owner-approved `900 KiB` (`921,600 B`,
-`2026-12-03` exemption for `elkjs@0.12.1`) browser IIFE gzip-9 ceiling.
-Package version `0.2.21` identifies the released baseline and is independent
-of Language Specification 1.4.0 and saved-source editions `0.2.8`, `0.2.9`,
-`0.2.14`, `0.2.17`, and `0.2.21` (plus frozen catalogs).
+Coral **0.2.22 is the latest published baseline**
+([closure record](dev/releases/0.2.22/closure.md), immutable tag `v0.2.22`,
+building on `0.2.21`'s immutable
+[closure record](dev/releases/0.2.21/closure.md)). Next planned release work
+targets **0.2.23** (see [ROADMAP.md](dev/ROADMAP.md) and [PLAN.md](PLAN.md));
+`0.2.22` retired the `900 KiB` browser exemption via split ESM (eager graph
+`<= 280 KiB`), tightened full `./iife` (`<= 855 KiB`), slim `./iife-modern`
+(`<= 816 KiB`), and ultra-light `./viewer` (`<= 15 KiB`). Package version
+`0.2.22` identifies the released baseline and is independent of Language
+Specification 1.4.0 and saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
+`0.2.17`, and `0.2.21` (plus frozen catalogs).
 
 Published releases are immutable. Coral uses a two-stage release branch flow:
 pre-candidate development runs on `dev/<version>` in
