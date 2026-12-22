@@ -220,9 +220,15 @@ describe('Markdown/Docs Plugins (@coral-viz/render/{remark,vitepress,astro})', (
           resolveExternalCoralSource('./notes.txt', { baseDir }),
         ).rejects.toThrow(/only \.coral/i);
 
-        // Rejected: absolute path
+        // Rejected: absolute paths (native OS, POSIX, and Windows drive-letter)
         await expect(
           resolveExternalCoralSource(insideCoral, { baseDir }),
+        ).rejects.toThrow(/absolute/i);
+        await expect(
+          resolveExternalCoralSource('/etc/coral/inside.coral', { baseDir }),
+        ).rejects.toThrow(/absolute/i);
+        await expect(
+          resolveExternalCoralSource('C:\\Windows\\Temp\\inside.coral', { baseDir }),
         ).rejects.toThrow(/absolute/i);
 
         // Rejected: remote URL

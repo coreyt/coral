@@ -107,11 +107,11 @@ async function verifyIntegratedApi(site, manifest, identity) {
   const counts = await verifyApiDocs028(api);
   assert(counts.htmlPages > 700);
   const inventory = JSON.parse(await readFile(join(api, 'inventory.json'), 'utf8'));
-  // My Icons adds the reviewed artwork-import public entry.
-  assert.equal(inventory.length, 18);
+  // 0.2.22 adds @coral-viz/render/{diff,remark,vitepress,astro} and @coral-viz/browser/{iife-modern,viewer}.
+  assert.equal(inventory.length, 24);
   const model = JSON.parse(await readFile(join(api, 'reflection.json'), 'utf8'));
   const module = name => model.children.find(child => child.name === name);
-  assert.equal(model.children.length, 16);
+  assert.equal(model.children.length, 21);
   const language = module('@coral-viz/language');
   const alias = language.children.find(child => child.name === 'parse');
   const named = language.children.find(child => child.name === 'parseDocument028');

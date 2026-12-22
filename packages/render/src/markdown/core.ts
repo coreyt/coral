@@ -909,6 +909,14 @@ export async function resolveExternalCoralSource(
   options: Pick<CoralMarkdownPluginOptions, 'resolveSource' | 'baseDir'>,
   filePath?: string,
 ): Promise<string> {
+  if (!options.resolveSource) {
+    const trimmed = sourceRef.trim();
+    if (trimmed.startsWith('/') || trimmed.startsWith('\\') || /^[A-Za-z]:[\\/]/.test(trimmed)) {
+      throw new Error(
+        `Refusing to load external Coral source "${trimmed}": absolute paths are not permitted.`,
+      );
+    }
+  }
   const safeRef = validateCoralSourceHref(sourceRef);
   if (options.resolveSource) {
     return options.resolveSource(safeRef, { filePath, baseDir: options.baseDir });
