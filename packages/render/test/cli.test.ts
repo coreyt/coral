@@ -377,10 +377,10 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
     expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json', '--strict'], strictJson.io)).toBe(1);
     expect(strictJson.getStdout()).toBe('');
 
-    // Non-Top-5 Mermaid with a matching Coral notation falls back to GraphIR 3
-    const arch = createMemoryIo('architecture-beta\n  service api(server)[API]\n  service db(database)[DB]\n  api:R --> L:db\n');
-    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], arch.io), arch.getStderr()).toBe(0);
-    expect(JSON.parse(arch.getStdout()).version).toBe('3.0.0');
+    // Non-transpiled Mermaid with a matching Coral notation falls back to GraphIR 3
+    const block = createMemoryIo('block-beta\n  A["Frontend"] --> B["Backend"]\n');
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], block.io), block.getStderr()).toBe(0);
+    expect(JSON.parse(block.getStdout()).version).toBe('3.0.0');
 
     // Mermaid types without a matching native Coral notation are refused cleanly
     const timeline = createMemoryIo('timeline\n  title Roadmap\n  2026 : Launch\n');

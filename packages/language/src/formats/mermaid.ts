@@ -395,15 +395,12 @@ function parseFlowchart(
       continue;
     }
 
-    // Flowchart direction/styling directives
+    // Flowchart direction directive
     if (/^direction\s+(TB|TD|BT|LR|RL)$/i.test(line)) {
       if (subgraphStack.length === 0) {
         const d = line.split(/\s+/)[1]?.toUpperCase();
         if (d && directionMap[d]) layoutOptions.direction = directionMap[d];
       }
-      continue;
-    }
-    if (/^(?:classDef|class|style|linkStyle|click)\s/i.test(line)) {
       continue;
     }
 
