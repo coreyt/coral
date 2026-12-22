@@ -787,6 +787,14 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.22`):
   Coral `100%` standalone with zero Tectra dependency at the ad-hoc entry point,
   while positioning `tectra + coral` as a separate optional integration for
   policy-gated, receipt-verified architecture-as-code and repo-sync workflows.
+- **Release-engineering carry-forwards from `0.2.22`
+  ([retrospective](releases/0.2.22/retrospective.md)):** Require local
+  `test:online-delivery:integration` and a Windows path-safety audit
+  (`globSync` normalization and `C:\...` drive-letter handling) before pushing
+  `release/0.2.23`, commit at every green slice boundary, evaluate GitHub
+  Actions OIDC (`mcp-publisher login github-oidc`) for automated MCP Registry
+  publication, and feed `0.2.22` uncoached `V1`/`V2`/`V4` cohort findings into
+  CLI/MCP ergonomics before freezing `0.2.23` contracts.
 
 ## Planned for 0.2.24
 
