@@ -6487,7 +6487,7 @@ class Order {
     it.each([
       ['Mermaid', 'diagram.mmd', 'flowchart LR\nA[Alpha] --> B[Beta]', 'A'],
       ['DOT', 'diagram.dot', 'digraph G { a -> b }', 'a'],
-      ['PlantUML', 'diagram.puml', '@startuml\nA -> B : hi\n@enduml', 'a'],
+      ['PlantUML', 'diagram.puml', '@startuml\ncomponent A\ncomponent B\nA --> B : hi\n@enduml', 'a'],
     ] as const)('keeps raw %s source when a canvas move is attempted', async (_format, name, source, nodeId) => {
       const { result } = await ready();
       act(() => { result.current.header.onOpenFile({ name, text: source }); });

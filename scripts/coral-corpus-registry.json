@@ -577,6 +577,8 @@
         ]
       }
     },
+    {"id": "dev-diagrams", "match": "dev/diagrams/*.coral", "mode": "installed-028"},
+    {"id": "repo-publishing-examples", "match": "examples/repo-publishing/diagrams/*.coral", "mode": "installed-028"},
     {"id": "docs-figures", "match": "docs/figures/**", "mode": "excluded", "reason": "published figure source, not a corpus"},
     {"id": "dev-history", "match": "dev/**/*.md", "mode": "excluded", "reason": "plans and history, not corpora"}
   ]

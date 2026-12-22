@@ -348,7 +348,7 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
     expect(mixedLoss.getStderr()).toContain('1 semantic, 1 layout, 1 cosmetic');
   });
 
-  it('unifies coral convert --from mermaid --to json with --to coral | --from coral --to json across Top-5 diagrams and falls back for timeline', async () => {
+  it('unifies coral convert --from mermaid --to json with --to coral | --from coral --to json across Top-5 diagrams, falls back for architecture-beta, and refuses timeline', async () => {
     const cases: Array<{ name: string; input: string; extraArgs: string[] }> = [
       { name: 'flowchart', input: 'flowchart LR\n  A[Alpha] --> B[Beta]\n', extraArgs: [] },
       { name: 'sequence', input: 'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi\n', extraArgs: [] },
@@ -377,10 +377,16 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
     expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json', '--strict'], strictJson.io)).toBe(1);
     expect(strictJson.getStdout()).toBe('');
 
-    // Non-Top-5 fallback
+    // Non-Top-5 Mermaid with a matching Coral notation falls back to GraphIR 3
+    const arch = createMemoryIo('architecture-beta\n  service api(server)[API]\n  service db(database)[DB]\n  api:R --> L:db\n');
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], arch.io), arch.getStderr()).toBe(0);
+    expect(JSON.parse(arch.getStdout()).version).toBe('3.0.0');
+
+    // Mermaid types without a matching native Coral notation are refused cleanly
     const timeline = createMemoryIo('timeline\n  title Roadmap\n  2026 : Launch\n');
-    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], timeline.io)).toBe(0);
-    expect(JSON.parse(timeline.getStdout()).version).toBe('3.0.0');
+    expect(await runCoralCli(['convert', '--from', 'mermaid', '--to', 'json'], timeline.io)).toBe(1);
+    expect(timeline.getStdout()).toBe('');
+    expect(timeline.getStderr()).toContain('mermaid.diagram.unsupported');
   });
 
   it('renders 0.2.21 uml-state behaviors through the CLI display seam', async () => {

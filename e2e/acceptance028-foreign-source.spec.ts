@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { downloadFromPalette, expectBlockedPaletteCommand, openBuffer, openSavedDocument, saveWorkspace, startCleanEditor,
   waitForEditorSettled } from './support/user-journey.js';
 
-for (const [format, name, text, firstId, secondId] of [
-  ['mermaid', 'flow.mmd', 'flowchart LR\n  A[Alpha] --> B[Beta]', 'A', 'B'],
-  ['dot', 'connections.dot', 'digraph G { a -> b }', 'a', 'b'],
-  ['plantuml', 'messages.puml', '@startuml\nA -> B : hi\n@enduml', 'a', 'b'],
+for (const [format, name, text, firstId, secondId, renderedSelector] of [
+  ['mermaid', 'flow.mmd', 'flowchart LR\n  A[Alpha] --> B[Beta]', 'A', 'B', '[data-coral-scene-node="A"]'],
+  ['dot', 'connections.dot', 'digraph G { a -> b }', 'a', 'b', '[data-coral-scene-node="a"]'],
+  ['plantuml', 'messages.puml', '@startuml\nA -> B : hi\n@enduml', 'A', 'B', '[data-coral-sequence-participant="A"]'],
 ] as const) {
   test(`${format} source stays exact through browser save and reopen`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -15,7 +15,7 @@ for (const [format, name, text, firstId, secondId] of [
     await expect(editor).toHaveValue(text);
     await expect(page.getByLabel('Source format')).toHaveText(format === 'dot' ? 'DOT source'
       : format === 'plantuml' ? 'PlantUML source' : 'Mermaid source');
-    await expect(page.locator(`[data-coral-scene-node="${firstId}"]`)).toBeVisible();
+    await expect(page.locator(renderedSelector)).toBeVisible();
     await waitForEditorSettled(page);
     const exported = JSON.parse((await downloadFromPalette(page, 'Export Graph-IR')).bytes.toString('utf8'));
     expect(exported.nodes.map((node: { id: string }) => node.id)).toEqual(expect.arrayContaining([firstId, secondId]));
