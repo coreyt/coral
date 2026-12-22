@@ -5,6 +5,65 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.22
+
+Release `0.2.22` builds directly on `0.2.21` while keeping all `13` notations
+and frozen saved-source editions (`0.2.8`–`0.2.21`) intact.
+
+### Added
+
+- Reproducible repository publishing and anchor-aligned PR review (`#5`,
+  `REQ-F5`, `UN-14`): official composite Render GitHub Action at root
+  `action.yml` (`action/runner.mjs`), `coral publish`, `coral diff`, and
+  `coral render --out` CLI commands, pure-XML (`saxes`) anchor-aligned SVG
+  diffing (`@coral-viz/render/diff`), zero-extra-dependency Markdown/docs
+  plugins (`@coral-viz/render/remark`, `@coral-viz/render/vitepress`,
+  `@coral-viz/render/astro`), documented public example repository layout
+  (`examples/repo-publishing/`), and internal dogfooding on Coral's own `dev/`
+  and `docs/` diagrams.
+- Browser payload attribution and purposeful code-splitting
+  (`@coral-viz/browser`): per-bucket `build/bundle-attribution.json`, root ESM
+  lazy-chunk splitting (`<= 280 KiB` eager graph; on-demand `elkjs`, `Caveat`,
+  `layout`, and `textRenderer`), slim zero-fetch `@coral-viz/browser/iife-modern`
+  (`<= 816 KiB` gzip-9), ultra-light pre-rendered `@coral-viz/browser/viewer`
+  (`<= 15 KiB` gzip-9 with nested ShadowRoot XSS isolation), and
+  `"sideEffects"` declarations on `@coral-viz/language` and `@coral-viz/render`.
+- Shared mutation-kernel promotion design (`dev/designs/shared-mutation-kernel.md`)
+  and executable joint human+agent acceptance fixtures (`coral-plan/1` ->
+  `@coral-viz/language/plan` prework for `0.2.24`–`0.2.26`).
+- Ready-to-run uncoached human usability cohort kit (`V1`, `V2`, `V4`) and
+  Tier 1 recording sheets under `dev/releases/0.2.22/usability/`.
+- Expanded foreign-format importers and deterministic editable `.coral`
+  transpilers (`@coral-viz/language`): upgraded Graphviz DOT (`strict`,
+  chained edges, subgraphs, ports, records/HTML tables, extended shapes),
+  PlantUML (`architecture` macros, `uml-sequence`, `uml-class`, `uml-state`,
+  `erd`, typed `0.2.21` behaviors/pseudostates/lost-found), additive
+  `parseStructurizr`, Mermaid v11.3+ expanded node shapes/edge IDs/inline links
+  and `architecture-beta` editable transpilation, plus `transpileDotToCoral`,
+  `transpilePlantUmlToCoral`, and `transpileStructurizrToCoral`.
+
+### Fixed
+
+- Guarded optional `profile` accesses for valid profileless GraphIR `4.0.0`
+  inputs across `@coral-viz/mcp-server` (`layout.ts`) and `@coral-viz/render`
+  (`successorSequenceDisplay028`, `successorSourceDisplay028`,
+  `sourceSemanticCapabilities028`).
+- Added single-line `add` vs. `change` `@coralVersion "0.2.21"` fix diagnostics
+  when unpinned or under-pinned `.coral` files invoke post-`0.2.8` notations or
+  features while preserving frozen `0.2.8` parsing and catalog SHA-256 digests.
+
+### Changed
+
+- Defaulted new-file templates in the editor (`Welcome -> Blank`), MCP
+  `coral_generate` (when `edition` is omitted), and editor LLM defaults to
+  `@coralVersion "0.2.21"`.
+- Retired the `900 KiB` `@coral-viz/browser` full IIFE exemption down to
+  `<= 855 KiB` gzip-9 (`2` WOFF2 faces, `0` runtime fetches) while shipping
+  `./iife-modern` under `<= 816 KiB`.
+- Refused Mermaid diagram kinds without native Coral notations (`timeline`,
+  `packet-beta`, `kanban`) and PlantUML `usecase` cleanly rather than emitting
+  degraded lossy fallbacks.
+
 ## 0.2.21
 
 Release `0.2.21` builds directly on `0.2.20` and adopts `@graph-ir/core@0.2.5`.
