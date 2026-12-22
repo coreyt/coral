@@ -22,7 +22,9 @@ const STARTER_SENTINEL_IDS = [
 
 describe('starter icon pack isolation', () => {
   it('keeps static starter-pack JSON imports out of editor entry and non-lazy modules', () => {
-    const sourceFiles = globSync('**/*.{ts,tsx}', { cwd: editorSrc }).sort();
+    const sourceFiles = globSync('**/*.{ts,tsx}', { cwd: editorSrc })
+      .map((file) => file.replaceAll('\\', '/'))
+      .sort();
     for (const rel of sourceFiles) {
       const content = readFileSync(resolve(editorSrc, rel), 'utf8');
       if (rel === 'starterPacks/index.ts') {

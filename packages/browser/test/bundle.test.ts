@@ -118,7 +118,9 @@ beforeAll(() => {
   iife = readFileSync(IIFE, 'utf8');
   modernIife = readFileSync(MODERN_IIFE, 'utf8');
   viewer = readFileSync(VIEWER, 'utf8');
-  chunkFiles = globSync('chunks/*.js', { cwd: dist }).sort();
+  chunkFiles = globSync('chunks/*.js', { cwd: dist })
+    .map((file) => file.replaceAll('\\', '/'))
+    .sort();
   allEsmFiles = new Map([
     ['coral-browser.js', esm],
     ...chunkFiles.map((file): [string, string] => [file, readFileSync(resolve(dist, file), 'utf8')]),
@@ -471,7 +473,9 @@ describe('ultra-light viewer artifact (./viewer)', () => {
 
 describe('package artifacts', () => {
   it('emits only expected bundles/chunks as JavaScript and self-contained declarations', () => {
-    const jsFiles = globSync('**/*.js', { cwd: dist }).sort();
+    const jsFiles = globSync('**/*.js', { cwd: dist })
+      .map((file) => file.replaceAll('\\', '/'))
+      .sort();
     const topLevelJs = jsFiles.filter((file) => !file.includes('/'));
     expect(topLevelJs).toEqual([
       'coral-browser.iife.js',
@@ -483,7 +487,7 @@ describe('package artifacts', () => {
     expect(nestedJs.length).toBeGreaterThanOrEqual(4);
     for (const file of nestedJs) expect(file.startsWith('chunks/'), file).toBe(true);
 
-    const declarations = globSync('**/*.d.ts', { cwd: dist });
+    const declarations = globSync('**/*.d.ts', { cwd: dist }).map((file) => file.replaceAll('\\', '/'));
     expect(declarations).toContain('index.d.ts');
     expect(declarations).toContain('viewer.d.ts');
     for (const file of declarations) {
