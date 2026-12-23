@@ -130,7 +130,14 @@ function sendJson(
   if (closeSocketFor) {
     res.setHeader('Connection', 'close');
     res.once('finish', () => {
-      closeSocketFor.socket?.destroy();
+      const sock = closeSocketFor.socket;
+      if (!sock || sock.destroyed) return;
+      sock.end();
+      const timer = setTimeout(() => {
+        if (!sock.destroyed) sock.destroy();
+      }, 500);
+      timer.unref();
+      sock.once('close', () => clearTimeout(timer));
     });
   }
   res.end(JSON.stringify(payload));

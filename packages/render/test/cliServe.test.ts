@@ -58,6 +58,7 @@ async function rawRequest(options: {
 }): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }> {
   return new Promise((resolve, reject) => {
     let settled = false;
+    let responseStarted = false;
     const req = http.request(
       {
         hostname: '127.0.0.1',
@@ -67,9 +68,11 @@ async function rawRequest(options: {
         headers: options.headers,
       },
       (res) => {
+        responseStarted = true;
         const chunks: Buffer[] = [];
         res.on('data', (chunk: Buffer) => chunks.push(chunk));
         res.on('end', () => {
+          if (settled) return;
           settled = true;
           resolve({
             status: res.statusCode ?? 0,
@@ -80,7 +83,10 @@ async function rawRequest(options: {
       },
     );
     req.on('error', (err) => {
-      if (!settled) reject(err);
+      if (!settled && !responseStarted) {
+        settled = true;
+        reject(err);
+      }
     });
     if (options.chunkedBody) {
       for (const chunk of options.chunkedBody) {
