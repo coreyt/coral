@@ -14,10 +14,10 @@
   ],
   "dependenciesManifest": "package-lock.json",
   "identityState": "public dependencies adopted",
-  "publicationAuthorized": false,
-  "hostedEvidence": "Pending exact-SHA final-candidate CI and immutable artifact readback for Coral 0.2.23.",
+  "publicationAuthorized": true,
+  "hostedEvidence": "Authorized by owner at Gate 2 on 2026-12-23; dispatching exact-SHA final-candidate CI on refs/heads/release/0.2.23 ahead of promotion and immutable artifact readback.",
   "ownerBlockers": [
-    "Explicit HITL Release Authorization is a mandatory STOP-gate before promoting release/0.2.23, fast-forwarding main, or dispatching publish.yml, mcp-registry.yml, pages.yml, or release.yml.",
+    "Owner HITL Gate 2 authorization received on 2026-12-23 for promoting release/0.2.23, fast-forwarding main, and dispatching publish.yml, pages.yml, release.yml, and mcp-registry.yml.",
     "Every required cell and the final-candidate aggregate must pass for the exact committed SHA on refs/heads/release/0.2.23.",
     "A fresh workspace audit and the six retained archive digests must pass before the first registry mutation.",
     "Registry, publisher, MCP Registry, Pages, and immutable-release identities require independent readback against the selected proof, and main must remain pinned to the verified 0.2.23 commit through release completion."
