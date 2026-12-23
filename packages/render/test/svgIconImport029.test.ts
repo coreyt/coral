@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { optimize } from 'svgo/browser';
 import { prepareSvgIconImport029 } from '../src/artwork/svgIconImport029.js';
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
 describe('bounded icon import', () => {
@@ -61,4 +62,14 @@ it('discloses nonvisual removals and refuses external stylesheet instructions', 
   expect(result.notices.join(' ')).toMatch(/comment/);
   expect(result.notices.join(' ')).toMatch(/title/);
   expect(() => prepareSvgIconImport029('<?xml-stylesheet href="https://example.com/art.css"?>' + svg('<path d="M2 2h4v4z"/>'))).toThrow(/instruction/i);
+});
+
+it('optimizes <style> selector SVG via svgo/browser cleanly', () => {
+  const optimized = optimize(
+    svg('<style>.accent{fill:#ff0000}.unused{fill:#00ff00}</style><rect class="accent" x="2" y="2" width="20" height="20"/>'),
+  );
+  expect(optimized.data).toContain('<svg');
+  expect(optimized.data).toMatch(/fill[:=]"?(?:#f00|#ff0000|red)"?/i);
+  expect(optimized.data).not.toContain('.unused');
+  expect(optimized.data).not.toContain('<style');
 });

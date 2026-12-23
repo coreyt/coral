@@ -360,12 +360,32 @@ export interface SymbolRegistry {
 }
 
 /**
+ * Edition-aware vocabulary snapshot for a notation: admitted type words,
+ * symbols, variants, valid bracket relations, and container kinds.
+ *
+ * `nodeTypes`, `relations`, and `containerTypes` are sorted ascending;
+ * `symbolVariants[symbolId]` preserves symbol definition order.
+ * `typeWordMap` and `symbolVariants` are null-prototype frozen records.
+ */
+export interface NotationVocabulary {
+  readonly notationId: string;
+  readonly edition: string;
+  readonly nodeTypes: readonly string[];
+  readonly typeWordMap: Readonly<Record<string, string>>;
+  readonly symbols: readonly string[];
+  readonly symbolVariants: Readonly<Record<string, readonly string[]>>;
+  readonly relations: readonly string[];
+  readonly containerTypes: readonly string[];
+}
+
+/**
  * Notation registry for looking up notation definitions
  */
 export interface NotationRegistry {
   get(id: string): NotationDefinition | undefined;
   getAll(): NotationDefinition[];
   has(id: string): boolean;
+  getVocabulary(notationId: string, edition?: string): NotationVocabulary | undefined;
 }
 
 

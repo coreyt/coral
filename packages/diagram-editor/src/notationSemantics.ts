@@ -1,7 +1,5 @@
 import {
   approvedNotationTypeWords028,
-  getEditionSymbols0221,
-  getNotationTypeWordMap0221,
   installedCatalogSnapshotForEdition,
   notationRegistry,
   resolveNotationNode028,
@@ -209,14 +207,15 @@ interface EditionSemantics {
 const semanticsCache = new Map<string, EditionSemantics>();
 
 function buildSemantics(notation: string, edition: string): EditionSemantics | undefined {
-  if (!notationRegistry.has(notation)) return undefined;
-  const cacheKey = `${notation}@${edition}`;
+  const vocabulary = notationRegistry.getVocabulary(notation, edition);
+  if (!vocabulary) return undefined;
+  const cacheKey = `${vocabulary.notationId}@${vocabulary.edition}`;
   const cached = semanticsCache.get(cacheKey);
   if (cached) return cached;
 
-  const id = notation as NotationType;
-  const catalogWords = getNotationTypeWordMap0221(notation, edition);
-  const admits0214 = editionAdmits0214(edition);
+  const id = vocabulary.notationId as NotationType;
+  const catalogWords = vocabulary.typeWordMap;
+  const admits0214 = editionAdmits0214(vocabulary.edition);
   const typeSymbols: Record<string, string> = {};
 
   if (id === 'erd' && !admits0214) {
@@ -228,7 +227,7 @@ function buildSemantics(notation: string, edition: string): EditionSemantics | u
   Object.assign(typeSymbols, catalogWords);
 
   const symbolTypes: Record<string, string> = {};
-  const admittedSymbols = new Set(getEditionSymbols0221(notation, edition));
+  const admittedSymbols = new Set(vocabulary.symbols);
 
   // Prefer canonical catalog words (excluding `group` when a symbol has a more specific word).
   for (const [word, symbolId] of Object.entries(catalogWords)) {

@@ -9,9 +9,20 @@ import type {
   ConnectionRule,
   NotationDefinition,
   NotationRegistry,
+  NotationVocabulary,
   SymbolDefinition,
 } from '../types.js';
-import { editionAdmits0214, editionAdmits0217, editionAdmits0221, HEADER_MANIFEST_028 } from '@coral-viz/language';
+import {
+  CAMEL_RELATION_MAP_0214,
+  editionAdmits0214,
+  editionAdmits0217,
+  editionAdmits0221,
+  editionAdmitsUserSymbols029,
+  HEADER_MANIFEST_028,
+  isContainerKind028,
+  KNOWN_RELATIONS_0214,
+  SEQUENCE_MESSAGE_TOKENS,
+} from '@coral-viz/language';
 import { symbolRegistry } from '../symbols/index.js';
 import { shapeRegistry } from '../shapes/index.js';
 import { glyphRegistry } from '../glyphs/index.js';
@@ -631,6 +642,171 @@ export function resolveNotationNode028(
   return resolveNodeInterpretation028(node, catalog ?? snapshotFor(notation));
 }
 
+const RETIRED_CHEN_ERD_RELATIONS_0214 = new Set(['attribute', 'inheritance']);
+const EXTRA_CONTAINER_CANDIDATES = ['namespace', 'resourceGroup'] as const;
+const vocabularyCache = new Map<string, NotationVocabulary>();
+
+function normalizeVocabularyEdition(edition?: string): '0.2.8' | '0.2.9' | '0.2.14' | '0.2.17' | '0.2.21' {
+  if (edition === undefined || editionAdmits0221(edition)) return '0.2.21';
+  if (editionAdmits0217(edition)) return '0.2.17';
+  if (editionAdmits0214(edition)) return '0.2.14';
+  if (editionAdmitsUserSymbols029(edition)) return '0.2.9';
+  return '0.2.8';
+}
+
+function getEditionRelations(
+  notation: NotationDefinition,
+  edition: '0.2.8' | '0.2.9' | '0.2.14' | '0.2.17' | '0.2.21',
+): readonly string[] {
+  const admits0214 = editionAdmits0214(edition);
+  const admits0217 = editionAdmits0217(edition);
+  const admits0221 = editionAdmits0221(edition);
+  if (notation.id === 'infrastructure' && !admits0214) return Object.freeze([]);
+
+  const camelMap = CAMEL_RELATION_MAP_0214[notation.id];
+  const reverseCamel = new Map<string, string>();
+  if (camelMap) {
+    for (const [camel, hyphenated] of Object.entries(camelMap)) {
+      reverseCamel.set(hyphenated, camel);
+    }
+  }
+
+  const relations = new Set<string>();
+  const addStyleKeys = (
+    styles: Record<string, unknown> | undefined,
+    allowCamelMap: boolean,
+    skipRetiredErd: boolean,
+  ): void => {
+    if (!styles) return;
+    for (const key of Object.keys(styles)) {
+      if (skipRetiredErd && RETIRED_CHEN_ERD_RELATIONS_0214.has(key)) continue;
+      if (key.includes('-')) {
+        if (allowCamelMap) {
+          const camel = reverseCamel.get(key);
+          if (camel) relations.add(camel);
+        } else if (notation.id === 'data-engineering' && key === 'batch-flow') {
+          relations.add('batchFlow');
+        }
+        continue;
+      }
+      relations.add(key);
+    }
+  };
+
+  if (!admits0214) {
+    addStyleKeys(notation.edgeStyles, false, false);
+    if (notation.id === 'uml-sequence') {
+      for (const token of Object.keys(SEQUENCE_MESSAGE_TOKENS)) {
+        relations.add(token);
+      }
+    }
+    return Object.freeze([...relations].sort());
+  }
+
+  const known = KNOWN_RELATIONS_0214[notation.id];
+  if (known) {
+    for (const token of known) {
+      if (!token.includes('-')) relations.add(token);
+    }
+  }
+  addStyleKeys(notation.edgeStyles, true, notation.id === 'erd');
+  if (admits0217) addStyleKeys(notation.edgeStyles0217, true, false);
+  if (admits0221) addStyleKeys(notation.edgeStyles0221, true, false);
+
+  const baseStyles = notation.edgeStyles ?? {};
+  const styles0217 = notation.edgeStyles0217 ?? {};
+  if (!admits0217 && notation.edgeStyles0217) {
+    for (const key of Object.keys(notation.edgeStyles0217)) {
+      if (!Object.prototype.hasOwnProperty.call(baseStyles, key)) {
+        relations.delete(reverseCamel.get(key) ?? key);
+      }
+    }
+  }
+  if (!admits0221 && notation.edgeStyles0221) {
+    for (const key of Object.keys(notation.edgeStyles0221)) {
+      if (
+        !Object.prototype.hasOwnProperty.call(baseStyles, key) &&
+        !Object.prototype.hasOwnProperty.call(styles0217, key)
+      ) {
+        relations.delete(reverseCamel.get(key) ?? key);
+      }
+    }
+  }
+  if (notation.id === 'uml-sequence' && !admits0221) {
+    relations.delete('lost');
+    relations.delete('found');
+  }
+
+  return Object.freeze([...relations].sort());
+}
+
+function getEditionContainerTypes(
+  notationId: string,
+  edition: '0.2.8' | '0.2.9' | '0.2.14' | '0.2.17' | '0.2.21',
+  nodeTypes: readonly string[],
+): readonly string[] {
+  const admits0214 = editionAdmits0214(edition);
+  if (notationId === 'infrastructure' && !admits0214) return Object.freeze([]);
+  const admits0217 = editionAdmits0217(edition);
+  const admits0221 = editionAdmits0221(edition);
+  const candidates = new Set<string>(['group', ...nodeTypes, ...EXTRA_CONTAINER_CANDIDATES]);
+  const containers: string[] = [];
+  for (const candidate of candidates) {
+    if (isContainerKind028(notationId, candidate, admits0214, admits0217, admits0221)) {
+      containers.push(candidate);
+    }
+  }
+  return Object.freeze(containers.sort());
+}
+
+/**
+ * Edition-aware vocabulary snapshot for a notation (defaults to edition `'0.2.21'`).
+ * Returns `undefined` when `notationId` is not a registered notation.
+ */
+export function getNotationVocabulary(
+  notationId: string,
+  edition?: string,
+): NotationVocabulary | undefined {
+  const notation = notationMap.get(notationId);
+  if (!notation) return undefined;
+  const effectiveEdition = normalizeVocabularyEdition(edition);
+  const cacheKey = `${notationId}@${effectiveEdition}`;
+  const cached = vocabularyCache.get(cacheKey);
+  if (cached) return cached;
+
+  const rawTypeWordMap = getNotationTypeWordMap0221(notationId, effectiveEdition);
+  const typeWordMap: Record<string, string> = Object.assign(
+    Object.create(null) as Record<string, string>,
+    rawTypeWordMap,
+  );
+  const nodeTypes = Object.freeze(Object.keys(typeWordMap).sort());
+  const symbols = Object.freeze([...getEditionSymbols0221(notationId, effectiveEdition)]);
+
+  const symbolVariants: Record<string, readonly string[]> = Object.create(null) as Record<string, readonly string[]>;
+  for (const symbolId of symbols) {
+    const variants = symbolRegistry.get(symbolId)?.variants;
+    if (variants) {
+      const names = Object.keys(variants);
+      if (names.length > 0) {
+        symbolVariants[symbolId] = Object.freeze(names);
+      }
+    }
+  }
+
+  const vocabulary: NotationVocabulary = Object.freeze({
+    notationId,
+    edition: effectiveEdition,
+    nodeTypes,
+    typeWordMap: Object.freeze(typeWordMap),
+    symbols,
+    symbolVariants: Object.freeze(symbolVariants),
+    relations: getEditionRelations(notation, effectiveEdition),
+    containerTypes: getEditionContainerTypes(notationId, effectiveEdition, nodeTypes),
+  });
+  vocabularyCache.set(cacheKey, vocabulary);
+  return vocabulary;
+}
+
 /**
  * Notation registry implementation
  */
@@ -647,6 +823,9 @@ export const notationRegistry: NotationRegistry = {
     return notationMap.has(id);
   },
 
+  getVocabulary(notationId: string, edition?: string): NotationVocabulary | undefined {
+    return getNotationVocabulary(notationId, edition);
+  },
 };
 
 /**
