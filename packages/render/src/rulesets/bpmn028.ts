@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphIR } from '@graph-ir/core';
+import { formatDidYouMeanHint } from '@coral-viz/language';
 import type { RulesetDefinition } from '../conformance028.js';
 import { allGraphNodes028 } from '../graphNodes028.js';
 import { isBpmnFlowObjectType028, resolveBpmnConnector028 } from '../bpmnConnector028.js';
@@ -95,10 +96,16 @@ export function bpmnRulesetWithSourceDirections028(
     evidenceScope: 'edge',
     remediation: 'Use a registered BPMN connector relation, such as [sequence], [message], or [association].',
     check: (graph) => graph.edges.filter((edge) => edge.type !== undefined &&
-      !registeredRelations.has(edge.type)).map((edge) => ({
-      message: `BPMN connector ${edge.id} uses unregistered relation ${edge.type}`,
-      subject: { kind: 'edge' as const, id: edge.id },
-    })),
+      !registeredRelations.has(edge.type)).map((edge) => {
+      const hint = formatDidYouMeanHint(edge.type!, [...registeredRelations], {
+        kind: 'relation', notation: 'bpmn', quote: 'bracket', listValidThreshold: 0,
+      });
+      return {
+        message: `BPMN connector ${edge.id} uses unregistered relation ${edge.type}`,
+        subject: { kind: 'edge' as const, id: edge.id },
+        ...(hint ? { remediation: `${hint} Use a registered BPMN connector relation, such as [sequence], [message], or [association].` } : {}),
+      };
+    }),
   }, {
     id: 'BPMN.SEQUENCE.FLOW_OBJECT_ENDPOINTS', minimumLevel: 'typical', severity: 'error',
     provenance: { kind: 'standard', reference: 'OMG BPMN 2.0.2 §7.6.1, Table 7.3' },

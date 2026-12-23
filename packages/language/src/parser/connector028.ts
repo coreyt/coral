@@ -35,6 +35,10 @@ const keyedEnds028: Readonly<Record<string, EndpointMarker>> = {
 export const SEMANTIC_END_MARKS_028: Readonly<Record<string, EndpointMarker>> = {
   zeroToMany: keyedEnds028.zeroOrMany!,
 };
+export const KEYED_CONNECTOR_END_NAMES_028: readonly string[] = Object.freeze([
+  ...Object.keys(keyedEnds028),
+  ...Object.keys(SEMANTIC_END_MARKS_028),
+]);
 const noShortformKinds028 = new Set<EndpointMarker['kind']>([
   'zero-or-one', 'one', 'zero-or-many', 'one-or-many',
 ]);

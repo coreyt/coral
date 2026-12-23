@@ -6,8 +6,10 @@ import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsU
 import { classifierFor } from '../uml.js';
 import { SEQUENCE_PARTICIPANT_TYPES, sequenceMessageToken } from '../sequence.js';
 import { CONNECTOR_END_SPELLINGS_028, CROWS_FOOT_OPERATOR_PATTERN_0214,
+  KEYED_CONNECTOR_END_NAMES_028,
   connectorEndHasShorthand028, isDashedOpenArrow028, keyedConnectorEnd028,
   parseConnector028, parseCrowsFootConnector0214, type ConnectorSyntax028 } from './connector028.js';
+import { formatDidYouMeanHint } from '../didYouMean.js';
 
 /** Staged approved-core parser; not a second shipped Coral reader. */
 export interface CandidateOptions {
@@ -228,14 +230,16 @@ function sourceRange(line: Line, start: number, end: number): DiagnosticRange {
   };
 }
 function issue(out: ParseDiagnostic[], line: Line, start: number, end: number,
-  code: string, message: string, first?: CandidateToken): void {
+  code: string, message: string, first?: CandidateToken, hint?: string): void {
   const range = sourceRange(line, start, end);
   out.push(parseDiagnostic({ severity: 'error', code, message, position: range.start, range,
-    ...(first ? { related: [{ message: 'First assignment', position: first.range.start, range: first.range }] } : {}) }));
+    ...(first ? { related: [{ message: 'First assignment', position: first.range.start, range: first.range }] } : {}),
+    ...(hint ? { hint } : {}) }));
 }
-function warning(out: ParseDiagnostic[], token: CandidateToken, code: string, message: string): void {
+function warning(out: ParseDiagnostic[], token: CandidateToken, code: string, message: string, hint?: string): void {
   out.push(parseDiagnostic({ severity: 'warning', code, message,
-    position: token.range.start, range: token.range }));
+    position: token.range.start, range: token.range,
+    ...(hint ? { hint } : {}) }));
 }
 function makeToken(line: Line, kind: Kind, start: number, end: number, value?: string): CandidateToken {
   const raw = line.text.slice(start, end);
@@ -584,7 +588,11 @@ function nodeBracket(tokens: CandidateToken[], at: number, line: Line, errors: P
           ? `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, k8s, or generic)`
           : value.value === 'k8s'
             ? `Cloud provider "k8s" requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, profile)}.`
-            : `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, or generic)`);
+            : `Unknown cloud provider: ${value.value} (expected aws, azure, gcp, or generic)`,
+        undefined,
+        admits0221 || value.value !== 'k8s'
+          ? formatDidYouMeanHint(value.value, [...allowedProviders], { kind: 'generic', quote: 'double', listValidThreshold: 6 })
+          : undefined);
       else provider = value;
     } else if (conformanceException) issue(errors, line, key.range.start.column, value.range.end.column,
       'coral.syntax.node.conformance-exception.duplicate', 'Duplicate conformance exception', conformanceException);
@@ -809,7 +817,12 @@ function checkEdgeStyle028(style: CandidateToken, line: Line, errors: ParseDiagn
       ['animated:auto', 'animated:forward', 'animated:reverse'].includes(trimmed)) dimension = 'motion';
     else if (trimmed.startsWith('animated:')) issue(errors, line, start, end,
       'coral.syntax.style.motion-invalid', `Unknown motion direction: ${trimmed}`);
-    else warning(errors, token, 'coral.style.term.unknown', `Unknown edge style: ${trimmed}`);
+    else warning(errors, token, 'coral.style.term.unknown', `Unknown edge style: ${trimmed}`,
+      formatDidYouMeanHint(trimmed, [
+        'solid', 'dashed', 'dotted', 'regular', 'thick', 'static', 'animated',
+        'animated:auto', 'animated:forward', 'animated:reverse',
+        ...NAMED_STROKE_COLORS_028.keys(),
+      ], { kind: 'generic', quote: 'double', listValidThreshold: 0 }));
     if (dimension) {
       const canonical = dimension === 'color'
         ? namedColor ?? trimmed.toUpperCase() : trimmed;
@@ -878,13 +891,17 @@ function checkNodeStyle0214(style: CandidateToken, line: Line, errors: ParseDiag
       if (v.startsWith('#') || named) {
         dimension = k === 'stroke' ? 'color' : k;
         colorVal = named ?? v;
-      } else warning(errors, token, 'coral.style.term.unknown', `Unknown node style: ${trimmed}`);
+      } else warning(errors, token, 'coral.style.term.unknown', `Unknown node style: ${trimmed}`,
+        formatDidYouMeanHint(v, [...NAMED_NODE_COLORS_0214.keys()], { kind: 'generic', quote: 'double', listValidThreshold: 0 }));
     } else if (['solid', 'dashed', 'dotted'].includes(trimmed)) dimension = 'pattern';
     else if (trimmed.startsWith('#') || NAMED_NODE_COLORS_0214.has(trimmed)) {
       dimension = 'color';
       colorVal = NAMED_NODE_COLORS_0214.get(trimmed) ?? trimmed;
     } else if (trimmed === 'regular' || trimmed === 'thick') dimension = 'weight';
-    else warning(errors, token, 'coral.style.term.unknown', `Unknown node style: ${trimmed}`);
+    else warning(errors, token, 'coral.style.term.unknown', `Unknown node style: ${trimmed}`,
+      formatDidYouMeanHint(trimmed, [
+        'solid', 'dashed', 'dotted', 'regular', 'thick', ...NAMED_NODE_COLORS_0214.keys(),
+      ], { kind: 'generic', quote: 'double', listValidThreshold: 0 }));
     if (dimension) {
       const canonical = colorVal ? colorVal.toUpperCase() : trimmed;
       const first = seen.get(dimension);
@@ -1150,7 +1167,9 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
     const marker = keyedConnectorEnd028(token.value);
     if (!marker) {
       issue(errors, line, ...offsets(token), 'coral.syntax.connector.end-unknown',
-        `Unknown connector end: ${token.value}`);
+        `Unknown connector end: ${token.value}`,
+        undefined,
+        formatDidYouMeanHint(token.value, KEYED_CONNECTOR_END_NAMES_028, { kind: 'generic', quote: 'double', listValidThreshold: 0 }));
       continue;
     }
     const prior = side === 'first' ? operatorConnector.firstEnd : operatorConnector.secondEnd;
@@ -1415,7 +1434,9 @@ function parseMemberModifiers0221(tokens: CandidateToken[], at: number, line: Li
       at++;
     } else if (!MEMBER_MODIFIERS_0221.has(tok.value)) {
       issue(errors, line, ...offsets(tok), 'coral.uml.modifier.unknown',
-        `Unknown member modifier: ${tok.value} (expected abstract, static, readonly, or derived)`);
+        `Unknown member modifier: ${tok.value} (expected abstract, static, readonly, or derived)`,
+        undefined,
+        formatDidYouMeanHint(tok.value, [...MEMBER_MODIFIERS_0221], { kind: 'generic', quote: 'double', listValidThreshold: 6 }));
       at++;
     } else if (seen.has(tok.value)) {
       issue(errors, line, ...offsets(tok), 'coral.uml.modifier.duplicate',
@@ -1568,7 +1589,9 @@ function erdColumnStatement(tokens: CandidateToken[], line: Line, errors: ParseD
         at++;
       } else {
         issue(errors, line, ...offsets(tok), 'coral.erd.column.flag-unknown',
-          `Unknown column flag: ${tok.raw} (expected pk, fk, uk, null, or not null)`);
+          `Unknown column flag: ${tok.raw} (expected pk, fk, uk, null, or not null)`,
+          undefined,
+          formatDidYouMeanHint(tok.value, ['pk', 'fk', 'uk', 'null', 'not null'], { kind: 'generic', quote: 'double', listValidThreshold: 6 }));
         at++;
       }
       if (flag) {
@@ -2910,8 +2933,22 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
     if (admits0214 && item.edgeType && options.profile) {
       const known = KNOWN_RELATIONS_0214[options.profile];
       if (known && !known.has(item.edgeType.value) && !(mappedEdgeType && known.has(mappedEdgeType))) {
+        const omitAnnotation =
+          (options.profile === 'uml-state' && !admits0217) ||
+          (options.profile === 'uml-class' && !admits0221);
+        const candidates = [...known].filter((rel) => {
+          if (options.profile === 'uml-sequence' && !admits0221 && (rel === 'lost' || rel === 'found')) return false;
+          if (omitAnnotation && rel === 'annotation') return false;
+          return true;
+        });
         warning(diagnostics, item.edgeType, 'coral.relation.unknown',
-          `Unknown ${options.profile} relation "${item.edgeType.value}"`);
+          `Unknown ${options.profile} relation "${item.edgeType.value}"`,
+          formatDidYouMeanHint(item.edgeType.value, candidates, {
+            kind: 'relation',
+            notation: options.profile,
+            quote: 'bracket',
+            listValidThreshold: 6,
+          }));
       }
     }
     const edgeProps: Record<string, unknown> = {};

@@ -46,6 +46,7 @@ import {
   sequenceSourcePortCapabilityDiagnostics028,
   sourceLayoutCapabilityNotices028,
   sourceNodeCatalogChoiceDiagnostics028,
+  sourceNodeVocabularyWarnings028,
   sourcePortDeclarationDiagnostics028,
   sourceSemanticCapabilityNotices028,
   sourceSpatialFailureDiagnostics028,
@@ -119,6 +120,7 @@ interface CliDiagnostic {
   severity: 'error' | 'warning' | 'info';
   code: string;
   message: string;
+  hint?: string;
   lossCategory?: TranspileLossCategory;
   line?: number;
   column?: number;
@@ -138,7 +140,8 @@ function formatDiagnosticLine(diag: CliDiagnostic): string {
     ? ` (${diag.line}${diag.column !== undefined ? `:${diag.column}` : ''})`
     : '';
   const category = diag.lossCategory ? ` [${diag.lossCategory}]` : '';
-  return `${diag.severity} [${diag.code}]${category}${loc}: ${diag.message}`;
+  const base = `${diag.severity} [${diag.code}]${category}${loc}: ${diag.message}`;
+  return diag.hint ? `${base}\n  hint: ${diag.hint}` : base;
 }
 
 function writeDiagnostics(io: CoralCliIo, diagnostics: readonly CliDiagnostic[]): void {
@@ -150,15 +153,19 @@ function toCliDiagnostic(item: {
   severity?: 'error' | 'warning' | 'info';
   code: string;
   message: string;
+  hint?: string;
+  remediation?: string;
   lossCategory?: TranspileLossCategory;
   range?: { start: { line: number; column: number } };
   position?: { line: number; column: number };
 }): CliDiagnostic {
   const start = item.range?.start ?? item.position;
+  const hint = item.hint ?? item.remediation;
   return {
     severity: item.severity ?? 'error',
     code: item.code,
     message: item.message,
+    ...(hint ? { hint } : {}),
     ...(item.lossCategory ? { lossCategory: item.lossCategory } : {}),
     ...(start ? { line: start.line, column: start.column } : {}),
   };
@@ -283,12 +290,19 @@ function validateSavedCoralSource(source: string): {
       complete: false,
       diagnostics: [
         ...syntaxDiagnostics,
-        ...verified.diagnostics.map((d) => toCliDiagnostic({ ...d, severity: 'error' })),
+        ...verified.diagnostics.map((d) => toCliDiagnostic({ ...d, severity: d.severity ?? 'error' })),
       ],
     };
   }
 
   const graph = verified.graph;
+  const nodeDeclarations = document.syntax.statements.filter(
+    (item): item is CandidateNodeSyntax => item.kind === 'node',
+  );
+  const vocabularyWarnings = sourceNodeVocabularyWarnings028(
+    nodeDeclarations,
+    resolveSuccessorGraphNodes028(graph),
+  ).map((d) => toCliDiagnostic(d));
   const core = successorCoreValidationInput029(graph);
   const structural = validateGraphIRSuccessor(core.graph, core.options);
   const model = structural.errors.length === 0
@@ -296,6 +310,7 @@ function validateSavedCoralSource(source: string): {
     : structural;
   const diagnostics: CliDiagnostic[] = [
     ...syntaxDiagnostics,
+    ...vocabularyWarnings,
     ...model.errors.map((issue) => ({
       severity: 'error' as const,
       code: issue.code,
@@ -399,7 +414,7 @@ async function renderSavedCoralSvgOrHtml(
       ok: false,
       diagnostics:
         sourceProjection.diagnostics.length > 0
-          ? sourceProjection.diagnostics.map((d) => toCliDiagnostic({ ...d, severity: 'error' }))
+          ? sourceProjection.diagnostics.map((d) => toCliDiagnostic({ ...d, severity: d.severity ?? 'error' }))
           : [{ severity: 'error', code: 'coral.successor.projection.unsupported', message: 'The saved Coral source cannot be projected without loss.' }],
     };
   }

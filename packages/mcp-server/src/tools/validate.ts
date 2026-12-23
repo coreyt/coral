@@ -1,9 +1,10 @@
 /** Validate Coral DSL or Graph-IR with the shared 0.2 contracts. */
 import { validateGraphIRSuccessor, validateGraphIRSuccessorWithCatalog, validateIR,
   type SuccessorValidationOptions, type ValidationError as CoreValidationError } from '@graph-ir/core';
-import { detectFormat, type Diagnostic } from '@coral-viz/language';
+import { detectFormat, type CandidateNodeSyntax, type Diagnostic } from '@coral-viz/language';
 import { checkInstalledSuccessorSourceConformance028, graphIrArtworkAdmission029, parseInstalledDocument028,
-  projectInstalledSourceToSuccessor028, successorCatalogSnapshot028, successorCoreValidationInput029,
+  projectInstalledSourceToSuccessor028, resolveSuccessorGraphNodes028, sourceNodeVocabularyWarnings028,
+  successorCatalogSnapshot028, successorCoreValidationInput029,
   verifyPortableSuccessorSource028, type SuccessorSourceNode028 } from '@coral-viz/render';
 import { formatDiagnostics, parseAs } from './diagnostics.js';
 import { installedSourceDiagnostics028 } from './coralSource028.js';
@@ -153,10 +154,12 @@ export async function handleValidate(args: unknown) {
     if (sourceDiagnostics.some((item) => item.severity === 'error')) {
       return result(false, 'coral-dsl', 0, 0, sourceDiagnostics);
     }
+    const sourceWarnings = sourceDiagnostics.filter((item) => item.severity !== 'error');
     const projected = projectInstalledSourceToSuccessor028(content);
     const diagnostics: Diagnostic[] = projected.diagnostics.map((item) => ({
-      severity: 'error', code: item.code, message: item.message,
+      severity: item.severity ?? 'error', code: item.code, message: item.message,
       ...(item.range ? { position: item.range.start, range: item.range } : {}),
+      ...(item.hint ? { hint: item.hint } : {}),
     }));
     if (diagnostics.length || !projected.graph) {
       return result(false, 'coral-dsl', 0, 0, diagnostics.length ? diagnostics : [{
@@ -172,18 +175,33 @@ export async function handleValidate(args: unknown) {
       const capability = checked.diagnostics.map((item) => ({
         severity: 'error' as const, code: item.code, message: item.message,
         ...(item.range ? { range: item.range, position: item.range.start } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
       }));
       const portable = verifyPortableSuccessorSource028(content).diagnostics
         .filter((item) => !capability.some((existing) => existing.code === item.code &&
           existing.range?.start.offset === item.range?.start.offset))
         .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
           ...(item.range ? { range: item.range, position: item.range.start } : {}),
+          ...(item.hint ? { hint: item.hint } : {}),
         }));
+      const nodeStatements = document.syntax.statements.filter(
+        (item): item is CandidateNodeSyntax => item.kind === 'node',
+      );
+      const vocabularyWarnings: Diagnostic[] = sourceNodeVocabularyWarnings028(
+        nodeStatements,
+        resolveSuccessorGraphNodes028(projected.graph),
+      ).map((item) => ({
+        severity: 'warning', code: item.code, message: item.message, subject: item.subject,
+        ...(item.range ? { range: item.range, position: item.range.start } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
+      }));
       return result(false, 'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length,
-        capability.length || portable.length ? [...capability, ...portable] : [{
-          severity: 'error', code: 'coral.validate.successor.display',
-          message: 'The saved Coral display projection failed.',
-        }]);
+        capability.length || portable.length
+          ? [...sourceWarnings, ...vocabularyWarnings, ...capability, ...portable]
+          : [{
+            severity: 'error', code: 'coral.validate.successor.display',
+            message: 'The saved Coral display projection failed.',
+          }]);
     }
     const sourceIssues: Diagnostic[] = checked.report.findings
       .filter((finding) => finding.category === 'integrity' || finding.category === 'capability')
@@ -192,22 +210,25 @@ export async function handleValidate(args: unknown) {
         ...(finding.subject?.kind === 'node'
           ? { subject: { kind: 'node' as const, id: finding.subject.id } } : {}),
         ...(finding.range ? { range: finding.range, position: finding.range.start } : {}),
+        ...(finding.remediation ? { hint: finding.remediation } : {}),
       }));
     const capability: Diagnostic[] = checked.diagnostics.map((item) => ({
       severity: 'error', code: item.code, message: item.message,
       ...(item.range ? { range: item.range, position: item.range.start } : {}),
+      ...(item.hint ? { hint: item.hint } : {}),
     }));
     const portable = verifyPortableSuccessorSource028(content).diagnostics
       .filter((item) => ![...sourceIssues, ...capability].some((existing) =>
         existing.code === item.code && existing.range?.start.offset === item.range?.start.offset))
       .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
         ...(item.range ? { range: item.range, position: item.range.start } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
       }));
     const locatedRoutePortPaths = new Set(checked.report.findings.flatMap((finding) =>
       finding.id === 'GRAPHIR.INVALID_ROUTE_PORT_REFERENCE' && finding.range && finding.path ? [finding.path] : []));
     const core = successorCoreValidationInput029(projected.graph);
     const model = checkSuccessorModel(core.graph, locatedRoutePortPaths, core.snapshot, core.options);
-    const allIssues = [...model.diagnostics, ...sourceIssues, ...capability, ...portable];
+    const allIssues = [...sourceWarnings, ...model.diagnostics, ...sourceIssues, ...capability, ...portable];
     return result(!allIssues.some((issue) => issue.severity === 'error' ||
       (strict && issue.severity === 'warning')),
     'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length, allIssues);

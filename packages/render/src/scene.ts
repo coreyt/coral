@@ -80,6 +80,7 @@ export interface RenderCapabilityDiagnostic {
   message: string;
   nodeId?: string;
   subject?: { kind: 'graph' | 'node' | 'edge' | 'port' | 'sequence'; id: string };
+  hint?: string;
 }
 
 export class RenderCapabilityError extends Error {
@@ -130,8 +131,10 @@ export function assertRenderableInterpretation028(
         if (resolution.status === 'unknown-symbol' || resolution.status === 'unknown-variant') {
           const code = resolution.status === 'unknown-symbol'
             ? 'render.capability.unknown-symbol' : 'render.capability.unknown-variant';
+          const hint = resolution.diagnostics.find((item) => item.hint)?.hint;
           diagnostics.push({ code, nodeId: node.id, subject: { kind: 'node', id: node.id },
-            message: `${code}: node ${node.id}: ${resolution.diagnostics.map((item) => item.message).join('; ')}` });
+            message: `${code}: node ${node.id}: ${resolution.diagnostics.map((item) => item.message).join('; ')}`,
+            ...(hint ? { hint } : {}) });
         }
         const shapeIssue = missingSymbolShape028(node.id,
           resolution.effectiveSymbolId ? catalogSymbol029(resolution.effectiveSymbolId, catalog) : undefined, catalog);

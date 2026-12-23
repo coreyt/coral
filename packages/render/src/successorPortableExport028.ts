@@ -9,10 +9,12 @@ import { resolveSuccessorGraphNodes028 } from './successorInterpretation028.js';
 import { assessInstalledSuccessorSourceIntegrity028 } from './successorSourceIntegrity028.js';
 
 export interface PortableSourceIssue028 {
+  severity?: 'error' | 'warning' | 'info';
   code: string;
   message: string;
   range?: DiagnosticRange;
   related?: Array<{ message: string; range: DiagnosticRange }>;
+  hint?: string;
 }
 
 function findNode(nodes: SuccessorSourceGraph028['nodes'], id: string):
@@ -55,6 +57,7 @@ export function verifyPortableSuccessorSource028(source: string): {
         finding.category !== 'notation' && finding.severity === 'error').map((finding) => ({
         code: finding.id, message: finding.message,
         ...(finding.range ? { range: finding.range } : {}),
+        ...(finding.remediation ? { hint: finding.remediation } : {}),
       })),
     ];
     return issues.length ? { diagnostics: issues } : { graph, diagnostics: [] };

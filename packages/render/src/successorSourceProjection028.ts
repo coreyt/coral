@@ -99,7 +99,7 @@ export type SuccessorGraphIr029 = Omit<SuccessorSourceGraph028, 'userSymbols029'
 
 export interface SuccessorSourceProjection028 {
   graph?: SuccessorSourceGraph028;
-  diagnostics: Array<{ code: string; message: string; range?: DiagnosticRange;
+  diagnostics: Array<{ severity?: 'error' | 'warning' | 'info'; code: string; message: string; range?: DiagnosticRange; hint?: string;
     related?: Array<{ message: string; range: DiagnosticRange }> }>;
 }
 
@@ -519,16 +519,22 @@ export function projectInstalledSourceToSuccessor028(
   const document = typeof source === 'string' ? parseInstalledDocument028(source) : source;
   const edges = document.syntax.statements.filter((item): item is CandidateEdgeSyntax => item.kind === 'edge');
   const sequence = document.header.header?.diagramType === 'uml-sequence';
-  const diagnostics = [...document.header.diagnostics, ...document.syntax.diagnostics]
-    .map(({ code, message, range, related }) => ({ code, message,
-      ...(range ? { range } : {}),
-      ...(related?.length ? { related: related.flatMap((item) => {
-        const location = item.range ?? ('position' in item
-          ? { start: item.position, end: item.position } : undefined);
-        return location ? [{ message: item.message, range: location }] : [];
-      }) } : {}) }));
-  if (diagnostics.length || !document.header.header ||
-    !document.graph && document.syntax.diagnostics.some((item) => item.severity === 'error'))
+  const hasBlockingSyntaxError = document.header.diagnostics.length > 0 ||
+    document.syntax.diagnostics.some((item) => item.severity === 'error');
+  const diagnostics = hasBlockingSyntaxError
+    ? [...document.header.diagnostics, ...document.syntax.diagnostics]
+      .map((item) => ({
+        ...('severity' in item && item.severity ? { severity: item.severity } : {}),
+        code: item.code, message: item.message,
+        ...(item.range ? { range: item.range } : {}),
+        ...('hint' in item && item.hint ? { hint: item.hint } : {}),
+        ...(item.related?.length ? { related: item.related.flatMap((rel) => {
+          const location = rel.range ?? ('position' in rel
+            ? { start: rel.position, end: rel.position } : undefined);
+          return location ? [{ message: rel.message, range: location }] : [];
+        }) } : {}) }))
+    : [];
+  if (diagnostics.length || !document.header.header)
     return { diagnostics };
   // The installed reader withholds a GraphIR 3 graph when a successor-only
   // color is authored. The syntax graph is only a structural staging input.

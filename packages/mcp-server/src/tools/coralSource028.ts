@@ -40,6 +40,7 @@ export function readCoralSource028(source: string): {
     severity: 'error', code: item.code, message: item.message,
     position: item.range?.start ?? graphPosition,
     ...(item.range ? { range: item.range } : {}),
+    ...(item.hint ? { hint: item.hint } : {}),
     ...(item.related ? { related: item.related.map((related) => ({
       message: related.message, position: related.range.start, range: related.range,
     })) } : {}),

@@ -366,6 +366,7 @@
   ],
   "consumerCodes": [
     {"code":"coral.symbol.unknown","severity":"error","phase":"resolution","trigger":"A symbol reference, including a local. reference with no definition, names no symbol in the resolved catalog.","owner":"packages/render/src/interpretation028.ts"},
+    {"code":"coral.node-type.unknown","severity":"warning","phase":"resolution","trigger":"An unmapped node type without an explicit symbol has a high-confidence typo or semantic alias match in the active notation edition vocabulary.","owner":"packages/render/src/interpretation028.ts"},
     {"code":"coral.symbol.local.unused","severity":"info","phase":"resolution","trigger":"Notice: a definition has no referencing node.","owner":"packages/render/src/userSymbolNotices029.ts"},
     {"code":"coral.symbol.local.conformance-unsupported","severity":"warning","phase":"resolution","trigger":"An explicit @conformanceLevel typical or strict in an edition 0.2.9 document in which at least one node selects a local. symbol; such a document is not conformance-checked, its effective level is none, and the header text is never rewritten. An omitted level reports nothing.","owner":"packages/render/src/userSymbolNotices029.ts"},
     {"code":"coral.symbol.local.reserved-prefix","severity":"error","phase":"catalog","trigger":"Catalog build failure: a bundled catalog contains a symbol ID starting with local.","owner":"packages/render/src/symbols/index.ts"},

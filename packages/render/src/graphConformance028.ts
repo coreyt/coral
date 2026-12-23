@@ -157,10 +157,12 @@ export function checkGraphConformance028(
     check: (input) => allGraphNodes028(input.nodes).flatMap((node) => {
       if (!node.symbol) return [];
       const interpreted = options.semanticInterpretations?.get(node.id) ?? resolveNotationNode028(node, profileId, editionCatalog);
-      if (!interpreted.diagnostics.some((item) => item.code === 'coral.symbol.foreign-profile')) return [];
+      const foreign = interpreted.diagnostics.find((item) => item.code === 'coral.symbol.foreign-profile');
+      if (!foreign) return [];
       return [{ message: `Symbol ${node.symbol} is outside notation ${profileId}`,
         subject: { kind: 'node' as const, id: node.id },
-        causes: [{ kind: 'explicit-symbol' as const, nodeId: node.id, symbol: node.symbol }] }];
+        causes: [{ kind: 'explicit-symbol' as const, nodeId: node.id, symbol: node.symbol }],
+        ...(foreign.hint ? { remediation: `${foreign.hint} Choose a symbol in this profile or declare a scoped strict exception.` } : {}) }];
     }),
   };
   const card = profileRuleCardForEdition0221(profileId, edition, options.sourceDirections);
@@ -170,12 +172,14 @@ export function checkGraphConformance028(
     const interpreted = options.semanticInterpretations?.get(node.id) ?? resolveNotationNode028(node, profileId, editionCatalog);
     return interpreted.diagnostics.filter((diagnostic) =>
       diagnostic.code === 'coral.symbol.unknown' || diagnostic.code === 'coral.variant.unknown' ||
+      diagnostic.code === 'coral.node-type.unknown' ||
       diagnostic.code === 'coral.port.duplicate' || diagnostic.code.startsWith('coral.port.anchor.'))
       .map((diagnostic) => ({
       id: diagnostic.code,
       category: diagnostic.code.startsWith('coral.port.') ? 'integrity' as const : 'capability' as const,
-      severity: 'error' as const,
+      severity: (diagnostic.severity ?? 'error') as 'error' | 'warning' | 'info',
       message: diagnostic.message, subject: { kind: 'node' as const, id: node.id },
+      ...(diagnostic.hint ? { remediation: diagnostic.hint } : {}),
     }));
   });
   return { ...runRuleset028(profileId, graph, ruleset, request, validExceptions,

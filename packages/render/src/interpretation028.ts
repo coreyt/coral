@@ -1,3 +1,4 @@
+import { formatDidYouMeanHint, isContainerKind028 } from '@coral-viz/language';
 import type { SymbolDefinition } from './types.js';
 import type { SemanticPortInput, ResolvedSemanticPort } from './semanticPorts028.js';
 import { mergeSemanticPorts028 } from './semanticPorts028.js';
@@ -40,7 +41,7 @@ export interface NodeInterpretation028 {
   /** Ports whose named catalog anchor could not be certified. */
   invalidAnchorPortIds: readonly string[];
   status: 'resolved' | 'generic' | 'unknown-symbol' | 'unknown-variant' | 'foreign-profile';
-  diagnostics: readonly { code: string; message: string; portId?: string }[];
+  diagnostics: readonly { code: string; message: string; severity?: 'error' | 'warning' | 'info'; portId?: string; hint?: string }[];
   provenance: readonly { field: 'symbol' | 'variant'; origin: 'authored' | 'profile'; value: string }[];
   catalogIdentity: CatalogSnapshot028['identity'];
   /** Resolved frame geometry when the effective symbol is a document user symbol. */
@@ -53,29 +54,78 @@ function anchorConstraint029(value: string): AnchorConstraint {
     : projected.kind === 'symbol' ? { kind: 'symbol', id: projected.id } : projected.kind;
 }
 
+const GENERIC_OPEN_NODE_TYPES = new Set([
+  'unmapped', 'custom', 'event', 'box', 'node', 'item', 'thing', 'foo', 'bar',
+  'generic', 'default', 'element', 'object', 'shape', 'widget', 'unknown',
+  'test', 'sample', 'example', 'temp', 'tmp', 'other', 'misc', 'base', 'stub',
+  'placeholder', 'group',
+]);
+
 export function resolveNodeInterpretation028(
   node: NodeInterpretationInput028,
   catalog: CatalogSnapshot028,
 ): NodeInterpretation028 {
-  const diagnostics: { code: string; message: string; portId?: string }[] = [];
+  const diagnostics: { code: string; message: string; severity?: 'error' | 'warning' | 'info'; portId?: string; hint?: string }[] = [];
   const provenance: NodeInterpretation028['provenance'][number][] = [];
   const explicit = node.symbol !== undefined;
   const symbolId = explicit ? node.symbol! : catalog.typeSymbols.get(node.type);
   if (symbolId !== undefined) provenance.push({ field: 'symbol', origin: explicit ? 'authored' : 'profile', value: symbolId });
   const symbol = symbolId === undefined ? undefined : catalog.symbols.get(symbolId);
   const user = symbol && symbolId !== undefined ? catalog.userSymbols?.get(symbolId) : undefined;
-  if (symbolId !== undefined && !symbol) diagnostics.push({
-    code: 'coral.symbol.unknown', message: `Unknown symbol ${symbolId}`,
-  });
-  if (symbol && !catalog.allowedSymbolIds.has(symbolId!)) diagnostics.push({
-    code: 'coral.symbol.foreign-profile',
-    message: `Symbol ${symbolId} is outside notation ${catalog.profileId}`,
-  });
-  const variant = node.variant === undefined ? undefined : symbol?.variants?.[node.variant];
+  if (symbolId !== undefined && !symbol) {
+    const candidates = symbolId.startsWith('local.') && catalog.userSymbols?.size
+      ? [...catalog.userSymbols.keys()]
+      : [...catalog.allowedSymbolIds];
+    const hint = formatDidYouMeanHint(symbolId, candidates, {
+      kind: 'symbol', notation: catalog.profileId, quote: 'double', listValidThreshold: 6,
+    });
+    diagnostics.push({
+      code: 'coral.symbol.unknown', message: `Unknown symbol ${symbolId}`,
+      ...(hint ? { hint } : {}),
+    });
+  }
+  if (symbol && !catalog.allowedSymbolIds.has(symbolId!)) {
+    const hint = formatDidYouMeanHint(symbolId!, [...catalog.allowedSymbolIds], {
+      kind: 'symbol', notation: catalog.profileId, quote: 'double', listValidThreshold: 6,
+    });
+    diagnostics.push({
+      code: 'coral.symbol.foreign-profile',
+      message: `Symbol ${symbolId} is outside notation ${catalog.profileId}`,
+      ...(hint ? { hint } : {}),
+    });
+  }
+  const variant = node.variant !== undefined && symbol?.variants &&
+    Object.hasOwn(symbol.variants, node.variant) ? symbol.variants[node.variant] : undefined;
   if (node.variant !== undefined) {
     provenance.push({ field: 'variant', origin: 'authored', value: node.variant });
-    if (!variant) diagnostics.push({ code: 'coral.variant.unknown',
-      message: `Unknown variant ${node.variant} for ${symbolId ?? node.type}` });
+    if (!variant) {
+      const variantNames = symbol?.variants ? Object.keys(symbol.variants) : [];
+      const hint = variantNames.length > 0
+        ? formatDidYouMeanHint(node.variant, variantNames, {
+          kind: 'variant', notation: catalog.profileId, quote: 'double', listValidThreshold: 6,
+        })
+        : undefined;
+      diagnostics.push({ code: 'coral.variant.unknown',
+        message: `Unknown variant ${node.variant} for ${symbolId ?? node.type}`,
+        ...(hint ? { hint } : {}) });
+    }
+  }
+  if (!explicit && symbolId === undefined && typeof node.type === 'string' && node.type.trim() !== '' &&
+    !GENERIC_OPEN_NODE_TYPES.has(node.type.toLowerCase()) &&
+    !isContainerKind028(catalog.profileId, node.type, true, true, true)) {
+    const activeNodeTypes = [...catalog.typeSymbols.keys()].filter((key) => !catalog.symbols.has(key));
+    const hint = formatDidYouMeanHint(node.type, activeNodeTypes, {
+      kind: 'node-type', notation: catalog.profileId, quote: 'double',
+      highConfidenceOnly: true, listValidThreshold: 0,
+    });
+    if (hint) {
+      diagnostics.push({
+        code: 'coral.node-type.unknown',
+        severity: 'warning',
+        message: `Unknown ${catalog.profileId} node type "${node.type}"`,
+        hint,
+      });
+    }
   }
   // Existing symbol-catalog anchor coordinates describe stencil geometry,
   // not authored semantic-port pins. A catalog port remains layout-dependent.

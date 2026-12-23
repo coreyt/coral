@@ -15,6 +15,7 @@ export interface SuccessorSourceIntegrityIssue028 {
   range?: DiagnosticRange;
   related?: Array<{ message: string; range: DiagnosticRange }>;
   subject?: { kind: 'node' | 'edge'; id: string };
+  hint?: string;
 }
 
 /** Check authored U1 choices without requiring a renderable GraphIR 3 scene. */

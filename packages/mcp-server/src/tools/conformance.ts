@@ -82,14 +82,16 @@ export async function handleConformanceCheck(args: unknown) {
     if (!checked.report) return inputFailure(checked.diagnostics.length
       ? checked.diagnostics.map((item) => ({ severity: 'error' as const,
         code: item.code, message: item.message,
-        ...(item.range ? { position: item.range.start, range: item.range } : {}) }))
+        ...(item.range ? { position: item.range.start, range: item.range } : {}),
+        ...(item.hint ? { hint: item.hint } : {}) }))
       : installedSourceDiagnostics028(checked.document));
     // Author decision 2026-10-30: a 0.2.9 document that selects a user symbol
     // is not conformance-checked; say so rather than return an empty pass.
     if (checked.notChecked029) {
       const diagnostics = checked.diagnostics.map((item) => ({ severity: 'error' as const,
         code: item.code, message: item.message,
-        ...(item.range ? { position: item.range.start, range: item.range } : {}) }));
+        ...(item.range ? { position: item.range.start, range: item.range } : {}),
+        ...(item.hint ? { hint: item.hint } : {}) }));
       return { content: [{ type: 'text' as const, text: [`Conformance check: ${checked.notChecked029.message}`,
         ...diagnostics.map((diagnostic) => `CAPABILITY ${diagnostic.code}: ${diagnostic.message}`)].join('\n') }],
       structuredContent: { notChecked: checked.notChecked029, source: content,
@@ -99,7 +101,8 @@ export async function handleConformanceCheck(args: unknown) {
     report = checked.report;
     sourceDiagnostics = checked.diagnostics.map((item) => ({ severity: 'error',
       code: item.code, message: item.message,
-      ...(item.range ? { position: item.range.start, range: item.range } : {}) }));
+      ...(item.range ? { position: item.range.start, range: item.range } : {}),
+      ...(item.hint ? { hint: item.hint } : {}) }));
   } else if (format === 'graphir-json') {
     const graph = readGraphIR(content);
     if ('structuredContent' in graph) return graph;

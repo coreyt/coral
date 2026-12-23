@@ -783,8 +783,11 @@ export function getNotationVocabulary(
   const symbols = Object.freeze([...getEditionSymbols0221(notationId, effectiveEdition)]);
 
   const symbolVariants: Record<string, readonly string[]> = Object.create(null) as Record<string, readonly string[]>;
+  const snapshotSymbols = symbols.length > 0
+    ? installedCatalogSnapshotForEdition(notationId, effectiveEdition).symbols
+    : undefined;
   for (const symbolId of symbols) {
-    const variants = symbolRegistry.get(symbolId)?.variants;
+    const variants = snapshotSymbols?.get(symbolId)?.variants;
     if (variants) {
       const names = Object.keys(variants);
       if (names.length > 0) {

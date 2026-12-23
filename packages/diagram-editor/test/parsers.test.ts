@@ -851,3 +851,43 @@ describe('repairKnownNodeTypeTypos', () => {
     expect(result.unresolved).toEqual(['Auth']);
   });
 });
+
+describe('Slice 20 vocabulary hint preservation in parseCoralDSL', () => {
+  it('preserves hint on parser relation warnings, U1 unknown symbol errors, and near-miss node-type warnings', () => {
+    const badRel = parseCoralDSL([
+      '@diagram infrastructure',
+      '@coralVersion "0.2.21"',
+      'web compute as "Web"',
+      'api compute as "API"',
+      'web -> api [http]',
+    ].join('\n'));
+    expect(badRel.errors).toEqual([]);
+    expect(badRel.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'coral.relation.unknown',
+      severity: 'warning',
+      hint: 'Did you mean "[sync]"?',
+    }));
+
+    const badSym = parseCoralDSL([
+      '@diagram architecture',
+      '@coralVersion "0.2.21"',
+      'db service [symbol: "arch-databse"] as "DB"',
+    ].join('\n'));
+    expect(badSym.errors).toContainEqual(expect.objectContaining({
+      code: 'coral.symbol.unknown',
+      hint: 'Did you mean "arch-database"?',
+    }));
+
+    const badType = parseCoralDSL([
+      '@diagram architecture',
+      '@coralVersion "0.2.21"',
+      'api servce as "API"',
+    ].join('\n'));
+    expect(badType.errors).toEqual([]);
+    expect(badType.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'coral.node-type.unknown',
+      severity: 'warning',
+      hint: 'Did you mean "service"?',
+    }));
+  });
+});

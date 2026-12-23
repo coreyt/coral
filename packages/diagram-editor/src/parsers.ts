@@ -18,6 +18,7 @@ import {
   successorSourceDisplayWithSemanticPorts028,
   sourcePortDeclarationDiagnostics028,
   sourceNodeCatalogChoiceDiagnostics028,
+  sourceNodeVocabularyWarnings028,
   sourceSemanticCapabilityNotices028,
   sourceLayoutCapabilityNotices028,
   resolveSuccessorGraphNodes028,
@@ -156,8 +157,9 @@ export function parseCoralDSL(text: string): ParseResult {
       });
     }
     projectionDiagnostics.push(...projected.diagnostics.map((item) => ({
-      code: item.code, message: item.message, severity: 'error' as const,
+      code: item.code, message: item.message, severity: item.severity ?? ('error' as const),
       ...(item.range ? { range: item.range, position: item.range.start } : {}),
+      ...(item.hint ? { hint: item.hint } : {}),
     })));
     if (projected.graph) projectionDiagnostics.push(...sourceSemanticCapabilityNotices028(
       projected.graph,
@@ -192,6 +194,7 @@ export function parseCoralDSL(text: string): ParseResult {
         severity: 'error', code: item.code, message: item.message,
         ...(item.subject ? { subject: item.subject } : {}),
         ...(item.range ? { position: item.range.start, range: item.range } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
       })));
     }
     // These diagnostics describe only the scene. Keep the exact
@@ -202,13 +205,22 @@ export function parseCoralDSL(text: string): ParseResult {
         item.code === 'render.capability.sequence-fragment')) sourceGraph = projected.graph;
     if (projected.graph && !projectionDiagnostics.some((item) => item.severity === 'error')) {
       try {
+        const nodeStatements = installed.syntax.statements.filter((item): item is CandidateNodeSyntax => item.kind === 'node');
         if (projected.graph.interaction) {
           successorDisplay = successorSourceDisplay028(projected.graph);
           projectionDiagnostics.push(...sourceNodeCatalogChoiceDiagnostics028(
-            installed.syntax.statements.filter((item): item is CandidateNodeSyntax => item.kind === 'node'),
+            nodeStatements,
             semanticInterpretations!).map((item): Diagnostic => ({
               severity: 'error', code: item.code, message: item.message, subject: item.subject,
               ...(item.range ? { position: item.range.start, range: item.range } : {}),
+              ...(item.hint ? { hint: item.hint } : {}),
+            })));
+          projectionDiagnostics.push(...sourceNodeVocabularyWarnings028(
+            nodeStatements,
+            semanticInterpretations!).map((item): Diagnostic => ({
+              severity: 'warning', code: item.code, message: item.message, subject: item.subject,
+              ...(item.range ? { position: item.range.start, range: item.range } : {}),
+              ...(item.hint ? { hint: item.hint } : {}),
             })));
         }
         else {
@@ -220,12 +232,21 @@ export function parseCoralDSL(text: string): ParseResult {
             paired.semanticInterpretations).map((item): Diagnostic => ({
               severity: 'error', code: item.code, message: item.message, subject: item.subject,
               ...(item.range ? { position: item.range.start, range: item.range } : {}),
+              ...(item.hint ? { hint: item.hint } : {}),
             })));
           projectionDiagnostics.push(...sourceNodeCatalogChoiceDiagnostics028(
-            installed.syntax.statements.filter((item): item is CandidateNodeSyntax => item.kind === 'node'),
+            nodeStatements,
             paired.semanticInterpretations).map((item): Diagnostic => ({
               severity: 'error', code: item.code, message: item.message, subject: item.subject,
               ...(item.range ? { position: item.range.start, range: item.range } : {}),
+              ...(item.hint ? { hint: item.hint } : {}),
+            })));
+          projectionDiagnostics.push(...sourceNodeVocabularyWarnings028(
+            nodeStatements,
+            paired.semanticInterpretations).map((item): Diagnostic => ({
+              severity: 'warning', code: item.code, message: item.message, subject: item.subject,
+              ...(item.range ? { position: item.range.start, range: item.range } : {}),
+              ...(item.hint ? { hint: item.hint } : {}),
             })));
           const checked = assessSuccessorSourcePortReferences028(projected.graph,
             installedWrittenPortReferenceRanges028(installed), paired.semanticInterpretations);

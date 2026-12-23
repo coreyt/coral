@@ -402,7 +402,7 @@ export function EditorPane({
         </span>
         {parseErrors.length > 0 ? (
           <>
-            <span style={{ flex: 1 }}>{blockingErrors.length > 0 ? (recoveredGraph ? 'Recovered graph — ' : 'Last successful diagram retained — ') : ''}{blockingErrors.length} {blockingErrors.length === 1 ? 'error' : 'errors'}; {noteCount} {noteCount === 1 ? 'note' : 'notes'}. {parseErrors[0].line ? `Line ${parseErrors[0].line}: ` : ''}{parseErrors[0].message}</span>
+            <span style={{ flex: 1 }}>{blockingErrors.length > 0 ? (recoveredGraph ? 'Recovered graph — ' : 'Last successful diagram retained — ') : ''}{blockingErrors.length} {blockingErrors.length === 1 ? 'error' : 'errors'}; {noteCount} {noteCount === 1 ? 'note' : 'notes'}. {parseErrors[0].line ? `Line ${parseErrors[0].line}: ` : ''}{parseErrors[0].message}{parseErrors[0].hint ? ` — ${parseErrors[0].hint}` : ''}</span>
             <button
               ref={showAllButtonRef}
               type="button"

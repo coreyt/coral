@@ -205,8 +205,9 @@ export async function handleConvert(args: unknown) {
     const verified = verifyPortableSuccessorSource028(content);
     if (!verified.graph || verified.diagnostics.length) {
       const diagnostics: Diagnostic[] = verified.diagnostics.map((item) => ({
-        severity: 'error', code: item.code, message: item.message,
+        severity: item.severity ?? 'error', code: item.code, message: item.message,
         ...(item.range ? { range: item.range, position: item.range.start } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
         ...(item.related?.length ? { related: item.related.map((related) => ({
           message: related.message, range: related.range,
           position: related.range.start,

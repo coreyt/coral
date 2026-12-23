@@ -157,3 +157,13 @@ export {
   type AppliedFix,
   type RepairResult,
 } from './repair.js';
+
+// Actionable "Did you mean?" vocabulary hints (Slice 20)
+export {
+  levenshteinDistance,
+  suggestCandidates,
+  formatDidYouMeanHint,
+  type DidYouMeanKind,
+  type DidYouMeanQuoteStyle,
+  type DidYouMeanOptions,
+} from './didYouMean.js';

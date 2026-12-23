@@ -320,14 +320,15 @@ export const TextEditor: React.FC<TextEditorProps> = ({
             const knownLine = item.line !== undefined && Number.isFinite(item.line);
             const line = knownLine ? Math.min(Math.max(1, item.line!), lineCount) : undefined;
             const detail = item.code ? `[${item.code}] ${item.message}` : item.message;
-            const label = `${item.severity === 'warning' ? 'Warning' : item.severity === 'info' ? 'Info' : 'Error'}: ${detail}`;
-            return <button key={index} type="button" aria-label={label} title={detail}
+            const tooltipText = item.hint ? `${detail} — ${item.hint}` : detail;
+            const label = `${item.severity === 'warning' ? 'Warning' : item.severity === 'info' ? 'Info' : 'Error'}: ${tooltipText}`;
+            return <button key={index} type="button" aria-label={label} title={tooltipText}
               data-offset={item.offset} onFocus={() => setActiveMarker(index)} onBlur={() => setActiveMarker(null)}
               onMouseEnter={() => setActiveMarker(index)} onMouseLeave={() => setActiveMarker(null)}
               style={{ position: 'absolute', left: 2 + markerLanes[index] * 12, top: line === undefined || wrap === 'soft' ? 2 + index * 16 : 14 + (line - 1) * lineHeightPx, width: 10, height: 10, padding: 0, border: 0, borderRadius: '50%', background: '#dc2626', cursor: 'help' }} />;
           })}
         </div>
-        {activeMarker !== null && currentDiagnostics[activeMarker] && <div role="tooltip" style={{ position: 'absolute', left: 16, top: 2, zIndex: 4, maxWidth: 320, padding: '4px 8px', background: editorTheme === 'dark' ? '#5c2626' : '#ffebee', color: editorTheme === 'dark' ? '#fff' : '#7f1d1d' }}>{currentDiagnostics[activeMarker].code ? `[${currentDiagnostics[activeMarker].code}] ` : ''}{currentDiagnostics[activeMarker].message}</div>}
+        {activeMarker !== null && currentDiagnostics[activeMarker] && <div role="tooltip" style={{ position: 'absolute', left: 16, top: 2, zIndex: 4, maxWidth: 320, padding: '4px 8px', background: editorTheme === 'dark' ? '#5c2626' : '#ffebee', color: editorTheme === 'dark' ? '#fff' : '#7f1d1d' }}>{currentDiagnostics[activeMarker].code ? `[${currentDiagnostics[activeMarker].code}] ` : ''}{currentDiagnostics[activeMarker].message}{currentDiagnostics[activeMarker].hint && <div style={{ marginTop: 2 }}>{currentDiagnostics[activeMarker].hint}</div>}</div>}
       </DecorationBoundary>
       <textarea ref={textareaRef} value={value} onChange={(event) => onChange(event.target.value)}
         onSelect={(event) => onSelectionChange?.(event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}

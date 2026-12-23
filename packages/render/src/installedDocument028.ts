@@ -255,6 +255,7 @@ export function checkInstalledDocumentConformance028(
     const explicitChoice = finding.id === 'CORAL.SYMBOL.OUT_OF_PROFILE' ||
       finding.id === 'coral.symbol.unknown' ? declaration?.symbol
       : finding.id === 'coral.variant.unknown' ? declaration?.variant
+      : finding.id === 'coral.node-type.unknown' ? declaration?.nodeKind
       : (finding.id === 'CORAL.FLOWCHART.DECISION.SINGLE_ENTRY' ||
         finding.id === 'CORAL.FLOWCHART.DECISION.ALTERNATIVES') &&
         declaration?.symbol?.value === 'flowchart-decision' ? declaration.symbol

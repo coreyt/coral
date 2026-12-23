@@ -3,10 +3,12 @@ import type { DiagnosticRange } from '@coral-viz/language';
 import type { NodeInterpretation028 } from './interpretation028.js';
 
 export interface SourcePortDeclarationDiagnostic028 {
+  severity?: 'error' | 'warning' | 'info';
   code: string;
   message: string;
   subject: { kind: 'node'; id: string };
   range?: DiagnosticRange;
+  hint?: string;
 }
 
 /** An explicit catalog choice is an author-visible capability error, not a
@@ -23,7 +25,32 @@ export function sourceNodeCatalogChoiceDiagnostics028(
       const token = diagnostic.code === 'coral.symbol.unknown' ? declaration.symbol
         : diagnostic.code === 'coral.variant.unknown' ? declaration.variant : undefined;
       return token ? [{ code: diagnostic.code, message: diagnostic.message,
-        subject: { kind: 'node' as const, id: nodeId }, range: token.range }] : [];
+        subject: { kind: 'node' as const, id: nodeId }, range: token.range,
+        ...(diagnostic.hint ? { hint: diagnostic.hint } : {}) }] : [];
+    });
+  });
+}
+
+/** Non-blocking vocabulary warnings for high-confidence near-miss node types,
+ * pinned to the authored node-kind token in saved source. */
+export function sourceNodeVocabularyWarnings028(
+  declarations: readonly CandidateNodeSyntax[],
+  interpretations: ReadonlyMap<string, NodeInterpretation028>,
+): SourcePortDeclarationDiagnostic028[] {
+  return declarations.flatMap((declaration) => {
+    const nodeId = declaration.qualifiedId ?? declaration.id.value;
+    const interpretation = interpretations.get(nodeId);
+    if (!interpretation) return [];
+    return interpretation.diagnostics.flatMap((diagnostic) => {
+      if (diagnostic.code !== 'coral.node-type.unknown') return [];
+      return [{
+        severity: 'warning' as const,
+        code: diagnostic.code,
+        message: diagnostic.message,
+        subject: { kind: 'node' as const, id: nodeId },
+        range: declaration.nodeKind.range,
+        ...(diagnostic.hint ? { hint: diagnostic.hint } : {}),
+      }];
     });
   });
 }

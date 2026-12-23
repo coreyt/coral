@@ -45,6 +45,7 @@ export interface RuleDefinition<T> {
     message: string;
     subject?: RuleFinding['subject'];
     causes?: readonly RuleCause[];
+    remediation?: string;
   }[];
 }
 
@@ -172,7 +173,7 @@ export function runRuleset028<T>(
       findings.push({ id: rule.id, category: 'notation', minimumLevel: rule.minimumLevel,
         severity: level === 'strict' ? (rule.strictSeverity ?? rule.severity) : rule.severity,
         message: result.message, provenance: rule.provenance,
-        evidenceScope: rule.evidenceScope, remediation: rule.remediation,
+        evidenceScope: rule.evidenceScope, remediation: result.remediation ?? rule.remediation,
         ...(result.subject ? { subject: result.subject } : {}),
         ...(result.causes ? { causes: result.causes } : {}) });
     }

@@ -1,4 +1,5 @@
 import type { GraphIR, InteractionMessage } from '@graph-ir/core';
+import { formatDidYouMeanHint } from '@coral-viz/language';
 import type { RulesetDefinition } from '../conformance028.js';
 
 const authoredKinds: Readonly<Record<string, InteractionMessage['kind']>> = {
@@ -36,8 +37,12 @@ export const umlSequenceRuleset028: RulesetDefinition<GraphIR> = {
       return (graph.interaction?.messages ?? []).flatMap((message) => {
         const edge = edges.get(message.edgeId);
         if (!edge?.type || authoredKinds[edge.type]) return [];
+        const hint = formatDidYouMeanHint(edge.type, Object.keys(authoredKinds), {
+          kind: 'relation', notation: 'uml-sequence', quote: 'bracket', listValidThreshold: 0,
+        });
         return [{ message: `Explicit sequence type ${edge.type} is not a supported message kind`,
-          subject: { kind: 'edge' as const, id: edge.id } }];
+          subject: { kind: 'edge' as const, id: edge.id },
+          ...(hint ? { remediation: `${hint} Use sync, async, return, create, or destroy, or omit the bracketed type and let the operator supply it.` } : {}) }];
       });
     },
   }],
