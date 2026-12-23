@@ -345,10 +345,12 @@
         "packages/diagram-editor/test/diagramLayout.test.ts#5acd9ae24cc8f458",
         "packages/diagram-editor/test/parsers.test.ts#1507d4a4e4d113b3",
         "packages/diagram-editor/test/parsers.test.ts#224ea885a14dab01",
+        "packages/diagram-editor/test/parsers.test.ts#682ebe3594d52faa",
         "packages/diagram-editor/test/parsers.test.ts#714961771fc1c02f",
         "packages/diagram-editor/test/parsers.test.ts#81d8f1a121b0ec7d",
         "packages/diagram-editor/test/parsers.test.ts#98bde2e9ff2b73c2",
         "packages/diagram-editor/test/parsers.test.ts#b4b88553d9a0c8bb",
+        "packages/diagram-editor/test/parsers.test.ts#f7dc0ccb32f49c9f",
         "packages/diagram-editor/test/parsers.test.ts#f81a8fc269a56b63",
         "packages/diagram-editor/test/portSafety.test.ts#016299599d5f6264",
         "packages/diagram-editor/test/portSafety.test.ts#8793348ed804e1c3",
@@ -394,6 +396,9 @@
         ],
         "packages/diagram-editor/test/parsers.test.ts#a709fc335f53cd4b": [
           "header.diagram.disabled"
+        ],
+        "packages/diagram-editor/test/parsers.test.ts#2f142decb63aaeb2": [
+          "coral.relation.unknown"
         ],
         "packages/language/test/edition0214.test.ts#2443f689c8e7f0c5": [
           "coral.erd.chen.retired"
