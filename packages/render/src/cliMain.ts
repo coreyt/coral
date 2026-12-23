@@ -128,12 +128,14 @@ const USAGE = [
   '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
   '  coral diff <before.svg> <after.svg> [--overlay-out FILE] [--markdown-out FILE] [--json] [--tolerance PX]',
   '  coral publish [paths...] [--out-dir DIR] [-f|--format svg|txt|ascii] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark|both] [-d|--direction RIGHT|DOWN|LEFT|UP] [--strict] [--check] [--prune-check] [--manifest FILE] [--diff-base DIR] [--diff-out-dir DIR] [--summary-out FILE] [--tolerance PX] [--json]',
+  '  coral serve [file|dir] [--host 127.0.0.1|::1|localhost] [-p|--port N] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark] [--open|--no-open]',
   '',
   'Quick examples:',
   '  coral render --style anemone -o diagram.svg diagram.coral',
   '  coral render --format txt --comment slash diagram.coral',
   '  coral guide architecture',
   '  coral from-mermaid -o diagram.svg flow.mmd',
+  '  coral serve diagram.coral',
   '',
   'Short flags: -f (--format), -s (--style), -t (--theme), -d (--direction), -o (--out), -h (--help), -v (--version).',
   'In publish --check mode, --out-dir, --manifest, and source/target trees are strictly read-only;',
@@ -1652,5 +1654,5 @@ export async function runCoralCli(
   if (command === 'publish') {
     return handlePublishCommand(rest, io);
   }
-  return usageError(io, `Unknown command "${command}". Expected validate, render, guide, from-mermaid, convert, diff, or publish.`);
+  return usageError(io, `Unknown command "${command}". Expected validate, render, guide, from-mermaid, convert, diff, publish, or serve.`);
 }
