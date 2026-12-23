@@ -74,6 +74,23 @@ import {
   type PublishStyle,
   type PublishTheme,
 } from './cliPublish.js';
+import {
+  buildNotationGuide,
+  buildNotationList,
+  formatNotationGuideText,
+  formatNotationListText,
+  formatUnknownNotationMessage,
+  GUIDE_DEFAULT_EDITION,
+  GUIDE_VALID_EDITIONS,
+  isValidGuideEdition,
+} from './cliGuide.js';
+import {
+  DEFAULT_CORAL_EDITOR_URL,
+  encodeCoralDeepLink,
+  formatPrCommentMarkdown,
+  validateEditorBaseUrl,
+  type DeflateRawFn,
+} from './cliDeepLink.js';
 
 export const CLI_VERSION = '0.2.22';
 
@@ -99,16 +116,26 @@ export interface CoralCliIo {
   stat?: (path: string) => Promise<CoralCliStat>;
   exists?: (path: string) => Promise<boolean>;
   cwd?: () => string;
+  deflateRaw?: DeflateRawFn;
 }
 
 const USAGE = [
   'Usage:',
   '  coral validate [--strict] [file]',
-  '  coral render --format svg|html|txt|ascii [--style lowfi|hifi|anemone|ane|parrotfish|pf] [--theme light|dark] [--direction RIGHT|DOWN|LEFT|UP] [--out FILE] [--profile document|comment] [--page letter|a4] [--columns N] [--page-width N] [--page-height N] [--charset ascii|utf8-box|monotrue-v1] [--monotrue-capability FILE] [--density compact|standard] [--comment none|slash|hash|dash|block-c|html] [--comment-prefix STRING] [--legend auto|always|none] [--eol lf|crlf] [--strict] [file]',
+  '  coral render [-f|--format svg|html|txt|ascii] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark] [-d|--direction RIGHT|DOWN|LEFT|UP] [-o|--out FILE] [--profile document|comment] [--page letter|a4] [--columns N] [--page-width N] [--page-height N] [--charset ascii|utf8-box|monotrue-v1] [--monotrue-capability FILE] [--density compact|standard] [--comment none|slash|hash|dash|block-c|html] [--comment-prefix STRING] [--legend auto|always|none] [--eol lf|crlf] [--strict] [file]',
+  '  coral guide [notation] [--list] [--edition 0.2.8|0.2.9|0.2.14|0.2.17|0.2.21] [--json]',
+  '  coral from-mermaid [-f|--format coral|svg|html|txt|ascii|pr-comment] [-o|--out FILE] [-s|--style anemone|lowfi|hifi|parrotfish|ane|pf] [-t|--theme light|dark] [-d|--direction RIGHT|DOWN|LEFT|UP] [--charset ascii|utf8-box|monotrue-v1] [--editor-url URL] [--no-open-url] [--print-url] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
   '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
   '  coral diff <before.svg> <after.svg> [--overlay-out FILE] [--markdown-out FILE] [--json] [--tolerance PX]',
-  '  coral publish [paths...] [--out-dir DIR] [--format svg|txt|ascii] [--style lowfi|hifi|anemone|ane|parrotfish|pf] [--theme light|dark|both] [--direction RIGHT|DOWN|LEFT|UP] [--strict] [--check] [--prune-check] [--manifest FILE] [--diff-base DIR] [--diff-out-dir DIR] [--summary-out FILE] [--tolerance PX] [--json]',
+  '  coral publish [paths...] [--out-dir DIR] [-f|--format svg|txt|ascii] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark|both] [-d|--direction RIGHT|DOWN|LEFT|UP] [--strict] [--check] [--prune-check] [--manifest FILE] [--diff-base DIR] [--diff-out-dir DIR] [--summary-out FILE] [--tolerance PX] [--json]',
   '',
+  'Quick examples:',
+  '  coral render --style anemone -o diagram.svg diagram.coral',
+  '  coral render --format txt --comment slash diagram.coral',
+  '  coral guide architecture',
+  '  coral from-mermaid -o diagram.svg flow.mmd',
+  '',
+  'Short flags: -f (--format), -s (--style), -t (--theme), -d (--direction), -o (--out), -h (--help), -v (--version).',
   'In publish --check mode, --out-dir, --manifest, and source/target trees are strictly read-only;',
   'optional --diff-out-dir and --summary-out must resolve outside --out-dir and scanned source directories.',
   'Reads stdin when [file] is omitted or "-".',
@@ -201,6 +228,16 @@ interface ParsedFlags {
   positionals: string[];
 }
 
+const SHORT_FLAG_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  '-f': '--format',
+  '-s': '--style',
+  '-t': '--theme',
+  '-d': '--direction',
+  '-o': '--out',
+  '-h': '--help',
+  '-v': '--version',
+});
+
 function parseCommandArgs(
   args: readonly string[],
   valueFlags: ReadonlySet<string>,
@@ -218,13 +255,18 @@ function parseCommandArgs(
       stopFlags = true;
       continue;
     }
-    if (!stopFlags && token.startsWith('--') && token.length > 2) {
+    if (!stopFlags && token.startsWith('-') && token.length > 1) {
+      const isLong = token.startsWith('--');
       const eq = token.indexOf('=');
-      const name = eq >= 0 ? token.slice(0, eq) : token;
+      const rawName = eq >= 0 ? token.slice(0, eq) : token;
       const inlineValue = eq >= 0 ? token.slice(eq + 1) : undefined;
+      const name = isLong ? rawName : SHORT_FLAG_ALIASES[rawName];
+      if (!name) {
+        return { ok: false, message: `Unknown option "${rawName}".` };
+      }
       if (booleanFlags.has(name)) {
         if (inlineValue !== undefined) {
-          return { ok: false, message: `Flag ${name} does not accept a value.` };
+          return { ok: false, message: `Flag ${rawName} does not accept a value.` };
         }
         flags.set(name, true);
         continue;
@@ -235,8 +277,16 @@ function parseCommandArgs(
           value = inlineValue;
         } else {
           const next = args[i + 1];
-          if (next === undefined || (next.startsWith('--') && next !== '-')) {
-            return { ok: false, message: `Missing value for ${name}.` };
+          const nextShortKey =
+            next !== undefined && next.startsWith('-') && !next.startsWith('--') && next.length > 1
+              ? (next.includes('=') ? next.slice(0, next.indexOf('=')) : next)
+              : undefined;
+          if (
+            next === undefined ||
+            (next.startsWith('--') && next !== '-') ||
+            (nextShortKey !== undefined && Object.hasOwn(SHORT_FLAG_ALIASES, nextShortKey))
+          ) {
+            return { ok: false, message: `Missing value for ${rawName}.` };
           }
           value = next;
           i += 1;
@@ -249,14 +299,7 @@ function parseCommandArgs(
         }
         continue;
       }
-      return { ok: false, message: `Unknown option "${name}".` };
-    }
-    if (!stopFlags && token.startsWith('-') && token.length > 1) {
-      if (token === '-h') {
-        flags.set('--help', true);
-        continue;
-      }
-      return { ok: false, message: `Unknown option "${token}".` };
+      return { ok: false, message: `Unknown option "${rawName}".` };
     }
     positionals.push(token);
   }
@@ -264,7 +307,7 @@ function parseCommandArgs(
   return { ok: true, parsed: { flags, multiFlags, positionals } };
 }
 
-function validateSavedCoralSource(source: string): {
+export function validateSavedCoralSource(source: string): {
   valid: boolean;
   complete: boolean;
   graph?: SuccessorSourceGraph028;
@@ -374,7 +417,7 @@ async function handleValidateCommand(args: readonly string[], io: CoralCliIo): P
   return 0;
 }
 
-async function renderSavedCoralSvgOrHtml(
+export async function renderSavedCoralSvgOrHtml(
   source: string,
   options: {
     format: 'svg' | 'html';
@@ -597,7 +640,7 @@ async function emitRenderedOutput(
   outPath: string | undefined,
   content: string,
 ): Promise<boolean> {
-  if (!outPath) {
+  if (!outPath || outPath === '-') {
     io.writeStdout(content);
     return true;
   }
@@ -613,6 +656,30 @@ async function emitRenderedOutput(
     }]);
     return false;
   }
+}
+
+function inferRenderFormatFromOutPath(
+  outPath: string | undefined,
+): 'svg' | 'html' | 'txt' | undefined {
+  if (!outPath) return undefined;
+  const lower = outPath.toLowerCase();
+  if (lower.endsWith('.svg')) return 'svg';
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
+  if (lower.endsWith('.txt')) return 'txt';
+  return undefined;
+}
+
+function inferFromMermaidFormatFromOutPath(
+  outPath: string | undefined,
+): 'coral' | 'svg' | 'html' | 'txt' | 'pr-comment' | undefined {
+  if (!outPath) return undefined;
+  const lower = outPath.toLowerCase();
+  if (lower.endsWith('.coral')) return 'coral';
+  if (lower.endsWith('.svg')) return 'svg';
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
+  if (lower.endsWith('.txt')) return 'txt';
+  if (lower.endsWith('.md')) return 'pr-comment';
+  return undefined;
 }
 
 async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Promise<number> {
@@ -631,12 +698,13 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
     return usageError(io, 'render accepts at most one [file] argument.');
   }
 
-  const format = parsed.parsed.flags.get('--format');
-  if (format !== 'svg' && format !== 'html' && format !== 'ascii' && format !== 'txt') {
-    return usageError(io, 'render requires --format svg|html|txt|ascii.');
-  }
-
   const outPath = parsed.parsed.flags.get('--out') as string | undefined;
+  const format =
+    (parsed.parsed.flags.get('--format') as string | undefined) ??
+    inferRenderFormatFromOutPath(outPath);
+  if (format !== 'svg' && format !== 'html' && format !== 'ascii' && format !== 'txt') {
+    return usageError(io, 'render requires --format svg|html|txt|ascii (or --out with .svg, .html, or .txt extension).');
+  }
 
   const rawStyle = (parsed.parsed.flags.get('--style') as string | undefined) ?? 'lowfi';
   if (
@@ -685,6 +753,14 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
       return usageError(io, `${flag} requires txt or ascii.`);
     }
     Object.assign(textOptions, { [key]: key === 'columns' || key === 'pageHeight' || key === 'pageWidth' ? Number(value) : value });
+  }
+  if (
+    (format === 'ascii' || format === 'txt') &&
+    textOptions.profile === undefined &&
+    ((textOptions.commentStyle !== undefined && textOptions.commentStyle !== 'none') ||
+      textOptions.commentPrefix !== undefined)
+  ) {
+    textOptions.profile = 'comment';
   }
   if (strict && (format === 'ascii' || format === 'txt')) {
     textOptions.strict = true;
@@ -1175,6 +1251,370 @@ async function handlePublishCommand(args: readonly string[], io: CoralCliIo): Pr
   );
 }
 
+async function handleGuideCommand(args: readonly string[], io: CoralCliIo): Promise<number> {
+  const parsed = parseCommandArgs(
+    args,
+    new Set(['--edition']),
+    new Set(['--list', '--json', '--help']),
+  );
+  if (!parsed.ok) return usageError(io, parsed.message);
+  if (parsed.parsed.flags.has('--help')) {
+    io.writeStdout(USAGE);
+    return 0;
+  }
+  if (parsed.parsed.positionals.length > 1) {
+    return usageError(io, 'guide accepts at most one [notation] argument.');
+  }
+
+  const listFlag = parsed.parsed.flags.has('--list');
+  const jsonFlag = parsed.parsed.flags.has('--json');
+  const rawEdition = parsed.parsed.flags.get('--edition') as string | undefined;
+  const notationArg = parsed.parsed.positionals[0];
+
+  if (rawEdition !== undefined && !isValidGuideEdition(rawEdition)) {
+    return usageError(
+      io,
+      `Unsupported --edition "${rawEdition}". Expected ${GUIDE_VALID_EDITIONS.join(', ')}.`,
+    );
+  }
+
+  if (listFlag && notationArg !== undefined) {
+    return usageError(io, 'guide --list cannot be combined with a [notation] argument.');
+  }
+
+  if (listFlag || notationArg === undefined) {
+    const entries = buildNotationList();
+    if (jsonFlag) {
+      io.writeStdout(`${JSON.stringify({ notations: entries }, null, 2)}\n`);
+    } else {
+      io.writeStdout(formatNotationListText(entries));
+    }
+    return 0;
+  }
+
+  const guide = buildNotationGuide(notationArg, rawEdition ?? GUIDE_DEFAULT_EDITION);
+  if (!guide) {
+    return usageError(io, formatUnknownNotationMessage(notationArg));
+  }
+
+  if (jsonFlag) {
+    io.writeStdout(`${JSON.stringify(guide, null, 2)}\n`);
+  } else {
+    io.writeStdout(formatNotationGuideText(guide));
+  }
+  return 0;
+}
+
+async function handleFromMermaidCommand(args: readonly string[], io: CoralCliIo): Promise<number> {
+  const parsed = parseCommandArgs(
+    args,
+    new Set([
+      '--format',
+      '--out',
+      '--style',
+      '--theme',
+      '--direction',
+      '--charset',
+      '--editor-url',
+      '--flowchart-target',
+      '--edge-style-mode',
+      '--state-target-edition',
+      '--target-edition',
+    ]),
+    new Set(['--strict', '--no-open-url', '--print-url', '--help']),
+  );
+  if (!parsed.ok) return usageError(io, parsed.message);
+  if (parsed.parsed.flags.has('--help')) {
+    io.writeStdout(USAGE);
+    return 0;
+  }
+  if (parsed.parsed.positionals.length > 1) {
+    return usageError(io, 'from-mermaid accepts at most one [file] argument.');
+  }
+
+  const outPath = parsed.parsed.flags.get('--out') as string | undefined;
+  const explicitFormat = parsed.parsed.flags.get('--format') as string | undefined;
+  let rawFormat: string;
+  if (explicitFormat !== undefined) {
+    rawFormat = explicitFormat;
+  } else if (outPath !== undefined && outPath !== '-') {
+    const inferred = inferFromMermaidFormatFromOutPath(outPath);
+    if (!inferred) {
+      return usageError(
+        io,
+        `Cannot infer --format from --out "${outPath}". Expected .coral, .svg, .html, .htm, .txt, or .md, or pass --format explicitly.`,
+      );
+    }
+    rawFormat = inferred;
+  } else {
+    rawFormat = 'coral';
+  }
+  if (
+    rawFormat !== 'coral' &&
+    rawFormat !== 'svg' &&
+    rawFormat !== 'html' &&
+    rawFormat !== 'txt' &&
+    rawFormat !== 'ascii' &&
+    rawFormat !== 'pr-comment'
+  ) {
+    return usageError(
+      io,
+      `Unsupported --format "${rawFormat}". Expected coral, svg, html, txt, ascii, or pr-comment.`,
+    );
+  }
+
+  const rawStyle = (parsed.parsed.flags.get('--style') as string | undefined) ?? 'anemone';
+  if (
+    rawStyle !== 'lowfi' &&
+    rawStyle !== 'hifi' &&
+    rawStyle !== 'anemone' &&
+    rawStyle !== 'ane' &&
+    rawStyle !== 'parrotfish' &&
+    rawStyle !== 'pf'
+  ) {
+    return usageError(io, `Unsupported --style "${rawStyle}". Expected lowfi, hifi, anemone, ane, parrotfish, or pf.`);
+  }
+  const normalizedStyle: PublishStyle = rawStyle === 'ane'
+    ? 'anemone'
+    : rawStyle === 'pf'
+      ? 'parrotfish'
+      : rawStyle;
+
+  const rawTheme = (parsed.parsed.flags.get('--theme') as string | undefined) ?? 'light';
+  if (rawTheme !== 'light' && rawTheme !== 'dark') {
+    return usageError(io, `Unsupported --theme "${rawTheme}". Expected light or dark.`);
+  }
+
+  const rawDirection = parsed.parsed.flags.get('--direction') as string | undefined;
+  if (
+    rawDirection !== undefined &&
+    rawDirection !== 'RIGHT' &&
+    rawDirection !== 'DOWN' &&
+    rawDirection !== 'LEFT' &&
+    rawDirection !== 'UP'
+  ) {
+    return usageError(io, `Unsupported --direction "${rawDirection}". Expected RIGHT, DOWN, LEFT, or UP.`);
+  }
+
+  const rawCharset = parsed.parsed.flags.get('--charset') as string | undefined;
+  if (
+    rawCharset !== undefined &&
+    rawCharset !== 'ascii' &&
+    rawCharset !== 'utf8-box' &&
+    rawCharset !== 'monotrue-v1'
+  ) {
+    return usageError(io, `Unsupported --charset "${rawCharset}". Expected ascii, utf8-box, or monotrue-v1.`);
+  }
+
+  const rawFlowchartTarget = (parsed.parsed.flags.get('--flowchart-target') as string | undefined) ?? 'flowchart';
+  if (rawFlowchartTarget !== 'flowchart' && rawFlowchartTarget !== 'block' && rawFlowchartTarget !== 'architecture') {
+    return usageError(io, `Unsupported --flowchart-target "${rawFlowchartTarget}". Expected flowchart, block, or architecture.`);
+  }
+  const flowchartTarget: FlowchartTargetNotation = rawFlowchartTarget;
+
+  const rawEdgeStyleMode = (parsed.parsed.flags.get('--edge-style-mode') as string | undefined) ?? 'visual-safe';
+  if (rawEdgeStyleMode !== 'visual-safe' && rawEdgeStyleMode !== 'portable') {
+    return usageError(io, `Unsupported --edge-style-mode "${rawEdgeStyleMode}". Expected visual-safe or portable.`);
+  }
+  const edgeStyleMode: EdgeStyleMode = rawEdgeStyleMode;
+
+  const rawTargetEdition = parsed.parsed.flags.get('--target-edition') as string | undefined;
+  if (
+    rawTargetEdition !== undefined &&
+    rawTargetEdition !== '0.2.14' &&
+    rawTargetEdition !== '0.2.17' &&
+    rawTargetEdition !== '0.2.21'
+  ) {
+    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, or 0.2.21.`);
+  }
+  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | undefined;
+
+  const rawStateEdition = parsed.parsed.flags.get('--state-target-edition') as string | undefined;
+  if (
+    rawStateEdition !== undefined &&
+    rawStateEdition !== '0.2.21' &&
+    rawStateEdition !== '0.2.17' &&
+    rawStateEdition !== '0.2.8'
+  ) {
+    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.21, 0.2.17, or 0.2.8.`);
+  }
+  const stateTargetEdition: StateTargetEdition =
+    rawStateEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
+
+  const noOpenUrl = parsed.parsed.flags.has('--no-open-url');
+  const printUrl = parsed.parsed.flags.has('--print-url');
+  if (noOpenUrl && printUrl) {
+    return usageError(io, '--print-url and --no-open-url cannot be combined.');
+  }
+
+  const rawEditorUrl =
+    (parsed.parsed.flags.get('--editor-url') as string | undefined) ?? DEFAULT_CORAL_EDITOR_URL;
+  const validatedEditorUrl = validateEditorBaseUrl(rawEditorUrl);
+  if (!validatedEditorUrl.ok) {
+    return usageError(io, validatedEditorUrl.message);
+  }
+
+  const strict = parsed.parsed.flags.has('--strict');
+
+  const input = await readInput(parsed.parsed.positionals[0], io);
+  if (!input.ok) return input.code;
+  const content = input.text;
+
+  const transpiled = transpileAndVerifyMermaidToCoral(content, {
+    mode: strict ? 'strict' : 'best-effort',
+    flowchartTarget,
+    edgeStyleMode,
+    stateTargetEdition,
+    ...(targetEdition ? { targetEdition } : {}),
+  });
+  const lossSummary = transpiled.lossSummary.semanticCount === undefined
+    ? recomputeTranspileLossSummary(transpiled.diagnostics)
+    : transpiled.lossSummary;
+  const semanticCount = lossSummary.semanticCount ?? 0;
+  const layoutCount = lossSummary.layoutCount ?? 0;
+  const cosmeticCount = lossSummary.cosmeticCount ?? 0;
+  const totalCategoryCount = semanticCount + layoutCount + cosmeticCount;
+  const diagnostics = transpiled.diagnostics.map((d) => toCliDiagnostic({
+    ...d,
+    lossCategory: d.lossCategory ?? classifyTranspileLossCategory(d.code),
+  }));
+
+  if (!transpiled.ok || !transpiled.coral) {
+    if (totalCategoryCount > 0) {
+      io.writeStderr(
+        `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+      );
+    }
+    writeDiagnostics(io, diagnostics);
+    return 1;
+  }
+
+  const coralSource = transpiled.coral.endsWith('\n') ? transpiled.coral : `${transpiled.coral}\n`;
+  const conversionNotes = diagnostics.filter((d) => d.severity !== 'error');
+
+  const deepLinkResult = noOpenUrl
+    ? undefined
+    : await encodeCoralDeepLink(coralSource, validatedEditorUrl.url, io.deflateRaw);
+
+  if (printUrl) {
+    if (totalCategoryCount > 0 || conversionNotes.length > 0) {
+      io.writeStderr(
+        `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+      );
+      writeDiagnostics(io, conversionNotes);
+    }
+    if (!deepLinkResult || !deepLinkResult.ok) {
+      writeDiagnostics(io, [{
+        severity: 'error',
+        code: 'coral.cli.deeplink.unavailable',
+        message: deepLinkResult?.reason ?? 'Could not build Coral editor deep link.',
+      }]);
+      return 1;
+    }
+    return (await emitRenderedOutput(io, outPath, `${deepLinkResult.url}\n`)) ? 0 : 1;
+  }
+
+  let artifact: string;
+  let extraDiagnostics: CliDiagnostic[] = [];
+
+  if (rawFormat === 'coral') {
+    artifact = coralSource;
+  } else if (rawFormat === 'svg' || rawFormat === 'html') {
+    const rendered = await renderSavedCoralSvgOrHtml(coralSource, {
+      format: rawFormat,
+      normalizedStyle,
+      theme: rawTheme,
+      direction: rawDirection,
+      strict,
+    });
+    if (!rendered.ok) {
+      if (totalCategoryCount > 0) {
+        io.writeStderr(
+          `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+        );
+      }
+      writeDiagnostics(io, [...conversionNotes, ...rendered.diagnostics]);
+      return 1;
+    }
+    artifact = rendered.artifact;
+    extraDiagnostics = rendered.notices;
+  } else if (rawFormat === 'txt' || rawFormat === 'ascii') {
+    const textOptions: RenderTextOptions = {
+      ...(rawFormat === 'ascii' ? { charset: 'ascii' } : {}),
+      ...(rawCharset ? { charset: rawCharset } : {}),
+      ...(strict ? { strict: true } : {}),
+    };
+    try {
+      const result = await renderText(coralSource, textOptions);
+      if (strict && result.diagnostics.some((d) => d.severity === 'error' || d.severity === 'warning')) {
+        writeDiagnostics(io, [...conversionNotes, ...result.diagnostics]);
+        return 1;
+      }
+      artifact = result.text;
+      extraDiagnostics = [...result.diagnostics];
+    } catch (error) {
+      writeDiagnostics(
+        io,
+        error instanceof TextRenderError
+          ? [...conversionNotes, ...error.diagnostics]
+          : [...conversionNotes, { severity: 'error', code: 'coral.cli.render.failed', message: String(error) }],
+      );
+      return 1;
+    }
+  } else {
+    // pr-comment
+    const textOptions: RenderTextOptions = {
+      profile: 'comment',
+      charset: rawCharset ?? 'utf8-box',
+      ...(strict ? { strict: true } : {}),
+    };
+    try {
+      const result = await renderText(coralSource, textOptions);
+      if (strict && result.diagnostics.some((d) => d.severity === 'error' || d.severity === 'warning')) {
+        writeDiagnostics(io, [...conversionNotes, ...result.diagnostics]);
+        return 1;
+      }
+      artifact = formatPrCommentMarkdown({
+        textDiagram: result.text,
+        coralSource,
+        editorUrl: deepLinkResult?.ok ? deepLinkResult.url : undefined,
+      });
+      extraDiagnostics = [...result.diagnostics];
+    } catch (error) {
+      writeDiagnostics(
+        io,
+        error instanceof TextRenderError
+          ? [...conversionNotes, ...error.diagnostics]
+          : [...conversionNotes, { severity: 'error', code: 'coral.cli.render.failed', message: String(error) }],
+      );
+      return 1;
+    }
+  }
+
+  const emitted = await emitRenderedOutput(io, outPath, artifact);
+  if (!emitted) {
+    return 1;
+  }
+  if (totalCategoryCount > 0 || conversionNotes.length > 0) {
+    io.writeStderr(
+      `Conversion summary: ${semanticCount} semantic, ${layoutCount} layout, ${cosmeticCount} cosmetic.\n`,
+    );
+    writeDiagnostics(io, conversionNotes);
+  }
+  if (extraDiagnostics.length > 0) {
+    writeDiagnostics(io, extraDiagnostics);
+  }
+  if (deepLinkResult) {
+    if (deepLinkResult.ok) {
+      io.writeStderr(`Open in Coral Editor: ${deepLinkResult.url}\n`);
+    } else {
+      io.writeStderr(`Notice: ${deepLinkResult.reason}\n`);
+    }
+  }
+
+  return 0;
+}
+
 export async function runCoralCli(
   argv: readonly string[],
   io: CoralCliIo,
@@ -1197,6 +1637,12 @@ export async function runCoralCli(
   if (command === 'render') {
     return handleRenderCommand(rest, io);
   }
+  if (command === 'guide') {
+    return handleGuideCommand(rest, io);
+  }
+  if (command === 'from-mermaid') {
+    return handleFromMermaidCommand(rest, io);
+  }
   if (command === 'convert') {
     return handleConvertCommand(rest, io);
   }
@@ -1206,5 +1652,5 @@ export async function runCoralCli(
   if (command === 'publish') {
     return handlePublishCommand(rest, io);
   }
-  return usageError(io, `Unknown command "${command}". Expected validate, render, convert, diff, or publish.`);
+  return usageError(io, `Unknown command "${command}". Expected validate, render, guide, from-mermaid, convert, diff, or publish.`);
 }

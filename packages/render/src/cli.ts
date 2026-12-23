@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Standalone Coral CLI entry point (`bin.coral` on `@coral-viz/render`). */
 import { access, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { deflateRawSync } from 'node:zlib';
 import { runCoralCli, type CoralCliIo } from './cliMain.js';
 
 const io: CoralCliIo = {
@@ -43,6 +44,7 @@ const io: CoralCliIo = {
   writeStderr: (text: string) => {
     process.stderr.write(text);
   },
+  deflateRaw: (bytes: Uint8Array) => deflateRawSync(bytes, { level: 9 }),
 };
 
 const exitCode = await runCoralCli(process.argv.slice(2), io);

@@ -11,7 +11,7 @@ type Theme = Record<string, string>;
 export interface WelcomeDialogProps {
   isOpen: boolean;
   hasRecovery: boolean;
-  linkedExample?: { id: string; name: string; description: string } | null;
+  linkedExample?: { id: string; name: string; description: string; heading?: string; actionLabel?: string } | null;
   exampleLinkError?: string | null;
   announcement: string;
   onRecover: () => void;
@@ -62,11 +62,11 @@ export function WelcomeDialog(props: WelcomeDialogProps) {
       <button className="coral-button coral-button--quiet" type="button" onClick={props.onDiscardRecovery}>Discard recovery</button>
     </section>}
     {props.exampleLinkError && <p role="alert">{props.exampleLinkError}</p>}
-    {props.linkedExample && <section aria-label="Requested example">
-      <h3>Requested example</h3>
+    {props.linkedExample && <section aria-label={props.linkedExample.heading ?? 'Requested example'}>
+      <h3>{props.linkedExample.heading ?? 'Requested example'}</h3>
       <p>{props.linkedExample.name} — {props.linkedExample.description}</p>
       <p>Open an editable local copy when you are ready.</p>
-      <button className="coral-button coral-button--primary" type="button" onClick={() => props.onExample(props.linkedExample!.id)}>Open requested example</button>
+      <button className="coral-button coral-button--primary" type="button" onClick={() => props.onExample(props.linkedExample!.id)}>{props.linkedExample.actionLabel ?? 'Open requested example'}</button>
     </section>}
     <section aria-label="Start a diagram">
       <h3>Start a diagram</h3>

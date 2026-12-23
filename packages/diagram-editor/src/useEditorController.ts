@@ -225,7 +225,13 @@ import { captureCredentialPersistenceSnapshot } from './llm/credentialPersistenc
 import { createBlankDocument } from './blankDocument';
 import { bundledSourceExamples028, exampleCatalog } from './exampleSources028';
 import { createExampleDocument, type ExampleCatalogEntry } from './exampleCatalog.mjs';
-import { parseStartupDeepLink, type MermaidPasteSampleId, type StartupDeepLink } from './deepLink';
+import {
+  decodeCoralDeepLinkPayload,
+  encodeCoralDeepLinkUrl,
+  parseStartupDeepLink,
+  type MermaidPasteSampleId,
+  type StartupDeepLink,
+} from './deepLink';
 import { startupSource } from './startupSource';
 import { readDisplayIdentity } from './guidanceContent';
 import { readOnDevicePreference, writeOnDevicePreference } from './onDevicePreference';
@@ -238,9 +244,10 @@ export type PlanApplyResult = { ok: true } | { ok: false; refusal: PlanRefusal }
 const PLAN_BUSY: PlanRefusal = { code: 'coral.plan.busy',
   message: 'AI editing needs accepted, rendered Coral source with no edit or update in progress.' };
 const MERMAID_PASTE_LINK_ID = '__mermaid-paste__';
+const SHARED_CORAL_LINK_ID = '__shared-coral__';
 
 export interface DeepLinkCueViewModel {
-  readonly kind: 'example' | 'mermaid-paste';
+  readonly kind: 'example' | 'mermaid-paste' | 'coral-shared';
   readonly message: string;
   readonly actionLabel: string;
   readonly onAction: () => void;
@@ -1376,7 +1383,7 @@ function blocked(code: string, messages: string[]): FileOpenPlan {
  */
 export function planFileOpen(
   file: OpenFileInput,
-  options?: { mermaidPasteEntry?: boolean },
+  options?: { mermaidPasteEntry?: boolean; defaultRenderStyle?: 'anemone' },
 ): FileOpenPlan {
   const baseName = file.name.replace(OPEN_EXTENSION, '') || 'Untitled Diagram';
   const detection = detectFormat(file.text, { fileName: file.name });
@@ -1391,6 +1398,15 @@ export function planFileOpen(
       ...(base ?? blank),
       metadata: base?.metadata ?? { ...blank.metadata, name: baseName },
       content,
+      ...(options?.defaultRenderStyle === 'anemone' && !base
+        ? {
+            settings: {
+              ...blank.settings,
+              renderStyle028: 'hifi',
+              renderStyle0214: 'anemone',
+            },
+          }
+        : {}),
     };
   };
 
@@ -1683,8 +1699,14 @@ export function useEditorController() {
   const [deepLink] = useState<StartupDeepLink>(() =>
     parseStartupDeepLink(window.location.search, exampleCatalog, window.location.hash),
   );
+  const [resolvedCoralLink, setResolvedCoralLink] = useState<
+    | { readonly status: 'idle' }
+    | { readonly status: 'loading' }
+    | { readonly status: 'ready'; readonly source: string }
+    | { readonly status: 'error'; readonly message: string }
+  >(() => (deepLink.kind === 'coral-encoded' ? { status: 'loading' } : { status: 'idle' }));
   const [deepLinkCue, setDeepLinkCue] = useState<{
-    kind: 'example' | 'mermaid-paste';
+    kind: 'example' | 'mermaid-paste' | 'coral-shared';
     exampleId?: string;
     sampleId?: MermaidPasteSampleId | null;
     message: string;
@@ -6212,7 +6234,7 @@ export function useEditorController() {
   const commitPlannedOpen = useCallback((
     file: OpenFileInput,
     blocked: { fileName: string; announcement: string },
-    options?: { mermaidPasteEntry?: boolean },
+    options?: { mermaidPasteEntry?: boolean; defaultRenderStyle?: 'anemone' },
   ): Extract<FileOpenPlan, { kind: 'open' }> | null => {
     let plan: FileOpenPlan;
     try {
@@ -6233,7 +6255,10 @@ export function useEditorController() {
   }, [commitPreparedDocument, confirmReplacement]);
 
   /** The one open pipeline behind Load, Welcome, Ctrl+O, and drop (R-064). */
-  const openFile = useCallback((file: OpenFileInput, options?: { mermaidPasteEntry?: boolean }): boolean => {
+  const openFile = useCallback((
+    file: OpenFileInput,
+    options?: { mermaidPasteEntry?: boolean; defaultRenderStyle?: 'anemone' },
+  ): boolean => {
     if (llmChat.isMutationPending) return false;
     if (refuseDuringUpdate('open') !== null) return false;
     const plan = commitPlannedOpen(file, {
@@ -6804,6 +6829,25 @@ export function useEditorController() {
         : 'Could not access clipboard to copy CLI render command.',
     );
   }, [renderStyle0214, theme]);
+
+  const handleCopyShareLink = useCallback(async () => {
+    if (dslType !== 'coral' || graphIRPreviewSourceRef.current !== null || !dslRef.current.trim()) {
+      setGuidanceAnnouncement('Share links require active Coral source.');
+      return;
+    }
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const encoded = await encodeCoralDeepLinkUrl(dslRef.current, baseUrl);
+    if (!encoded.ok) {
+      setGuidanceAnnouncement(encoded.message);
+      return;
+    }
+    const copied = await copyTextToClipboard(encoded.url);
+    setGuidanceAnnouncement(
+      copied
+        ? 'Copied shareable Coral diagram link.'
+        : 'Could not access clipboard to copy share link.',
+    );
+  }, [dslType]);
 
   const handleHeaderSaveDocument = useCallback(() => {
     const doc = handleSaveDocument();
@@ -7448,19 +7492,90 @@ export function useEditorController() {
     );
     return true;
   }, [llmChat.isMutationPending, openFile, setSourceCollapsed]);
+  const openSharedCoralDiagram = useCallback((
+    sourceText: string,
+    options?: { showCue?: boolean },
+  ): boolean => {
+    if (llmChat.isMutationPending) return false;
+    const accepted = openFile(
+      { name: 'shared-diagram.coral', text: sourceText },
+      { defaultRenderStyle: 'anemone' },
+    );
+    if (!accepted) return false;
+    if (options?.showCue) {
+      setDeepLinkCue({
+        kind: 'coral-shared',
+        message: 'Opened shared Coral diagram as a local editable copy.',
+        actionLabel: 'Open Welcome and Examples',
+      });
+    }
+    setGuidanceAnnouncement('Opened shared Coral diagram as a local editable copy.');
+    return true;
+  }, [llmChat.isMutationPending, openFile]);
+
   useEffect(() => {
-    if (!recoverySettled || startupGuidancePresentedRef.current) return;
+    if (deepLink.kind !== 'coral-encoded') return;
+    let cancelled = false;
+    void decodeCoralDeepLinkPayload(deepLink.encoded).then((result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        setResolvedCoralLink({ status: 'error', message: result.message });
+        return;
+      }
+      const detected = detectFormat(result.source, { fileName: 'shared-diagram.coral' });
+      if (detected.format === 'coral-document') {
+        setResolvedCoralLink({
+          status: 'error',
+          message: 'Shared links must contain raw Coral source, not workspace JSON. Your current work is unchanged.',
+        });
+        return;
+      }
+      const parsedDoc = parseInstalledDocument028(result.source);
+      if (!parsedDoc.header.header || parsedDoc.header.diagnostics.length > 0) {
+        setResolvedCoralLink({
+          status: 'error',
+          message: 'The shared Coral diagram link does not contain a valid @diagram header. Your current work is unchanged.',
+        });
+        return;
+      }
+      setResolvedCoralLink({ status: 'ready', source: result.source });
+    }).catch(() => {
+      if (cancelled) return;
+      setResolvedCoralLink({
+        status: 'error',
+        message: 'The shared Coral diagram link could not be decoded. Your current work is unchanged.',
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deepLink]);
+
+  const deepLinkSettled = resolvedCoralLink.status !== 'loading';
+  const effectiveDeepLinkError = deepLink.kind === 'error'
+    ? deepLink.message
+    : resolvedCoralLink.status === 'error'
+      ? resolvedCoralLink.message
+      : null;
+
+  useEffect(() => {
+    if (!recoverySettled || !deepLinkSettled || startupGuidancePresentedRef.current) return;
     startupGuidancePresentedRef.current = true;
-    if (deepLink.kind === 'error') {
+    if (effectiveDeepLinkError) {
       modalInvokerRef.current = document.activeElement as HTMLElement | null;
       setShowWelcome(true);
-      setGuidanceAnnouncement(deepLink.message);
+      setGuidanceAnnouncement(effectiveDeepLinkError);
       return;
     }
     if (hasRecoveryData) {
       modalInvokerRef.current = document.activeElement as HTMLElement | null;
       setShowWelcome(true);
       setGuidanceAnnouncement('Recovery is available.');
+      return;
+    }
+    if (resolvedCoralLink.status === 'ready') {
+      setShowWelcome(false);
+      openSharedCoralDiagram(resolvedCoralLink.source, { showCue: true });
       return;
     }
     if (deepLink.kind === 'example') {
@@ -7478,9 +7593,24 @@ export function useEditorController() {
       setShowWelcome(true);
       setGuidanceAnnouncement('Welcome to Coral.');
     }
-  }, [deepLink, hasRecoveryData, openExampleDocument, openMermaidPasteWorkspace, recoverySettled]);
+  }, [
+    deepLink,
+    deepLinkSettled,
+    effectiveDeepLinkError,
+    hasRecoveryData,
+    openExampleDocument,
+    openMermaidPasteWorkspace,
+    openSharedCoralDiagram,
+    recoverySettled,
+    resolvedCoralLink,
+  ]);
   const handleWelcomeExample = useCallback((id: string) => {
     if (llmChat.isMutationPending) return;
+    if (id === SHARED_CORAL_LINK_ID && resolvedCoralLink.status === 'ready') {
+      if (!openSharedCoralDiagram(resolvedCoralLink.source, { showCue: true })) return;
+      closeWelcome();
+      return;
+    }
     if (id === MERMAID_PASTE_LINK_ID && deepLink.kind === 'mermaid-paste') {
       if (!openMermaidPasteWorkspace(deepLink.sampleId, deepLink.source, { showCue: true })) return;
       closeWelcome();
@@ -7499,7 +7629,15 @@ export function useEditorController() {
     const showCue = deepLink.kind === 'example' && deepLink.entry.id === example.id;
     if (!openExampleDocument(catalogEntry, { showCue })) return;
     closeWelcome();
-  }, [closeWelcome, deepLink, llmChat.isMutationPending, openExampleDocument, openMermaidPasteWorkspace]);
+  }, [
+    closeWelcome,
+    deepLink,
+    llmChat.isMutationPending,
+    openExampleDocument,
+    openMermaidPasteWorkspace,
+    openSharedCoralDiagram,
+    resolvedCoralLink,
+  ]);
   const handleWelcomeOpenFile = useCallback((file: OpenFileInput): boolean => {
     if (llmChat.isMutationPending) return false;
     const accepted = openFile(file);
@@ -7684,6 +7822,7 @@ export function useEditorController() {
   const openRefused = llmChat.isMutationPending || updateRefusal('open') !== null;
   const graphExportLabel = dslType === 'coral' && isAuthored028Source(dsl)
     ? 'Export GraphIR 4 candidate' : 'Export Graph-IR';
+  const canCopyShareLink = dslType === 'coral' && graphIRPreviewSourceRef.current === null && dsl.trim().length > 0;
 
   // Command Palette commands
   const commands = useMemo<CommandItem[]>(() => [
@@ -7699,6 +7838,7 @@ export function useEditorController() {
     { id: 'save', label: 'Save Document', shortcut: 'Ctrl+S', category: 'File', action: () => { void handlePrimarySave(); } },
     { id: 'save-as-coral', label: 'Save As (.coral)', category: 'File', action: () => { void handleSaveAsCoral(); } },
     { id: 'save-workspace', label: 'Save Workspace (.coral.json)', category: 'File', action: handleSaveDownload },
+    { id: 'copy-share-link', label: 'Copy share link', category: 'File', action: () => { void handleCopyShareLink(); }, disabled: !canCopyShareLink },
     { id: 'copy-cli-render-command', label: 'Copy CLI Render Command', category: 'File', action: () => { void handleCopyCliRenderCommand(); } },
     { id: 'export', label: graphExportLabel, category: 'File', action: handleExportGraphIR },
     { id: 'export-text', label: 'Export Plain Text (.txt)', category: 'File', action: () => setTextExport('document') },
@@ -7772,7 +7912,7 @@ export function useEditorController() {
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
     { id: 'help', label: 'Help', category: 'Help', transfersFocus: true, action: (context) => openGuidance('help', context?.invoker) },
     { id: 'about', label: 'About Coral', category: 'Help', transfersFocus: true, action: (context) => openGuidance('about', context?.invoker) },
-  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handlePrimarySave, handleSaveAsCoral, handleSaveDownload, handleCopyCliRenderCommand, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
+  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handlePrimarySave, handleSaveAsCoral, handleSaveDownload, handleCopyShareLink, canCopyShareLink, handleCopyCliRenderCommand, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
 
   // Command Palette theme
   const commandPaletteTheme = useMemo<CommandPaletteTheme>(() => ({
@@ -8276,6 +8416,7 @@ export function useEditorController() {
       overflowItems: [
         { label: 'Save As (.coral)', action: () => { void handleSaveAsCoral(); } },
         { label: 'Save Workspace (.coral.json)', action: handleSaveDownload },
+        { label: 'Copy share link', action: () => { void handleCopyShareLink(); }, disabled: !canCopyShareLink },
         { label: 'Copy CLI Render Command', action: () => { void handleCopyCliRenderCommand(); } },
         { label: 'My Icons', action: () => openMyIcons() },
         { label: graphExportLabel, action: handleExportGraphIR },
@@ -8711,16 +8852,24 @@ export function useEditorController() {
     },
     welcome: {
       isOpen: showWelcome,
-      linkedExample: deepLink.kind === 'example'
-        ? deepLink.entry
-        : deepLink.kind === 'mermaid-paste'
-          ? {
-              id: MERMAID_PASTE_LINK_ID,
-              name: deepLink.sampleId ? `Mermaid paste (${deepLink.sampleId})` : 'Mermaid paste workspace',
-              description: 'Start in Mermaid source mode and convert to editable Coral in one click.',
-            }
-          : null,
-      exampleLinkError: deepLink.kind === 'error' ? deepLink.message : null,
+      linkedExample: resolvedCoralLink.status === 'ready'
+        ? {
+            id: SHARED_CORAL_LINK_ID,
+            heading: 'Shared diagram',
+            name: 'Shared Coral diagram',
+            description: 'Decoded from the URL fragment.',
+            actionLabel: 'Open shared diagram',
+          }
+        : deepLink.kind === 'example'
+          ? deepLink.entry
+          : deepLink.kind === 'mermaid-paste'
+            ? {
+                id: MERMAID_PASTE_LINK_ID,
+                name: deepLink.sampleId ? `Mermaid paste (${deepLink.sampleId})` : 'Mermaid paste workspace',
+                description: 'Start in Mermaid source mode and convert to editable Coral in one click.',
+              }
+            : null,
+      exampleLinkError: effectiveDeepLinkError,
       hasRecovery: hasRecoveryData,
       announcement: guidanceAnnouncement,
       onRecover: () => { if (!llmChat.isMutationPending) handleApplyRecovery(); },

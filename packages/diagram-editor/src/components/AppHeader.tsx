@@ -38,7 +38,7 @@ export interface AppHeaderProps {
    * Items for the overflow menu. The actions belong to the composition root,
    * which owns export and the document; the header only renders them.
    */
-  overflowItems?: Array<{ label: string; action: () => void }>;
+  overflowItems?: Array<{ label: string; action: () => void; disabled?: boolean }>;
   theme: Record<string, string>;
 }
 
@@ -81,12 +81,12 @@ export function AppHeader({
   ];
   useEffect(() => {
     if (overflowMenuOpen) queueMicrotask(() => {
-      const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+      const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
       items.find((item) => item.offsetParent !== null)?.focus();
     });
   }, [overflowMenuOpen]);
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
       .filter((item) => item.offsetParent !== null);
     const index = items.indexOf(document.activeElement as HTMLElement);
     if (event.key === 'Escape') {
@@ -233,13 +233,15 @@ export function AppHeader({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            {[...responsiveOverflowItems.map((item) => ({ ...item, responsiveOnly: true })),
+            {[...responsiveOverflowItems.map((item) => ({ ...item, responsiveOnly: true, disabled: false })),
               ...overflowItems.map((item) => ({ ...item, responsiveOnly: false }))].map((item) => (
               <button
                 role="menuitem"
                 className={`coral-menu-item${item.responsiveOnly ? ' coral-menu-item--responsive' : ''}`}
                 key={item.label}
+                disabled={item.disabled}
                 onClick={() => {
+                  if (item.disabled) return;
                   moreButtonRef.current?.focus();
                   item.action();
                   if (onCloseOverflowMenu) onCloseOverflowMenu();
@@ -253,12 +255,13 @@ export function AppHeader({
                   fontSize: '13px',
                   background: 'transparent',
                   border: 'none',
-                  color: theme.inspectorText,
-                  cursor: 'pointer',
+                  color: item.disabled ? theme.controlTextMuted : theme.inspectorText,
+                  cursor: item.disabled ? 'not-allowed' : 'pointer',
+                  opacity: item.disabled ? 0.6 : 1,
                 }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.background = theme.controlBgHover)
-                }
+                onMouseEnter={(e) => {
+                  if (!item.disabled) e.currentTarget.style.background = theme.controlBgHover;
+                }}
                 onMouseLeave={(e) =>
                   (e.currentTarget.style.background = 'transparent')
                 }
