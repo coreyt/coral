@@ -40,8 +40,8 @@ async function failure(promise: Promise<unknown>): Promise<CoralRenderError> {
   throw new Error('expected a CoralRenderError');
 }
 
-async function mcpSvg(content: string): Promise<string> {
-  const result = await handleRender({ content });
+async function mcpSvg(content: string, style: 'lowfi' | 'anemone' | undefined = 'lowfi'): Promise<string> {
+  const result = await handleRender(style ? { content, options: { style } } : { content });
   const text = (result.content[0] as { text: string }).text;
   if (result.isError || !text.includes('<svg')) throw new Error(`MCP render failed: ${text.slice(0, 300)}`);
   return text.slice(text.indexOf('<svg'));
