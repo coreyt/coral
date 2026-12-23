@@ -102,7 +102,7 @@ interface SseEvent {
   data: string;
 }
 
-function connectSse(port: number): Promise<{
+function connectSse(port: number, sessionToken: string): Promise<{
   events: SseEvent[];
   waitForEvent: (predicate: (evt: SseEvent) => boolean, timeoutMs?: number) => Promise<SseEvent>;
   close: () => void;
@@ -121,7 +121,7 @@ function connectSse(port: number): Promise<{
         hostname: '127.0.0.1',
         port,
         method: 'GET',
-        path: '/api/events',
+        path: `/api/events?token=${encodeURIComponent(sessionToken)}`,
         headers: { Host: `127.0.0.1:${port}`, Accept: 'text/event-stream' },
       },
       (res) => {
@@ -278,6 +278,22 @@ describe('pathSafety & loopback validation', () => {
       expect(escaped.status).toBe(403);
     }
   });
+
+  it('rejects single-file symlinks resolving to non-.coral targets and bare .coral files in createPathJail', async () => {
+    const dir = await makeTempDir('coral-jail-single-');
+    const secretTxt = join(dir, 'secret.txt');
+    await writeFile(secretTxt, 'top secret\n', 'utf8');
+    const sneakyLink = join(dir, 'sneaky.coral');
+    await symlink(secretTxt, sneakyLink);
+
+    const sneakyRes = await createPathJail(sneakyLink);
+    expect(sneakyRes.ok).toBe(false);
+
+    const bareCoral = join(dir, '.coral');
+    await writeFile(bareCoral, SAMPLE_ARCH, 'utf8');
+    const bareRes = await createPathJail(bareCoral);
+    expect(bareRes.ok).toBe(false);
+  });
 });
 
 describe('coral serve CLI argument validation', () => {
@@ -429,6 +445,20 @@ describe('coral serve HTTP security & API integration', () => {
       headers: { Host: `127.0.0.1:${srv.port}` },
     });
     expect(missingGetCompToken.status).toBe(403);
+
+    const missingSseToken = await rawRequest({
+      port: srv.port,
+      path: '/api/events',
+      headers: { Host: `127.0.0.1:${srv.port}` },
+    });
+    expect(missingSseToken.status).toBe(403);
+
+    const wrongSseToken = await rawRequest({
+      port: srv.port,
+      path: '/api/events?token=' + '0'.repeat(48),
+      headers: { Host: `127.0.0.1:${srv.port}` },
+    });
+    expect(wrongSseToken.status).toBe(403);
 
     // 6. Missing, wrong, or duplicate X-Coral-Token on POST -> 403
     const missingToken = await rawRequest({
@@ -661,6 +691,32 @@ describe('coral serve HTTP security & API integration', () => {
       expect(expJson.content, format).toContain(needle);
     }
 
+    // POST /api/export honors direction for txt/ascii
+    const positionedSource = [
+      '@diagram flowchart',
+      'a process as "RightBottom" @ (200, 10)',
+      'b process as "LeftTop" @ (10, 200)',
+      'a -> b',
+      '',
+    ].join('\n');
+    const expTxtRight = await rawRequest({
+      port: srv.port,
+      method: 'POST',
+      path: '/api/export',
+      headers: authHeaders,
+      body: JSON.stringify({ source: positionedSource, format: 'txt', direction: 'RIGHT' }),
+    });
+    const expTxtDown = await rawRequest({
+      port: srv.port,
+      method: 'POST',
+      path: '/api/export',
+      headers: authHeaders,
+      body: JSON.stringify({ source: positionedSource, format: 'txt', direction: 'DOWN' }),
+    });
+    expect(expTxtRight.status).toBe(200);
+    expect(expTxtDown.status).toBe(200);
+    expect(JSON.parse(expTxtRight.body).content).not.toBe(JSON.parse(expTxtDown.body).content);
+
     // GET /api/completions
     const compRes = await rawRequest({
       port: srv.port,
@@ -674,7 +730,7 @@ describe('coral serve HTTP security & API integration', () => {
     expect(compJson.relations).toContain('reads');
 
     // SSE connection
-    const sse = await connectSse(srv.port);
+    const sse = await connectSse(srv.port, srv.sessionToken);
     try {
       // PUT /api/file save (should NOT emit self-echo SSE event)
       const updated = SAMPLE_ARCH.replace('"API"', '"API Gateway"');
@@ -796,7 +852,7 @@ describe('coral serve HTTP security & API integration', () => {
     expect(siblingWrite.status).toBe(403);
 
     // Atomic rename swap on targetFile MUST still emit SSE file-changed
-    const sse = await connectSse(srv.port);
+    const sse = await connectSse(srv.port, srv.sessionToken);
     try {
       const atomicContent = SAMPLE_ARCH.replace('"Database"', '"Atomic DB"');
       const swapFile = join(dir, '.target.coral.tmp');
@@ -809,5 +865,54 @@ describe('coral serve HTTP security & API integration', () => {
     } finally {
       sse.close();
     }
+  });
+
+  it('serializes concurrent PUT /api/file and GET /api/state so GET never observes an empty truncated file', async () => {
+    const dir = await makeTempDir('coral-serve-concurrency-');
+    const fileA = join(dir, 'arch.coral');
+    await writeFile(fileA, SAMPLE_ARCH, 'utf8');
+
+    const srv = await createWorkbenchServer({ targetPath: dir, port: 0, host: '127.0.0.1' });
+    activeServers.push(srv);
+    const getHeaders = {
+      Host: `127.0.0.1:${srv.port}`,
+      'X-Coral-Token': srv.sessionToken,
+    };
+    const authHeaders = {
+      ...getHeaders,
+      'Content-Type': 'application/json',
+    };
+
+    const payloadA = SAMPLE_ARCH.replace('"API"', '"Alpha Service"');
+    const payloadB = SAMPLE_ARCH.replace('"API"', '"Beta Service Longer Label"');
+
+    const tasks: Array<Promise<void>> = [];
+    for (let i = 0; i < 20; i += 1) {
+      const nextContent = i % 2 === 0 ? payloadA : payloadB;
+      tasks.push(
+        rawRequest({
+          port: srv.port,
+          method: 'PUT',
+          path: '/api/file',
+          headers: authHeaders,
+          body: JSON.stringify({ path: 'arch.coral', content: nextContent, force: true }),
+        }).then((res) => {
+          expect(res.status).toBe(200);
+        }),
+      );
+      tasks.push(
+        rawRequest({
+          port: srv.port,
+          path: '/api/state?path=arch.coral',
+          headers: getHeaders,
+        }).then((res) => {
+          expect(res.status).toBe(200);
+          const json = JSON.parse(res.body);
+          expect(json.content).not.toBe('');
+          expect([SAMPLE_ARCH, payloadA, payloadB]).toContain(json.content);
+        }),
+      );
+    }
+    await Promise.all(tasks);
   });
 });

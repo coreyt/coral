@@ -86,4 +86,26 @@ describe('coral_validate actionable Did you mean hints', () => {
       unresolved: expect.arrayContaining([expect.objectContaining({ severity: 'error' })]),
     });
   });
+
+  it('preserves source warnings alongside projection errors when sequence projection fails', async () => {
+    const content = [
+      '@diagram uml-sequence',
+      '@coralVersion "0.2.21"',
+      'a participant',
+      'b participant',
+      'a -> b [http] as "hello"',
+      'note "broken" on ghost',
+      '',
+    ].join('\n');
+    const response = await handleValidate({ content });
+    expect(response.isError).toBe(true);
+    expect(response.structuredContent.diagnostics).toContainEqual(expect.objectContaining({
+      severity: 'warning',
+      code: 'coral.relation.unknown',
+    }));
+    expect(response.structuredContent.diagnostics).toContainEqual(expect.objectContaining({
+      severity: 'error',
+      code: 'coral.sequence.note.target-unresolved',
+    }));
+  });
 });

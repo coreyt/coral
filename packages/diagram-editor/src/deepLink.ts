@@ -283,12 +283,15 @@ export async function decodeCoralDeepLinkPayload(
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
 
+  let writeError: unknown = null;
   const writePromise = (async () => {
-    await writer.write(compressed as BufferSource);
-    await writer.close();
-  })().catch(() => {
-    // Expected when reader aborts early due to size cap or malformed input.
-  });
+    try {
+      await writer.write(compressed as BufferSource);
+      await writer.close();
+    } catch (error) {
+      writeError = error;
+    }
+  })();
 
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
@@ -312,6 +315,12 @@ export async function decodeCoralDeepLinkPayload(
       chunks.push(chunk);
     }
     await writePromise;
+    if (writeError !== null) {
+      return {
+        ok: false,
+        message: 'The shared Coral diagram link is corrupted or unreadable. Your current work is unchanged.',
+      };
+    }
   } catch {
     await reader.cancel().catch(() => {});
     await writer.abort().catch(() => {});

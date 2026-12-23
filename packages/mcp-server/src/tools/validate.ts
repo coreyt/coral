@@ -173,10 +173,13 @@ export async function handleValidate(args: unknown) {
       ...(item.hint ? { hint: item.hint } : {}),
     }));
     if (diagnostics.length || !projected.graph) {
-      return result(false, 'coral-dsl', 0, 0, diagnostics.length ? diagnostics : [{
-        severity: 'error', code: 'coral.validate.successor.projection',
-        message: 'The saved Coral source cannot be projected without loss.',
-      }], [], [], repaired);
+      return result(false, 'coral-dsl', 0, 0, [
+        ...sourceWarnings,
+        ...(diagnostics.length ? diagnostics : [{
+          severity: 'error' as const, code: 'coral.validate.successor.projection',
+          message: 'The saved Coral source cannot be projected without loss.',
+        }]),
+      ], [], [], repaired);
     }
     // Semantic endpoint ports and written endpoint order belong to source,
     // not to the GraphIR 3 display schema. Check the shared source meaning

@@ -259,4 +259,46 @@ describe('#coral=v1. deep-link parser, encoder, and streaming anti-zip-bomb deco
     const oversizedEncode = await encodeCoralDeepLinkUrl(lines.join('\n'), 'https://coreyt.github.io/coral/');
     expect(oversizedEncode.ok).toBe(false);
   });
+
+  it('fails cleanly when DecompressionStream writer rejects even if reader completes normally', async () => {
+    const validCompressed = deflateRawSync(Buffer.from('@diagram flowchart\na process\n', 'utf8'));
+    const payload = nodeBase64Url(validCompressed);
+    const original = globalThis.DecompressionStream;
+    class FailingWriterDecompressionStream {
+      writable = {
+        getWriter: () => ({
+          write: async () => {},
+          close: async () => {
+            throw new Error('simulated trailing write failure');
+          },
+          abort: async () => {},
+        }),
+      };
+      readable = {
+        getReader: () => {
+          let readCount = 0;
+          return {
+            read: async () => {
+              if (readCount++ === 0) {
+                return { done: false, value: new TextEncoder().encode('@diagram flowchart\na process\n') };
+              }
+              return { done: true, value: undefined };
+            },
+            cancel: async () => {},
+          };
+        },
+      };
+    }
+    try {
+      (globalThis as unknown as { DecompressionStream: unknown }).DecompressionStream =
+        FailingWriterDecompressionStream;
+      const res = await decodeCoralDeepLinkPayload(payload);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.message).toContain('Your current work is unchanged.');
+      }
+    } finally {
+      globalThis.DecompressionStream = original;
+    }
+  });
 });

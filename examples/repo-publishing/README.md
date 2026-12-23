@@ -23,7 +23,7 @@ control so documentation readers never need Coral installed.
 Re-render all diagrams and refresh the manifest after editing a `.coral` file:
 
 ```sh
-npx -y --package=@coral-viz/render@0.2.22 -- coral publish diagrams \
+npx -y --package=@coral-viz/render@0.2.23 -- coral publish diagrams \
   --style anemone \
   --manifest diagrams/coral-manifest.json
 ```
@@ -32,7 +32,7 @@ Verify locally that every committed SVG and manifest entry is up to date with
 zero stale, missing, invalid, or orphaned artifacts:
 
 ```sh
-npx -y --package=@coral-viz/render@0.2.22 -- coral publish diagrams \
+npx -y --package=@coral-viz/render@0.2.23 -- coral publish diagrams \
   --style anemone \
   --manifest diagrams/coral-manifest.json \
   --check --prune-check

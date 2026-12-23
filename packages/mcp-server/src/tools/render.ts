@@ -186,7 +186,7 @@ const RenderOptionsSchema = z.object({
   strict: z.boolean().optional(),
   header: z.boolean().optional(),
   format: z.enum(['svg', 'html', 'txt', 'ascii']).default('svg'),
-  direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).default('RIGHT'),
+  direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).optional(),
   theme: z.enum(['light', 'dark']).default('light'),
   style: z.enum(['lowfi', 'hifi', 'anemone', 'ane', 'parrotfish', 'pf']).default('anemone'),
   compact: z.boolean().default(false),
@@ -234,6 +234,7 @@ async function toRenderGraph(
       throw new GraphInputFailure(sourceProjection.diagnostics.map((item) => ({
         severity: 'error' as const, code: item.code, message: item.message,
         ...(item.range ? { position: item.range.start, range: item.range } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
       })));
     }
     if (sourceProjection && !sourceProjection.graph) throw new GraphInputFailure([{
@@ -254,6 +255,7 @@ async function toRenderGraph(
           .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
             ...(item.subject ? { subject: item.subject } : {}),
             ...(item.range ? { position: item.range.start, range: item.range } : {}),
+            ...(item.hint ? { hint: item.hint } : {}),
           }));
         throw new GraphInputFailure([...capability, ...integrity]);
       }
@@ -269,6 +271,7 @@ async function toRenderGraph(
           .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
             ...(item.subject ? { subject: item.subject } : {}),
             ...(item.range ? { position: item.range.start, range: item.range } : {}),
+            ...(item.hint ? { hint: item.hint } : {}),
           }));
         throw new GraphInputFailure([...capability, ...integrity]);
       }
@@ -278,6 +281,7 @@ async function toRenderGraph(
           severity: 'error' as const, code: item.code, message: item.message,
           ...(item.subject ? { subject: item.subject } : {}),
           ...(item.range ? { position: item.range.start, range: item.range } : {}),
+          ...(item.hint ? { hint: item.hint } : {}),
         })));
       }
       try {
@@ -303,6 +307,7 @@ async function toRenderGraph(
           severity: 'error' as const, code: item.code, message: item.message,
           subject: item.subject,
           ...(item.range ? { position: item.range.start, range: item.range } : {}),
+          ...(item.hint ? { hint: item.hint } : {}),
         })));
       }
     } else graph = readGraph(content);
@@ -678,12 +683,13 @@ export async function handleRender(args: unknown) {
     || options.fontWeight !== undefined
     || options.lineHeight !== undefined;
   const isParrotfish = normalizedStyle === 'parrotfish';
+  const svgDirection = options.direction ?? 'RIGHT';
   const svgOptions: SvgOptions = {
     theme: options.theme,
     style: normalizedStyle === 'lowfi' ? 'lowfi' : 'hifi',
     renderStyle: isParrotfish ? 'hifi' : normalizedStyle,
     ...(isParrotfish ? { parrotfish: PARROTFISH_MODEL_0215 } : {}),
-    layoutDirection: options.direction,
+    layoutDirection: svgDirection,
     ...(options.fontSettings !== undefined || scalarFontOption
       ? { fontSettings: (options.fontSettings ?? {}) as DiagramRenderFontSettings }
       : {}),
@@ -698,7 +704,7 @@ export async function handleRender(args: unknown) {
   let rendered;
   try { rendered = await toRenderGraph(
     effectiveContent,
-    options.direction,
+    svgDirection,
     options.nodeSpacing,
     svgOptions,
   ); } catch (error) {

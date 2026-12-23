@@ -566,4 +566,80 @@ describe('coral_generate: Slice 60 structured spec and tightened heuristics', ()
     expect(res.structuredContent.edgeCount).toBeLessThanOrEqual(5);
     expect(res.structuredContent.edgeCount).toBeGreaterThanOrEqual(3);
   });
+
+  it('honors uml-sequence edge relations (sync, async, return, create, destroy), handles participant groups, and surfaces verification hints in text', async () => {
+    const seqRel = await handleGenerate({
+      notation: 'uml-sequence',
+      spec: {
+        nodes: [
+          { id: 'client', type: 'actor', label: 'Client' },
+          { id: 'api', label: 'API' },
+          { id: 'worker', label: 'Worker' },
+        ],
+        edges: [
+          { from: 'client', to: 'api', relation: 'sync', label: 'call' },
+          { from: 'api', to: 'worker', relation: 'create', label: 'spawn' },
+          { from: 'api', to: 'worker', relation: 'async', label: 'dispatch' },
+          { from: 'api', to: 'client', relation: 'return', label: 'ok' },
+          { from: 'api', to: 'worker', relation: 'destroy', label: 'stop' },
+        ],
+      },
+    });
+    expect(seqRel.isError, textOf(seqRel)).toBeFalsy();
+    const seqSource = generatedSource(seqRel);
+    expect(seqSource).toContain('client -#> api as "call"');
+    expect(seqSource).toContain('api -.-> worker [create] as "spawn"');
+    expect(seqSource).toContain('api -> worker as "dispatch"');
+    expect(seqSource).toContain('api -.-> client as "ok"');
+    expect(seqSource).toContain('api -#> worker [destroy] as "stop"');
+    expect(parseInstalledDocument028(seqSource).syntax.diagnostics).toEqual([]);
+
+    // Valid flat uml-sequence participant group emits Coral `participants` syntax, never invalid `g1 group { ... }`
+    const seqGroup = await handleGenerate({
+      notation: 'uml-sequence',
+      spec: {
+        groups: [{ id: 'backend', label: 'Backend' }],
+        nodes: [
+          { id: 'client', type: 'actor', label: 'Client' },
+          { id: 'api', label: 'API', group: 'backend' },
+          { id: 'db', label: 'DB', group: 'backend' },
+        ],
+        edges: [
+          { from: 'client', to: 'api', relation: 'sync', label: 'get' },
+          { from: 'api', to: 'db', relation: 'sync', label: 'query' },
+        ],
+      },
+    });
+    expect(seqGroup.isError, textOf(seqGroup)).toBeFalsy();
+    const seqGroupSource = generatedSource(seqGroup);
+    expect(seqGroupSource).toContain('backend = participants api, db [label: "Backend"]');
+    expect(seqGroupSource).not.toContain('backend group {');
+    expect(parseInstalledDocument028(seqGroupSource).syntax.diagnostics).toEqual([]);
+
+    // Nested or empty groups in uml-sequence reject cleanly with mcp.generate.spec.unsupported-groups
+    const nestedSeqGroup = await handleGenerate({
+      notation: 'uml-sequence',
+      spec: {
+        groups: [
+          { id: 'outer', label: 'Outer' },
+          { id: 'inner', label: 'Inner', parent: 'outer' },
+        ],
+        nodes: [{ id: 'api', group: 'inner' }],
+      },
+    });
+    expect(nestedSeqGroup.isError).toBe(true);
+    expect(nestedSeqGroup.structuredContent.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'mcp.generate.spec.unsupported-groups',
+    }));
+
+    // Verification failure appends d.hint into text output
+    const badSymbol = await handleGenerate({
+      notation: 'architecture',
+      spec: {
+        nodes: [{ id: 'db', type: 'service', symbol: 'arch-databse', label: 'DB' }],
+      },
+    });
+    expect(badSymbol.isError).toBe(true);
+    expect(textOf(badSymbol)).toContain('Did you mean "arch-database"?');
+  });
 });

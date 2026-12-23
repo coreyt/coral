@@ -346,7 +346,7 @@ export async function createWorkbenchServer(
     if (resolved.ok) {
       const readRes = await readRegularFileSafe(resolved.realPath, MAX_BODY_BYTES);
       if (readRes.ok) {
-        knownHashes.set(rel, sha256Hex(readRes.content));
+        knownHashes.set(resolved.realPath, sha256Hex(readRes.content));
       }
     }
   }
@@ -378,18 +378,21 @@ export async function createWorkbenchServer(
   }
 
   async function checkFileChange(relPath: string): Promise<void> {
-    await withPathLock(relPath, async () => {
+    if (closed) return;
+    const preResolved = await resolveJailedPath(jail, relPath);
+    if (closed || !preResolved.ok) return;
+    await withPathLock(preResolved.realPath, async () => {
       if (closed) return;
       const resolved = await resolveJailedPath(jail, relPath);
       if (closed || !resolved.ok) return;
       const readRes = await readRegularFileSafe(resolved.realPath, MAX_BODY_BYTES);
       if (closed || !readRes.ok) return;
       const nextHash = sha256Hex(readRes.content);
-      if (knownHashes.get(relPath) === nextHash) {
+      if (knownHashes.get(resolved.realPath) === nextHash) {
         return;
       }
-      knownHashes.set(relPath, nextHash);
-      broadcastSse('file-changed', { path: relPath, content: readRes.content, etag: nextHash });
+      knownHashes.set(resolved.realPath, nextHash);
+      broadcastSse('file-changed', { path: resolved.relPath, content: readRes.content, etag: nextHash });
     });
   }
 
@@ -441,7 +444,7 @@ export async function createWorkbenchServer(
         }
       } else {
         scheduleFilesListRefresh();
-        for (const rel of knownHashes.keys()) {
+        for (const rel of knownFilesList) {
           scheduleFileCheck(rel);
         }
       }
@@ -518,15 +521,24 @@ export async function createWorkbenchServer(
       return;
     }
 
-    // 4. CSRF & local-session token guard on all POST/PUT requests and JSON GET API endpoints
-    const requiresToken =
-      method === 'POST' ||
-      method === 'PUT' ||
-      (method === 'GET' && (pathname === '/api/state' || pathname === '/api/completions'));
-    if (requiresToken) {
-      if (!tokensEqual(req.headers['x-coral-token'], sessionToken)) {
-        sendJson(res, 403, { ok: false, error: 'Missing or invalid X-Coral-Token header.' });
+    // 4. CSRF & local-session token guard on all POST/PUT requests and GET API endpoints
+    if (method === 'GET' && pathname === '/api/events') {
+      const providedToken =
+        req.headers['x-coral-token'] ?? url.searchParams.get('token') ?? undefined;
+      if (!tokensEqual(providedToken, sessionToken)) {
+        sendJson(res, 403, { ok: false, error: 'Missing or invalid session token.' });
         return;
+      }
+    } else {
+      const requiresToken =
+        method === 'POST' ||
+        method === 'PUT' ||
+        (method === 'GET' && (pathname === '/api/state' || pathname === '/api/completions'));
+      if (requiresToken) {
+        if (!tokensEqual(req.headers['x-coral-token'], sessionToken)) {
+          sendJson(res, 403, { ok: false, error: 'Missing or invalid X-Coral-Token header.' });
+          return;
+        }
       }
     }
 
@@ -606,34 +618,41 @@ export async function createWorkbenchServer(
       let content = '';
       let etag = sha256Hex('');
 
-      if (requestedPath !== null && requestedPath.length > 0) {
-        const resolved = await resolveJailedPath(jail, requestedPath);
-        if (!resolved.ok) {
-          sendJson(res, resolved.status, { ok: false, error: resolved.reason });
-          return;
-        }
-        const readRes = await readRegularFileSafe(resolved.realPath, MAX_BODY_BYTES);
-        if (!readRes.ok) {
-          sendJson(res, readRes.status, { ok: false, error: readRes.reason });
-          return;
-        }
-        activePath = resolved.relPath;
-        content = readRes.content;
-        etag = sha256Hex(content);
-        knownHashes.set(activePath, etag);
-      } else if (files.length > 0) {
-        const first = files[0]!;
-        const resolved = await resolveJailedPath(jail, first);
-        if (resolved.ok) {
-          const readRes = await readRegularFileSafe(resolved.realPath, MAX_BODY_BYTES);
-          if (!readRes.ok) {
-            sendJson(res, readRes.status, { ok: false, error: readRes.reason });
+      const targetRel =
+        requestedPath !== null && requestedPath.length > 0
+          ? requestedPath
+          : files.length > 0
+            ? files[0]!
+            : null;
+      if (targetRel !== null) {
+        const preResolved = await resolveJailedPath(jail, targetRel);
+        if (!preResolved.ok) {
+          if (requestedPath !== null && requestedPath.length > 0) {
+            sendJson(res, preResolved.status, { ok: false, error: preResolved.reason });
             return;
           }
-          activePath = resolved.relPath;
-          content = readRes.content;
-          etag = sha256Hex(content);
-          knownHashes.set(activePath, etag);
+        } else {
+          const readOutcome = await withPathLock(preResolved.realPath, async () => {
+            const resolved = await resolveJailedPath(jail, targetRel);
+            if (!resolved.ok) return resolved;
+            const readRes = await readRegularFileSafe(resolved.realPath, MAX_BODY_BYTES);
+            if (!readRes.ok) return readRes;
+            const nextEtag = sha256Hex(readRes.content);
+            knownHashes.set(resolved.realPath, nextEtag);
+            return {
+              ok: true as const,
+              relPath: resolved.relPath,
+              content: readRes.content,
+              etag: nextEtag,
+            };
+          });
+          if (!readOutcome.ok) {
+            sendJson(res, readOutcome.status, { ok: false, error: readOutcome.reason });
+            return;
+          }
+          activePath = readOutcome.relPath;
+          content = readOutcome.content;
+          etag = readOutcome.etag;
         }
       }
 
@@ -780,10 +799,10 @@ export async function createWorkbenchServer(
       }
 
       try {
-        const textResult = await renderText(
-          source,
-          format === 'ascii' ? { charset: 'ascii' } : {},
-        );
+        const textResult = await renderText(source, {
+          ...(format === 'ascii' ? { charset: 'ascii' as const } : {}),
+          ...(direction ? { direction } : {}),
+        });
         sendJson(res, 200, {
           ok: true,
           filename: makeExportFilename(filename, 'txt'),
@@ -819,11 +838,20 @@ export async function createWorkbenchServer(
         sendJson(res, 400, { ok: false, error: 'Invalid .coral relative path.' });
         return;
       }
+      const preResolved = await resolveJailedPath(jail, normalizedLockKey);
+      if (!preResolved.ok) {
+        sendJson(res, preResolved.status, { ok: false, error: preResolved.reason });
+        return;
+      }
 
-      await withPathLock(normalizedLockKey, async () => {
+      await withPathLock(preResolved.realPath, async () => {
         const resolved = await resolveJailedPath(jail, normalizedLockKey);
         if (!resolved.ok) {
           sendJson(res, resolved.status, { ok: false, error: resolved.reason });
+          return;
+        }
+        if (resolved.realPath !== preResolved.realPath) {
+          sendJson(res, 403, { ok: false, error: 'Target path changed during save.' });
           return;
         }
 
@@ -854,7 +882,7 @@ export async function createWorkbenchServer(
 
         // Update knownHashes ONLY after write succeeds while still holding the per-path mutex
         const nextEtag = sha256Hex(content);
-        knownHashes.set(resolved.relPath, nextEtag);
+        knownHashes.set(resolved.realPath, nextEtag);
         sendJson(res, 200, { ok: true, path: resolved.relPath, etag: nextEtag });
       });
       return;

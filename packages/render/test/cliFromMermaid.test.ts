@@ -113,12 +113,16 @@ describe('Short CLI flags and coral render polish', () => {
       ['diagram.html', '<!doctype html>'],
       ['diagram.htm', '<!doctype html>'],
       ['diagram.txt', 'API'],
+      ['diagram.ascii', 'API'],
     ] as const) {
       const mem = createMemoryIo(SAMPLE_CORAL_ARCH);
       const code = await runCoralCli(['render', '-o', outFile], mem.io);
       expect(code, `${outFile}: ${mem.getStderr()}`).toBe(0);
       expect(mem.getStdout()).toBe('');
       expect(mem.written.get(outFile)).toContain(expectedNeedle);
+      if (outFile.endsWith('.ascii')) {
+        expect(mem.written.get(outFile)).not.toMatch(/[┌┐└┘─│]/);
+      }
     }
 
     const bothOmitted = createMemoryIo(SAMPLE_CORAL_ARCH);
@@ -137,6 +141,43 @@ describe('Short CLI flags and coral render polish', () => {
     const withPrefix = createMemoryIo(SAMPLE_CORAL_ARCH);
     expect(await runCoralCli(['render', '-f', 'txt', '--comment-prefix', '>> '], withPrefix.io)).toBe(0);
     expect(withPrefix.getStdout()).toContain('>> ');
+  });
+
+  it('forwards -d/--direction into txt and ascii rendering across render and from-mermaid', async () => {
+    for (const fmt of ['txt', 'ascii'] as const) {
+      const right = createMemoryIo(SAMPLE_CORAL_ARCH);
+      const down = createMemoryIo(SAMPLE_CORAL_ARCH);
+      const left = createMemoryIo(SAMPLE_CORAL_ARCH);
+      expect(await runCoralCli(['render', '-f', fmt, '--profile', 'comment', '-d', 'RIGHT'], right.io)).toBe(0);
+      expect(await runCoralCli(['render', '-f', fmt, '--profile', 'comment', '-d', 'DOWN'], down.io)).toBe(0);
+      expect(await runCoralCli(['render', '-f', fmt, '--profile', 'comment', '-d', 'LEFT'], left.io)).toBe(0);
+      const rightOut = right.getStdout();
+      const downOut = down.getStdout();
+      const leftOut = left.getStdout();
+      expect(rightOut).not.toBe(downOut);
+      expect(rightOut).not.toBe(leftOut);
+      expect(leftOut).not.toBe(downOut);
+      // RIGHT puts API before DB on the same line; LEFT puts DB before API on the same line
+      const rightLine = rightOut.split('\n').find((l) => l.includes('API') && l.includes('DB'));
+      const leftLine = leftOut.split('\n').find((l) => l.includes('API') && l.includes('DB'));
+      const downSameLine = downOut.split('\n').find((l) => l.includes('API') && l.includes('DB'));
+      expect(rightLine, `${fmt} RIGHT horizontal`).toBeDefined();
+      expect(rightLine!.indexOf('API')).toBeLessThan(rightLine!.indexOf('DB'));
+      expect(leftLine, `${fmt} LEFT horizontal`).toBeDefined();
+      expect(leftLine!.indexOf('DB')).toBeLessThan(leftLine!.indexOf('API'));
+      expect(downSameLine, `${fmt} DOWN vertical`).toBeUndefined();
+    }
+
+    // from-mermaid pr-comment (comment profile) also honors -d RIGHT vs -d DOWN vs -d LEFT
+    const prRight = createMemoryIo(SAMPLE_MERMAID_FLOW);
+    const prDown = createMemoryIo(SAMPLE_MERMAID_FLOW);
+    const prLeft = createMemoryIo(SAMPLE_MERMAID_FLOW);
+    expect(await runCoralCli(['from-mermaid', '-f', 'pr-comment', '-d', 'RIGHT', '--no-open-url'], prRight.io)).toBe(0);
+    expect(await runCoralCli(['from-mermaid', '-f', 'pr-comment', '-d', 'DOWN', '--no-open-url'], prDown.io)).toBe(0);
+    expect(await runCoralCli(['from-mermaid', '-f', 'pr-comment', '-d', 'LEFT', '--no-open-url'], prLeft.io)).toBe(0);
+    expect(prRight.getStdout()).not.toBe(prDown.getStdout());
+    expect(prRight.getStdout()).not.toBe(prLeft.getStdout());
+    expect(prLeft.getStdout()).not.toBe(prDown.getStdout());
   });
 });
 
@@ -223,7 +264,7 @@ describe('coral from-mermaid and deterministic #coral=v1. deep link', () => {
     expect(pr.getStdout()).toContain('@diagram flowchart');
   });
 
-  it('infers format from --out extension in from-mermaid (.coral/.svg/.html/.txt/.md)', async () => {
+  it('infers format from --out extension in from-mermaid (.coral/.svg/.html/.txt/.ascii/.md)', async () => {
     for (const [outFile, needle] of [
       ['out.coral', '@diagram flowchart'],
       ['out.svg', 'anemone-shadow-sm'],
@@ -231,6 +272,7 @@ describe('coral from-mermaid and deterministic #coral=v1. deep link', () => {
       ['C:\\dir\\out.svg', 'anemone-shadow-sm'],
       ['out.html', '<!doctype html>'],
       ['out.txt', 'Process Order'],
+      ['out.ascii', 'Process Order'],
       ['out.md', '<details>'],
     ] as const) {
       const mem = createMemoryIo(SAMPLE_MERMAID_FLOW);
@@ -238,6 +280,9 @@ describe('coral from-mermaid and deterministic #coral=v1. deep link', () => {
       expect(code, `${outFile}: ${mem.getStderr()}`).toBe(0);
       expect(mem.getStdout()).toBe('');
       expect(mem.written.get(outFile)).toContain(needle);
+      if (outFile.endsWith('.ascii')) {
+        expect(mem.written.get(outFile)).not.toMatch(/[┌┐└┘─│]/);
+      }
     }
 
     // -o - writes default coral output to stdout without creating "-" file

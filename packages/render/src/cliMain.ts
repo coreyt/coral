@@ -662,24 +662,26 @@ async function emitRenderedOutput(
 
 function inferRenderFormatFromOutPath(
   outPath: string | undefined,
-): 'svg' | 'html' | 'txt' | undefined {
+): 'svg' | 'html' | 'txt' | 'ascii' | undefined {
   if (!outPath) return undefined;
   const lower = outPath.toLowerCase();
   if (lower.endsWith('.svg')) return 'svg';
   if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
   if (lower.endsWith('.txt')) return 'txt';
+  if (lower.endsWith('.ascii')) return 'ascii';
   return undefined;
 }
 
 function inferFromMermaidFormatFromOutPath(
   outPath: string | undefined,
-): 'coral' | 'svg' | 'html' | 'txt' | 'pr-comment' | undefined {
+): 'coral' | 'svg' | 'html' | 'txt' | 'ascii' | 'pr-comment' | undefined {
   if (!outPath) return undefined;
   const lower = outPath.toLowerCase();
   if (lower.endsWith('.coral')) return 'coral';
   if (lower.endsWith('.svg')) return 'svg';
   if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
   if (lower.endsWith('.txt')) return 'txt';
+  if (lower.endsWith('.ascii')) return 'ascii';
   if (lower.endsWith('.md')) return 'pr-comment';
   return undefined;
 }
@@ -705,7 +707,7 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
     (parsed.parsed.flags.get('--format') as string | undefined) ??
     inferRenderFormatFromOutPath(outPath);
   if (format !== 'svg' && format !== 'html' && format !== 'ascii' && format !== 'txt') {
-    return usageError(io, 'render requires --format svg|html|txt|ascii (or --out with .svg, .html, or .txt extension).');
+    return usageError(io, 'render requires --format svg|html|txt|ascii (or --out with .svg, .html, .txt, or .ascii extension).');
   }
 
   const rawStyle = (parsed.parsed.flags.get('--style') as string | undefined) ?? 'lowfi';
@@ -743,7 +745,9 @@ async function handleRenderCommand(args: readonly string[], io: CoralCliIo): Pro
 
   const strict = parsed.parsed.flags.has('--strict');
 
-  const textOptions: RenderTextOptions = {};
+  const textOptions: RenderTextOptions = {
+    ...(rawDirection ? { direction: rawDirection } : {}),
+  };
   const textFlags = { '--profile': 'profile', '--page': 'page', '--columns': 'columns', '--page-height': 'pageHeight', '--page-width': 'pageWidth',
     '--charset': 'charset', '--density': 'density', '--comment': 'commentStyle', '--comment-prefix': 'commentPrefix',
     '--eol': 'eol', '--legend': 'legend' } as const;
@@ -1212,6 +1216,7 @@ async function handlePublishCommand(args: readonly string[], io: CoralCliIo): Pr
     try {
       const textOptions: RenderTextOptions = {
         ...(opts.format === 'ascii' ? { charset: 'ascii' } : {}),
+        ...(opts.direction ? { direction: opts.direction } : {}),
         ...(opts.strict ? { strict: true } : {}),
       };
       const result = await renderText(source, textOptions);
@@ -1344,7 +1349,7 @@ async function handleFromMermaidCommand(args: readonly string[], io: CoralCliIo)
     if (!inferred) {
       return usageError(
         io,
-        `Cannot infer --format from --out "${outPath}". Expected .coral, .svg, .html, .htm, .txt, or .md, or pass --format explicitly.`,
+        `Cannot infer --format from --out "${outPath}". Expected .coral, .svg, .html, .htm, .txt, .ascii, or .md, or pass --format explicitly.`,
       );
     }
     rawFormat = inferred;
@@ -1544,6 +1549,7 @@ async function handleFromMermaidCommand(args: readonly string[], io: CoralCliIo)
     const textOptions: RenderTextOptions = {
       ...(rawFormat === 'ascii' ? { charset: 'ascii' } : {}),
       ...(rawCharset ? { charset: rawCharset } : {}),
+      ...(rawDirection ? { direction: rawDirection } : {}),
       ...(strict ? { strict: true } : {}),
     };
     try {
@@ -1568,6 +1574,7 @@ async function handleFromMermaidCommand(args: readonly string[], io: CoralCliIo)
     const textOptions: RenderTextOptions = {
       profile: 'comment',
       charset: rawCharset ?? 'utf8-box',
+      ...(rawDirection ? { direction: rawDirection } : {}),
       ...(strict ? { strict: true } : {}),
     };
     try {

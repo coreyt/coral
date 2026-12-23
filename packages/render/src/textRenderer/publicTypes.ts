@@ -24,6 +24,7 @@ export interface RenderTextOptions {
   header?: boolean;
   legend?: 'auto' | 'always' | 'none';
   eol?: 'lf' | 'crlf';
+  direction?: 'RIGHT' | 'DOWN' | 'LEFT' | 'UP';
   strict?: boolean;
   monoTrue?: MonoTrueCapability;
 }

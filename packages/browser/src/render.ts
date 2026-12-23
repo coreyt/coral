@@ -271,11 +271,18 @@ export async function render(source: string, options?: CoralRenderOptions): Prom
     })),
     ...installed.syntax.diagnostics,
   ];
-  const diagnostics: CoralDiagnostic[] = (sourceDiagnostics.length ? sourceDiagnostics
-    : (sourceProjection.diagnostics ?? []).map((item) => ({
-      severity: 'error' as const, code: item.code, message: item.message,
-      ...(item.range ? { position: item.range.start, range: item.range } : {}),
-    }))).map(toCoralDiagnostic);
+  const hasSourceError = sourceDiagnostics.some((d) => d.severity === 'error');
+  const diagnostics: CoralDiagnostic[] = [
+    ...sourceDiagnostics,
+    ...(hasSourceError
+      ? []
+      : (sourceProjection.diagnostics ?? []).map((item) => ({
+        severity: (item.severity ?? 'error') as CoralDiagnostic['severity'],
+        code: item.code,
+        message: item.message,
+        ...(item.range ? { position: item.range.start, range: item.range } : {}),
+      }))),
+  ].map(toCoralDiagnostic);
   if (installed && semanticInterpretations) diagnostics.push(...sourcePortDeclarationDiagnostics028(
     portDeclarations,
     semanticInterpretations).map((item) => toCoralDiagnostic({ severity: 'error',
@@ -322,7 +329,11 @@ export async function render(source: string, options?: CoralRenderOptions): Prom
   // Source-owned successor meaning chooses every saved-header display. The
   // temporary GraphIR 3 parser graph is only a staging input to projection.
   const graph = successorDisplay ?? installed.graph;
-  if (!graph || diagnostics.some((diagnostic) => diagnostic.severity === 'error')) {
+  if (
+    !graph ||
+    (!sourceProjection.graph && sourceProjection.diagnostics.length > 0) ||
+    diagnostics.some((diagnostic) => diagnostic.severity === 'error')
+  ) {
     throw new CoralRenderError('coral.browser.input.invalid', 'The Coral source has errors.', diagnostics);
   }
   if (isSequenceGraph(graph)) {

@@ -117,7 +117,7 @@ npx -y --package=@coral-viz/render -- coral diff before.svg after.svg --overlay-
     in Astro's Markdown pipeline.
 - For CI staleness checks and PR visual diff summaries without installing a
   separate package, use the official root composite GitHub Action
-  (`uses: coreyt/coral@v0.2.22`, defined in the repository's root `action.yml`).
+  (`uses: coreyt/coral@v0.2.23`, defined in the repository's root `action.yml`).
 
 The default SVG path embeds one deterministic Inter face. Portable per-family
 and per-weight font embedding is enabled by font settings, weight, or line

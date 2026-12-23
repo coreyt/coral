@@ -45,7 +45,7 @@ if (result.header.diagnostics.length || result.syntax.diagnostics.length)
 
 Language Specification **1.4.0** owns syntax, meaning and declared entry-point
 contracts. `CORAL_LANGUAGE_VERSION` exposes that identity independently of
-package 0.2.22 and source/header editions 0.2.8, 0.2.9, 0.2.14, 0.2.17, and 0.2.21.
+package 0.2.23 and source/header editions 0.2.8, 0.2.9, 0.2.14, 0.2.17, and 0.2.21.
 The TypeScript reader implements the saved contract; its optional GraphIR 3
 staging view is not a complete portable successor projection.
 `repairCoralDsl` byte-preserves parser-valid legacy input, reports every

@@ -999,7 +999,7 @@ export const WORKBENCH_JS = `(() => {
 
   function connectEvents() {
     if (sse) sse.close();
-    sse = new EventSource('/api/events');
+    sse = new EventSource('/api/events?token=' + encodeURIComponent(sessionToken));
     sse.addEventListener('open', () => {
       sseStatus.textContent = 'Live';
       sseStatus.classList.add('wb-pill-live');

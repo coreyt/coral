@@ -65,11 +65,10 @@ compact code comments (`profile: 'comment'`) across all 13 diagram notations.
 
 ## Bundle entry points and payload budgets (updated in 0.2.22)
 
-Starting in Coral `0.2.22` (available once `0.2.22` is published), the package
-splits root ESM into lazy chunks, tightens the full `./iife` ceiling to
-`<= 855 KiB`, and adds `./iife-modern` and `./viewer`. Choose the entry point
-that fits your page's runtime and payload budget (all ceilings measured at gzip
-level 9):
+Starting in Coral `0.2.22`, the package splits root ESM into lazy chunks,
+tightens the full `./iife` ceiling to `<= 855 KiB`, and adds `./iife-modern`
+and `./viewer`. Choose the entry point that fits your page's runtime and
+payload budget (all ceilings measured at gzip level 9):
 
 | Entry point | Artifact | Runtime scope | Gzip-9 ceiling |
 | --- | --- | --- | --- |
@@ -80,9 +79,8 @@ level 9):
 
 ## Pre-rendered SVG viewer (`@coral-viz/browser/viewer`, added in 0.2.22)
 
-Available once Coral `0.2.22` is published: when SVGs are pre-rendered in CI
-(for example via `coral publish`), mount them with `@coral-viz/browser/viewer`
-instead of shipping layout or parsing code:
+When SVGs are pre-rendered in CI (for example via `coral publish`), mount them
+with `@coral-viz/browser/viewer` instead of shipping layout or parsing code:
 
 ```javascript
 import {

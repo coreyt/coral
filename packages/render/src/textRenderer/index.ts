@@ -88,7 +88,7 @@ export async function renderTextGraph(graph: GraphIR, options: RenderTextOptions
     || hasNonDirectionLayout(lo028)
     || Boolean(graph.constraints?.length)
     || graph.edges.some(e => Boolean(e.routeIntent || e.labelPlacement || (e as { waypoints?: readonly unknown[] }).waypoints?.length));
-  return render(graph, options, [], undefined, resolveGraphDirection(graph), skipCompactLayout);
+  return render(graph, options, [], undefined, resolveGraphDirection(graph, undefined, options.direction), skipCompactLayout);
 }
 
 export async function renderText(source: string, options: RenderTextOptions = {}): Promise<RenderTextResult> {
@@ -113,6 +113,8 @@ export async function renderText(source: string, options: RenderTextOptions = {}
       diagnostics.push({ code: 'text.geometry.ignored', severity: 'info', message: 'Omitted authored pixel layout.' });
     }
   }
-  const direction = document.syntax.layoutOptions028?.direction ?? document.syntax.graph.layoutOptions?.direction;
+  const direction = options.direction
+    ?? document.syntax.layoutOptions028?.direction
+    ?? document.syntax.graph.layoutOptions?.direction;
   return render(document.syntax.graph, options, diagnostics, document, direction, skipCompactLayout);
 }

@@ -874,4 +874,57 @@ describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', 
     expect(cleanRepaired.isError).toBeUndefined();
     expect(textFrom(cleanRepaired)).toContain('no syntax fixes needed');
   });
+
+  it('forwards direction into txt/ascii rendering while preserving authored direction when omitted', async () => {
+    const content = '@diagram architecture\napi service as "API"\ndb database as "DB"\napi -> db [reads]\n';
+    for (const format of ['txt', 'ascii'] as const) {
+      const right = await handleRender({ content, options: { format, profile: 'comment', direction: 'RIGHT' } });
+      const down = await handleRender({ content, options: { format, profile: 'comment', direction: 'DOWN' } });
+      const left = await handleRender({ content, options: { format, profile: 'comment', direction: 'LEFT' } });
+      expect(right.isError).toBeUndefined();
+      expect(down.isError).toBeUndefined();
+      expect(left.isError).toBeUndefined();
+      const rightText = textFrom(right);
+      const downText = textFrom(down);
+      const leftText = textFrom(left);
+      expect(rightText).not.toBe(downText);
+      expect(rightText).not.toBe(leftText);
+      expect(leftText).not.toBe(downText);
+      const rightLine = rightText.split('\n').find((l) => l.includes('API') && l.includes('DB'));
+      const leftLine = leftText.split('\n').find((l) => l.includes('API') && l.includes('DB'));
+      expect(rightLine).toBeDefined();
+      expect(rightLine!.indexOf('API')).toBeLessThan(rightLine!.indexOf('DB'));
+      expect(leftLine).toBeDefined();
+      expect(leftLine!.indexOf('DB')).toBeLessThan(leftLine!.indexOf('API'));
+      expect(downText.split('\n').find((l) => l.includes('API') && l.includes('DB'))).toBeUndefined();
+    }
+
+    // Omitting options.direction must preserve authored layout [direction: DOWN]
+    const authoredDown = '@diagram architecture\nlayout [direction: DOWN]\napi service as "API"\ndb database as "DB"\napi -> db [reads]\n';
+    const omittedDir = await handleRender({ content: authoredDown, options: { format: 'txt', profile: 'comment' } });
+    expect(omittedDir.isError).toBeUndefined();
+    expect(textFrom(omittedDir).split('\n').find((l) => l.includes('API') && l.includes('DB'))).toBeUndefined();
+  });
+
+  it('forwards Did you mean hints for unknown symbols and variants in structuredContent and text output', async () => {
+    const badSymbol = await handleRender({
+      content: '@diagram architecture\n@coralVersion "0.2.21"\ndb service [symbol: "arch-databse"] as "DB"\n',
+    });
+    expect(badSymbol.isError).toBe(true);
+    expect(badSymbol.structuredContent?.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'coral.symbol.unknown',
+      hint: 'Did you mean "arch-database"?',
+    }));
+    expect(textFrom(badSymbol)).toContain('Did you mean "arch-database"?');
+
+    const badVariant = await handleRender({
+      content: '@diagram architecture\n@coralVersion "0.2.21"\napi service [symbol: "arch-service", variant: "gatewy"] as "API"\n',
+    });
+    expect(badVariant.isError).toBe(true);
+    expect(badVariant.structuredContent?.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'coral.variant.unknown',
+      hint: 'Did you mean "gateway"?',
+    }));
+    expect(textFrom(badVariant)).toContain('Did you mean "gateway"?');
+  });
 });

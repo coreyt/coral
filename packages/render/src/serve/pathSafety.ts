@@ -180,6 +180,12 @@ export async function createPathJail(targetPath: string): Promise<
     const singleFileReal = await realpath(resolved);
     const rootReal = path.dirname(singleFileReal);
     const singleFileName = path.basename(singleFileReal);
+    if (!normalizeRelativeCoralPath(singleFileName)) {
+      return {
+        ok: false,
+        message: `Unsupported file "${targetPath}". Resolved target "${singleFileName}" must be a valid .coral filename.`,
+      };
+    }
     return {
       ok: true,
       jail: { mode: 'file', rootReal, singleFileReal, singleFileName },
@@ -327,7 +333,6 @@ export async function writeRegularFileSafe(
       return { ok: false, status: 403, reason: 'Target is not a regular file.' };
     }
     const data = Buffer.from(content, 'utf8');
-    await handle.truncate(0);
     let offset = 0;
     while (offset < data.length) {
       const { bytesWritten } = await handle.write(data, offset, data.length - offset, offset);
@@ -336,6 +341,7 @@ export async function writeRegularFileSafe(
       }
       offset += bytesWritten;
     }
+    await handle.truncate(data.length);
     return { ok: true };
   } finally {
     await handle.close();

@@ -20,14 +20,14 @@ jobs:
           fetch-depth: 0
 
       - name: Check Coral diagrams and render PR diff summary
-        uses: coreyt/coral@v0.2.22
+        uses: coreyt/coral@v0.2.23
         with:
           paths: diagrams
           style: anemone
           theme: light
           mode: check
           manifest: diagrams/coral-manifest.json
-          coral-version: '0.2.22'
+          coral-version: '0.2.23'
           base-ref: ${{ github.event.pull_request.base.sha || '' }}
           diff-out-dir: .coral-diff
           comment: 'true'

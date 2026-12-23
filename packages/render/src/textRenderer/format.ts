@@ -6,7 +6,7 @@ const prefixes = { none: '', slash: '// ', hash: '# ', dash: '-- ', 'block-c': '
 const choices = {
   profile: ['document', 'comment'], charset: ['ascii', 'utf8-box', 'monotrue-v1'],
   page: ['letter', 'a4'], density: ['compact', 'standard'], commentStyle: Object.keys(prefixes),
-  legend: ['auto', 'always', 'none'], eol: ['lf', 'crlf'],
+  legend: ['auto', 'always', 'none'], eol: ['lf', 'crlf'], direction: ['RIGHT', 'DOWN', 'LEFT', 'UP'],
 };
 const invalid = (message: string): never => { throw new TextRenderError('text.options.invalid', message); };
 function dimension(name: string, value: number, minimum: number) {

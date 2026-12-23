@@ -781,3 +781,25 @@ it('keeps captioned AI/ML glyphs invariant and agrees with MCP SVG output (REQ-B
   expect(rendered.svg.match(/scale\(0\.6222222222222222\)"><path data-coral-part-id="(?:base|tuned):outline"/g)).toHaveLength(2);
   expect(normalizedSvg(await mcpSvg(source))).toBe(normalizedSvg(rendered.svg));
 });
+
+it('preserves source warnings alongside projection errors when sequence projection fails', async () => {
+  const source = [
+    '@diagram uml-sequence',
+    '@coralVersion "0.2.21"',
+    'a participant',
+    'b participant',
+    'a -> b [http] as "hello"',
+    'note "broken" on ghost',
+    '',
+  ].join('\n');
+  const error = await failure(render(source));
+  expect(error.code).toBe('coral.browser.input.invalid');
+  expect(error.diagnostics).toContainEqual(expect.objectContaining({
+    severity: 'warning',
+    code: 'coral.relation.unknown',
+  }));
+  expect(error.diagnostics).toContainEqual(expect.objectContaining({
+    severity: 'error',
+    code: 'coral.sequence.note.target-unresolved',
+  }));
+});

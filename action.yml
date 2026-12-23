@@ -52,7 +52,7 @@ inputs:
       Pinned @coral-viz/render version to install into a disposable directory
       when local-cli is not provided.
     required: false
-    default: '0.2.22'
+    default: '0.2.23'
   local-cli:
     description: >-
       Optional path to a local built Coral CLI entry point (for in-repo testing

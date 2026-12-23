@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { parse as parseYaml } from 'yaml';
 
+import { validateCoralVersion } from '../action/runner.mjs';
 import { consumerCaseApplies, versionAtLeast } from './api-compat-lib.mjs';
 import { requiresPackedPackage028Validation } from './candidate-artifacts.mjs';
 
@@ -108,6 +110,17 @@ test('the complete workspace is an atomic 0.2.23 release candidate', async () =>
   assert.match(browser, new RegExp(`version\\s*=\\s*["']${releasePattern}["']`));
   const cliMain = await readFile('packages/render/src/cliMain.ts', 'utf8');
   assert.match(cliMain, new RegExp(`CLI_VERSION\\s*=\\s*["']${releasePattern}["']`));
+  const actionYml = parseYaml(await readFile('action.yml', 'utf8'));
+  assert.equal(
+    actionYml?.inputs?.['coral-version']?.default,
+    RELEASE,
+    'action.yml inputs.coral-version.default',
+  );
+  assert.equal(
+    validateCoralVersion(undefined),
+    RELEASE,
+    'action/runner.mjs validateCoralVersion(undefined) default',
+  );
   const guidance = await readFile('packages/diagram-editor/src/guidanceContent.ts', 'utf8');
   assert.match(guidance, new RegExp(`EXPECTED_RELEASE_VERSION\\s*=\\s*["']${releasePattern}["']`));
   const editorController = await readFile(

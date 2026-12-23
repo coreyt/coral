@@ -700,24 +700,74 @@ function compileSpecToCoral(
     }
   }
 
+  if (notation === 'uml-sequence' && groups.length > 0) {
+    const memberCounts = new Map<string, number>();
+    for (const node of nodes) {
+      if (node.group !== undefined) {
+        memberCounts.set(node.group, (memberCounts.get(node.group) ?? 0) + 1);
+      }
+    }
+    for (const group of groups) {
+      if (group.parent !== undefined) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.unsupported-groups',
+          message: `UML sequence participant groups cannot be nested ("${group.id}" has parent "${group.parent}").`,
+        });
+      }
+      if (group.type !== undefined) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.unsupported-groups',
+          message: `UML sequence participant group "${group.id}" does not support custom group type "${group.type}".`,
+        });
+      }
+      if (groupMap.has(group.id) && (memberCounts.get(group.id) ?? 0) === 0) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.unsupported-groups',
+          message: `UML sequence participant group "${group.id}" must contain at least one participant.`,
+        });
+      }
+    }
+    for (const [index, edge] of edges.entries()) {
+      if (groupMap.has(edge.from) || groupMap.has(edge.to)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.unsupported-groups',
+          message: `Edge ${index} cannot target a UML sequence participant group ("${edge.from}" -> "${edge.to}").`,
+        });
+      }
+    }
+  }
+
   if (diagnostics.length > 0) {
     return { ok: false, diagnostics };
   }
 
   // Compute qualified IDs iteratively for nested groups and nodes.
   const qualifiedId = new Map<string, string>();
-  for (const id of groupMap.keys()) {
-    const chain: string[] = [];
-    let cursor: string | undefined = id;
-    while (cursor !== undefined) {
-      chain.push(cursor);
-      cursor = groupMap.get(cursor)?.parent;
+  if (notation === 'uml-sequence') {
+    for (const id of groupMap.keys()) {
+      qualifiedId.set(id, id);
     }
-    chain.reverse();
-    qualifiedId.set(id, chain.join('.'));
-  }
-  for (const node of nodes) {
-    qualifiedId.set(node.id, node.group ? `${qualifiedId.get(node.group)!}.${node.id}` : node.id);
+    for (const node of nodes) {
+      qualifiedId.set(node.id, node.id);
+    }
+  } else {
+    for (const id of groupMap.keys()) {
+      const chain: string[] = [];
+      let cursor: string | undefined = id;
+      while (cursor !== undefined) {
+        chain.push(cursor);
+        cursor = groupMap.get(cursor)?.parent;
+      }
+      chain.reverse();
+      qualifiedId.set(id, chain.join('.'));
+    }
+    for (const node of nodes) {
+      qualifiedId.set(node.id, node.group ? `${qualifiedId.get(node.group)!}.${node.id}` : node.id);
+    }
   }
 
   const lines: string[] = [`@diagram ${notation}`];
@@ -782,11 +832,22 @@ function compileSpecToCoral(
     lines.push(`${indent}}`);
   };
 
-  for (const node of nodesByGroup.get(undefined) ?? []) {
-    lines.push(...formatNodeLine(node, ''));
-  }
-  for (const group of childGroupsByParent.get(undefined) ?? []) {
-    emitGroup(group, '');
+  if (notation === 'uml-sequence') {
+    for (const node of nodes) {
+      lines.push(...formatNodeLine(node, ''));
+    }
+    for (const group of groups) {
+      const members = (nodesByGroup.get(group.id) ?? []).map((n) => n.id).join(', ');
+      const labelBracket = group.label !== undefined ? ` [label: ${quoteCoral(group.label)}]` : '';
+      lines.push(`${group.id} = participants ${members}${labelBracket}`);
+    }
+  } else {
+    for (const node of nodesByGroup.get(undefined) ?? []) {
+      lines.push(...formatNodeLine(node, ''));
+    }
+    for (const group of childGroupsByParent.get(undefined) ?? []) {
+      emitGroup(group, '');
+    }
   }
 
   if (edges.length > 0) {
@@ -801,8 +862,25 @@ function compileSpecToCoral(
         continue;
       }
       if (notation === 'uml-sequence') {
-        const op = edge.style === 'dashed' ? '-.->' : '-#>';
-        lines.push(`msg${i} = ${fromRef} ${op} ${toRef}${asLabel}`);
+        let op: string;
+        let relBracket = '';
+        if (edge.relation === 'return') {
+          op = '-.->';
+        } else if (edge.relation === 'async') {
+          op = '->';
+        } else if (edge.relation === 'sync') {
+          op = '-#>';
+        } else if (edge.relation === 'create') {
+          op = '-.->';
+          relBracket = ' [create]';
+        } else if (edge.relation === 'destroy') {
+          op = edge.style === 'dashed' ? '-.->' : '-#>';
+          relBracket = ' [destroy]';
+        } else {
+          op = edge.style === 'dashed' ? '-.->' : '-#>';
+          if (edge.relation) relBracket = ` [${edge.relation}]`;
+        }
+        lines.push(`msg${i} = ${fromRef} ${op} ${toRef}${relBracket}${asLabel}`);
         continue;
       }
       const op = edge.style === 'dashed' ? '-.->' : '->';
@@ -912,7 +990,9 @@ function verifyAndEmit(
     return {
       content: [{
         type: 'text' as const,
-        text: verified.diagnostics.map((d) => `${d.code}: ${d.message}`).join('\n') || 'Failed to verify generated Coral source.',
+        text: verified.diagnostics
+          .map((d) => `${d.code}: ${d.message}${d.hint ? `\n  Hint: ${d.hint}` : ''}`)
+          .join('\n') || 'Failed to verify generated Coral source.',
       }],
       structuredContent: {
         format,

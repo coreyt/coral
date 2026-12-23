@@ -44,10 +44,10 @@ export function escapeWorkflowCommandData(message) {
  * tags like `latest`, URLs, `git+`, `file:`, `npm:`, `github:`, or flags).
  */
 export function validateCoralVersion(rawVersion) {
-  const version = String(rawVersion ?? '0.2.22').trim() || '0.2.22';
+  const version = String(rawVersion ?? '0.2.23').trim() || '0.2.23';
   if (!PINNED_SEMVER_RE.test(version)) {
     throw new Error(
-      `Invalid CORAL_VERSION "${version}". Expected an exact pinned semver version (for example "0.2.22").`,
+      `Invalid CORAL_VERSION "${version}". Expected an exact pinned semver version (for example "0.2.23").`,
     );
   }
   return version;
