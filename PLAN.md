@@ -13,18 +13,20 @@ and
 [08-mermaid-launch-acceptance.md](dev/designs/early-market-strategy/08-mermaid-launch-acceptance.md),
 the next planned milestones are:
 
-- **`0.2.23` (AI / LLM harness adoption, short CLI, hints & `coral serve`):**
-  Refresh `skills/coral/` for `0.2.21+` across all `13` notations and ship a
-  1-click plugin bundle (Skill + MCP server + interactive MCP App viewer); add
-  a short zero-setup `coral` CLI (`render`, `guide`, `from-mermaid`) plus `#10`
-  local offline `coral serve` workbench runner; upgrade `@coral-viz/mcp-server`
-  with catalog-backed `coral_notation_guide` / MCP `resources`, `anemone`
-  default + compact/file/`txt` output, `coral_generate` cleanup, and opt-in
-  `repairCoralDsl`; add actionable "did you mean" type/symbol/relation
-  diagnostics and notation-aware editor autocomplete; make Mermaid-in ->
-  Anemone-out with an "Open in Coral Editor" deep link a first-class entry
-  path; and keep Coral standalone at the front door alongside optional
-  `tectra + coral` governed workflows.
+- **`0.2.23` (Local workbench, forgiving authoring hints & CLI/MCP polish):**
+  Ship `#10` local offline `coral serve` workbench (live file reload, zero
+  external network requests); add actionable "did you mean" type/symbol/relation
+  diagnostics across parser, CLI, MCP, and editor plus notation-aware editor
+  autocomplete; add short zero-setup `coral` CLI polish (`render --style
+  anemone`, `--format txt`, `guide <notation>`, `from-mermaid`) with a
+  Mermaid-in -> Anemone-out "Open in Coral Editor" deep link; and land small
+  `@coral-viz/mcp-server` hygiene (`anemone` default + compact/file/`txt`
+  output, `coral_generate` regex-heuristic cleanup, and opt-in
+  `repairCoralDsl`). Multi-host AI/LLM harness packaging (1-click plugin
+  bundles, interactive MCP App UI, full 13-notation `skills/coral/` overhaul,
+  and optional `tectra + coral` governed-track packaging) is deferred until
+  post-`0.2.26` (`0.8.x`) after `0.2.24` lands `coral_apply_plan` and
+  human-markup ergonomics.
 - **`0.2.24` (Preservation-first MCP edits, human markup & navigation):**
   Promote the `coral-plan/1` mutation kernel into `@coral-viz/language` and
   ship `coral_apply_plan` (`#4`); deliver an additive human-markup ergonomics

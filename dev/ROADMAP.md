@@ -454,7 +454,7 @@ interaction fixes.
 | 8a | Lightweight Firefox/Safari smoke & `<800px` read-only view | 0.2.20 released | Desktop Firefox + WebKit authoring smoke passes (`10/10`) and `<800px` `NarrowReadOnlyView0220` cleanly inspects rendered SVGs and `.coral` source. |
 | — | Core Diagram Craft & Anti-Forking (`0.2.21`) | 0.2.21 released | Full Track 1 anti-forking backbone & visual craft plus additive `@coralVersion "0.2.21"` edition (`@graph-ir/core@0.2.5`, Language Spec `1.4.0`, MCP Registry `io.github.coreyt/coral@0.2.21`). |
 | 5 | Render Action, Markdown/docs integration, anchor-aligned PR diffs, payload budgeting, shared mutation design & initial usability loop | 0.2.22 released | Official Render GitHub Action, `coral publish`/`diff`/`render --out`, pure-XML anchor-aligned diffs, Remark/VitePress/Astro plugins, internal dogfooding, split `@coral-viz/browser` bundles (`./iife <= 855 KiB`, `./iife-modern <= 816 KiB`, `./viewer <= 15 KiB`, eager ESM `<= 280 KiB`), shared mutation-kernel design + joint fixtures, GraphIR `4.0.0` optional-`profile` guards, `@coralVersion "0.2.21"` scaffolding + unpinned fix diagnostics, uncoached `V1`/`V2`/`V4` kit, and upgraded DOT/PlantUML/Structurizr/Mermaid importers (`13`-notation freeze intact). |
-| 10 | Zero-friction AI / LLM harness adoption, short `coral` CLI, forgiving hints & local `coral serve` workbench | 0.2.23 | `0.2.21+` portable Agent Skill + 1-click plugin (Skill + MCP + MCP App viewer), short `coral` CLI + `#10` offline `coral serve` local workbench, catalog-backed `coral_notation_guide` / MCP resources, interactive `coral_render` MCP App with `anemone` default and compact/file/`txt` output, `coral_generate` cleanup + `repairCoralDsl`, actionable "did you mean" diagnostics + editor autocomplete, Mermaid-in -> Anemone-out editor deep link, and standalone Coral front door alongside optional `tectra + coral`. |
+| 10 | Local `coral serve` offline workbench, forgiving authoring hints & CLI/MCP polish | 0.2.23 | `#10` offline `coral serve` local workbench (live reload, zero external network requests), actionable "did you mean" diagnostics + notation-aware editor autocomplete, short `coral` CLI polish (`render`, `guide`, `from-mermaid`) + Mermaid-in -> Anemone-out editor deep link, and low-overhead `@coral-viz/mcp-server` hygiene (`anemone` default + compact/file/`txt` output, `coral_generate` cleanup, opt-in `repairCoralDsl`). Multi-host AI/LLM harness packaging (1-click plugin bundle, interactive MCP App UI, 13-notation Skill overhaul, `tectra + coral`) deferred to `0.8.x` after `0.2.24` syntax and `coral_apply_plan` settle. |
 | 4, 9a | MCP preservation-first semantic edits, additive human-markup ergonomics & source/diagram navigation | 0.2.24 | Typed operations (`coral_apply_plan`) powered by the promoted `@coral-viz/language` mutation kernel preserve unrelated bytes/comments/pins/routes over stdio with stale-revision rejection; additive human-markup edition eliminates boilerplate (optional/inferred UML sequence/class IDs, concise node shorthand, streamlined default-edition authoring without breaking frozen `0.2.8`–`0.2.21` files); and `#9` bidirectional `Show in Diagram` / `Show in Source` navigation works on large diagrams. |
 | 6, 8b, 9b | Canvas bends, visual sequence editing, Edge + a11y catch-up, dense routing & primary `Show HN` launch | 0.2.26 | `#6` canvas bend gestures and `#9` visual sequence edits compile through the shared mutation kernel and survive save/reopen; `#8b` full Edge + keyboard (`UN-12`/`REQ-C3`) + NVDA/VoiceOver audit passes; dense `25–40+` node cross-group routing (`T5`) is tuned; full uncoached `V1`–`V4` + 8-step human+agent flagship test pass ahead of the primary `Show HN` launch. |
 
@@ -753,40 +753,27 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.22`):
 
 ## Planned for 0.2.23
 
-- **Portable `0.2.21+` Agent Skill & 1-click harness plugin bundle:** Refresh
-  `skills/coral/` (`SKILL.md` plus progressive-disclosure per-notation
-  references across all `13` notations, `anemone` default,
-  validate-before-return guidance, and the Mermaid-upgrade workflow) and package
-  the Skill, MCP server, and MCP App viewer as one installable plugin across
-  Claude Code (`.claude-plugin`), Antigravity Marketplace, and Codex/Cursor.
-- **Frictionless ad-hoc CLI entry (`coral` short command) & local workbench
-  (`#10`, `coral serve`):** Provide a concise zero-setup CLI entry
-  (`coral render --style anemone`, `coral render --format txt`,
-  `coral guide <notation>`, `coral from-mermaid`) so bash-capable coding agents
-  invoke Coral in one call with zero MCP configuration, paired with `#10`
-  `coral serve` (pulled forward from `0.2.28+`) for local offline browser
-  authoring with live file reload and zero external resource requests.
-- **Agent-native `@coral-viz/mcp-server` & interactive MCP App UI:** Serve
-  auto-generated catalog-backed notation guides (`coral_notation_guide` and MCP
-  `resources` using deterministic prompt-curriculum principles); add an
-  interactive MCP App viewer on `coral_render` (pan/zoom, light/dark,
-  `anemone`/`hifi`/`lowfi`, export SVG/PNG/Coral) with `anemone` as default and
-  compact, file-output, or `txt` responses for text-only hosts; fix the
-  `coral_generate` regex-heuristic footgun via structured spec input or explicit
-  scoping; and expose opt-in `repairCoralDsl` for single-hop recovery.
+- **Local offline workbench (`#10`, `coral serve`):** Pull `#10` forward into
+  a zero-network local browser authoring runner with live file reload so
+  engineers can iterate on repository `.coral` files locally without external
+  resource requests.
 - **Actionable vocabulary hints & editor autocomplete:** Add "did you mean"
   diagnostics for unknown node types, symbols, and relation kinds (for example,
   `[http]` -> `[sync]` in `infrastructure`) across parser, CLI, MCP, and editor,
   paired with notation-aware editor autocomplete for valid types, relations, and
   symbols.
-- **Mermaid-in -> Anemone-out wedge & editor deep-link handoff:** Make
-  deterministic Mermaid-to-Coral upgrade (editable `.coral`, `anemone` SVG/HTML,
-  and ASCII PR comment) a first-class CLI, MCP, and skill entry path that
-  returns an "Open in Coral Editor" deep link for interactive visual editing.
-- **Standalone front door vs. optional `tectra + coral` governed track:** Keep
-  Coral `100%` standalone with zero Tectra dependency at the ad-hoc entry point,
-  while positioning `tectra + coral` as a separate optional integration for
-  policy-gated, receipt-verified architecture-as-code and repo-sync workflows.
+- **Short `coral` CLI polish & Mermaid-in -> Anemone-out editor deep link:**
+  Provide concise zero-setup CLI invocations (`coral render --style anemone`,
+  `coral render --format txt`, `coral guide <notation>`, `coral from-mermaid`)
+  and make deterministic Mermaid-to-Coral upgrade (editable `.coral`, `anemone`
+  SVG/HTML, ASCII PR comment) return an "Open in Coral Editor" deep link for
+  interactive visual editing.
+- **Low-overhead `@coral-viz/mcp-server` hygiene:** Default `coral_render`
+  style to `anemone` with compact, file-output, and `txt` response options for
+  text-only hosts; fix the `coral_generate` regex-heuristic footgun via
+  structured spec input or explicit scoping; and expose opt-in `repairCoralDsl`
+  for single-hop recovery (keeping Coral `100%` standalone with zero extra
+  plugin or UI-host coupling).
 - **Release-engineering carry-forwards from `0.2.22`
   ([retrospective](releases/0.2.22/retrospective.md)):** Require local
   `test:online-delivery:integration` and a Windows path-safety audit
@@ -795,6 +782,14 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.22`):
   Actions OIDC (`mcp-publisher login github-oidc`) for automated MCP Registry
   publication, and feed `0.2.22` uncoached `V1`/`V2`/`V4` cohort findings into
   CLI/MCP ergonomics before freezing `0.2.23` contracts.
+
+> Deferred out of `0.2.23` to post-`0.2.26` (`0.8.x`): multi-host AI/LLM
+> harness packaging (1-click plugin bundles across `.claude-plugin`,
+> Antigravity, and Codex/Cursor, interactive MCP App viewer UI, full
+> 13-notation `skills/coral/` progressive-disclosure overhaul, MCP `resources`
+> curriculum packaging, and optional `tectra + coral` governed-track
+> integration). Wait until `0.2.24` stabilizes `coral_apply_plan` and
+> human-markup ergonomics and cross-host plugin/MCP-App contracts mature.
 
 ## Planned for 0.2.24
 

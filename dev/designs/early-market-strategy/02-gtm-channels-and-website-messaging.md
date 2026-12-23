@@ -1,22 +1,22 @@
 # Coral Downstream Acquisition & Website Messaging Playbook (`0.2.17` Released -> `0.2.18`–`0.2.26` Train)
 
 > [!NOTE]
-> **Status (updated `2026-12-21`):** Coral `0.2.21` has shipped (`v0.2.21`,
-> including official MCP Registry `io.github.coreyt/coral@0.2.21`), and launch
-> sequencing has been updated in
+> **Status (updated `2026-12-22`):** Coral `0.2.22` has shipped (`v0.2.22`,
+> including the official Render GitHub Action, docs plugins, anchor-aligned PR
+> diffs, split browser bundles, and official MCP Registry
+> `io.github.coreyt/coral@0.2.22`), and launch sequencing has been updated in
 > [07-mermaid-replacement-readiness.md](./07-mermaid-replacement-readiness.md),
 > [08-mermaid-launch-acceptance.md](./08-mermaid-launch-acceptance.md),
 > [04-top-10-missing-features-early-market.md](./04-top-10-missing-features-early-market.md),
-> and [ROADMAP.md](../../ROADMAP.md). The `0.2.22`–`0.2.26` train now pulls all
-> remaining readiness observations ahead of the primary **`Show HN` launch** in
-> **`0.2.26`**: GitHub Action/docs plugins + initial uncoached `V1`/`V2`/`V4`
-> cohort + `@coralVersion` scaffolding (`0.2.22`), AI harness bundle + short
-> `coral` CLI + `#10` `coral serve` + vocabulary hints (`0.2.23`),
-> `coral_apply_plan` + additive human-markup ergonomics + `#9a` source
-> navigation (`0.2.24`), and `#6` canvas waypoints + `#9b` visual sequence
-> editing + `#8b` Edge/accessibility catch-up + dense `25–40+` node routing +
-> full `V1`–`V4` sign-off (`0.2.26`). Historical channel research below remains
-> for reference.
+> and [ROADMAP.md](../../ROADMAP.md). The `0.2.23`–`0.2.26` train pulls the
+> core readiness items ahead of the primary **`Show HN` launch** in
+> **`0.2.26`**: `#10` offline `coral serve` + vocabulary hints/autocomplete +
+> short `coral` CLI & small MCP hygiene (`0.2.23`, with multi-host AI/LLM
+> harness packaging deferred to `0.8.x`), `coral_apply_plan` + additive
+> human-markup ergonomics + `#9a` source navigation (`0.2.24`), and `#6` canvas
+> waypoints + `#9b` visual sequence editing + `#8b` Edge/accessibility catch-up
+> and dense `25–40+` node routing + full `V1`–`V4` sign-off (`0.2.26`).
+> Historical channel research below remains for reference.
 
 **Prepared by:** Downstream GTM & Developer Copywriting Strategist
 (`@gtm-strategist`)
