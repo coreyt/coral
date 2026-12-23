@@ -1,25 +1,31 @@
 # MCP server
 
-Use `@coral-viz/mcp-server` (`0.2.22`) over stdio to expose seven bounded Coral
+Use `@coral-viz/mcp-server` (`0.2.23`) over stdio to expose seven bounded Coral
 diagram, conversion, and conformance operations to an MCP client. For shell
 pipelines and CI scripts without MCP, use the standalone `coral` CLI shipped on
 `@coral-viz/render` (`npx -y --package=@coral-viz/render -- coral`).
 
 | Tool | Required input | Optional input and behavior |
 | --- | --- | --- |
-| `coral_generate` | `description` | `format`: DSL/JSON; `style`: minimal/detailed; `notation`; `edition`; deterministic heuristics, not an LLM |
-| `coral_validate` | `content` | `strict`; validates saved Coral (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`) or GraphIR JSON with recursive node counts |
+| `coral_generate` | `spec` or `description` | Deterministic structured `spec` (`{ title?, direction?, nodes, edges?, groups? }`) or tightened `description` heuristics (not an LLM); `format` (dsl/json), `style` (minimal/detailed), `notation`, `edition` (default `0.2.21`) |
+| `coral_validate` | `content` | `strict`, opt-in `repair` (default `false`); validates saved Coral (`0.2.8`–`0.2.21`) or GraphIR JSON with recursive node counts and `"Did you mean"` hints |
 | `coral_convert` | `content` | `from`, `to`, `strict`, `flowchartTarget`, `edgeStyleMode`, `stateTargetEdition` (`0.2.21`/`0.2.17`/`0.2.8`), `targetEdition` (`0.2.14`/`0.2.17`/`0.2.21`); deterministic Top-5 Mermaid-to-Coral and GraphIR 4 JSON parity |
 | `coral_layout` | `content` | `options.direction`, `nodeSpacing`, `layerSpacing`, `algorithm` (layered/mrtree/force/box); supports successor-only saved Coral and GraphIR 4 JSON |
-| `coral_render` | `content` | `options.format` (svg/html/txt/ascii), `direction`, `theme`, `style` (lowfi/hifi/anemone/ane/parrotfish/pf), `nodeSpacing`, font settings, and `notation` |
+| `coral_render` | `content` | `options.format` (svg/html/txt/ascii), `direction`, `theme`, `style` (anemone/ane default, lowfi, hifi, parrotfish/pf), `compact`, cwd-jailed `outputPath`, opt-in `repair`, `nodeSpacing`, font settings, and `notation` |
 | `coral_explain` | `content` | `level`, `focus`; handles groups, `uml-class`, `uml-sequence` (including `lost`/`found`), `0.2.14`–`0.2.21` fields, GraphIR 4 JSON, notation headings, and distinct `detailed` output |
 | `coral_check_conformance` | `content` | `level`, `notificationLevel`; versioned bounded-profile findings |
 
 Layout and render settings above belong inside the `options` object. Render
 font options are `fontSettings`, `fontFamily`, `fontSize`, `fontWeight`, and
-`lineHeight`. `style` defaults to `lowfi`; `anemone` (shorthand `ane`) selects
-the modeled presentation theme; `parrotfish` (shorthand `pf`) selects the
-classic presentation preset; `thx` is reserved.
+`lineHeight`. `style` defaults to `anemone` (shorthand `ane`), selecting the
+modeled presentation theme; `lowfi` and `hifi` select monochrome output;
+`parrotfish` (shorthand `pf`) selects the classic presentation preset; `thx` is
+reserved. Set `options.compact: true` to receive concise summary metadata
+without dumping full raw SVG/HTML/TXT into `content[].text`, or set
+`options.outputPath` to write rendered artifacts safely inside the current
+working directory. Set `options.repair: true` (or `repair: true` on
+`coral_validate`) to run deterministic `repairCoralDsl` before validation or
+rendering; default `false` leaves input untouched.
 
 ## Install and configure
 
@@ -46,12 +52,12 @@ Configure an MCP client using `npx`:
 }
 ```
 
-For managed or offline-pinned environments, install the verified 0.2.22 archive
+For managed or offline-pinned environments, install the verified 0.2.23 archive
 set together with its published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.22.tgz \
-  ./coral-viz-render-0.2.22.tgz ./coral-viz-mcp-server-0.2.22.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.23.tgz \
+  ./coral-viz-render-0.2.23.tgz ./coral-viz-mcp-server-0.2.23.tgz
 ```
 
 Then run `npx --no-install coral-mcp` from that installation directory. The
@@ -67,7 +73,8 @@ ID-first source reader. `coral_generate` accepts optional `notation` and
 `edition` parameters and emits reparse-verified source for supported kinds;
 default `architecture` (`0.2.8`) preserves its node vocabulary checks and
 returns a named error for unsupported kinds. MCP Registry metadata is packaged
-in `server.json` with `mcpName` set to `io.github.coreyt/coral`.
+in `server.json` with `mcpName` set to `io.github.coreyt/coral` and published
+through the dedicated `.github/workflows/mcp-registry.yml` OIDC workflow.
 
 Coral-to-Coral conversion preserves valid authored bytes and reports recursive
 nested node counts. Coral-to-JSON emits GraphIR 4 after source verification and

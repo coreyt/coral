@@ -1,7 +1,8 @@
 /**
  * coral_generate tool
  *
- * Generate Coral DSL or Graph-IR from natural language descriptions.
+ * Generate Coral DSL or Graph-IR deterministically from a structured spec,
+ * or heuristically from natural-language descriptions.
  */
 
 import { z } from "zod";
@@ -25,21 +26,115 @@ const GENERATE_NOTATIONS = [
 ] as const;
 
 const GENERATE_EDITIONS = ["0.2.8", "0.2.14", "0.2.17", "0.2.21"] as const;
+const DIRECTIONS = ["RIGHT", "DOWN", "LEFT", "UP"] as const;
+const EDGE_STYLES = ["solid", "dashed", "dotted"] as const;
 
 type GenerateNotation = (typeof GENERATE_NOTATIONS)[number];
 type GenerateEdition = (typeof GENERATE_EDITIONS)[number];
 
+const SpecNodeSchema = z.object({
+  id: z.string(),
+  label: z.string().optional(),
+  type: z.string().optional(),
+  symbol: z.string().optional(),
+  variant: z.string().optional(),
+  group: z.string().optional(),
+  technology: z.string().optional(),
+  description: z.string().optional(),
+});
+
+const SpecEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  label: z.string().optional(),
+  relation: z.string().optional(),
+  style: z.enum(EDGE_STYLES).optional(),
+});
+
+const SpecGroupSchema = z.object({
+  id: z.string(),
+  label: z.string().optional(),
+  type: z.string().optional(),
+  parent: z.string().optional(),
+});
+
+const GenerateSpecSchema = z.object({
+  title: z.string().optional(),
+  direction: z.enum(DIRECTIONS).optional(),
+  nodes: z.array(SpecNodeSchema),
+  edges: z.array(SpecEdgeSchema).optional(),
+  groups: z.array(SpecGroupSchema).optional(),
+});
+
+type GenerateSpec = z.infer<typeof GenerateSpecSchema>;
+type SpecNode = z.infer<typeof SpecNodeSchema>;
+type SpecGroup = z.infer<typeof SpecGroupSchema>;
+
 export const generateTool = {
   name: "coral_generate",
   description:
-    "Heuristically extract a basic Coral diagram from a natural-language description. Review the result before use.",
+    "Generate a verified Coral diagram deterministically from a structured spec, or heuristically extract a basic diagram from a natural-language description.",
   inputSchema: {
     type: "object" as const,
     properties: {
+      spec: {
+        type: "object",
+        description:
+          "Structured diagram specification ({ title?, direction?, nodes, edges?, groups? }) compiled deterministically without heuristics",
+        properties: {
+          title: { type: "string" },
+          direction: { type: "string", enum: [...DIRECTIONS] },
+          nodes: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                label: { type: "string" },
+                type: { type: "string" },
+                symbol: { type: "string" },
+                variant: { type: "string" },
+                group: { type: "string" },
+                technology: { type: "string" },
+                description: { type: "string" },
+              },
+              required: ["id"],
+            },
+          },
+          edges: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                from: { type: "string" },
+                to: { type: "string" },
+                label: { type: "string" },
+                relation: { type: "string" },
+                style: { type: "string", enum: [...EDGE_STYLES] },
+              },
+              required: ["from", "to"],
+            },
+          },
+          groups: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                label: { type: "string" },
+                type: { type: "string" },
+                parent: { type: "string" },
+              },
+              required: ["id"],
+            },
+          },
+        },
+        required: ["nodes"],
+      },
       description: {
         type: "string",
         description:
-          "Natural language description of the system architecture to diagram",
+          "Natural language description of the system architecture to diagram (used heuristically when spec is omitted)",
       },
       format: {
         type: "string",
@@ -66,17 +161,24 @@ export const generateTool = {
         description: "Optional Coral edition (defaults to '0.2.21'; pass '0.2.8', '0.2.14', or '0.2.17' to target an earlier edition)",
       },
     },
-    required: ["description"],
+    anyOf: [
+      { required: ["spec"] },
+      { required: ["description"] },
+    ],
   },
 };
 
 const GenerateArgsSchema = z.object({
-  description: z.string(),
+  spec: GenerateSpecSchema.optional(),
+  description: z.string().optional(),
   format: z.enum(["dsl", "json"]).default("dsl"),
   style: z.enum(["minimal", "detailed"]).default("minimal"),
   notation: z.enum(GENERATE_NOTATIONS).default("architecture"),
   edition: z.enum(GENERATE_EDITIONS).optional(),
-});
+}).refine(
+  (value) => value.spec !== undefined || value.description !== undefined,
+  { message: "Either 'spec' or 'description' is required." },
+);
 
 interface Node {
   id: string;
@@ -97,9 +199,38 @@ interface DiagramData {
   edges: Edge[];
 }
 
+const IDENTIFIER_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 const STOP_WORDS = new Set([
-  'a', 'an', 'the', 'to', 'from', 'with', 'and', 'or', 'of', 'in', 'on', 'for', 'by', 'is', 'are',
+  'a', 'an', 'the', 'to', 'from', 'with', 'and', 'or', 'of', 'in', 'on', 'for', 'by',
+  'is', 'are', 'it', 'that', 'this', 'which', 'into', 'over', 'through', 'using', 'via',
+  'as', 'at', 'be', 'was', 'were', 'has', 'have', 'had', 'but', 'not', 'so', 'than', 'then',
+  'there', 'their', 'they', 'them', 'its', 'our', 'your', 'my', 'we', 'you',
 ]);
+
+const TRAILING_PREP_RE = /\s+(?:over|via|using|through|for|into|that|which|where|when|while)\b.*$/i;
+
+function cleanPhrase(raw: string, stripTrailingPrep = true): string {
+  let text = raw.trim();
+  if (!text) return '';
+  if (stripTrailingPrep) {
+    const stripped = text.replace(TRAILING_PREP_RE, '').trim();
+    if (stripped.length > 0) text = stripped;
+  }
+  const tokens = text.split(/[ \t]+/).filter(Boolean);
+  let start = 0;
+  while (start < tokens.length && STOP_WORDS.has(tokens[start]!.toLowerCase())) {
+    start += 1;
+  }
+  let end = tokens.length;
+  while (end > start && STOP_WORDS.has(tokens[end - 1]!.toLowerCase())) {
+    end -= 1;
+  }
+  const kept = tokens.slice(start, end);
+  if (kept.length === 0) return '';
+  if (kept.every((token) => STOP_WORDS.has(token.toLowerCase()))) return '';
+  return kept.join(' ');
+}
 
 /**
  * Parse natural language to extract diagram components.
@@ -109,7 +240,8 @@ const STOP_WORDS = new Set([
 function parseDescription(description: string): DiagramData {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  const nodeMap = new Map<string, string>();
+  const nodesById = new Map<string, Node>();
+  const edgeKeys = new Set<string>();
 
   // Keywords that indicate node types
   const typeKeywords: Record<string, string[]> = {
@@ -125,7 +257,7 @@ function parseDescription(description: string): DiagramData {
     const words = label.match(/[A-Za-z0-9]+/g) ?? [];
     const id = words.map((word, index) => {
       const lower = word.toLowerCase();
-      return index === 0 ? lower : lower[0].toUpperCase() + lower.slice(1);
+      return index === 0 ? lower : lower[0]!.toUpperCase() + lower.slice(1);
     }).join('');
     return (/^[A-Za-z_]/.test(id) ? id : `node${id}`).substring(0, 50);
   }
@@ -138,90 +270,133 @@ function parseDescription(description: string): DiagramData {
         return type;
       }
     }
-    return "service"; // Default
+    return "service";
   }
 
-  function ensureNode(rawLabel: string): Node | undefined {
-    const trimmed = rawLabel.trim();
-    if (!trimmed || trimmed.length <= 1) return undefined;
-    const id = toId(trimmed);
+  function ensureNode(rawLabel: string, stripTrailingPrep = true): Node | undefined {
+    const cleaned = cleanPhrase(rawLabel, stripTrailingPrep);
+    if (!cleaned || cleaned.length <= 1) return undefined;
+    const id = toId(cleaned);
     if (!id) return undefined;
-    const existing = nodes.find((n) => n.id === id);
+    const existing = nodesById.get(id);
     if (existing) return existing;
-    nodeMap.set(id, trimmed);
     const node: Node = {
       id,
-      type: inferType(trimmed),
-      label: trimmed.charAt(0).toUpperCase() + trimmed.slice(1),
+      type: inferType(cleaned),
+      label: cleaned.charAt(0).toUpperCase() + cleaned.slice(1),
     };
+    nodesById.set(id, node);
     nodes.push(node);
     return node;
   }
 
   function addUniqueEdge(source: string, target: string, relation?: string) {
     if (source === target) return;
-    if (edges.some((e) => e.source === source && e.target === target && e.relation === relation)) return;
+    const key = `${source}\0${target}\0${relation ?? ''}`;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
     edges.push({ source, target, ...(relation ? { relation } : {}) });
   }
 
-  // Extract explicit relations first (e.g. "Gateway -> Auth", "Auth queries Users")
-  const explicitRelationPatterns: Array<{ pattern: RegExp; relation: string }> = [
-    { pattern: /\b([A-Za-z][A-Za-z0-9_-]*)\s*->\s*([A-Za-z][A-Za-z0-9_-]*)\b/g, relation: "dependency" },
-    { pattern: /\b([A-Za-z][A-Za-z0-9_-]*)\s+(?:connects?|calls?|sends?)\s+(?:to\s+)?([A-Za-z][A-Za-z0-9_-]*)\b/gi, relation: "http_request" },
-    { pattern: /\b([A-Za-z][A-Za-z0-9_-]*)\s+(?:stores?|writes?|reads?|queries?|persists?)\s+(?:from\s+|to\s+|in\s+)?([A-Za-z][A-Za-z0-9_-]*)\b/gi, relation: "data_flow" },
-    { pattern: /\b([A-Za-z][A-Za-z0-9_-]*)\s+(?:publishes?|emits?|triggers?)\s+(?:to\s+)?([A-Za-z][A-Za-z0-9_-]*)\b/gi, relation: "event" },
-  ];
-
-  // Extract from "with" clauses: "system with A, B, and C"
-  const withMatch = description.match(/with\s+(.+?)(?:\.|$)/i);
-  if (withMatch) {
-    const components = withMatch[1].split(/,\s*|\s+and\s+/);
+  // Extract from every "with" clause: "system with A, B, and C. Storage with D, E."
+  for (const withMatch of description.matchAll(/\bwith\s+([^.;]+)/gi)) {
+    const clause = withMatch[1];
+    if (!clause) continue;
+    const components = clause.split(/,\s*(?:and\s+)?|\s+and\s+/i);
     for (const comp of components) {
-      ensureNode(comp);
+      ensureNode(comp, true);
     }
   }
 
-  // Parse explicit relations (preserving "with" clause order when already extracted)
-  for (const { pattern, relation } of explicitRelationPatterns) {
-    for (const match of description.matchAll(pattern)) {
-      const fromRaw = match[1]?.trim();
-      const toRaw = match[2]?.trim();
-      if (!fromRaw || !toRaw) continue;
-      if (STOP_WORDS.has(fromRaw.toLowerCase()) || STOP_WORDS.has(toRaw.toLowerCase())) continue;
-      const source = ensureNode(fromRaw);
-      const target = ensureNode(toRaw);
-      if (source && target) {
-        addUniqueEdge(source.id, target.id, relation);
+  // Multi-word noun phrase patterns around explicit relation operators and verbs.
+  const phrase = '([A-Za-z][A-Za-z0-9_-]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_-]*){0,3})';
+  const explicitRelationPatterns: Array<{ pattern: RegExp; relation: string }> = [
+    {
+      pattern: new RegExp(`${phrase}\\s*->\\s*${phrase}`, 'g'),
+      relation: 'dependency',
+    },
+    {
+      pattern: new RegExp(
+        `${phrase}\\s+(?:connects?\\s+to|talks?\\s+to|forwards?\\s+to|routes?\\s+to|calls?|sends?(?:\\s+to)?)\\s+${phrase}`,
+        'gi',
+      ),
+      relation: 'http_request',
+    },
+    {
+      pattern: new RegExp(
+        `${phrase}\\s+(?:stores?\\s+(?:in|to)|writes?\\s+to|reads?\\s+from|persists?\\s+(?:to|in)|stores?|writes?|reads?|queries?|persists?)\\s+${phrase}`,
+        'gi',
+      ),
+      relation: 'data_flow',
+    },
+    {
+      pattern: new RegExp(
+        `${phrase}\\s+(?:publishes?\\s+to|publishes?|emits?|triggers?)\\s+${phrase}`,
+        'gi',
+      ),
+      relation: 'event',
+    },
+  ];
+
+  // Parse explicit relations clause by clause so sentences don't bleed across boundaries.
+  const sentences = description.split(/[.;]+/);
+  for (const sentence of sentences) {
+    const trimmed = sentence.trim();
+    if (!trimmed) continue;
+    for (const { pattern, relation } of explicitRelationPatterns) {
+      pattern.lastIndex = 0;
+      for (const match of trimmed.matchAll(pattern)) {
+        const fromRaw = cleanPhrase(match[1] ?? '', true);
+        const toRaw = cleanPhrase(match[2] ?? '', true);
+        if (!fromRaw || !toRaw) continue;
+        const source = ensureNode(fromRaw, false);
+        const target = ensureNode(toRaw, false);
+        if (source && target) {
+          addUniqueEdge(source.id, target.id, relation);
+        }
       }
     }
   }
 
-  // If we haven't extracted anything, create a basic structure from known nouns
+  // Fallback: extract known nouns when no components were captured yet.
   if (nodes.length === 0) {
     const mentioned = description.match(/\b(api|database|web|app|server|service|client|cache|frontend|backend)\b/gi);
     if (mentioned) {
       const unique = [...new Set(mentioned.map((m) => m.toLowerCase()))];
       for (const comp of unique) {
-        ensureNode(comp);
+        ensureNode(comp, false);
       }
     }
   }
 
-  // Create fallback edges based on typical flow patterns only when no explicit edges were matched
+  // Bounded linear/hub fallback edges (O(V), never Cartesian O(V^2)) when no explicit edges matched.
   if (edges.length === 0 && nodes.length >= 2) {
+    const actors = nodes.filter((n) => n.type === "actor");
     const services = nodes.filter((n) => n.type === "service");
     const databases = nodes.filter((n) => n.type === "database");
+    const externals = nodes.filter((n) => n.type === "external_api");
 
-    for (const service of services) {
-      for (const db of databases) {
-        addUniqueEdge(service.id, db.id, "data_flow");
+    if (services.length > 0) {
+      const entryService = services[0]!;
+      const terminalService = services[services.length - 1]!;
+      for (const actor of actors) {
+        addUniqueEdge(actor.id, entryService.id, "http_request");
       }
-    }
-
-    // Connect services in a chain if no other pattern detected
-    if (edges.length === 0 && services.length >= 2) {
       for (let i = 0; i < services.length - 1; i++) {
-        addUniqueEdge(services[i].id, services[i + 1].id, "http_request");
+        addUniqueEdge(services[i]!.id, services[i + 1]!.id, "http_request");
+      }
+      for (const db of databases) {
+        addUniqueEdge(terminalService.id, db.id, "data_flow");
+      }
+      for (const ext of externals) {
+        addUniqueEdge(terminalService.id, ext.id, "http_request");
+      }
+    } else if (actors.length > 0) {
+      const rest = nodes.filter((n) => n.type !== "actor" && n.type !== "group");
+      if (rest.length > 0) {
+        for (const actor of actors) {
+          addUniqueEdge(actor.id, rest[0]!.id, "http_request");
+        }
       }
     }
   }
@@ -256,8 +431,93 @@ function defaultEditionForNotation(_notation: GenerateNotation): GenerateEdition
   return '0.2.21';
 }
 
+const MAX_GROUP_NESTING_DEPTH = 32;
+
+function replaceIsolatedSurrogates(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < value.length ? value.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += value.slice(i, i + 2);
+        i += 1;
+      } else {
+        out += '\ufffd';
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      out += '\ufffd';
+    } else {
+      out += value[i]!;
+    }
+  }
+  return out;
+}
+
+function sanitizeSingleLineComment(value: string): string {
+  const wellFormed = replaceIsolatedSurrogates(value);
+  let out = '';
+  for (let i = 0; i < wellFormed.length; i++) {
+    const code = wellFormed.charCodeAt(i);
+    if (code === 0x0d || code === 0x0a || code === 0x09 || code === 0x85 || code === 0x2028 || code === 0x2029) {
+      out += ' ';
+      continue;
+    }
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) {
+      continue;
+    }
+    out += wellFormed[i]!;
+  }
+  return out.replace(/ {2,}/g, ' ').trim();
+}
+
+/**
+ * Quote a string using only escapes admitted by Coral's saved-source lexer
+ * (`\"`, `\\`, `\n`) while normalizing `\r\n`/`\r`, turning `\t` into space,
+ * and stripping disallowed C0/C1/U+2028/U+2029 control characters.
+ */
 function quoteCoral(value: string): string {
-  return JSON.stringify(value);
+  const normalized = replaceIsolatedSurrogates(value).replace(/\r\n?/g, '\n');
+  let out = '"';
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i]!;
+    const code = normalized.charCodeAt(i);
+    if (ch === '\\') {
+      out += '\\\\';
+    } else if (ch === '"') {
+      out += '\\"';
+    } else if (code === 0x0a) {
+      out += '\\n';
+    } else if (code === 0x09) {
+      out += ' ';
+    } else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029) {
+      // Strip control characters rejected by Coral's saved-source lexer.
+    } else {
+      out += ch;
+    }
+  }
+  return `${out}"`;
+}
+
+function defaultNodeKindForNotation(notation: GenerateNotation): string {
+  switch (notation) {
+    case 'architecture': return 'service';
+    case 'infrastructure': return 'container';
+    case 'erd': return 'entity';
+    case 'uml-state': return 'state';
+    case 'uml-class': return 'class';
+    case 'uml-sequence': return 'participant';
+    case 'flowchart': return 'process';
+    case 'block': return 'block';
+  }
+}
+
+function defaultGroupKindForNotation(notation: GenerateNotation): string {
+  switch (notation) {
+    case 'infrastructure': return 'vpc';
+    case 'uml-state': return 'composite';
+    default: return 'group';
+  }
 }
 
 function mapModernNodeKind(notation: GenerateNotation, node: Node): string {
@@ -287,6 +547,274 @@ function mapModernNodeKind(notation: GenerateNotation, node: Node): string {
     case 'block':
       return node.type === 'database' ? 'cylinder' : 'block';
   }
+}
+
+interface SpecCompileDiagnostic {
+  severity: 'error';
+  code: string;
+  message: string;
+}
+
+function compileSpecToCoral(
+  spec: GenerateSpec,
+  notation: GenerateNotation,
+  edition: GenerateEdition,
+  detailed: boolean,
+): { ok: true; coral: string } | { ok: false; diagnostics: SpecCompileDiagnostic[] } {
+  const diagnostics: SpecCompileDiagnostic[] = [];
+  const groups = spec.groups ?? [];
+  const nodes = spec.nodes;
+  const edges = spec.edges ?? [];
+
+  if (nodes.length === 0) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'mcp.generate.spec.empty',
+      message: 'Structured spec must contain at least one node.',
+    });
+    return { ok: false, diagnostics };
+  }
+
+  const groupMap = new Map<string, SpecGroup>();
+  for (const group of groups) {
+    if (!IDENTIFIER_RE.test(group.id)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.invalid-id',
+        message: `Group id "${group.id}" must match /^[A-Za-z_][A-Za-z0-9_]*$/.`,
+      });
+      continue;
+    }
+    if (group.type !== undefined && !IDENTIFIER_RE.test(group.type)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.invalid-type',
+        message: `Group "${group.id}" type "${group.type}" must be a valid identifier.`,
+      });
+    }
+    if (groupMap.has(group.id)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.duplicate-id',
+        message: `Duplicate group id "${group.id}".`,
+      });
+      continue;
+    }
+    groupMap.set(group.id, group);
+  }
+
+  // Validate group parent references and detect cycles.
+  for (const group of groups) {
+    if (group.parent !== undefined && !groupMap.has(group.parent)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.unknown-group',
+        message: `Group "${group.id}" references unknown parent group "${group.parent}".`,
+      });
+    }
+  }
+  // Iteratively detect group cycles and enforce bounded nesting depth (<= 32).
+  for (const id of groupMap.keys()) {
+    const seen = new Set<string>();
+    let cursor: string | undefined = id;
+    let depth = 0;
+    while (cursor !== undefined && groupMap.has(cursor)) {
+      if (seen.has(cursor)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.cyclic-group',
+          message: `Group hierarchy contains a cycle involving "${cursor}".`,
+        });
+        break;
+      }
+      seen.add(cursor);
+      depth += 1;
+      if (depth > MAX_GROUP_NESTING_DEPTH) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'mcp.generate.spec.group-depth',
+          message: `Group "${id}" exceeds maximum nesting depth of ${MAX_GROUP_NESTING_DEPTH}.`,
+        });
+        break;
+      }
+      cursor = groupMap.get(cursor)?.parent;
+    }
+  }
+
+  const nodeMap = new Map<string, SpecNode>();
+  for (const node of nodes) {
+    if (!IDENTIFIER_RE.test(node.id)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.invalid-id',
+        message: `Node id "${node.id}" must match /^[A-Za-z_][A-Za-z0-9_]*$/.`,
+      });
+      continue;
+    }
+    if (node.type !== undefined && !IDENTIFIER_RE.test(node.type)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.invalid-type',
+        message: `Node "${node.id}" type "${node.type}" must be a valid identifier.`,
+      });
+    }
+    if (nodeMap.has(node.id) || groupMap.has(node.id)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.duplicate-id',
+        message: `Duplicate id "${node.id}" across nodes/groups.`,
+      });
+      continue;
+    }
+    if (node.group !== undefined && !groupMap.has(node.group)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.unknown-group',
+        message: `Node "${node.id}" references unknown group "${node.group}".`,
+      });
+    }
+    nodeMap.set(node.id, node);
+  }
+
+  for (const [index, edge] of edges.entries()) {
+    if (!nodeMap.has(edge.from) && !groupMap.has(edge.from)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.unknown-endpoint',
+        message: `Edge ${index} references unknown source "${edge.from}".`,
+      });
+    }
+    if (!nodeMap.has(edge.to) && !groupMap.has(edge.to)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.unknown-endpoint',
+        message: `Edge ${index} references unknown target "${edge.to}".`,
+      });
+    }
+    if (edge.relation !== undefined && !IDENTIFIER_RE.test(edge.relation)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'mcp.generate.spec.invalid-relation',
+        message: `Edge ${index} relation "${edge.relation}" must be a valid identifier.`,
+      });
+    }
+  }
+
+  if (diagnostics.length > 0) {
+    return { ok: false, diagnostics };
+  }
+
+  // Compute qualified IDs iteratively for nested groups and nodes.
+  const qualifiedId = new Map<string, string>();
+  for (const id of groupMap.keys()) {
+    const chain: string[] = [];
+    let cursor: string | undefined = id;
+    while (cursor !== undefined) {
+      chain.push(cursor);
+      cursor = groupMap.get(cursor)?.parent;
+    }
+    chain.reverse();
+    qualifiedId.set(id, chain.join('.'));
+  }
+  for (const node of nodes) {
+    qualifiedId.set(node.id, node.group ? `${qualifiedId.get(node.group)!}.${node.id}` : node.id);
+  }
+
+  const lines: string[] = [`@diagram ${notation}`];
+  if (edition !== '0.2.8') {
+    lines.push(`@coralVersion ${quoteCoral(edition)}`);
+  }
+  if (spec.title) {
+    const safeTitle = sanitizeSingleLineComment(spec.title);
+    if (safeTitle) lines.push(`// ${safeTitle}`);
+  }
+  if (spec.direction && notation !== 'uml-sequence') {
+    lines.push(`layout [direction: ${spec.direction}]`);
+  }
+
+  const formatNodeLine = (node: SpecNode, indent: string): string[] => {
+    const kind = node.type ?? defaultNodeKindForNotation(notation);
+    const attrs: string[] = [];
+    if (node.symbol) attrs.push(`symbol: ${quoteCoral(node.symbol)}`);
+    if (node.variant) attrs.push(`variant: ${quoteCoral(node.variant)}`);
+    if (node.technology) attrs.push(`technology: ${quoteCoral(node.technology)}`);
+    if (node.description) attrs.push(`description: ${quoteCoral(node.description)}`);
+    if (detailed && notation === 'infrastructure' && !node.technology) {
+      attrs.push('provider: "generic"');
+    }
+    const bracket = attrs.length > 0 ? ` [${attrs.join(', ')}]` : '';
+    const asLabel = node.label !== undefined ? ` as ${quoteCoral(node.label)}` : '';
+    if (notation === 'erd') {
+      return [
+        `${indent}${node.id} ${kind}${bracket}${asLabel} {`,
+        `${indent}  columns {`,
+        `${indent}    id uuid [pk]`,
+        `${indent}  }`,
+        `${indent}}`,
+      ];
+    }
+    return [`${indent}${node.id} ${kind}${bracket}${asLabel}`];
+  };
+
+  const childGroupsByParent = new Map<string | undefined, SpecGroup[]>();
+  for (const group of groups) {
+    const list = childGroupsByParent.get(group.parent) ?? [];
+    list.push(group);
+    childGroupsByParent.set(group.parent, list);
+  }
+  const nodesByGroup = new Map<string | undefined, SpecNode[]>();
+  for (const node of nodes) {
+    const list = nodesByGroup.get(node.group) ?? [];
+    list.push(node);
+    nodesByGroup.set(node.group, list);
+  }
+
+  const emitGroup = (group: SpecGroup, indent: string) => {
+    const kind = group.type ?? defaultGroupKindForNotation(notation);
+    const asLabel = group.label !== undefined ? ` as ${quoteCoral(group.label)}` : '';
+    lines.push(`${indent}${group.id} ${kind}${asLabel} {`);
+    for (const node of nodesByGroup.get(group.id) ?? []) {
+      lines.push(...formatNodeLine(node, `${indent}  `));
+    }
+    for (const child of childGroupsByParent.get(group.id) ?? []) {
+      emitGroup(child, `${indent}  `);
+    }
+    lines.push(`${indent}}`);
+  };
+
+  for (const node of nodesByGroup.get(undefined) ?? []) {
+    lines.push(...formatNodeLine(node, ''));
+  }
+  for (const group of childGroupsByParent.get(undefined) ?? []) {
+    emitGroup(group, '');
+  }
+
+  if (edges.length > 0) {
+    lines.push('');
+    for (let i = 0; i < edges.length; i++) {
+      const edge = edges[i]!;
+      const fromRef = qualifiedId.get(edge.from)!;
+      const toRef = qualifiedId.get(edge.to)!;
+      const asLabel = edge.label !== undefined ? ` as ${quoteCoral(edge.label)}` : '';
+      if (notation === 'erd') {
+        lines.push(`edge${i} = ${fromRef} ||--o{ ${toRef}${asLabel}`);
+        continue;
+      }
+      if (notation === 'uml-sequence') {
+        const op = edge.style === 'dashed' ? '-.->' : '-#>';
+        lines.push(`msg${i} = ${fromRef} ${op} ${toRef}${asLabel}`);
+        continue;
+      }
+      const op = edge.style === 'dashed' ? '-.->' : '->';
+      const attrs: string[] = [];
+      if (edge.relation) attrs.push(edge.relation);
+      if (edge.style === 'dotted') attrs.push('style: "dotted"');
+      const bracket = attrs.length > 0 ? ` [${attrs.join(', ')}]` : '';
+      lines.push(`edge${i} = ${fromRef} ${op} ${toRef}${bracket}${asLabel}`);
+    }
+  }
+
+  return { ok: true, coral: `${lines.join('\n')}\n` };
 }
 
 function emitModernCoral(
@@ -371,46 +899,14 @@ function emitModernCoral(
   return `${lines.join('\n')}\n`;
 }
 
-export async function handleGenerate(args: unknown) {
-  const parsed = GenerateArgsSchema.parse(args);
-  const { description, format, style, notation, edition } = parsed;
-
-  // Parse the description to extract diagram components
-  const diagramData = parseDescription(description);
-  const detailed = style === "detailed";
-
-  if (notation === 'architecture' && edition === '0.2.8') {
-    const graph = toGraphIR(diagramData, detailed);
-    if (format === "dsl") {
-      const printed = printInstalledSource028(graph, 'architecture');
-      if (!printed.text) return {
-        content: [{ type: 'text' as const, text: printed.diagnostics.map((item) => item.message).join('\n') }],
-        structuredContent: { format, nodeCount: graph.nodes.length,
-          edgeCount: graph.edges.length, diagnostics: printed.diagnostics },
-        isError: true as const,
-      };
-      const summary = `Generated diagram with ${diagramData.nodes.length} nodes and ${diagramData.edges.length} edges.`;
-      return {
-        content: [{ type: 'text' as const, text: `${summary}\n\n${printed.text}` }],
-        structuredContent: { format, nodeCount: graph.nodes.length,
-          edgeCount: graph.edges.length, diagnostics: [] },
-      };
-    }
-    const output = JSON.stringify(graph, null, 2);
-    const summary = `Generated diagram with ${diagramData.nodes.length} nodes and ${diagramData.edges.length} edges.`;
-    return {
-      content: [{ type: "text" as const, text: `${summary}\n\n${output}` }],
-      structuredContent: {
-        format,
-        nodeCount: graph.nodes.length,
-        edgeCount: graph.edges.length,
-        diagnostics: [],
-      },
-    };
-  }
-
-  const effectiveEdition = edition ?? defaultEditionForNotation(notation);
-  const coral = emitModernCoral(diagramData, notation, effectiveEdition, detailed);
+function verifyAndEmit(
+  coral: string,
+  format: 'dsl' | 'json',
+  notation: GenerateNotation,
+  effectiveEdition: GenerateEdition,
+  fallbackNodeCount: number,
+  fallbackEdgeCount: number,
+) {
   const verified = verifyPortableSuccessorSource028(coral);
   if (!verified.graph || verified.diagnostics.length > 0) {
     return {
@@ -422,14 +918,24 @@ export async function handleGenerate(args: unknown) {
         format,
         notation,
         edition: effectiveEdition,
-        nodeCount: diagramData.nodes.length,
-        edgeCount: diagramData.edges.length,
+        nodeCount: fallbackNodeCount,
+        edgeCount: fallbackEdgeCount,
         diagnostics: verified.diagnostics,
       },
       isError: true as const,
     };
   }
-  const nodeCount = verified.graph.nodes.length;
+  const countNodes = (items: readonly { children?: readonly unknown[] }[]): number => {
+    let total = 0;
+    for (const item of items) {
+      total += 1;
+      if (Array.isArray(item.children) && item.children.length > 0) {
+        total += countNodes(item.children as readonly { children?: readonly unknown[] }[]);
+      }
+    }
+    return total;
+  };
+  const nodeCount = countNodes(verified.graph.nodes);
   const edgeCount = verified.graph.edges.length;
   const summary = `Generated ${notation} diagram (${effectiveEdition}) with ${nodeCount} nodes and ${edgeCount} edges.`;
 
@@ -478,4 +984,104 @@ export async function handleGenerate(args: unknown) {
       diagnostics: [],
     },
   };
+}
+
+export async function handleGenerate(args: unknown) {
+  const parsed = GenerateArgsSchema.parse(args);
+  const { spec, description, format, style, notation, edition } = parsed;
+  const detailed = style === "detailed";
+  const effectiveEdition = edition ?? defaultEditionForNotation(notation);
+
+  if (spec !== undefined) {
+    const compiled = compileSpecToCoral(spec, notation, effectiveEdition, detailed);
+    if (!compiled.ok) {
+      return {
+        content: [{
+          type: 'text' as const,
+          text: compiled.diagnostics.map((d) => `${d.code}: ${d.message}`).join('\n'),
+        }],
+        structuredContent: {
+          format,
+          notation,
+          edition: effectiveEdition,
+          nodeCount: 0,
+          edgeCount: 0,
+          diagnostics: compiled.diagnostics,
+        },
+        isError: true as const,
+      };
+    }
+    return verifyAndEmit(
+      compiled.coral,
+      format,
+      notation,
+      effectiveEdition,
+      spec.nodes.length + (spec.groups?.length ?? 0),
+      spec.edges?.length ?? 0,
+    );
+  }
+
+  const desc = description ?? '';
+  if (desc.trim().length === 0) {
+    const diagnostic = {
+      severity: 'error' as const,
+      code: 'mcp.generate.input.empty',
+      message: 'Provide either a structured spec or a non-empty description.',
+    };
+    return {
+      content: [{ type: 'text' as const, text: diagnostic.message }],
+      structuredContent: {
+        format,
+        notation,
+        edition: effectiveEdition,
+        nodeCount: 0,
+        edgeCount: 0,
+        diagnostics: [diagnostic],
+      },
+      isError: true as const,
+    };
+  }
+
+  // Parse the description to extract diagram components
+  const diagramData = parseDescription(desc);
+
+  if (notation === 'architecture' && edition === '0.2.8') {
+    const graph = toGraphIR(diagramData, detailed);
+    if (format === "dsl") {
+      const printed = printInstalledSource028(graph, 'architecture');
+      if (!printed.text) return {
+        content: [{ type: 'text' as const, text: printed.diagnostics.map((item) => item.message).join('\n') }],
+        structuredContent: { format, nodeCount: graph.nodes.length,
+          edgeCount: graph.edges.length, diagnostics: printed.diagnostics },
+        isError: true as const,
+      };
+      const summary = `Generated diagram with ${diagramData.nodes.length} nodes and ${diagramData.edges.length} edges.`;
+      return {
+        content: [{ type: 'text' as const, text: `${summary}\n\n${printed.text}` }],
+        structuredContent: { format, nodeCount: graph.nodes.length,
+          edgeCount: graph.edges.length, diagnostics: [] },
+      };
+    }
+    const output = JSON.stringify(graph, null, 2);
+    const summary = `Generated diagram with ${diagramData.nodes.length} nodes and ${diagramData.edges.length} edges.`;
+    return {
+      content: [{ type: "text" as const, text: `${summary}\n\n${output}` }],
+      structuredContent: {
+        format,
+        nodeCount: graph.nodes.length,
+        edgeCount: graph.edges.length,
+        diagnostics: [],
+      },
+    };
+  }
+
+  const coral = emitModernCoral(diagramData, notation, effectiveEdition, detailed);
+  return verifyAndEmit(
+    coral,
+    format,
+    notation,
+    effectiveEdition,
+    diagramData.nodes.length,
+    diagramData.edges.length,
+  );
 }

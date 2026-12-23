@@ -1,9 +1,12 @@
 /** Generate deterministic SVG or standalone HTML from GraphIR or Coral DSL. */
 
+import { closeSync, constants as fsConstants, fstatSync, lstatSync, mkdirSync, openSync, realpathSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import { validateIR, type GraphIR } from '@graph-ir/core';
-import { detectFormat, isSequenceGraph, validateSequenceInteraction,
-  type CandidateFragmentSyntax, type CandidateNodeSyntax, type CandidatePortSyntax, type Diagnostic } from '@coral-viz/language';
+import { detectFormat, isSequenceGraph, repairCoralDsl, validateSequenceInteraction,
+  type CandidateFragmentSyntax, type CandidateNodeSyntax, type CandidatePortSyntax, type Diagnostic,
+  type RepairResult } from '@coral-viz/language';
 import {
   assessInstalledSuccessorSourceIntegrity028,
   assessSuccessorSourcePortReferences028,
@@ -89,8 +92,22 @@ export const renderTool = {
           },
           style: {
             type: 'string', enum: ['lowfi', 'hifi', 'anemone', 'ane', 'parrotfish', 'pf'],
-            description: 'Visual style: monochrome lowfi or hifi, modeled anemone (shorthand ane), or classic parrotfish (shorthand pf); thx is reserved',
-            default: 'lowfi',
+            description: 'Visual style: modeled anemone (shorthand ane, default), monochrome lowfi or hifi, or classic parrotfish (shorthand pf); thx is reserved',
+            default: 'anemone',
+          },
+          compact: {
+            type: 'boolean',
+            description: 'Return concise summary metadata instead of dumping full rendered output into content text',
+            default: false,
+          },
+          outputPath: {
+            type: 'string',
+            description: 'Write rendered artifact to a safe relative path inside the current working directory',
+          },
+          repair: {
+            type: 'boolean',
+            description: 'Attempt deterministic syntax repair on Coral DSL before rendering',
+            default: false,
           },
           nodeSpacing: { type: 'number', description: 'Spacing between nodes', default: 50 },
           fontSettings: {
@@ -171,7 +188,10 @@ const RenderOptionsSchema = z.object({
   format: z.enum(['svg', 'html', 'txt', 'ascii']).default('svg'),
   direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).default('RIGHT'),
   theme: z.enum(['light', 'dark']).default('light'),
-  style: z.enum(['lowfi', 'hifi', 'anemone', 'ane', 'parrotfish', 'pf']).default('lowfi'),
+  style: z.enum(['lowfi', 'hifi', 'anemone', 'ane', 'parrotfish', 'pf']).default('anemone'),
+  compact: z.boolean().default(false),
+  outputPath: z.string().optional(),
+  repair: z.boolean().default(false),
   nodeSpacing: z.number().positive().default(50),
   fontSettings: DiagramFontSettingsSchema.optional(),
   fontFamily: z.string().trim().min(1).optional(),
@@ -348,51 +368,310 @@ async function toRenderGraph(
     ...(sourceProjection?.graph ? { successorSource: sourceProjection.graph } : {}) };
 }
 
+type ValidatedOutputPath = {
+  ok: true;
+  cwdReal: string;
+  targetPath: string;
+  relPath: string;
+  segments: string[];
+} | {
+  ok: false;
+  message: string;
+};
+
+function isInsideDir(baseReal: string, candidatePath: string): { ok: boolean; rel: string } {
+  const rel = relative(baseReal, candidatePath).replaceAll('\\', '/');
+  if (rel === '..' || rel.startsWith('../') || isAbsolute(rel) || /^[A-Za-z]:/.test(rel)) {
+    return { ok: false, rel };
+  }
+  return { ok: true, rel };
+}
+
+function validateOutputPath(rawPath: string): ValidatedOutputPath {
+  if (!rawPath || !rawPath.trim()) {
+    return { ok: false, message: 'outputPath must be a non-empty relative path inside the working directory.' };
+  }
+  if (rawPath.includes('\0')) {
+    return { ok: false, message: 'outputPath must not contain NUL bytes.' };
+  }
+  if (/[\\/]$/.test(rawPath)) {
+    return { ok: false, message: 'outputPath must name a file, not a directory.' };
+  }
+  const normalizedInput = rawPath.replaceAll('\\', '/');
+  if (normalizedInput.startsWith('/') || /^[A-Za-z]:/.test(normalizedInput)) {
+    return { ok: false, message: 'outputPath must be a relative path inside the current working directory.' };
+  }
+  const segments = normalizedInput.split('/');
+  for (const segment of segments) {
+    if (!segment || segment === '.' || segment === '..') {
+      return { ok: false, message: 'outputPath must not contain empty, ".", or ".." path segments.' };
+    }
+    if (segment.includes(':')) {
+      return { ok: false, message: 'outputPath must not contain ":" characters.' };
+    }
+    if (/[. ]$/.test(segment)) {
+      return { ok: false, message: 'outputPath segments must not end with "." or space.' };
+    }
+  }
+  const fileName = segments[segments.length - 1]!;
+  if (/(?:^|\.)coral$/i.test(fileName)) {
+    return { ok: false, message: 'outputPath cannot overwrite .coral source files.' };
+  }
+  let cwdReal: string;
+  try {
+    cwdReal = realpathSync(process.cwd());
+  } catch (error) {
+    return {
+      ok: false,
+      message: `Unable to resolve current working directory: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  const targetPath = resolve(cwdReal, normalizedInput);
+  const check = isInsideDir(cwdReal, targetPath);
+  if (!check.ok || check.rel === '' || check.rel === '.') {
+    return { ok: false, message: 'outputPath must resolve to a file inside the current working directory.' };
+  }
+  let cursor = cwdReal;
+  for (let i = 0; i < segments.length; i++) {
+    cursor = join(cursor, segments[i]!);
+    let stat;
+    try {
+      stat = lstatSync(cursor);
+    } catch {
+      break;
+    }
+    const isFinal = i === segments.length - 1;
+    if (isFinal) {
+      if (stat.isSymbolicLink()) {
+        return { ok: false, message: 'outputPath must not target a symbolic link.' };
+      }
+      if (stat.isDirectory() || !stat.isFile()) {
+        return { ok: false, message: 'outputPath must target a regular file, not a directory or special file.' };
+      }
+    } else {
+      if (stat.isSymbolicLink()) {
+        return { ok: false, message: 'outputPath must not traverse symbolic link directories.' };
+      }
+      if (!stat.isDirectory()) {
+        return { ok: false, message: 'outputPath parent segment is not a directory.' };
+      }
+      let realAncestor: string;
+      try {
+        realAncestor = realpathSync(cursor);
+      } catch {
+        return { ok: false, message: 'outputPath parent directory cannot be resolved safely.' };
+      }
+      if (!isInsideDir(cwdReal, realAncestor).ok) {
+        return { ok: false, message: 'outputPath parent directory resolves outside the working directory.' };
+      }
+    }
+  }
+  return { ok: true, cwdReal, targetPath, relPath: check.rel, segments };
+}
+
+function writeSafeOutput(validated: Extract<ValidatedOutputPath, { ok: true }>, content: string): string {
+  let currentDir = validated.cwdReal;
+  for (let i = 0; i < validated.segments.length - 1; i++) {
+    const nextDir = join(currentDir, validated.segments[i]!);
+    let stat;
+    try {
+      stat = lstatSync(nextDir);
+    } catch {
+      mkdirSync(nextDir);
+      stat = lstatSync(nextDir);
+    }
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new Error('outputPath traverses a symbolic link or non-directory segment.');
+    }
+    const realDir = realpathSync(nextDir);
+    if (!isInsideDir(validated.cwdReal, realDir).ok) {
+      throw new Error('outputPath parent directory resolved outside the working directory.');
+    }
+    currentDir = realDir;
+  }
+  const finalTarget = join(currentDir, validated.segments[validated.segments.length - 1]!);
+  let existingStat;
+  try {
+    existingStat = lstatSync(finalTarget);
+  } catch {
+    existingStat = undefined;
+  }
+  if (existingStat && (existingStat.isSymbolicLink() || existingStat.isDirectory() || !existingStat.isFile())) {
+    throw new Error('outputPath must not overwrite a symbolic link, directory, or non-regular file.');
+  }
+  const flags =
+    fsConstants.O_WRONLY |
+    fsConstants.O_CREAT |
+    fsConstants.O_TRUNC |
+    (fsConstants.O_NOFOLLOW ?? 0) |
+    (fsConstants.O_NONBLOCK ?? 0);
+  const fd = openSync(finalTarget, flags, 0o644);
+  try {
+    if (!fstatSync(fd).isFile()) {
+      throw new Error('outputPath opened a non-regular file.');
+    }
+    writeFileSync(fd, content, 'utf8');
+  } finally {
+    closeSync(fd);
+  }
+  return relative(validated.cwdReal, finalTarget).replaceAll('\\', '/');
+}
+
+function countGraphNodesRecursive(nodes: readonly { children?: readonly unknown[] }[]): number {
+  let count = 0;
+  for (const node of nodes) {
+    count += 1;
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      count += countGraphNodesRecursive(node.children as readonly { children?: readonly unknown[] }[]);
+    }
+  }
+  return count;
+}
+
+function outputPathErrorResponse(message: string) {
+  return {
+    content: [{ type: 'text' as const, text: message }],
+    structuredContent: {
+      diagnostics: [{ severity: 'error' as const, code: 'mcp.render.output-path.invalid', message }],
+    },
+    isError: true as const,
+  };
+}
+
 export async function handleRender(args: unknown) {
   const parsed = RenderArgsSchema.parse(args);
   const options = RenderOptionsSchema.parse(parsed.options ?? {});
+  const validatedOutput = options.outputPath !== undefined ? validateOutputPath(options.outputPath) : undefined;
+  if (validatedOutput && !validatedOutput.ok) {
+    return outputPathErrorResponse(validatedOutput.message);
+  }
+  const normalizedStyle = options.style === 'ane'
+    ? 'anemone'
+    : options.style === 'pf'
+      ? 'parrotfish'
+      : options.style;
+  let effectiveContent = parsed.content;
+  let repairResult: RepairResult | undefined;
+  if (options.repair && detectFormat(parsed.content).format === 'coral') {
+    repairResult = repairCoralDsl(parsed.content);
+    effectiveContent = repairResult.fixed;
+  }
+  const repairMeta = repairResult
+    ? { repairedSource: repairResult.fixed, appliedFixes: repairResult.appliedFixes }
+    : undefined;
+  const repairSummary = repairResult
+    ? (repairResult.appliedFixes.length > 0
+      ? `Repaired ${repairResult.appliedFixes.length} syntax issue${repairResult.appliedFixes.length === 1 ? '' : 's'}.`
+      : 'Repair checked: no syntax fixes needed.')
+    : undefined;
+
   if (options.notation !== undefined && !notationRegistry.get(options.notation)) {
     return {
       content: [{ type: 'text' as const, text: `Unknown notation "${options.notation}".` }],
+      ...(repairMeta ? { structuredContent: { ...repairMeta } } : {}),
       isError: true,
     };
   }
-  if (options.notation !== undefined && detectFormat(parsed.content).format === 'coral') {
-    const source = readCoralSource028(parsed.content);
+  if (options.notation !== undefined && detectFormat(effectiveContent).format === 'coral') {
+    const source = readCoralSource028(effectiveContent);
     const selected = source.header?.catalog.id;
-    const successorAccepted = !source.parse.success && /^[ \t]*@diagram\b/m.test(parsed.content)
-      ? projectInstalledSourceToSuccessor028(parsed.content).graph !== undefined : false;
+    const successorAccepted = !source.parse.success && /^[ \t]*@diagram\b/m.test(effectiveContent)
+      ? projectInstalledSourceToSuccessor028(effectiveContent).graph !== undefined : false;
     if ((source.parse.success || successorAccepted) && selected !== undefined && options.notation !== selected) {
       const diagnostic = { severity: 'error' as const, code: 'mcp.render.notation.conflict',
         message: `Source selects notation "${selected}"; the render option cannot replace it with "${options.notation}".` };
       return { content: [{ type: 'text' as const, text: diagnostic.message }],
-        structuredContent: { diagnostics: [diagnostic] }, isError: true as const };
+        structuredContent: { diagnostics: [diagnostic], ...(repairMeta ?? {}) }, isError: true as const };
     }
   }
   if (options.format === 'txt' || options.format === 'ascii') {
     const settings = { ...options, charset: options.charset ?? (options.format === 'ascii' ? 'ascii' : undefined) };
     try {
-      const result = detectFormat(parsed.content).format === 'graphir-json'
-        ? await renderTextGraph(readGraph(parsed.content), settings)
-        : await renderText(parsed.content, settings);
-      return { content: [{ type: 'text' as const, text: result.text }], structuredContent: { ...result } };
+      const isGraphIr = detectFormat(effectiveContent).format === 'graphir-json';
+      const textGraph = isGraphIr ? readGraph(effectiveContent) : undefined;
+      const result = textGraph
+        ? await renderTextGraph(textGraph, settings)
+        : await renderText(effectiveContent, settings);
+      if (validatedOutput?.ok || options.compact) {
+        const byteLength = Buffer.byteLength(result.text, 'utf8');
+        let nodes = 0;
+        let edges = 0;
+        if (textGraph) {
+          nodes = countGraphNodesRecursive(textGraph.nodes);
+          edges = textGraph.edges.length;
+        } else {
+          const doc = parseInstalledDocument028(effectiveContent);
+          nodes = countGraphNodesRecursive(doc.syntax.graph.nodes);
+          edges = doc.syntax.graph.edges.length;
+        }
+        if (validatedOutput?.ok) {
+          let writtenRel: string;
+          try {
+            writtenRel = writeSafeOutput(validatedOutput, result.text);
+          } catch (writeErr) {
+            return outputPathErrorResponse(writeErr instanceof Error ? writeErr.message : String(writeErr));
+          }
+          const summary = [
+            `Wrote ${options.format} (${byteLength} bytes) for ${nodes} nodes, ${edges} edges to ${writtenRel}.`,
+            ...(repairSummary ? [repairSummary] : []),
+          ].join('\n');
+          return {
+            content: [{ type: 'text' as const, text: summary }],
+            structuredContent: {
+              format: options.format,
+              style: normalizedStyle,
+              theme: options.theme,
+              nodes,
+              edges,
+              byteLength,
+              outputPath: writtenRel,
+              ...(result.diagnostics.length ? { diagnostics: result.diagnostics } : {}),
+              ...(repairMeta ?? {}),
+            },
+          };
+        }
+        const summary = [
+          `Rendered ${options.format.toUpperCase()} (${byteLength} bytes) for ${nodes} nodes, ${edges} edges (${result.pageCount} page${result.pageCount === 1 ? '' : 's'}, charset: ${result.charset}).`,
+          ...(repairSummary ? [repairSummary] : []),
+        ].join('\n');
+        return {
+          content: [{ type: 'text' as const, text: summary }],
+          structuredContent: {
+            format: options.format,
+            style: normalizedStyle,
+            theme: options.theme,
+            nodes,
+            edges,
+            byteLength,
+            ...(result.diagnostics.length ? { diagnostics: result.diagnostics } : {}),
+            ...(repairMeta ?? {}),
+          },
+        };
+      }
+      return {
+        content: [{ type: 'text' as const, text: repairSummary ? `${repairSummary}\n\n${result.text}` : result.text }],
+        structuredContent: { ...result, ...(repairMeta ?? {}) },
+      };
     } catch (error) {
-      if (error instanceof GraphInputFailure) return inputFailureResponse(error);
+      if (error instanceof GraphInputFailure) {
+        const failure = inputFailureResponse(error);
+        return repairMeta
+          ? { ...failure, structuredContent: { ...failure.structuredContent, ...repairMeta } }
+          : failure;
+      }
       const message = error instanceof Error ? error.message : String(error);
       return { isError: true as const, content: [{ type: 'text' as const, text: message }],
-        structuredContent: { diagnostics: error instanceof TextRenderError ? error.diagnostics :
-          [{ severity: 'error', code: 'text.render.failed', message }] } };
+        structuredContent: {
+          diagnostics: error instanceof TextRenderError ? error.diagnostics :
+            [{ severity: 'error', code: 'text.render.failed', message }],
+          ...(repairMeta ?? {}),
+        } };
     }
   }
   const scalarFontOption = options.fontFamily !== undefined
     || options.fontSize !== undefined
     || options.fontWeight !== undefined
     || options.lineHeight !== undefined;
-  const normalizedStyle = options.style === 'ane'
-    ? 'anemone'
-    : options.style === 'pf'
-      ? 'parrotfish'
-      : options.style;
   const isParrotfish = normalizedStyle === 'parrotfish';
   const svgOptions: SvgOptions = {
     theme: options.theme,
@@ -413,20 +692,26 @@ export async function handleRender(args: unknown) {
   };
   let rendered;
   try { rendered = await toRenderGraph(
-    parsed.content,
+    effectiveContent,
     options.direction,
     options.nodeSpacing,
     svgOptions,
   ); } catch (error) {
-    if (error instanceof GraphInputFailure) return inputFailureResponse(error);
-    if (error instanceof RenderCapabilityError) return renderCapabilityResponse(error, parsed.content);
-    if (error instanceof SpatialLayoutError) return spatialLayoutFailureResponse(error, parsed.content);
+    if (error instanceof GraphInputFailure) {
+      const failure = inputFailureResponse(error);
+      return repairMeta
+        ? { ...failure, structuredContent: { ...failure.structuredContent, ...repairMeta } }
+        : failure;
+    }
+    if (error instanceof RenderCapabilityError) return renderCapabilityResponse(error, effectiveContent, repairMeta);
+    if (error instanceof SpatialLayoutError) return spatialLayoutFailureResponse(error, effectiveContent, repairMeta);
     throw error;
   }
 
   if (!rendered || rendered.graph.nodes.length === 0) {
     return {
       content: [{ type: 'text' as const, text: 'Could not parse and validate any nodes from the input.' }],
+      ...(repairMeta ? { structuredContent: { ...repairMeta } } : {}),
       isError: true,
     };
   }
@@ -442,36 +727,108 @@ export async function handleRender(args: unknown) {
       ? renderHtml(graph, renderOptions)
       : renderSvg(graph, renderOptions);
   } catch (error) {
-    if (error instanceof RenderCapabilityError) return renderCapabilityResponse(error, parsed.content);
+    if (error instanceof RenderCapabilityError) return renderCapabilityResponse(error, effectiveContent, repairMeta);
     throw error;
   }
   const label = options.format.toUpperCase();
+  const byteLength = Buffer.byteLength(document, 'utf8');
+
+  if (validatedOutput?.ok) {
+    let writtenRel: string;
+    try {
+      writtenRel = writeSafeOutput(validatedOutput, document);
+    } catch (writeErr) {
+      return outputPathErrorResponse(writeErr instanceof Error ? writeErr.message : String(writeErr));
+    }
+    const text = [
+      `Wrote ${options.format} (${byteLength} bytes) for ${graph.nodes.length} nodes, ${graph.edges.length} edges to ${writtenRel}.`,
+      ...(repairSummary ? [repairSummary] : []),
+      ...(capabilityNotices.length ? [`Warning: ${capabilityNotices.map((item) => item.message).join(' ')}`] : []),
+    ].join('\n');
+    return {
+      content: [{ type: 'text' as const, text }],
+      structuredContent: {
+        format: options.format,
+        style: normalizedStyle,
+        theme: options.theme,
+        nodes: graph.nodes.length,
+        edges: graph.edges.length,
+        byteLength,
+        outputPath: writtenRel,
+        ...(capabilityNotices.length ? { diagnostics: capabilityNotices } : {}),
+        ...(repairMeta ?? {}),
+      },
+    };
+  }
+
+  if (options.compact) {
+    const text = [
+      `Rendered ${label} (${byteLength} bytes) for ${graph.nodes.length} nodes, ${graph.edges.length} edges (style: ${normalizedStyle}, theme: ${options.theme}).`,
+      ...(repairSummary ? [repairSummary] : []),
+      ...(capabilityNotices.length ? [`Warning: ${capabilityNotices.map((item) => item.message).join(' ')}`] : []),
+    ].join('\n');
+    return {
+      content: [{ type: 'text' as const, text }],
+      structuredContent: {
+        format: options.format,
+        style: normalizedStyle,
+        theme: options.theme,
+        nodes: graph.nodes.length,
+        edges: graph.edges.length,
+        byteLength,
+        ...(capabilityNotices.length ? { diagnostics: capabilityNotices } : {}),
+        ...(repairMeta ?? {}),
+      },
+    };
+  }
+
+  const structuredContent = capabilityNotices.length || repairMeta
+    ? {
+      ...(capabilityNotices.length ? { diagnostics: capabilityNotices } : {}),
+      ...(repairMeta ?? {}),
+    }
+    : undefined;
 
   return {
     content: [{
       type: 'text' as const,
       text: `Generated ${label} for ${graph.nodes.length} nodes, ${graph.edges.length} edges.` +
+        (repairSummary ? `\n${repairSummary}` : '') +
         (capabilityNotices.length ? `\nWarning: ${capabilityNotices.map((item) => item.message).join(' ')}` : '') +
         `\n\n${document}`,
     }],
-    ...(capabilityNotices.length ? { structuredContent: { diagnostics: capabilityNotices } } : {}),
+    ...(structuredContent ? { structuredContent } : {}),
   };
 }
 
-function renderCapabilityResponse(error: RenderCapabilityError, source?: string) {
+function renderCapabilityResponse(
+  error: RenderCapabilityError,
+  source?: string,
+  repairMeta?: { repairedSource: string; appliedFixes: RepairResult['appliedFixes'] },
+) {
   return {
     content: [{ type: 'text' as const, text: `Could not render diagram:\n${error.message}` }],
-    structuredContent: { diagnostics: source ? sourceSpatialFailureDiagnostics028(error, source) : error.diagnostics.map((diagnostic) => ({
-      severity: 'error' as const, ...diagnostic,
-    })) },
+    structuredContent: {
+      diagnostics: source ? sourceSpatialFailureDiagnostics028(error, source) : error.diagnostics.map((diagnostic) => ({
+        severity: 'error' as const, ...diagnostic,
+      })),
+      ...(repairMeta ?? {}),
+    },
     isError: true as const,
   };
 }
 
-function spatialLayoutFailureResponse(error: SpatialLayoutError, source?: string) {
+function spatialLayoutFailureResponse(
+  error: SpatialLayoutError,
+  source?: string,
+  repairMeta?: { repairedSource: string; appliedFixes: RepairResult['appliedFixes'] },
+) {
   return {
     content: [{ type: 'text' as const, text: `Could not lay out diagram:\n${error.message}` }],
-    structuredContent: { diagnostics: source ? sourceSpatialFailureDiagnostics028(error, source) : error.diagnostics },
+    structuredContent: {
+      diagnostics: source ? sourceSpatialFailureDiagnostics028(error, source) : error.diagnostics,
+      ...(repairMeta ?? {}),
+    },
     isError: true as const,
   };
 }

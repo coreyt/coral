@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.coreyt/coral",
   "description": "Seven bounded Coral diagram, conversion, layout, render, and conformance tools over MCP stdio.",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "repository": {
     "url": "https://github.com/coreyt/coral",
     "source": "github",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@coral-viz/mcp-server",
-      "version": "0.2.22",
+      "version": "0.2.23",
       "transport": {
         "type": "stdio"
       }

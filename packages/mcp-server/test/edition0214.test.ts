@@ -21,7 +21,7 @@ describe('@coral-viz/mcp-server edition 0.2.14 and anemone/ane parity', () => {
     ].join('\n');
     const val = await handleValidate({ content: infra });
     expect(val.isError).toBeFalsy();
-    const rendered = await handleRender({ content: infra, format: 'svg', style: 'ane', direction: 'RIGHT' });
+    const rendered = await handleRender({ content: infra, options: { format: 'svg', style: 'ane', direction: 'RIGHT' } });
     expect(rendered.isError).toBeFalsy();
     const infraSvg = textOf(rendered);
     expect(infraSvg).toContain('<svg');
@@ -45,7 +45,7 @@ describe('@coral-viz/mcp-server edition 0.2.14 and anemone/ane parity', () => {
     ].join('\n');
     const erdVal = await handleValidate({ content: erd });
     expect(erdVal.isError).toBeFalsy();
-    const erdRendered = await handleRender({ content: erd, format: 'svg', style: 'anemone', direction: 'RIGHT' });
+    const erdRendered = await handleRender({ content: erd, options: { format: 'svg', style: 'anemone', direction: 'RIGHT' } });
     expect(erdRendered.isError).toBeFalsy();
     const erdSvg = textOf(erdRendered);
     expect(erdSvg).toContain('PK id: uuid');

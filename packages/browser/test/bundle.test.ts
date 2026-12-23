@@ -511,7 +511,7 @@ describe('package artifacts', () => {
       },
       unpkg: './dist/coral-browser.iife.js', jsdelivr: './dist/coral-browser.iife.js',
       dependencies: { '@graph-ir/core': '0.2.5' },
-      devDependencies: { '@coral-viz/language': '0.2.22', '@coral-viz/render': '0.2.22' },
+      devDependencies: { '@coral-viz/language': '0.2.23', '@coral-viz/render': '0.2.23' },
       publishConfig: { access: 'public' },
     });
     expect(manifest.repository.directory).toBe('packages/browser');

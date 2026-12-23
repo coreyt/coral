@@ -45,8 +45,12 @@ describe('MCP tool surface', () => {
 
   it('marks its required inputs', () => {
     for (const tool of tools) {
-      expect(Array.isArray(tool.inputSchema.required)).toBe(true);
-      expect(tool.inputSchema.required.length).toBeGreaterThan(0);
+      const schema = tool.inputSchema as { required?: string[]; anyOf?: Array<{ required?: string[] }> };
+      const hasTopRequired = Array.isArray(schema.required) && schema.required.length > 0;
+      const hasAnyOfRequired = Array.isArray(schema.anyOf)
+        && schema.anyOf.length > 0
+        && schema.anyOf.every((branch) => Array.isArray(branch.required) && branch.required.length > 0);
+      expect(hasTopRequired || hasAnyOfRequired).toBe(true);
     }
   });
 });

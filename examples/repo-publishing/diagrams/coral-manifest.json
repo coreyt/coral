@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "coralVersion": "0.2.22",
+  "coralVersion": "0.2.23",
   "options": {
     "formats": [
       "svg"

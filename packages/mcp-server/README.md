@@ -1,6 +1,6 @@
 # @coral-viz/mcp-server
 
-## Coral 0.2.22
+## Coral 0.2.23
 
 Seven bounded Coral diagram, conversion, and conformance tools over MCP stdio.
 Run directly from npm without a local project install:
@@ -9,11 +9,11 @@ Run directly from npm without a local project install:
 npx -y @coral-viz/mcp-server
 ```
 
-For managed environments, install verified 0.2.22 archives together with the
+For managed environments, install verified 0.2.23 archives together with the
 matching published GraphIR Core 0.2.5 dependency:
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.22.tgz ./coral-viz-render-0.2.22.tgz ./coral-viz-mcp-server-0.2.22.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.23.tgz ./coral-viz-render-0.2.23.tgz ./coral-viz-mcp-server-0.2.23.tgz
 ```
 
 Run the installed executable:
@@ -44,17 +44,20 @@ published 0.2.6 server had six tools; that is a historical contract.
 Saved `@diagram` Coral defaults to source/header edition `0.2.8` and admits
 explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21`.
 Validation, layout, rendering, explanation, and conversion use the shared
-ID-first source reader. `coral_generate` uses deterministic keyword heuristics
-(no LLM) and supports optional `notation` (`architecture`, `flowchart`, `block`,
-`infrastructure`, `erd`, `uml-state`, `uml-class`, `uml-sequence`) and `edition`
-parameters; default `architecture` (`0.2.8`) emits reparse-verified source for
-its supported node vocabulary and unsupported kinds return a named error.
-`coral_layout` accepts legacy and successor-only saved Coral (`0.2.14`–`0.2.21`)
-plus GraphIR 4 JSON (refusing sequence timelines). `coral_explain` handles
-nested groups, `uml-class` modifiers/members/`literals`, `uml-state`
-`behaviors`, `uml-sequence` (including `lost`/`found` messages, fragments,
-activations, and notes), GraphIR 4 JSON, notation-specific headings, and a
-distinct `detailed` structural index.
+ID-first source reader. `coral_generate` supports deterministic compilation from
+a structured `spec` (`{ title?, direction?, nodes, edges?, groups? }`) alongside
+tightened multi-word `description` keyword heuristics (no LLM), plus optional
+`notation` (`architecture`, `flowchart`, `block`, `infrastructure`, `erd`,
+`uml-state`, `uml-class`, `uml-sequence`) and `edition` parameters (default
+`0.2.21`, with explicit `0.2.8`/`0.2.14`/`0.2.17` overrides). `coral_validate`
+accepts opt-in `repair: true` (default `false`) to run `repairCoralDsl` before
+validation and return `repairedSource`, `appliedFixes`, and `unresolved` in
+`structuredContent`. `coral_layout` accepts legacy and successor-only saved
+Coral (`0.2.14`–`0.2.21`) plus GraphIR 4 JSON (refusing sequence timelines).
+`coral_explain` handles nested groups, `uml-class` modifiers/members/`literals`,
+`uml-state` `behaviors`, `uml-sequence` (including `lost`/`found` messages,
+fragments, activations, and notes), GraphIR 4 JSON, notation-specific headings,
+and a distinct `detailed` structural index.
 
 Coral-to-Coral conversion preserves valid authored bytes and counts nested
 nodes recursively in `coral_convert` and `coral_validate`. Coral-to-JSON emits
@@ -75,7 +78,9 @@ Coral first and then to JSON; non-Top-5 Mermaid types fall back to the legacy
 importer, and unsupported Mermaid diagram types refuse with
 `mermaid.diagram.unsupported`.
 
-MCP Registry metadata ships in `server.json` (`mcpName`: `io.github.coreyt/coral`).
+MCP Registry metadata ships in `server.json` (`mcpName`: `io.github.coreyt/coral`)
+and is published via the dedicated `.github/workflows/mcp-registry.yml` GitHub
+OIDC workflow (`mcp-publisher login github-oidc`).
 
 Absent source writers for DOT and PlantUML return
 `mcp.coral028.writer.unavailable`. Setting `strict: false` does not enable an
@@ -85,8 +90,11 @@ accepts text formats, not GraphIR JSON or Coral document JSON as input. No
 legacy Coral writer is selected implicitly.
 
 `coral_render` computes missing geometry and preserves complete supplied
-positions. Its `options.style` selects `lowfi`, `hifi`, or `anemone` (`ane`)
-(default `lowfi`); `thx` is reserved. The MCP
+positions. Its `options.style` selects `anemone` (`ane`, default), `lowfi`,
+`hifi`, or `parrotfish` (`pf`); `thx` is reserved. It supports `svg`, `html`,
+`txt`, and `ascii` output formats, `options.compact` for token-efficient
+metadata summaries, safe cwd-jailed `options.outputPath` artifact writes, and
+opt-in `options.repair` (default `false`). The MCP
 option set is narrower than the language/render libraries, and the server
 defines no byte, node-count, or operation-time guarantee.
 

@@ -1,8 +1,8 @@
 # @coral-viz/language
 
-## Coral 0.2.22
+## Coral 0.2.23
 
-Install verified 0.2.22 archives together with the matching published GraphIR
+Install verified 0.2.23 archives together with the matching published GraphIR
 Core 0.2.5 dependency. The commands below use exact local archive names.
 The root `parse` and `parseDocument028` read saved Coral source: default edition
 0.2.8 and explicitly pinned 0.2.9, 0.2.14, and 0.2.17.
@@ -18,7 +18,7 @@ transpilation (`transpileMermaidToCoral`), Mermaid/DOT/PlantUML imports,
 diagnostics, and conservative syntax repair.
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.22.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.23.tgz
 ```
 
 Saved 0.2.8 source includes the diagram type and declares each ID first:

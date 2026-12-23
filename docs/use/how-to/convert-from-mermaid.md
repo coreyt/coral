@@ -27,7 +27,10 @@ editor with `?entry=mermaid-paste` (or add `&sample=flowchart`,
 `&sample=sequence`, `&sample=erd`, or `&sample=state`). When no unsaved recovery
 draft exists, Coral expands the source pane directly in Mermaid mode with the
 **Mermaid | Coral** toggle active and no network or model calls. Paste or edit
-your Mermaid text, then choose **Convert to Editable Coral**.
+your Mermaid text, then choose **Convert to Editable Coral**. From the terminal,
+run `coral from-mermaid flow.mmd -o flow.svg` to convert directly to Coral,
+Anemone SVG, HTML, TXT/ASCII, or a PR comment and print a `#coral=v1.` shareable
+editor deep link on stderr.
 
 Flowchart, Sequence, Class, ER, and State diagrams use the deterministic
 Mermaid-to-Coral transpiler. For a Mermaid draft, choose **Convert to Editable

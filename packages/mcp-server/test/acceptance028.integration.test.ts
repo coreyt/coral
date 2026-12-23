@@ -51,7 +51,7 @@ describe('0.2.8 authored-source consumer parity', () => {
       id: 'worker', nodeId: 'worker', createdByMessageId: 'spawn',
     });
     const browser = await browserRender(source);
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const svg = mcp.content[0]?.text ?? '';
     expect(digest(svg.slice(svg.indexOf('<svg')))).toBe(digest(browser.svg));
@@ -100,7 +100,7 @@ describe('0.2.8 authored-source consumer parity', () => {
       first: { node: 'left.Order' }, second: { node: 'right.Order' }, direction: 'none',
     });
     const browser = await browserRender(source);
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const svg = mcp.content[0]?.text ?? '';
     expect(digest(svg.slice(svg.indexOf('<svg')))).toBe(digest(browser.svg));
@@ -176,7 +176,7 @@ describe('0.2.8 authored-source consumer parity', () => {
     }));
     const browser = await browserRender(source);
     expect(browser.svg.includes('data-coral-destruction="server"')).toBe(true);
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const svg = mcp.content[0]!.text.slice(mcp.content[0]!.text.indexOf('<svg'));
     expect(digest(svg)).toBe(digest(browser.svg));
@@ -225,7 +225,7 @@ describe('0.2.8 authored-source consumer parity', () => {
     expect(browser.svg).toContain('data-coral-sequence-note="check"');
     expect(browser.svg).toContain('Check');
     expect(browser.svg).toContain('Record');
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const svg = mcp.content[0]!.text.slice(mcp.content[0]!.text.indexOf('<svg'));
     expect(digest(svg)).toBe(digest(browser.svg));
@@ -268,7 +268,7 @@ describe('0.2.8 authored-source consumer parity', () => {
       else expect(graph.interaction.items[0]).toEqual({ kind: expected, id: sceneId });
       const browser = await browserRender(source);
       expect(browser.svg).toContain(`data-coral-sequence-${sceneKind}="${sceneId}"`);
-      const rendered = await handleRender({ content: source });
+      const rendered = await handleRender({ content: source, options: { style: 'lowfi' } });
       expect(rendered.isError).toBeUndefined();
       const svg = rendered.content[0]!.text.slice(rendered.content[0]!.text.indexOf('<svg'));
       expect(digest(svg)).toBe(digest(browser.svg));
@@ -293,7 +293,7 @@ describe('0.2.8 authored-source consumer parity', () => {
     expect(browser.svg).toContain('data-coral-sequence-group="team"');
     expect(browser.svg).toContain('data-coral-group-member="worker"');
     expect(browser.svg).toContain('data-coral-group-member="api"');
-    const rendered = await handleRender({ content: source });
+    const rendered = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(rendered.isError).toBeUndefined();
     const svg = rendered.content[0]!.text.slice(rendered.content[0]!.text.indexOf('<svg'));
     expect(digest(svg)).toBe(digest(browser.svg));
@@ -321,7 +321,7 @@ describe('0.2.8 authored-source consumer parity', () => {
       const type = profile === 'uml-sequence' ? 'participant' : 'group';
       const source = `@diagram ${profile}\nfirst ${type}\nsecond ${type}\nlink = first -> second\n`;
       const browser = await browserRender(source);
-      const mcp = await handleRender({ content: source });
+      const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
       expect(mcp.isError).toBeUndefined();
       const text = mcp.content[0]?.text ?? '';
       expect(digest(text.slice(text.indexOf('<svg')))).toBe(digest(browser.svg));
@@ -342,7 +342,7 @@ describe('0.2.8 authored-source consumer parity', () => {
   ])('%s renders the same SVG in browser and MCP', async (filename) => {
     const source = fixture(filename);
     const browser = await browserRender(source);
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const text = mcp.content[0]?.text ?? '';
     expect(digest(text.slice(text.indexOf('<svg')))).toBe(digest(browser.svg));
@@ -354,7 +354,7 @@ describe('0.2.8 authored-source consumer parity', () => {
     const source = '@diagram architecture\na service\nz service\n' +
       'link = a -> z [firstEnd: zeroOrOne, secondEnd: zeroOrMany]\n';
     const browser = await browserRender(source);
-    const mcp = await handleRender({ content: source });
+    const mcp = await handleRender({ content: source, options: { style: 'lowfi' } });
     expect(mcp.isError).toBeUndefined();
     const text = mcp.content[0]?.text ?? '';
     expect(digest(text.slice(text.indexOf('<svg')))).toBe(digest(browser.svg));

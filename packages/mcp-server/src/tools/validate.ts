@@ -1,7 +1,7 @@
 /** Validate Coral DSL or Graph-IR with the shared 0.2 contracts. */
 import { validateGraphIRSuccessor, validateGraphIRSuccessorWithCatalog, validateIR,
   type SuccessorValidationOptions, type ValidationError as CoreValidationError } from '@graph-ir/core';
-import { detectFormat, type CandidateNodeSyntax, type Diagnostic } from '@coral-viz/language';
+import { detectFormat, repairCoralDsl, type CandidateNodeSyntax, type Diagnostic, type RepairResult } from '@coral-viz/language';
 import { checkInstalledSuccessorSourceConformance028, graphIrArtworkAdmission029, parseInstalledDocument028,
   projectInstalledSourceToSuccessor028, resolveSuccessorGraphNodes028, sourceNodeVocabularyWarnings028,
   successorCatalogSnapshot028, successorCoreValidationInput029,
@@ -19,12 +19,21 @@ export const validateTool = {
     properties: {
       content: { type: 'string', description: 'Coral DSL or Graph-IR JSON to validate' },
       strict: { type: 'boolean', description: 'Treat warnings as errors', default: false },
+      repair: {
+        type: 'boolean',
+        description: 'Attempt deterministic syntax repair on Coral DSL before validating',
+        default: false,
+      },
     },
     required: ['content'],
   },
 };
 
-const Args = z.object({ content: z.string(), strict: z.boolean().default(false) });
+const Args = z.object({
+  content: z.string(),
+  strict: z.boolean().default(false),
+  repair: z.boolean().default(false),
+});
 
 function countSuccessorNodes(nodes: readonly SuccessorSourceNode028[]): number {
   let count = 0;
@@ -90,7 +99,7 @@ function checkSuccessorModel(value: unknown, locatedRoutePortPaths: ReadonlySet<
 }
 
 export async function handleValidate(args: unknown) {
-  const { content, strict } = Args.parse(args);
+  const { content, strict, repair } = Args.parse(args);
   const { format, candidates } = detectFormat(content);
   if (format === 'coral-document') {
     return result(false, 'coral-document', 0, 0, [{
@@ -149,13 +158,15 @@ export async function handleValidate(args: unknown) {
   // A missing or retired header is a located source finding, not a second
   // grammar path through the format importers below.
   if (format === 'coral') {
-    const document = parseInstalledDocument028(content);
+    const repaired = repair ? repairCoralDsl(content) : undefined;
+    const sourceText = repaired ? repaired.fixed : content;
+    const document = parseInstalledDocument028(sourceText);
     const sourceDiagnostics = installedSourceDiagnostics028(document);
     if (sourceDiagnostics.some((item) => item.severity === 'error')) {
-      return result(false, 'coral-dsl', 0, 0, sourceDiagnostics);
+      return result(false, 'coral-dsl', 0, 0, sourceDiagnostics, [], [], repaired);
     }
     const sourceWarnings = sourceDiagnostics.filter((item) => item.severity !== 'error');
-    const projected = projectInstalledSourceToSuccessor028(content);
+    const projected = projectInstalledSourceToSuccessor028(sourceText);
     const diagnostics: Diagnostic[] = projected.diagnostics.map((item) => ({
       severity: item.severity ?? 'error', code: item.code, message: item.message,
       ...(item.range ? { position: item.range.start, range: item.range } : {}),
@@ -165,19 +176,19 @@ export async function handleValidate(args: unknown) {
       return result(false, 'coral-dsl', 0, 0, diagnostics.length ? diagnostics : [{
         severity: 'error', code: 'coral.validate.successor.projection',
         message: 'The saved Coral source cannot be projected without loss.',
-      }]);
+      }], [], [], repaired);
     }
     // Semantic endpoint ports and written endpoint order belong to source,
     // not to the GraphIR 3 display schema. Check the shared source meaning
     // before reporting whether this saved document is valid.
-    const checked = checkInstalledSuccessorSourceConformance028(content, { requestedLevel: 'none' });
+    const checked = checkInstalledSuccessorSourceConformance028(sourceText, { requestedLevel: 'none' });
     if (!checked.report) {
       const capability = checked.diagnostics.map((item) => ({
         severity: 'error' as const, code: item.code, message: item.message,
         ...(item.range ? { range: item.range, position: item.range.start } : {}),
         ...(item.hint ? { hint: item.hint } : {}),
       }));
-      const portable = verifyPortableSuccessorSource028(content).diagnostics
+      const portable = verifyPortableSuccessorSource028(sourceText).diagnostics
         .filter((item) => !capability.some((existing) => existing.code === item.code &&
           existing.range?.start.offset === item.range?.start.offset))
         .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
@@ -201,7 +212,7 @@ export async function handleValidate(args: unknown) {
           : [{
             severity: 'error', code: 'coral.validate.successor.display',
             message: 'The saved Coral display projection failed.',
-          }]);
+          }], [], [], repaired);
     }
     const sourceIssues: Diagnostic[] = checked.report.findings
       .filter((finding) => finding.category === 'integrity' || finding.category === 'capability')
@@ -217,7 +228,7 @@ export async function handleValidate(args: unknown) {
       ...(item.range ? { range: item.range, position: item.range.start } : {}),
       ...(item.hint ? { hint: item.hint } : {}),
     }));
-    const portable = verifyPortableSuccessorSource028(content).diagnostics
+    const portable = verifyPortableSuccessorSource028(sourceText).diagnostics
       .filter((item) => ![...sourceIssues, ...capability].some((existing) =>
         existing.code === item.code && existing.range?.start.offset === item.range?.start.offset))
       .map((item) => ({ severity: 'error' as const, code: item.code, message: item.message,
@@ -231,7 +242,7 @@ export async function handleValidate(args: unknown) {
     const allIssues = [...sourceWarnings, ...model.diagnostics, ...sourceIssues, ...capability, ...portable];
     return result(!allIssues.some((issue) => issue.severity === 'error' ||
       (strict && issue.severity === 'warning')),
-    'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length, allIssues);
+    'coral-dsl', countSuccessorNodes(projected.graph.nodes), projected.graph.edges.length, allIssues, [], [], repaired);
   }
 
   const sourceFormat = format;
@@ -254,7 +265,11 @@ function result(
   diagnostics: Diagnostic[] = [],
   schemaIssues: CoreValidationError[] = [],
   notes: string[] = [],
+  repaired?: RepairResult,
 ) {
+  const repairLine = repaired
+    ? `Repair: applied ${repaired.appliedFixes.length} fix${repaired.appliedFixes.length === 1 ? '' : 'es'}, ${repaired.unresolved.length} unresolved`
+    : undefined;
   const issues = [
     ...notes,
     ...(diagnostics.length ? [formatDiagnostics(diagnostics)] : []),
@@ -263,7 +278,17 @@ function result(
   const text = [
     `Validation: ${valid ? 'valid' : 'invalid'} ${format}`,
     `Summary: ${nodes} nodes, ${edges} edges`,
+    ...(repairLine ? [repairLine] : []),
     ...issues,
   ].join('\n');
-  return { content: [{ type: 'text' as const, text }], structuredContent: { diagnostics, schemaIssues }, ...(valid ? {} : { isError: true }) };
+  const structuredContent = {
+    diagnostics,
+    schemaIssues,
+    ...(repaired ? {
+      repairedSource: repaired.fixed,
+      appliedFixes: repaired.appliedFixes,
+      unresolved: repaired.unresolved,
+    } : {}),
+  };
+  return { content: [{ type: 'text' as const, text }], structuredContent, ...(valid ? {} : { isError: true }) };
 }

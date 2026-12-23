@@ -17,7 +17,9 @@ import { RENDERER_CANDIDATE } from './renderer-candidate-config.mjs';
 const workflowDirectory = '.github/workflows';
 
 // TRO100-21: the workflow inventory is closed.
-export const WORKFLOW_INVENTORY = Object.freeze(['ci.yml', 'publish.yml', 'release.yml', 'pages.yml', 'pages-restore.yml']);
+export const WORKFLOW_INVENTORY = Object.freeze([
+  'ci.yml', 'publish.yml', 'release.yml', 'pages.yml', 'pages-restore.yml', 'mcp-registry.yml',
+]);
 
 // The complete Action inventory, each at its reviewed SHA and exact tag.
 export const APPROVED_ACTIONS = Object.freeze(new Map([
@@ -114,6 +116,7 @@ test "$(gh api "repos/coreyt/coral/releases/tags/v\${RELEASE_VERSION}" --jq .imm
   'pages-restore.yml': [
     "node -e \"const fs=require('node:fs');const c=require('node:crypto'); const d=c.createHash('sha256').update(fs.readFileSync('relayed-pages/artifact.tar')).digest('hex'); if(d!==process.env.EXPECTED_SHA256)throw new Error('Relayed Pages payload digest mismatch');\"",
   ],
+  'mcp-registry.yml': [],
 });
 
 // Per-workflow trigger, privilege and step-condition boundaries.
@@ -144,6 +147,11 @@ const WORKFLOW_CONTRACTS = Object.freeze({
     triggers: ['workflow_dispatch'],
     permissions: {},
     jobPermissions: { contents: ['read'], actions: ['read'], pages: ['write'], 'id-token': ['write'] },
+  },
+  'mcp-registry.yml': {
+    triggers: ['workflow_dispatch'],
+    permissions: {},
+    jobPermissions: { contents: ['read'], 'id-token': ['write'] },
   },
 });
 
@@ -1184,13 +1192,76 @@ export function validateWebsitePlaywrightParity(rootPackage, websitePackage) {
   return errors;
 }
 
+// The MCP Registry workflow verifies commit, server.json, and live npm
+// read-only, then publishes server.json using GitHub OIDC only (preserving
+// release.yml's contents: write isolation).
+export function validateMcpRegistryWorkflow(text) {
+  let root;
+  try { root = parseWorkflow(text); } catch { return ['mcp-registry.yml: cannot be parsed']; }
+  const errors = [];
+  const jobs = isObject(root?.jobs) ? root.jobs : {};
+  if (!sameEntries(root?.concurrency, { group: 'coral-mcp-registry', 'cancel-in-progress': false })) {
+    errors.push('mcp-registry.yml: concurrency must serialize MCP Registry publication without cancellation.');
+  }
+  const dispatchInputs = root?.on?.workflow_dispatch?.inputs ?? {};
+  for (const field of ['version', 'commit']) {
+    if (dispatchInputs[field]?.required !== true || dispatchInputs[field]?.type !== 'string') {
+      errors.push(`mcp-registry.yml: workflow_dispatch must require string input ${field}.`);
+    }
+  }
+  if (/(?:npm publish|deploy-pages|gh release|NPM_TOKEN|NODE_AUTH_TOKEN)/.test(text)) {
+    errors.push('mcp-registry.yml: must only publish MCP Registry metadata via GitHub OIDC.');
+  }
+  const publishers = Object.keys(jobs).filter(name => stepsOf(jobs[name]).some(
+    step => runText(step) === 'node scripts/mcp-registry.mjs publish',
+  ));
+  const minting = Object.keys(jobs).filter(name => jobs[name]?.permissions?.['id-token'] !== undefined);
+  if (publishers.length !== 1 || minting.length !== 1 || publishers[0] !== minting[0]) {
+    return [...errors, 'mcp-registry.yml: only the publish job may request id-token: write and publish MCP Registry metadata.'];
+  }
+  const [publish] = publishers;
+  if (!sameEntries(permissionsOf(jobs[publish]), { contents: 'read', 'id-token': 'write' })) {
+    errors.push('mcp-registry.yml: publish job permissions must be exactly contents: read and id-token: write.');
+  }
+  const [verify] = needsOf(jobs[publish]);
+  if (needsOf(jobs[publish]).length !== 1 || jobs[publish].if !== `\${{ needs.${verify}.result == 'success' }}`) {
+    errors.push('mcp-registry.yml: publish job must run only after verify succeeds.');
+  } else {
+    if (!sameEntries(permissionsOf(jobs[verify]), { contents: 'read' })) {
+      errors.push('mcp-registry.yml: verify job must have only contents: read permission.');
+    }
+    const verifyStep = stepsOf(jobs[verify]).find(step => runText(step) === 'node scripts/mcp-registry.mjs verify');
+    if (!verifyStep
+        || verifyStep.env?.RELEASE_VERSION !== '${{ inputs.version }}'
+        || verifyStep.env?.RELEASE_COMMIT !== '${{ inputs.commit }}') {
+      errors.push('mcp-registry.yml: verify job must run node scripts/mcp-registry.mjs verify bound to inputs.version and inputs.commit.');
+    }
+  }
+  const publishStep = stepsOf(jobs[publish]).find(step => runText(step) === 'node scripts/mcp-registry.mjs publish');
+  if (!publishStep
+      || publishStep.env?.RELEASE_VERSION !== '${{ inputs.version }}'
+      || publishStep.env?.RELEASE_COMMIT !== '${{ inputs.commit }}') {
+    errors.push('mcp-registry.yml: publish job must bind RELEASE_VERSION and RELEASE_COMMIT.');
+  }
+  for (const [name, job] of Object.entries(jobs)) {
+    const checkout = stepsOf(job).find(step => usesAction(step, 'actions/checkout'));
+    if (checkout?.with?.ref !== '${{ inputs.commit }}') {
+      errors.push(`mcp-registry.yml: job ${name} must check out exact inputs.commit.`);
+    }
+  }
+  return errors;
+}
+
 export function validatePolicy({
-  ci, publish, pages, pagesRestore, release, dependabot, policy, playwrightConfig,
+  ci, publish, pages, pagesRestore, release, mcpRegistry, dependabot, policy, playwrightConfig,
   rootPackage, websitePackage, closedJobs = CLOSED_JOBS,
 }) {
   const errors = [];
   errors.push(...validateReleasePolicy(policy, { closedJobs }));
-  for (const [name, text] of [['ci.yml', ci], ['publish.yml', publish], ['pages.yml', pages], ['pages-restore.yml', pagesRestore]]) {
+  for (const [name, text] of [
+    ['ci.yml', ci], ['publish.yml', publish], ['pages.yml', pages],
+    ['pages-restore.yml', pagesRestore], ['mcp-registry.yml', mcpRegistry],
+  ]) {
     if (text === undefined) continue;
     errors.push(...validateWorkflowText(name, text), ...validateWorkflowContract(name, text));
   }
@@ -1202,6 +1273,7 @@ export function validatePolicy({
   if (pages !== undefined) errors.push(...validatePagesWorkflow(pages));
   if (pagesRestore !== undefined) errors.push(...validatePagesRestoreWorkflow(pagesRestore));
   if (release !== undefined) errors.push(...validateWorkflowText('release.yml', release), ...validateReleaseWorkflow(release, { policy }));
+  if (mcpRegistry !== undefined) errors.push(...validateMcpRegistryWorkflow(mcpRegistry));
   if (playwrightConfig !== undefined) errors.push(...validateBrowserConfig(playwrightConfig));
   if (rootPackage !== undefined || websitePackage !== undefined) {
     errors.push(...validateWebsitePlaywrightParity(rootPackage, websitePackage));
@@ -1232,6 +1304,7 @@ export async function validateRepository({ root = '.' } = {}) {
     pages: workflows['pages.yml'] ?? '',
     pagesRestore: workflows['pages-restore.yml'] ?? '',
     release: workflows['release.yml'] ?? '',
+    mcpRegistry: workflows['mcp-registry.yml'] ?? '',
     dependabot: await readFile(join(root, '.github/dependabot.yml'), 'utf8'),
     policy: JSON.parse(await readFile(join(root, 'dev/release-policy.json'), 'utf8')),
     playwrightConfig: await readFile(join(root, 'playwright.config.ts'), 'utf8'),

@@ -1,8 +1,8 @@
 # @coral-viz/render
 
-## Coral 0.2.22
+## Coral 0.2.23
 
-Install verified 0.2.22 archives together with the matching published GraphIR
+Install verified 0.2.23 archives together with the matching published GraphIR
 Core 0.2.5 dependency. The commands below use exact local archive names.
 Existing examples retain their documented compatibility API contracts.
 
@@ -10,7 +10,7 @@ DOM-free Coral shapes, symbols, notations, text measurement, layout, SVG, and
 standalone HTML rendering.
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.22.tgz ./coral-viz-render-0.2.22.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.23.tgz ./coral-viz-render-0.2.23.tgz
 ```
 
 ```javascript
@@ -48,22 +48,46 @@ The legacy `renderInstalledCharacterPreview028`, `renderCharacterGraph028`,
 deprecated and unsupported. Controlled `monotrue-v1` displays supply the
 MonoTrue v0.2.0 Regular font and its verified roles.
 
-Coral 0.2.22 keeps `lowfi` and `hifi` as basic monochrome black-and-white
+Coral 0.2.23 keeps `lowfi` and `hifi` as basic monochrome black-and-white
 outputs, exports `parrotfish` (`anemone`) for modeled presentation styling
 without changing layout, flow, or routing, adds visual and hierarchical
 `@diagram uml-state` in edition `0.2.17`, exports
 `transpileAndVerifyMermaidToCoral` for verified Top-5 Mermaid transpilation,
-and ships the standalone `coral` CLI (`validate`,
-`render --format svg|html|txt|ascii`, `convert --from ... --to coral|json`):
+exports edition-aware `getNotationVocabulary` / `notationRegistry.getVocabulary`
+with actionable `"Did you mean"` hints for unknown relations, symbols, variants,
+and near-miss node types, and ships the standalone `coral` CLI (`validate`,
+`render`, `convert`, `guide`, `from-mermaid`, `serve`, `publish`, `diff`):
 
 ```sh
 npx -y --package=@coral-viz/render -- coral validate diagram.coral
-npx -y --package=@coral-viz/render -- coral render --format svg diagram.coral > diagram.svg
+npx -y --package=@coral-viz/render -- coral render -s anemone diagram.coral -o diagram.svg
+npx -y --package=@coral-viz/render -- coral guide architecture
+npx -y --package=@coral-viz/render -- coral from-mermaid flow.mmd -o flow.svg
+npx -y --package=@coral-viz/render -- coral serve diagrams/
 ```
+
+### Local workbench, guides, and CLI ergonomics (added in 0.2.23)
+
+- `coral serve [dir-or-file]` launches a loopback-only (`127.0.0.1`) offline
+  authoring workbench with `Host` and CSRF token guards, directory jailing,
+  in-process `@coral-viz/render` preview, SSE live reload, ETag `409 Conflict`
+  safe save, local notation-aware completions, and strict CSP (`0` external
+  requests).
+- `coral guide <notation>` prints an edition-aware syntax cheatsheet (or
+  structured `--json` vocabulary) backed by `getNotationVocabulary`.
+- `coral from-mermaid` converts supported Mermaid files directly to `.coral`,
+  Anemone SVG, HTML, TXT/ASCII, or PR-comment output and prints a `#coral=v1.`
+  editor deep link on stderr.
+- `coral render` supports short flags (`-f`, `-s`, `-t`, `-d`, `-o`), format
+  inference from `--out` file extensions (`.svg`, `.html`, `.txt`, `.ascii`),
+  and `--direction` for `txt`/`ascii` renders.
+- `getNotationVocabulary` and `notationRegistry.getVocabulary` expose the
+  edition-aware node types, symbols, variants, and relations for each notation,
+  while diagnostics attach `"Did you mean"` hints for near-miss typos.
 
 ### Repository publishing, diffing, and docs plugins (added in 0.2.22)
 
-Added in Coral `0.2.22` (available once `0.2.22` is published and tagged):
+Added in Coral `0.2.22`:
 
 ```sh
 npx -y --package=@coral-viz/render -- coral render --format svg diagram.coral --out diagram.svg

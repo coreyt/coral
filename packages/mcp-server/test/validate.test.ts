@@ -52,4 +52,38 @@ describe('coral_validate actionable Did you mean hints', () => {
     expect(diag?.hint).toBe('Did you mean "service"?');
     expect(response.content[0]?.text).toContain('  Hint: Did you mean "service"?');
   });
+
+  it('supports opt-in repair on Coral DSL while keeping default repair: false byte-identical', async () => {
+    const broken = [
+      '@diagram architecture',
+      '@coralVersion "0.2.21"',
+      'api service as "API"',
+      'db database as "DB"',
+      'api -> db [data,]',
+    ].join('\n');
+
+    const defaultRes = await handleValidate({ content: broken });
+    expect(defaultRes.isError).toBe(true);
+    expect(defaultRes.structuredContent).not.toHaveProperty('repairedSource');
+    expect(defaultRes.structuredContent).not.toHaveProperty('appliedFixes');
+
+    const repairedRes = await handleValidate({ content: broken, repair: true });
+    expect(repairedRes.isError).toBeUndefined();
+    expect(repairedRes.content[0]?.text).toContain('Validation: valid coral-dsl');
+    expect(repairedRes.content[0]?.text).toContain('Repair: applied 1 fix');
+    expect(repairedRes.structuredContent).toMatchObject({
+      repairedSource: expect.stringContaining('api -> db [data]'),
+      appliedFixes: [expect.objectContaining({ defectType: 'trailing-comma' })],
+      unresolved: [],
+    });
+
+    const unfixable = '@diagram architecture\n!!!unfixable!!!\n';
+    const unfixableRes = await handleValidate({ content: unfixable, repair: true });
+    expect(unfixableRes.isError).toBe(true);
+    expect(unfixableRes.structuredContent).toMatchObject({
+      repairedSource: unfixable,
+      appliedFixes: [],
+      unresolved: expect.arrayContaining([expect.objectContaining({ severity: 'error' })]),
+    });
+  });
 });

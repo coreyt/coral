@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,14 +7,22 @@ import test from 'node:test';
 import { CLOSED_JOBS } from './ci-final-candidate.mjs';
 import {
   APPROVED_ACTIONS, FORBIDDEN_ENVIRONMENT, WORKFLOW_INVENTORY, apiPermission, contextErrors, npmFlagErrors,
-  scriptApiPaths, tokenPermissionErrors, validatePolicy, validateReleasePolicy, validateReleaseWorkflow,
-  validateRepository, validateWebsitePlaywrightParity, validateWorkflowText,
+  scriptApiPaths, tokenPermissionErrors, validateMcpRegistryWorkflow, validatePolicy, validateReleasePolicy,
+  validateReleaseWorkflow, validateRepository, validateWebsitePlaywrightParity, validateWorkflowText,
 } from './workflow-policy.mjs';
+import {
+  MCP_PUBLISHER_BINARY_SHA256, MCP_PUBLISHER_TARBALL_SHA256, MCP_PUBLISHER_URL, MCP_PUBLISHER_VERSION,
+  downloadVerifiedPublisher, validateReleaseInputs, validateTrustedPublishContext, verifyGitIdentity,
+  verifyLiveNpmPackage, verifyLiveRegistryReadback, verifyServerManifest,
+} from './mcp-registry.mjs';
 
 // Security and release invariants are exercised by mutating the real
 // workflows and expecting the production validator to refuse each unsafe
 // variant. Assertions name the refused property, not a job or step layout.
-const files = { ci: 'ci.yml', publish: 'publish.yml', pages: 'pages.yml', pagesRestore: 'pages-restore.yml', release: 'release.yml' };
+const files = {
+  ci: 'ci.yml', publish: 'publish.yml', pages: 'pages.yml',
+  pagesRestore: 'pages-restore.yml', release: 'release.yml', mcpRegistry: 'mcp-registry.yml',
+};
 const workflow = name => readFileSync(`.github/workflows/${name}`, 'utf8');
 const inputs = () => ({
   ...Object.fromEntries(Object.entries(files).map(([key, name]) => [key, workflow(name)])),
@@ -161,7 +169,7 @@ test('expressions read only trusted contexts and never interpolate into scripts'
 test('triggers are limited and release workflows cannot be called as reusable workflows (TRO100-18)', () => {
   rejects('ci.yml', '  pull_request:\n', '  pull_request_target:\n', /trigger pull_request_target is not permitted/);
   rejects('ci.yml', '  push:\n', '  push:\n  workflow_run:\n    workflows: [CI]\n', /trigger workflow_run is not permitted/);
-  for (const name of ['release.yml', 'publish.yml', 'pages-restore.yml']) {
+  for (const name of ['release.yml', 'publish.yml', 'pages-restore.yml', 'mcp-registry.yml']) {
     rejects(name, 'on:\n  workflow_dispatch:\n', 'on:\n  workflow_call:\n  workflow_dispatch:\n', /a workflow_call trigger is not permitted/);
   }
 });
@@ -204,10 +212,10 @@ test('publication verifies the exact proof and frozen bytes before any npm publi
       '      - run: npm ci\n      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n        with:\n          repository: coreyt/coral\n          run-id: ${{ inputs.candidate_run_id }}\n          name: node-26-candidate-packages\n          path: candidate-artifacts\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n        with:\n          repository: coreyt/coral\n          run-id: ${{ inputs.candidate_run_id }}\n          name: final-candidate-proof\n          path: candidate-proof\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n' + proofStep,
       /publish job must install dependencies without lifecycle scripts/],
     [guardRun, `${guardRun}      - run: npm run smoke:consumer\n`, /the publish job must not run npm run smoke:consumer/],
-    ['        run: npm publish ./candidate-artifacts/coral-viz-browser-0.2.22.tgz --access public\n',
-      '        env:\n          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        run: npm publish ./candidate-artifacts/coral-viz-browser-0.2.22.tgz --access public\n',
+    ['        run: npm publish ./candidate-artifacts/coral-viz-browser-0.2.23.tgz --access public\n',
+      '        env:\n          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        run: npm publish ./candidate-artifacts/coral-viz-browser-0.2.23.tgz --access public\n',
       /must use OIDC without npm token injection/],
-    ['./candidate-artifacts/coral-viz-browser-0.2.22.tgz', './candidate-artifacts/coral-viz-browser-0.2.6.tgz', /publish each frozen tarball once, in registry order/],
+    ['./candidate-artifacts/coral-viz-browser-0.2.23.tgz', './candidate-artifacts/coral-viz-browser-0.2.6.tgz', /publish each frozen tarball once, in registry order/],
     ['        if: ${{ fromJSON(steps.registry.outputs.start-index) <= 3 }}\n', '        if: ${{ fromJSON(steps.registry.outputs.start-index) <= 4 }}\n', /in registry order, gated by the start index/],
     ["  publish:\n    if: ${{ needs.verify.result == 'success' }}\n", '  publish:\n    if: ${{ always() }}\n', /only after its token-free verification succeeds/],
     ['        run: node scripts/workspace-audit.mjs\n', '        run: node scripts/check-docs-structure.mjs\n', /token-free verification must run the fresh workspace audit/],
@@ -332,7 +340,7 @@ test('website and root package.json pin the exact same @playwright/test version'
     /exact pinned version/);
 });
 
-test('only the five contracted workflow files may exist (TRO100-21)', async () => {
+test('only the six contracted workflow files may exist (TRO100-21)', async () => {
   const root = await mkdtemp(join(tmpdir(), 'coral-workflow-inventory-'));
   try {
     for (const path of ['.github', 'dev/release-policy.json', 'scripts', 'playwright.config.ts', 'package.json', 'website/package.json']) {
@@ -353,4 +361,130 @@ test('only the five contracted workflow files may exist (TRO100-21)', async () =
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('MCP Registry workflow enforces OIDC isolation, exact inputs, and pinned v1.8.41 SHA-256 checksums', async () => {
+  const mcpReg = workflow('mcp-registry.yml');
+  assert.deepEqual(validateMcpRegistryWorkflow(mcpReg), []);
+  for (const [from, to, pattern] of [
+    ['permissions: {}\n', 'permissions:\n  id-token: write\n', /workflow permissions must be exactly \{\}/],
+    ['  verify:\n    permissions:\n      contents: read\n', '  verify:\n    permissions:\n      contents: read\n      id-token: write\n', /only the publish job may request id-token: write/],
+    ['  publish:\n    if: ${{ needs.verify.result == \'success\' }}\n', '  publish:\n    if: ${{ always() }}\n', /publish job must run only after verify succeeds/],
+    ['  cancel-in-progress: false\n', '  cancel-in-progress: true\n', /serialize MCP Registry publication/],
+    ['        run: node scripts/mcp-registry.mjs publish\n', '        run: node scripts/mcp-registry.mjs publish || true\n', /neither a reviewed script nor one simple command/],
+  ]) rejects('mcp-registry.yml', from, to, pattern);
+
+  assert.equal(MCP_PUBLISHER_VERSION, 'v1.8.41');
+  assert.equal(
+    MCP_PUBLISHER_URL,
+    'https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz',
+  );
+  assert.equal(MCP_PUBLISHER_TARBALL_SHA256, '19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821');
+  assert.equal(MCP_PUBLISHER_BINARY_SHA256, '1baf73e16ad551d126967dbc4d87b7ea68f1a91df3dfcc5b91e58732a8ac2eef');
+
+  const pkgVersion = JSON.parse(readFileSync('packages/mcp-server/package.json', 'utf8')).version;
+  const commit = 'a'.repeat(40);
+  const otherCommit = 'b'.repeat(40);
+  assert.doesNotThrow(() => verifyServerManifest({ version: pkgVersion }));
+  assert.throws(() => verifyServerManifest({ version: '0.0.1' }), /version/);
+  assert.doesNotThrow(() => validateReleaseInputs({ version: pkgVersion, commit }));
+  assert.throws(() => validateReleaseInputs({ version: 'bad', commit }), /RELEASE_VERSION/);
+  assert.throws(() => validateReleaseInputs({ version: pkgVersion, commit: 'short' }), /RELEASE_COMMIT/);
+
+  // P1: bind inputs.commit to GITHUB_SHA in both verifyGitIdentity and validateTrustedPublishContext.
+  const stubExec = (_cmd, args) => (args[0] === 'rev-parse' ? `${commit}\n` : '');
+  assert.doesNotThrow(() => verifyGitIdentity({
+    commit,
+    env: { GITHUB_ACTIONS: 'true', GITHUB_SHA: commit },
+    exec: stubExec,
+  }));
+  assert.throws(() => verifyGitIdentity({
+    commit,
+    env: { GITHUB_ACTIONS: 'true', GITHUB_SHA: otherCommit },
+    exec: stubExec,
+  }), /GITHUB_SHA/);
+  assert.throws(() => verifyGitIdentity({
+    commit,
+    env: { GITHUB_ACTIONS: 'true' },
+    exec: stubExec,
+  }), /GITHUB_SHA/);
+
+  assert.doesNotThrow(() => validateTrustedPublishContext({
+    GITHUB_ACTIONS: 'true',
+    GITHUB_REPOSITORY: 'coreyt/coral',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: 'coreyt/coral/.github/workflows/mcp-registry.yml@refs/heads/main',
+    GITHUB_SHA: commit,
+    RELEASE_COMMIT: commit,
+  }, commit));
+  assert.throws(() => validateTrustedPublishContext({
+    GITHUB_ACTIONS: 'true',
+    GITHUB_REPOSITORY: 'coreyt/coral',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: 'coreyt/coral/.github/workflows/mcp-registry.yml@refs/heads/main',
+    GITHUB_SHA: otherCommit,
+    RELEASE_COMMIT: commit,
+  }, commit), /GITHUB_SHA/);
+  assert.throws(() => validateTrustedPublishContext({ GITHUB_ACTIONS: 'false' }), /publish context/);
+
+  // P2: verifyLiveNpmPackage passes explicit --registry=https://registry.npmjs.org
+  let npmArgs = [];
+  verifyLiveNpmPackage({
+    version: pkgVersion,
+    exec: (_cmd, args) => { npmArgs = args; return `${pkgVersion}\n`; },
+  });
+  assert.ok(npmArgs.includes('--registry=https://registry.npmjs.org'));
+
+  // P2: downloadVerifiedPublisher cleans up tmpDir on SHA-256 mismatch
+  const badDir = await mkdtemp(join(tmpdir(), 'coral-mcp-bad-digest-'));
+  await assert.rejects(
+    downloadVerifiedPublisher({
+      tmpDir: badDir,
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        async arrayBuffer() { return new TextEncoder().encode('tampered').buffer; },
+      }),
+    }),
+    /tarball SHA-256 mismatch/,
+  );
+  assert.equal(existsSync(badDir), false, 'tmpDir must be cleaned up on SHA-256 mismatch');
+
+  // P2: verifyLiveRegistryReadback checks server.packages[0] identity too
+  const readback = await verifyLiveRegistryReadback({
+    version: pkgVersion,
+    delayMs: 0,
+    maxAttempts: 1,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          server: {
+            name: 'io.github.coreyt/coral',
+            version: pkgVersion,
+            packages: [{ registryType: 'npm', identifier: '@coral-viz/mcp-server', version: pkgVersion }],
+          },
+        };
+      },
+    }),
+  });
+  assert.equal(readback.version, pkgVersion);
+  await assert.rejects(
+    verifyLiveRegistryReadback({
+      version: pkgVersion,
+      delayMs: 0,
+      maxAttempts: 1,
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        async json() {
+          return { server: { name: 'io.github.coreyt/coral', version: pkgVersion, packages: [] } };
+        },
+      }),
+    }),
+    /did not match/,
+  );
 });

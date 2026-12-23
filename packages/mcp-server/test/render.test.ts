@@ -1,3 +1,5 @@
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { handleRender, renderTool } from '../src/tools/render.js';
 
@@ -56,7 +58,8 @@ describe('coral_render', () => {
 
     const svg = await svgFrom(result);
     expect(svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
-    expect(svg).toContain('API Gateway');
+    expect(svg).toContain('API');
+    expect(svg).toContain('Gateway');
     expect(svg).toContain('Orders');
     expect(svg).toContain('data-coral-part-id="edge-1:shaft"');
   });
@@ -200,7 +203,7 @@ describe('coral_render', () => {
     });
     const themed = await svgFrom(await handleRender({ content }));
     expect(themed).toContain('data-coral-edge="e"');
-    const notated = await svgFrom(await handleRender({ content, options: { notation: 'architecture' } }));
+    const notated = await svgFrom(await handleRender({ content, options: { notation: 'architecture', style: 'lowfi' } }));
     expect(notated).toContain('marker-end="url(#coral-instance-');
     expect(notated).toContain('Web globe');
     expect(notated).toContain('stroke="#363430" stroke-width="2.3"');
@@ -241,7 +244,7 @@ describe('coral_render', () => {
       ],
       edges: [{ id: 'e', source: 'web', target: 'db', type: 'data' }],
     });
-    const svg = await svgFrom(await handleRender({ content }));
+    const svg = await svgFrom(await handleRender({ content, options: { style: 'lowfi' } }));
     expect(svg).toContain('marker-end="url(#coral-instance-');
     expect(svg).toContain('stroke="#363430" stroke-width="2.3"');
   });
@@ -272,10 +275,25 @@ describe('coral_render', () => {
   it('honours the dark theme', async () => {
     const result = await handleRender({
       content: '@diagram architecture\na service as "A"',
-      options: { theme: 'dark' },
+      options: { theme: 'dark', style: 'lowfi' },
     });
 
     expect(await svgFrom(result)).toContain('#1e1e1e');
+  });
+
+  it('defaults options.style to anemone in both light and dark themes', async () => {
+    expect(renderTool.inputSchema.properties.options.properties.style.default).toBe('anemone');
+    const content = '@diagram architecture\napi service as "API"\ndb database as "DB"\napi -> db';
+    const light = await handleRender({ content });
+    expect(light.isError).toBeUndefined();
+    const lightSvg = await svgFrom(light);
+    expect(lightSvg).toContain('anemone-shadow-sm');
+
+    const dark = await handleRender({ content, options: { theme: 'dark' } });
+    expect(dark.isError).toBeUndefined();
+    const darkSvg = await svgFrom(dark);
+    expect(darkSvg).toContain('anemone-shadow-sm');
+    expect(darkSvg).not.toBe(lightSvg);
   });
 
   it('renders a deterministic standalone HTML document on request', async () => {
@@ -359,8 +377,9 @@ describe('coral_render: options and geometry', () => {
     const content = '@diagram architecture\nfirst service as "A deliberately long first node label"\nsecond service as "Second"\n\nfirst -> second';
     const compact = await svgFrom(await handleRender({ content, options: { fontSize: 12 } }));
     const large = await svgFrom(await handleRender({ content, options: { fontSize: 30 } }));
-    const secondX = (svg: string) => [...svg.matchAll(/<g transform="translate\(([-\d.]+),/g)]
-      .map((match) => Number(match[1]))[1];
+    const secondX = (svg: string) => Number(
+      /data-coral-node="second">\s*<g transform="translate\(([-\d.]+),/.exec(svg)?.[1],
+    );
 
     expect(secondX(large)).toBeGreaterThan(secondX(compact));
   });
@@ -678,5 +697,175 @@ describe('BPMN semantic capability transport', () => {
         code: 'layout.route.degraded', severity: 'warning',
       }));
     }
+  });
+});
+
+describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', () => {
+  const sampleArch = '@diagram architecture\napi service as "API"\ndb database as "DB"\napi -> db [writes]\n';
+
+  it('returns concise summary without raw SVG/HTML/TXT dump when options.compact is true', async () => {
+    const svgRes = await handleRender({ content: sampleArch, options: { format: 'svg', compact: true } });
+    expect(svgRes.isError).toBeUndefined();
+    expect(textFrom(svgRes)).not.toContain('<svg');
+    expect(textFrom(svgRes)).toContain('2 nodes');
+    expect(svgRes.structuredContent).toMatchObject({
+      format: 'svg',
+      style: 'anemone',
+      theme: 'light',
+      nodes: 2,
+      edges: 1,
+      byteLength: expect.any(Number),
+    });
+
+    const htmlRes = await handleRender({ content: sampleArch, options: { format: 'html', compact: true } });
+    expect(htmlRes.isError).toBeUndefined();
+    expect(textFrom(htmlRes)).not.toContain('<!doctype html>');
+    expect(htmlRes.structuredContent).toMatchObject({
+      format: 'html',
+      style: 'anemone',
+      theme: 'light',
+      nodes: 2,
+      edges: 1,
+      byteLength: expect.any(Number),
+    });
+
+    const txtRes = await handleRender({ content: sampleArch, options: { format: 'txt', compact: true } });
+    expect(txtRes.isError).toBeUndefined();
+    expect(textFrom(txtRes)).not.toContain('+---');
+    expect(txtRes.structuredContent).toMatchObject({
+      format: 'txt',
+      style: 'anemone',
+      theme: 'light',
+      nodes: 2,
+      edges: 1,
+      byteLength: expect.any(Number),
+    });
+  });
+
+  it('writes SVG, HTML, and TXT artifacts safely via options.outputPath without dumping raw XML', async () => {
+    const tmpBase = mkdtempSync(join(process.cwd(), '.tmp-mcp-render-'));
+    try {
+      const relBase = tmpBase.slice(process.cwd().length + 1).replaceAll('\\', '/');
+      const svgOut = `${relBase}/nested/diagram.svg`;
+      const svgRes = await handleRender({
+        content: sampleArch,
+        options: { format: 'svg', outputPath: svgOut },
+      });
+      expect(svgRes.isError).toBeUndefined();
+      expect(textFrom(svgRes)).toMatch(/Wrote svg \(\d+ bytes\) for 2 nodes, 1 edges to /);
+      expect(textFrom(svgRes)).not.toContain('<svg');
+      expect(svgRes.structuredContent).toMatchObject({
+        format: 'svg',
+        style: 'anemone',
+        theme: 'light',
+        nodes: 2,
+        edges: 1,
+        byteLength: expect.any(Number),
+        outputPath: svgOut,
+      });
+      const writtenSvg = readFileSync(join(process.cwd(), svgOut), 'utf8');
+      expect(writtenSvg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+      expect(writtenSvg).toContain('anemone-shadow-sm');
+
+      const txtOut = `${relBase}/nested/diagram.txt`;
+      const txtRes = await handleRender({
+        content: sampleArch,
+        options: { format: 'txt', outputPath: txtOut },
+      });
+      expect(txtRes.isError).toBeUndefined();
+      expect(textFrom(txtRes)).toMatch(/Wrote txt \(\d+ bytes\) for 2 nodes, 1 edges to /);
+      expect(txtRes.structuredContent).toMatchObject({
+        format: 'txt',
+        outputPath: txtOut,
+        byteLength: expect.any(Number),
+      });
+      expect(readFileSync(join(process.cwd(), txtOut), 'utf8')).toContain('API');
+    } finally {
+      rmSync(tmpBase, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects unsafe outputPath values (empty, NUL, traversal, absolute escape, .coral, directory, symlink escape)', async () => {
+    const tmpBase = mkdtempSync(join(process.cwd(), '.tmp-mcp-render-unsafe-'));
+    try {
+      const relBase = tmpBase.slice(process.cwd().length + 1).replaceAll('\\', '/');
+      const subDir = join(tmpBase, 'existing-dir');
+      mkdirSync(subDir);
+      const escapeLink = join(tmpBase, 'escape-link');
+      symlinkSync('/tmp', escapeLink);
+      const fileLink = join(tmpBase, 'file-link.svg');
+      const realFile = join(tmpBase, 'real.svg');
+      writeFileSync(realFile, '<svg/>', 'utf8');
+      symlinkSync(realFile, fileLink);
+
+      for (const bad of [
+        '',
+        '   ',
+        'bad\0name.svg',
+        '../outside.svg',
+        '..\\outside.svg',
+        'a/../b.svg',
+        './nested.svg',
+        '/tmp/coral-escape.svg',
+        join(process.cwd(), relBase, 'abs-in-cwd.svg'),
+        'C:/outside.svg',
+        `${relBase}/diagram.coral`,
+        `${relBase}/diagram.CORAL`,
+        `${relBase}/.coral`,
+        `${relBase}/a.coral.`,
+        `${relBase}/a.coral `,
+        `${relBase}/a.coral::$DATA`,
+        `${relBase}/existing-dir`,
+        `${relBase}/nested/`,
+        `${relBase}/escape-link/evil.svg`,
+        `${relBase}/file-link.svg`,
+      ]) {
+        const res = await handleRender({
+          content: sampleArch,
+          options: { format: 'svg', outputPath: bad },
+        });
+        expect(res.isError, `expected rejection for ${JSON.stringify(bad)}`).toBe(true);
+        expect(res.structuredContent?.diagnostics).toContainEqual(expect.objectContaining({
+          code: 'mcp.render.output-path.invalid',
+        }));
+      }
+    } finally {
+      rmSync(tmpBase, { recursive: true, force: true });
+    }
+  });
+
+  it('repairs fixable Coral syntax only when options.repair is true (default false stays strict)', async () => {
+    const broken = '@diagram architecture\na service as "A"\nb database as "B"\na -> b [writes,]\n';
+
+    const strictDefault = await handleRender({ content: broken });
+    expect(strictDefault.isError).toBe(true);
+    expect(strictDefault.structuredContent).not.toHaveProperty('repairedSource');
+
+    const repaired = await handleRender({ content: broken, options: { repair: true } });
+    expect(repaired.isError).toBeUndefined();
+    expect(await svgFrom(repaired)).toContain('<svg');
+    expect(textFrom(repaired)).toMatch(/Repaired 1 syntax issue/);
+    expect(repaired.structuredContent).toMatchObject({
+      repairedSource: expect.stringContaining('a -> b [writes]'),
+      appliedFixes: [expect.objectContaining({ defectType: 'trailing-comma' })],
+    });
+
+    const repairedCompactTxt = await handleRender({
+      content: broken,
+      options: { format: 'txt', compact: true, repair: true },
+    });
+    expect(repairedCompactTxt.isError).toBeUndefined();
+    expect(textFrom(repairedCompactTxt)).toMatch(/Repaired 1 syntax issue/);
+    expect(repairedCompactTxt.structuredContent).toMatchObject({
+      format: 'txt',
+      appliedFixes: [expect.objectContaining({ defectType: 'trailing-comma' })],
+    });
+
+    const cleanRepaired = await handleRender({
+      content: sampleArch,
+      options: { compact: true, repair: true },
+    });
+    expect(cleanRepaired.isError).toBeUndefined();
+    expect(textFrom(cleanRepaired)).toContain('no syntax fixes needed');
   });
 });

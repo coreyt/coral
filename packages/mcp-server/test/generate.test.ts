@@ -318,3 +318,252 @@ describe('coral_generate: explicit relations and modern notations (Slice 70)', (
     expect(source).toContain('[async]');
   });
 });
+
+describe('coral_generate: Slice 60 structured spec and tightened heuristics', () => {
+  it('deterministically compiles structured spec with groups, nested nodes, attributes, direction, and styled edges', async () => {
+    const res = await handleGenerate({
+      notation: 'architecture',
+      spec: {
+        title: 'Checkout Platform',
+        direction: 'DOWN',
+        groups: [
+          { id: 'platform', label: 'Platform' },
+          { id: 'dataTier', label: 'Data Tier', parent: 'platform' },
+        ],
+        nodes: [
+          { id: 'client', label: 'Web Client', type: 'actor' },
+          {
+            id: 'api',
+            label: 'Checkout API',
+            type: 'service',
+            group: 'platform',
+            technology: 'Node.js',
+            description: 'Handles checkout requests',
+          },
+          {
+            id: 'ordersDb',
+            label: 'Orders DB',
+            type: 'database',
+            group: 'dataTier',
+            technology: 'PostgreSQL',
+          },
+        ],
+        edges: [
+          { from: 'client', to: 'api', label: 'HTTPS', relation: 'sync', style: 'solid' },
+          { from: 'api', to: 'ordersDb', label: 'SQL', relation: 'data', style: 'dashed' },
+          { from: 'ordersDb', to: 'client', label: 'Notify', style: 'dotted' },
+        ],
+      },
+    });
+    expect(res.isError, textOf(res)).toBeFalsy();
+    const source = generatedSource(res);
+    expect(source).toContain('@diagram architecture');
+    expect(source).toContain('@coralVersion "0.2.21"');
+    expect(source).toContain('layout [direction: DOWN]');
+    expect(source).toContain('platform group as "Platform" {');
+    expect(source).toContain('dataTier group as "Data Tier" {');
+    expect(source).toContain('technology: "Node.js"');
+    expect(source).toContain('description: "Handles checkout requests"');
+    expect(source).toContain('client -> platform.api [sync] as "HTTPS"');
+    expect(source).toContain('platform.api -.-> platform.dataTier.ordersDb [data] as "SQL"');
+    expect(source).toContain('platform.dataTier.ordersDb -> client [style: "dotted"] as "Notify"');
+    expect(parseInstalledDocument028(source).syntax.diagnostics).toEqual([]);
+    expect((await handleRender({ content: source })).isError).toBeFalsy();
+  });
+
+  it('safely quotes CRLF, tabs, control chars, and Unicode line separators in spec labels, descriptions, and titles', async () => {
+    const res = await handleGenerate({
+      notation: 'architecture',
+      spec: {
+        title: 'Title\r\nLine2\u2028Line3\u0085Line4',
+        nodes: [
+          {
+            id: 'api',
+            label: 'API\tGateway\r\nPrimary',
+            type: 'service',
+            description: 'Handles\trequests\r\nwith\u2028safe\u0007quoting',
+          },
+          { id: 'db', label: 'Orders "Main"\\DB', type: 'database' },
+        ],
+        edges: [{ from: 'api', to: 'db', label: 'SQL\tQuery\r\nRead' }],
+      },
+    });
+    expect(res.isError, textOf(res)).toBeFalsy();
+    const source = generatedSource(res);
+    expect(source).not.toContain('\\t');
+    expect(source).not.toContain('\\r');
+    expect(source).not.toContain('\u2028');
+    expect(source).toContain('// Title Line2 Line3 Line4');
+    expect(source).toContain('as "API Gateway\\nPrimary"');
+    expect(source).toContain('description: "Handles requests\\nwithsafequoting"');
+    expect(parseInstalledDocument028(source).syntax.diagnostics).toEqual([]);
+    expect((await handleRender({ content: source })).isError).toBeFalsy();
+  });
+
+  it('rejects excessive group nesting depth cleanly without stack overflow', async () => {
+    const groups = Array.from({ length: 40 }, (_, i) => ({
+      id: `g${i}`,
+      ...(i > 0 ? { parent: `g${i - 1}` } : {}),
+    }));
+    const res = await handleGenerate({
+      spec: {
+        groups,
+        nodes: [{ id: 'leaf', group: 'g39' }],
+      },
+    });
+    expect(res.isError).toBe(true);
+    expect(res.structuredContent.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'mcp.generate.spec.group-depth',
+    }));
+  });
+
+  it('compiles structured spec for explicit earlier editions (0.2.8, 0.2.14, 0.2.17) and GraphIR 4 JSON', async () => {
+    const legacy = await handleGenerate({
+      notation: 'architecture',
+      edition: '0.2.8',
+      spec: {
+        nodes: [
+          { id: 'api', label: 'API', type: 'service' },
+          { id: 'db', label: 'DB', type: 'database' },
+        ],
+        edges: [{ from: 'api', to: 'db', label: 'queries' }],
+      },
+    });
+    expect(legacy.isError, textOf(legacy)).toBeFalsy();
+    const legacySource = generatedSource(legacy);
+    expect(legacySource).toMatch(/^@diagram architecture\n/);
+    expect(legacySource).not.toContain('@coralVersion');
+    expect(parseInstalledDocument028(legacySource).header.header?.effectiveCoralVersion).toBe('0.2.8');
+
+    const json = await handleGenerate({
+      notation: 'infrastructure',
+      edition: '0.2.14',
+      format: 'json',
+      spec: {
+        nodes: [
+          { id: 'edge', label: 'CDN', type: 'cdn', technology: 'CloudFront' },
+          { id: 'api', label: 'API', type: 'compute', technology: 'EKS' },
+        ],
+        edges: [{ from: 'edge', to: 'api', relation: 'sync' }],
+      },
+    });
+    expect(json.isError, textOf(json)).toBeFalsy();
+    expect(json.structuredContent).toMatchObject({ edition: '0.2.14', candidateVersion: '4.0.0' });
+    const parsed = JSON.parse(generatedSource(json));
+    expect(parsed.version).toBe('4.0.0');
+    expect(parsed.nodes).toHaveLength(2);
+  });
+
+  it('rejects invalid structured specs (duplicate IDs, bad identifiers, missing edge target, cyclic groups)', async () => {
+    const dup = await handleGenerate({
+      spec: {
+        nodes: [{ id: 'api' }, { id: 'api' }],
+      },
+    });
+    expect(dup.isError).toBe(true);
+
+    const badEdge = await handleGenerate({
+      spec: {
+        nodes: [{ id: 'api' }],
+        edges: [{ from: 'api', to: 'missing' }],
+      },
+    });
+    expect(badEdge.isError).toBe(true);
+
+    const cyclic = await handleGenerate({
+      spec: {
+        groups: [
+          { id: 'g1', parent: 'g2' },
+          { id: 'g2', parent: 'g1' },
+        ],
+        nodes: [{ id: 'api', group: 'g1' }],
+      },
+    });
+    expect(cyclic.isError).toBe(true);
+
+    const badId = await handleGenerate({
+      spec: {
+        nodes: [{ id: 'bad id!' }],
+      },
+    });
+    expect(badId.isError).toBe(true);
+
+    const emptyNodes = await handleGenerate({ spec: { nodes: [] } });
+    expect(emptyNodes.isError).toBe(true);
+
+    const badGroupRef = await handleGenerate({
+      spec: {
+        groups: [{ id: 'bad group!' }, { id: 'g1', type: 'bad type!', parent: 'missingParent' }],
+        nodes: [{ id: 'api', type: 'bad type!', group: 'missingGroup' }],
+        edges: [{ from: 'missingFrom', to: 'api', relation: 'bad rel!' }],
+      },
+    });
+    expect(badGroupRef.isError).toBe(true);
+  });
+
+  it('compiles structured spec for erd, uml-sequence, block, flowchart, uml-class, and uml-state', async () => {
+    const erd = await handleGenerate({
+      notation: 'erd',
+      spec: {
+        nodes: [{ id: 'user', label: 'User' }, { id: 'order', label: 'Order' }],
+        edges: [{ from: 'user', to: 'order', label: 'places' }],
+      },
+    });
+    expect(erd.isError, textOf(erd)).toBeFalsy();
+    expect(generatedSource(erd)).toContain('user ||--o{ order as "places"');
+
+    const seq = await handleGenerate({
+      notation: 'uml-sequence',
+      spec: {
+        nodes: [{ id: 'client', type: 'actor', label: 'Client' }, { id: 'api', label: 'API' }],
+        edges: [
+          { from: 'client', to: 'api', label: 'request' },
+          { from: 'api', to: 'client', label: 'reply', style: 'dashed' },
+        ],
+      },
+    });
+    expect(seq.isError, textOf(seq)).toBeFalsy();
+    expect(generatedSource(seq)).toContain('client -#> api as "request"');
+    expect(generatedSource(seq)).toContain('api -.-> client as "reply"');
+
+    for (const notation of ['flowchart', 'block', 'uml-class', 'uml-state'] as const) {
+      const r = await handleGenerate({
+        notation,
+        spec: {
+          nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }],
+          edges: [{ from: 'a', to: 'b' }],
+        },
+      });
+      expect(r.isError, `${notation}: ${textOf(r)}`).toBeFalsy();
+    }
+  });
+
+  it('captures multi-word noun phrases around relation verbs without truncating to single words', async () => {
+    const res = await handleGenerate({
+      description: 'API Service queries Orders Database over SQL',
+    });
+    expect(res.isError, textOf(res)).toBeFalsy();
+    const source = generatedSource(res);
+    expect(source).toContain('apiService service as "API Service"');
+    expect(source).toContain('ordersDatabase database as "Orders Database"');
+    expect(source).toContain('apiService -> ordersDatabase [data]');
+    expect(source).not.toContain('overSql');
+  });
+
+  it('handles multiple with clauses and avoids Cartesian-product fallback edge explosion', async () => {
+    const res = await handleGenerate({
+      description: 'A platform with Auth Service, Billing Service, Search Service. Storage with Users Database, Orders Database, Audit Database.',
+    });
+    expect(res.isError, textOf(res)).toBeFalsy();
+    const source = generatedSource(res);
+    expect(source).toContain('authService');
+    expect(source).toContain('billingService');
+    expect(source).toContain('searchService');
+    expect(source).toContain('usersDatabase');
+    expect(source).toContain('ordersDatabase');
+    expect(source).toContain('auditDatabase');
+    // 3 services + 3 databases: linear/hub fallback produces <= 5 edges, never 3*3 = 9
+    expect(res.structuredContent.edgeCount).toBeLessThanOrEqual(5);
+    expect(res.structuredContent.edgeCount).toBeGreaterThanOrEqual(3);
+  });
+});

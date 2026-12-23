@@ -5,6 +5,61 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.23
+
+Release `0.2.23` focuses on local authoring ergonomics, actionable diagnostics,
+concise CLI workflows, an offline local workbench, and MCP server hygiene while
+keeping all `13` notations, `6` published npm packages, and frozen saved-source
+editions (`0.2.8`–`0.2.21`) intact.
+
+### Added
+
+- Local offline `coral serve` workbench (`#10`, `@coral-viz/render`):
+  loopback-only (`127.0.0.1` / `localhost`) authoring server with `Host` and
+  per-session CSRF token guards, workspace directory jail, in-process
+  `@coral-viz/render` preview, SSE live reload, ETag `409 Conflict` safe save,
+  notation-aware local completions, strict CSP (`0` external requests), and
+  `0 B` impact on `@coral-viz/browser`.
+- Concise `coral` CLI commands (`@coral-viz/render`): `coral guide <notation>`
+  (edition-aware syntax cheatsheet with `--json` output), `coral from-mermaid`
+  (one-command Mermaid-in to Coral, Anemone SVG, HTML, TXT/ASCII, or PR-comment
+  output plus `#coral=v1.` editor deep links on stderr), short flags (`-f`,
+  `-s`, `-t`, `-d`, `-o`), `--out` extension format inference, and
+  `--direction` support for `txt`/`ascii` renders.
+- Edition-aware notation vocabulary API (`@coral-viz/render`):
+  `notationRegistry.getVocabulary` and `getNotationVocabulary`, providing a
+  single catalog-backed source of truth for editor autocomplete, CLI guides,
+  and actionable diagnostics.
+- Actionable `"Did you mean"` hints across `@coral-viz/language`,
+  `@coral-viz/render`, CLI, `@coral-viz/mcp-server`, and editor diagnostics for
+  unknown relations, unknown symbols/variants, and near-miss node types without
+  breaking open/generic types or frozen catalog SHA-256 digests.
+- Configurable hybrid notation-aware editor autocomplete (`@coral-viz/viz` and
+  `@coral-viz/diagram-editor`): `Ctrl+Space` plus quiet contextual popup with a
+  Preferences toggle to disable auto-open while preserving `Ctrl+Space`.
+- Shareable `#coral=v1.` editor deep links (`deflate-raw` + `base64url` with
+  `8 KiB` encoded / `64 KiB` streaming-inflate caps) and `"Copy share link"`
+  action in `@coral-viz/diagram-editor`.
+- Dedicated `.github/workflows/mcp-registry.yml` OIDC automation
+  (`scripts/mcp-registry.mjs`) using checksum-verified `mcp-publisher v1.8.41`
+  and `github-oidc`, preserving `release.yml`'s `contents: write`-only
+  isolation.
+
+### Changed
+
+- `@coral-viz/mcp-server` hygiene (exact `7` tools, `0` root exports):
+  `coral_render` now defaults `options.style` to `'anemone'` and adds
+  `options.compact`, safe cwd-jailed `options.outputPath`, and opt-in
+  `options.repair`; `coral_validate` adds opt-in `repair` via `repairCoralDsl`;
+  `coral_generate` adds deterministic structured `spec` compilation alongside
+  tightened multi-word `description` heuristics and bounded linear/hub fallback
+  edges.
+
+### Fixed
+
+- Resolved upstream `domutils`/`svgo` audit advisory and aligned workspace
+  pins.
+
 ## 0.2.22
 
 Release `0.2.22` builds directly on `0.2.21` while keeping all `13` notations

@@ -131,9 +131,25 @@ the sans, serif, monospace, and handwritten assets. Applications that
 redistribute the rendered package or its assets must preserve applicable
 notices.
 
+## Local workbench, guides, and vocabulary (added in 0.2.23)
+
+Coral `0.2.23` exports edition-aware `getNotationVocabulary` and
+`notationRegistry.getVocabulary`, attaches actionable `"Did you mean"` hints to
+unknown relations, symbols, variants, and near-miss node types, and extends the
+standalone `coral` CLI with:
+
+- `coral serve [dir-or-file]`: loopback-only offline authoring workbench with
+  `Host` and CSRF token guards, workspace directory jailing, in-process preview,
+  SSE live reload, ETag `409 Conflict` safe save, and local completions.
+- `coral guide <notation>`: edition-aware syntax cheatsheet with `--json`.
+- `coral from-mermaid`: one-command Mermaid-in to Coral, Anemone SVG, HTML,
+  TXT/ASCII, or PR-comment output with `#coral=v1.` editor deep links on stderr.
+- `coral render` short flags (`-f`, `-s`, `-t`, `-d`, `-o`), `--out` format
+  inference from extension, and `--direction` support for `txt`/`ascii`.
+
 ## Repository publishing and Markdown plugins (added in 0.2.22)
 
-Added in Coral `0.2.22` (available once `0.2.22` is published and tagged): the
+Added in Coral `0.2.22`: the
 standalone `coral` CLI includes `coral publish` (deterministic directory
 rendering, SHA-256 manifests, and read-only `--check` / `--prune-check`
 staleness verification), `coral diff` (pure-XML anchor-aligned SVG comparison

@@ -92,7 +92,7 @@ import {
   type DeflateRawFn,
 } from './cliDeepLink.js';
 
-export const CLI_VERSION = '0.2.22';
+export const CLI_VERSION = '0.2.23';
 
 export interface CoralCliDirEntry {
   name: string;
