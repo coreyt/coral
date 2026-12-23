@@ -22,6 +22,7 @@ import {
   normalizeDiagramFontSettings,
   normalizeLlmMaxRetries,
   normalizeNotificationLevel,
+  normalizeEditorAutocompleteAutoOpen,
 } from '../file/schema.js';
 
 const STORAGE_KEY = 'coral:user-preferences';
@@ -95,6 +96,7 @@ function loadUserPreferences(): UserPreferences {
     // Merge with defaults to handle missing fields
     return { ...DEFAULT_USER_PREFERENCES, ...parsed,
       editorEntityHighlighting: parsed?.editorEntityHighlighting === true,
+      editorAutocompleteAutoOpen: normalizeEditorAutocompleteAutoOpen(parsed?.editorAutocompleteAutoOpen),
       notificationLevel: normalizeNotificationLevel(parsed?.notificationLevel),
       llmMaxRetries: normalizeLlmMaxRetries(parsed?.llmMaxRetries) };
   } catch {
@@ -160,6 +162,7 @@ export function useSettings(
     if (initialUserPreferences) {
       return { ...DEFAULT_USER_PREFERENCES, ...initialUserPreferences,
         editorEntityHighlighting: initialUserPreferences.editorEntityHighlighting === true,
+        editorAutocompleteAutoOpen: normalizeEditorAutocompleteAutoOpen(initialUserPreferences.editorAutocompleteAutoOpen),
         notificationLevel: normalizeNotificationLevel(initialUserPreferences.notificationLevel),
         llmMaxRetries: normalizeLlmMaxRetries(initialUserPreferences.llmMaxRetries) };
     }
@@ -203,6 +206,8 @@ export function useSettings(
   const updateUserPreferences = useCallback((updates: Partial<UserPreferences>) => {
     userPreferencesChangedRef.current = true;
     setUserPreferences((prev) => ({ ...prev, ...updates,
+      ...(Object.prototype.hasOwnProperty.call(updates, 'editorAutocompleteAutoOpen')
+        ? { editorAutocompleteAutoOpen: normalizeEditorAutocompleteAutoOpen(updates.editorAutocompleteAutoOpen) } : {}),
       ...(Object.prototype.hasOwnProperty.call(updates, 'notificationLevel')
         ? { notificationLevel: normalizeNotificationLevel(updates.notificationLevel) } : {}),
       ...(Object.prototype.hasOwnProperty.call(updates, 'llmMaxRetries')

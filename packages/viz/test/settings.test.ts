@@ -104,6 +104,7 @@ describe('Default Settings', () => {
       expect(DEFAULT_USER_PREFERENCES.showControls).toBe(true);
       expect(DEFAULT_USER_PREFERENCES.fitViewOnLoad).toBe(true);
       expect(DEFAULT_USER_PREFERENCES.editorEntityHighlighting).toBe(false);
+      expect(DEFAULT_USER_PREFERENCES.editorAutocompleteAutoOpen).toBe(true);
       expect(DEFAULT_USER_PREFERENCES.notificationLevel).toBe('error');
       expect(DEFAULT_USER_PREFERENCES.autoSaveInterval).toBe(0);
       expect(DEFAULT_USER_PREFERENCES.recentFiles).toEqual([]);
@@ -248,9 +249,36 @@ describe('useSettings Hook', () => {
       const legacyPreferences: UserPreferences = { ...DEFAULT_USER_PREFERENCES };
       delete legacyPreferences.llmMaxRetries;
       delete legacyPreferences.editorEntityHighlighting;
+      delete legacyPreferences.editorAutocompleteAutoOpen;
       const { result } = renderHook(() => useSettings({ initialUserPreferences: legacyPreferences }));
       expect(result.current.userPreferences.llmMaxRetries).toBe(2);
       expect(result.current.userPreferences.editorEntityHighlighting).toBe(false);
+      expect(result.current.userPreferences.editorAutocompleteAutoOpen).toBe(true);
+    });
+
+    it('persists explicit editorAutocompleteAutoOpen=false across remounts', () => {
+      const first = renderHook(() => useSettings());
+      expect(first.result.current.userPreferences.editorAutocompleteAutoOpen).toBe(true);
+      act(() => first.result.current.updateUserPreferences({ editorAutocompleteAutoOpen: false }));
+      first.unmount();
+      const second = renderHook(() => useSettings());
+      expect(second.result.current.userPreferences.editorAutocompleteAutoOpen).toBe(false);
+    });
+
+    it('normalizes corrupted editorAutocompleteAutoOpen values in storage and updates to true', () => {
+      for (const corrupted of ['false', 0, null, {}]) {
+        localStorageMock.setItem(
+          'coral:user-preferences',
+          JSON.stringify({ editorAutocompleteAutoOpen: corrupted }),
+        );
+        const { result, unmount } = renderHook(() => useSettings());
+        expect(result.current.userPreferences.editorAutocompleteAutoOpen).toBe(true);
+        act(() => result.current.updateUserPreferences({
+          editorAutocompleteAutoOpen: corrupted as unknown as boolean,
+        }));
+        expect(result.current.userPreferences.editorAutocompleteAutoOpen).toBe(true);
+        unmount();
+      }
     });
 
     it('should reset preferences to defaults', () => {

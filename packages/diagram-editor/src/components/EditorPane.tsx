@@ -12,7 +12,12 @@
 
 import { AI_FEATURES_AVAILABLE } from '../releaseFeatures029.js';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { TextEditor, type EditorDecoration, type EditorDiagnostic } from '@coral-viz/viz';
+import {
+  TextEditor,
+  type AutocompleteProvider,
+  type EditorDecoration,
+  type EditorDiagnostic,
+} from '@coral-viz/viz';
 import type { ActivityEntry, ChatEntry, BottomPanelTab, DiagnosticEntry } from '../BottomPanel';
 import {
   MermaidConversionBanner,
@@ -41,6 +46,10 @@ export interface EditorPaneProps {
     entityHighlighting: boolean;
   };
   entityHighlightingEnabled: boolean;
+  /** Optional autocomplete provider for the DSL editor. */
+  onRequestAutocomplete?: AutocompleteProvider;
+  /** Whether contextual typing automatically opens autocomplete (default: true). */
+  autocompleteAutoOpen?: boolean;
   debugInfo: string;
   onDslChange: (text: string) => void;
   onEditSessionStart?: () => void;
@@ -84,6 +93,8 @@ export function EditorPane({
   recoveredGraph = false,
   editorAnalysis,
   entityHighlightingEnabled,
+  onRequestAutocomplete,
+  autocompleteAutoOpen = true,
   debugInfo,
   onDslChange,
   onEditSessionStart,
@@ -200,6 +211,7 @@ export function EditorPane({
         }
         if (event.key === 'Escape') {
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+          if (event.target.getAttribute('aria-expanded') === 'true') return;
           event.preventDefault();
           event.stopPropagation();
           sourceExitArmed.current = !sourceExitArmed.current;
@@ -207,6 +219,7 @@ export function EditorPane({
         }
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.key !== 'Tab' || !sourceExitArmed.current) return;
+        if (event.target.getAttribute('aria-expanded') === 'true') return;
         event.preventDefault();
         event.stopPropagation();
         sourceExitArmed.current = false;
@@ -363,6 +376,8 @@ export function EditorPane({
             language: editorAnalysis.language === 'plantuml' ? 'plain' : editorAnalysis.language,
             entityHighlighting: editorAnalysis.entityHighlighting }}
           entityHighlightingEnabled={entityHighlightingEnabled}
+          onRequestAutocomplete={onRequestAutocomplete}
+          autocompleteAutoOpen={autocompleteAutoOpen}
           diagnostics={editorAnalysis.diagnostics}
           decorations={editorAnalysis.decorations}
           editorTheme={themeName}

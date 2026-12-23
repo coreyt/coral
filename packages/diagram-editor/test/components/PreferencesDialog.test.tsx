@@ -128,6 +128,19 @@ describe('PreferencesDialog', () => {
     expect(onUserPreferencesChange).toHaveBeenCalledWith({ editorEntityHighlighting: true });
   });
 
+  it('defaults editor autocomplete auto-open to ON with helper text and toggles OFF cleanly', () => {
+    const onUserPreferencesChange = vi.fn();
+    render(<PreferencesDialog {...defaultProps({ onUserPreferencesChange })} />);
+
+    const checkbox = screen.getByText('Auto-open editor autocomplete while typing').previousElementSibling as HTMLInputElement;
+    const helper = screen.getByText('Ctrl+Space remains available when disabled');
+    expect(checkbox.checked).toBe(true);
+    expect(helper.id).toBeTruthy();
+    expect(checkbox.getAttribute('aria-describedby')).toBe(helper.id);
+    fireEvent.click(checkbox);
+    expect(onUserPreferencesChange).toHaveBeenCalledWith({ editorAutocompleteAutoOpen: false });
+  });
+
   it('fires onUserPreferencesChange when theme changes', () => {
     const onUserPreferencesChange = vi.fn();
     render(<PreferencesDialog {...defaultProps({ onUserPreferencesChange })} />);

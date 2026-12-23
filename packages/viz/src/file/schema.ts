@@ -500,6 +500,8 @@ export interface UserPreferences {
   fitViewOnLoad: boolean;
   /** Highlight exact entity declarations and references in the DSL editor. */
   editorEntityHighlighting?: boolean;
+  /** Automatically open contextual autocomplete while typing in the DSL editor (default: true). */
+  editorAutocompleteAutoOpen?: boolean;
   /** Ordinary conformance notice filter; never document meaning. */
   notificationLevel: NotificationLevel;
   /** Auto-save interval in ms (0 = disabled) */
@@ -533,6 +535,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   showControls: true,
   fitViewOnLoad: true,
   editorEntityHighlighting: false,
+  editorAutocompleteAutoOpen: true,
   notificationLevel: 'error',
   autoSaveInterval: 0,
   recentFiles: [],
@@ -552,6 +555,10 @@ export function normalizeLlmMaxRetries(value: unknown): number {
 
 export function normalizeNotificationLevel(value: unknown): NotificationLevel {
   return value === 'warning' || value === 'info' || value === 'debug' ? value : 'error';
+}
+
+export function normalizeEditorAutocompleteAutoOpen(value: unknown): boolean {
+  return value !== false;
 }
 
 /**

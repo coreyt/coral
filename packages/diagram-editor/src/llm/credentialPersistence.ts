@@ -1,5 +1,6 @@
 import {
   DEFAULT_USER_PREFERENCES,
+  normalizeEditorAutocompleteAutoOpen,
   normalizeLlmMaxRetries,
   type UserPreferences,
 } from '@coral-viz/viz';
@@ -53,6 +54,7 @@ export function captureCredentialPersistenceSnapshot(
         ...DEFAULT_USER_PREFERENCES,
         ...parsed,
         editorEntityHighlighting: parsed.editorEntityHighlighting === true,
+        editorAutocompleteAutoOpen: normalizeEditorAutocompleteAutoOpen(parsed.editorAutocompleteAutoOpen),
         llmMaxRetries: normalizeLlmMaxRetries(parsed.llmMaxRetries),
         llmSaveApiKey: parsed.llmSaveApiKey === true,
         llmSavedApiKey: '',

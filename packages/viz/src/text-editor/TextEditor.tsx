@@ -2,6 +2,8 @@ import React, {
   Component,
   useCallback,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +14,40 @@ import type { ParseError } from './hooks/useBidirectionalSync.js';
 
 export type SyntaxLanguage = 'coral' | 'mermaid' | 'dot' | 'plain';
 export type EditorTheme = 'light' | 'dark';
+export type AutocompleteTriggerKind = 'explicit' | 'auto';
+
+export interface AutocompleteItem {
+  /** Display label shown in the suggestion list. */
+  label: string;
+  /** Text inserted when the item is accepted (defaults to `label`). */
+  insertText?: string;
+  /** Optional short category badge (e.g., relation, symbol, variant, type, node). */
+  kind?: string;
+  /** Optional secondary detail text shown beside the label. */
+  detail?: string;
+}
+
+export interface AutocompleteRequest {
+  /** Full source text currently in the editor. */
+  value: string;
+  /** Caret character offset (`selectionStart`) in `value`. */
+  offset: number;
+  /** Whether triggered explicitly (`Ctrl+Space`) or passively while typing. */
+  trigger: AutocompleteTriggerKind;
+  /** Current editor syntax language. */
+  language: SyntaxLanguage;
+}
+
+export interface AutocompleteResult {
+  /** Start character offset in `value` replaced when accepting an item. */
+  replaceStart: number;
+  /** End character offset in `value` replaced when accepting an item. */
+  replaceEnd: number;
+  /** Ordered list of completion candidates. */
+  items: readonly AutocompleteItem[];
+}
+
+export type AutocompleteProvider = (request: AutocompleteRequest) => AutocompleteResult | null;
 
 export interface EditorSourcePosition { line: number; column: number; offset: number }
 export interface EditorSourceRange { start: EditorSourcePosition; end: EditorSourcePosition }
@@ -47,6 +83,10 @@ export interface TextEditorProps {
   analysisOwner?: EditorAnalysisOwner;
   /** Current preference; explicit decorations remain enabled by default for public callers. */
   entityHighlightingEnabled?: boolean;
+  /** Optional completion provider for notation-aware or language-aware autocomplete. */
+  onRequestAutocomplete?: AutocompleteProvider;
+  /** Whether contextual typing automatically opens autocomplete (default: true). Ctrl+Space always works. */
+  autocompleteAutoOpen?: boolean;
   editorTheme?: EditorTheme;
   wrap?: 'soft' | 'off';
   placeholder?: string;
@@ -204,6 +244,68 @@ function DecorationLayer({
   );
 }
 
+interface AutocompleteSession {
+  items: readonly AutocompleteItem[];
+  replaceStart: number;
+  replaceEnd: number;
+  activeIndex: number;
+  trigger: AutocompleteTriggerKind;
+  top: number;
+  left: number;
+  value: string;
+}
+
+const AUTOCOMPLETE_POPOVER_MAX_WIDTH = 320;
+const AUTOCOMPLETE_POPOVER_MAX_HEIGHT = 210;
+const AUTOCOMPLETE_OPTION_ESTIMATED_HEIGHT = 26;
+const AUTOCOMPLETE_POPOVER_VERTICAL_PADDING = 10;
+
+function computeAutocompletePosition(
+  text: string,
+  offset: number,
+  itemCount: number,
+  fontSizePx: number,
+  lineHeightPx: number,
+  paddingLeftPx: number,
+  tabSize: number,
+  textarea: HTMLTextAreaElement | null,
+): { top: number; left: number } {
+  const safeOffset = Math.max(0, Math.min(offset, text.length));
+  let line = 0;
+  let lineStart = 0;
+  for (let i = 0; i < safeOffset; i++) {
+    if (text.charCodeAt(i) === 10) {
+      line += 1;
+      lineStart = i + 1;
+    }
+  }
+  let col = 0;
+  for (let i = lineStart; i < safeOffset; i++) {
+    col += text.charCodeAt(i) === 9 ? tabSize : 1;
+  }
+  const scrollTop = textarea?.scrollTop ?? 0;
+  const scrollLeft = textarea?.scrollLeft ?? 0;
+  const charWidth = fontSizePx * 0.6;
+  const popupHeight = Math.min(
+    AUTOCOMPLETE_POPOVER_MAX_HEIGHT,
+    AUTOCOMPLETE_POPOVER_VERTICAL_PADDING + Math.max(1, itemCount) * AUTOCOMPLETE_OPTION_ESTIMATED_HEIGHT,
+  );
+  let top = 12 + (line + 1) * lineHeightPx - scrollTop + 2;
+  let left = paddingLeftPx + col * charWidth - scrollLeft;
+  const clientWidth = textarea?.clientWidth ?? 0;
+  const clientHeight = textarea?.clientHeight ?? 0;
+  if (clientWidth > 0) {
+    left = Math.min(Math.max(8, left), Math.max(8, clientWidth - AUTOCOMPLETE_POPOVER_MAX_WIDTH));
+  }
+  if (clientHeight > 0 && top + popupHeight > clientHeight) {
+    const above = 12 + line * lineHeightPx - scrollTop - popupHeight - 2;
+    top = above >= 4
+      ? above
+      : Math.max(4, Math.min(top, clientHeight - popupHeight - 4));
+  }
+  return { top: Math.max(0, top), left: Math.max(0, left) };
+}
+
 export const TextEditor: React.FC<TextEditorProps> = ({
   value,
   onChange,
@@ -214,6 +316,8 @@ export const TextEditor: React.FC<TextEditorProps> = ({
   decorations = [],
   analysisOwner,
   entityHighlightingEnabled = true,
+  onRequestAutocomplete,
+  autocompleteAutoOpen = true,
   editorTheme = 'light',
   wrap = 'soft',
   placeholder = 'Enter diagram code...',
@@ -229,7 +333,12 @@ export const TextEditor: React.FC<TextEditorProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+  const pendingSelectionRef = useRef<{ value: string; caret: number } | null>(null);
+  const listboxId = useId();
   const [activeMarker, setActiveMarker] = useState<number | null>(null);
+  const [autocomplete, setAutocomplete] = useState<AutocompleteSession | null>(null);
   const owned = analysisOwner === undefined
     || (analysisOwner.source === value && analysisOwner.language === language);
   const primaryDiagnostics = useMemo(
@@ -272,7 +381,8 @@ export const TextEditor: React.FC<TextEditorProps> = ({
     maxMarkerLanes = Math.max(maxMarkerLanes, lane + 1);
   }
   const gutterWidth = showLineNumbers ? Math.max(40, 28 + maxMarkerLanes * 12) : Math.max(16, 4 + maxMarkerLanes * 12);
-  const paddingLeft = showLineNumbers ? `${gutterWidth + 12}px` : '12px';
+  const paddingLeftPx = showLineNumbers ? gutterWidth + 12 : 12;
+  const paddingLeft = `${paddingLeftPx}px`;
   const textStyle: React.CSSProperties = {
     width: '100%', minHeight, padding: `12px 12px 12px ${paddingLeft}`,
     boxSizing: 'border-box', fontFamily: font, fontSize: 14, lineHeight: 1.5,
@@ -283,7 +393,181 @@ export const TextEditor: React.FC<TextEditorProps> = ({
   const lineHeightPx = typeof textStyle.lineHeight === 'number'
     ? textStyle.lineHeight * fontSizePx : Number.parseFloat(String(textStyle.lineHeight)) || fontSizePx * 1.5;
 
+  const activeAutocomplete = !readOnly && autocomplete !== null && autocomplete.value === value && autocomplete.items.length > 0
+    ? autocomplete
+    : null;
+
+  useLayoutEffect(() => {
+    const pending = pendingSelectionRef.current;
+    if (!pending) return;
+    if (value !== pending.value) return;
+    pendingSelectionRef.current = null;
+    const textarea = textareaRef.current;
+    if (!textarea || textarea.value !== pending.value) return;
+    const clamped = Math.max(0, Math.min(pending.caret, textarea.value.length));
+    textarea.setSelectionRange(clamped, clamped);
+  }, [value]);
+
+  useEffect(() => {
+    if (readOnly) setAutocomplete(null);
+  }, [readOnly]);
+
+  useEffect(() => {
+    if (!activeAutocomplete || activeAutocomplete.activeIndex < 0) return;
+    const activeOption = listboxRef.current?.children[activeAutocomplete.activeIndex] as HTMLElement | undefined;
+    activeOption?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeAutocomplete]);
+
+  const openAutocomplete = useCallback((
+    sourceText: string,
+    offset: number,
+    trigger: AutocompleteTriggerKind,
+    selectionEnd?: number,
+  ) => {
+    if (readOnly || !onRequestAutocomplete) {
+      setAutocomplete(null);
+      return;
+    }
+    const result = onRequestAutocomplete({ value: sourceText, offset, trigger, language });
+    if (!result || result.items.length === 0) {
+      setAutocomplete(null);
+      return;
+    }
+    const safeStart = Math.max(0, Math.min(result.replaceStart, sourceText.length));
+    const rawEnd = selectionEnd !== undefined && selectionEnd > offset
+      ? Math.max(result.replaceEnd, selectionEnd)
+      : result.replaceEnd;
+    const safeEnd = Math.max(safeStart, Math.min(rawEnd, sourceText.length));
+    const coords = computeAutocompletePosition(
+      sourceText,
+      offset,
+      result.items.length,
+      fontSizePx,
+      lineHeightPx,
+      paddingLeftPx,
+      tabSize,
+      textareaRef.current,
+    );
+    setAutocomplete({
+      items: result.items,
+      replaceStart: safeStart,
+      replaceEnd: safeEnd,
+      activeIndex: trigger === 'explicit' ? 0 : -1,
+      trigger,
+      top: coords.top,
+      left: coords.left,
+      value: sourceText,
+    });
+  }, [fontSizePx, language, lineHeightPx, onRequestAutocomplete, paddingLeftPx, readOnly, tabSize]);
+
+  const acceptAutocompleteItem = useCallback((item: AutocompleteItem, session: AutocompleteSession) => {
+    const safeStart = Math.max(0, Math.min(session.replaceStart, value.length));
+    const safeEnd = Math.max(safeStart, Math.min(session.replaceEnd, value.length));
+    const insert = item.insertText ?? item.label;
+    const nextValue = `${value.slice(0, safeStart)}${insert}${value.slice(safeEnd)}`;
+    const nextCaret = safeStart + insert.length;
+    pendingSelectionRef.current = { value: nextValue, caret: nextCaret };
+    setAutocomplete(null);
+    onChange(nextValue);
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (!textarea || textarea.value !== nextValue) return;
+      textarea.focus();
+      const clamped = Math.max(0, Math.min(nextCaret, textarea.value.length));
+      textarea.setSelectionRange(clamped, clamped);
+    });
+  }, [onChange, value]);
+
+  const handleChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const nextValue = event.target.value;
+    const nextOffset = event.target.selectionStart ?? nextValue.length;
+    pendingSelectionRef.current = null;
+    onChange(nextValue);
+    if (readOnly || !onRequestAutocomplete || isComposingRef.current) {
+      setAutocomplete(null);
+      return;
+    }
+    let nextTrigger: AutocompleteTriggerKind = 'auto';
+    if (activeAutocomplete?.trigger === 'explicit') {
+      const delta = nextValue.length - value.length;
+      const singleCharInsert = delta === 1 && nextOffset > 0;
+      const singleCharDelete = delta === -1;
+      const insertedChar = singleCharInsert ? nextValue[nextOffset - 1] : '';
+      const crossedBoundary = (singleCharInsert && /\s/.test(insertedChar))
+        || (!singleCharInsert && !singleCharDelete)
+        || (singleCharDelete && nextOffset < activeAutocomplete.replaceStart);
+      if (!crossedBoundary) {
+        nextTrigger = 'explicit';
+      }
+    }
+    if (!autocompleteAutoOpen && nextTrigger !== 'explicit') {
+      setAutocomplete(null);
+      return;
+    }
+    openAutocomplete(nextValue, nextOffset, nextTrigger);
+  }, [activeAutocomplete, autocompleteAutoOpen, onChange, onRequestAutocomplete, openAutocomplete, readOnly, value.length]);
+
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isComposingRef.current || event.nativeEvent.isComposing) return;
+    if (!readOnly && onRequestAutocomplete && event.ctrlKey && !event.altKey && !event.metaKey
+      && (event.code === 'Space' || event.key === ' ')) {
+      event.preventDefault();
+      event.stopPropagation();
+      const start = event.currentTarget.selectionStart ?? value.length;
+      const end = event.currentTarget.selectionEnd ?? start;
+      openAutocomplete(value, start, 'explicit', end);
+      return;
+    }
+    if (activeAutocomplete) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setAutocomplete((current) => current
+          ? { ...current, activeIndex: current.activeIndex < 0 ? 0 : (current.activeIndex + 1) % current.items.length }
+          : null);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setAutocomplete((current) => current
+          ? {
+            ...current,
+            activeIndex: current.activeIndex < 0
+              ? current.items.length - 1
+              : (current.activeIndex - 1 + current.items.length) % current.items.length,
+          }
+          : null);
+        return;
+      }
+      if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        setAutocomplete(null);
+        return;
+      }
+      if (event.key === 'Enter' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        if (activeAutocomplete.activeIndex >= 0 && activeAutocomplete.activeIndex < activeAutocomplete.items.length) {
+          event.preventDefault();
+          event.stopPropagation();
+          acceptAutocompleteItem(activeAutocomplete.items[activeAutocomplete.activeIndex], activeAutocomplete);
+          return;
+        }
+        // Passive auto-open with activeIndex === -1: never hijack Enter; allow normal newline and dismiss.
+        setAutocomplete(null);
+        return;
+      }
+      if (event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (activeAutocomplete.activeIndex >= 0 && activeAutocomplete.activeIndex < activeAutocomplete.items.length) {
+          event.preventDefault();
+          event.stopPropagation();
+          acceptAutocompleteItem(activeAutocomplete.items[activeAutocomplete.activeIndex], activeAutocomplete);
+          return;
+        }
+        setAutocomplete(null);
+      }
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
+        setAutocomplete(null);
+      }
+    }
     if (event.key !== 'Tab') return;
     event.preventDefault();
     const target = event.currentTarget;
@@ -291,7 +575,7 @@ export const TextEditor: React.FC<TextEditorProps> = ({
     const next = `${value.slice(0, start)}${' '.repeat(tabSize)}${value.slice(target.selectionEnd)}`;
     onChange(next);
     requestAnimationFrame(() => { target.selectionStart = target.selectionEnd = start + tabSize; });
-  }, [onChange, tabSize, value]);
+  }, [acceptAutocompleteItem, activeAutocomplete, onChange, onRequestAutocomplete, openAutocomplete, readOnly, tabSize, value]);
 
   const handleScroll = useCallback((event: React.UIEvent<HTMLTextAreaElement>) => {
     if (overlayRef.current) {
@@ -299,6 +583,7 @@ export const TextEditor: React.FC<TextEditorProps> = ({
       overlayRef.current.scrollLeft = event.currentTarget.scrollLeft;
     }
     if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+    setAutocomplete((current) => (current ? null : current));
   }, []);
 
   useEffect(() => { if (autoFocus) textareaRef.current?.focus(); }, [autoFocus]);
@@ -330,17 +615,107 @@ export const TextEditor: React.FC<TextEditorProps> = ({
         </div>
         {activeMarker !== null && currentDiagnostics[activeMarker] && <div role="tooltip" style={{ position: 'absolute', left: 16, top: 2, zIndex: 4, maxWidth: 320, padding: '4px 8px', background: editorTheme === 'dark' ? '#5c2626' : '#ffebee', color: editorTheme === 'dark' ? '#fff' : '#7f1d1d' }}>{currentDiagnostics[activeMarker].code ? `[${currentDiagnostics[activeMarker].code}] ` : ''}{currentDiagnostics[activeMarker].message}{currentDiagnostics[activeMarker].hint && <div style={{ marginTop: 2 }}>{currentDiagnostics[activeMarker].hint}</div>}</div>}
       </DecorationBoundary>
-      <textarea ref={textareaRef} value={value} onChange={(event) => onChange(event.target.value)}
+      <textarea ref={textareaRef} value={value} onChange={handleChange}
         onSelect={(event) => onSelectionChange?.(event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
-        onKeyDown={handleKeyDown} onScroll={handleScroll} placeholder={placeholder} readOnly={readOnly}
+        onKeyDown={handleKeyDown} onScroll={handleScroll}
+        onBlur={() => setAutocomplete(null)}
+        onMouseDown={() => setAutocomplete(null)}
+        onCompositionStart={() => { isComposingRef.current = true; setAutocomplete(null); }}
+        onCompositionEnd={() => { isComposingRef.current = false; }}
+        placeholder={placeholder} readOnly={readOnly}
         spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" data-language={language}
         aria-label={ariaLabel} wrap={wrap}
+        aria-autocomplete={onRequestAutocomplete ? 'list' : undefined}
+        aria-expanded={onRequestAutocomplete ? activeAutocomplete !== null : undefined}
+        aria-controls={activeAutocomplete ? listboxId : undefined}
+        aria-activedescendant={activeAutocomplete && activeAutocomplete.activeIndex >= 0
+          ? `${listboxId}-option-${activeAutocomplete.activeIndex}` : undefined}
         style={{
           border: '1px solid #e0e0e0', borderRadius: 4, outline: 'none', resize: 'vertical', boxSizing: 'border-box',
           ...textStyle,
           position: 'relative', zIndex: 2,
           background: 'transparent', color: textStyle.color ?? textColor, caretColor: textStyle.color ?? textColor,
         }} />
+      {activeAutocomplete && (
+        <div
+          ref={listboxRef}
+          id={listboxId}
+          role="listbox"
+          aria-label="Autocomplete suggestions"
+          data-testid="text-editor-autocomplete"
+          onMouseDown={(event) => event.preventDefault()}
+          style={{
+            position: 'absolute',
+            top: activeAutocomplete.top,
+            left: activeAutocomplete.left,
+            zIndex: 20,
+            minWidth: 180,
+            maxWidth: AUTOCOMPLETE_POPOVER_MAX_WIDTH,
+            maxHeight: AUTOCOMPLETE_POPOVER_MAX_HEIGHT,
+            overflowY: 'auto',
+            borderRadius: 6,
+            padding: '4px 0',
+            fontFamily: font,
+            fontSize: 12,
+            border: `1px solid ${editorTheme === 'dark' ? '#3f3f46' : '#d1d5db'}`,
+            background: editorTheme === 'dark' ? '#252526' : '#ffffff',
+            color: editorTheme === 'dark' ? '#f3f4f6' : '#111827',
+            boxShadow: editorTheme === 'dark'
+              ? '0 8px 24px rgba(0, 0, 0, 0.45)'
+              : '0 8px 24px rgba(15, 23, 42, 0.14)',
+          }}
+        >
+          {activeAutocomplete.items.map((item, index) => {
+            const isSelected = index === activeAutocomplete.activeIndex;
+            return (
+              <div
+                key={`${item.label}:${item.kind ?? ''}:${index}`}
+                id={`${listboxId}-option-${index}`}
+                role="option"
+                aria-selected={isSelected}
+                data-autocomplete-label={item.label}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  if (event.button !== 0) return;
+                  acceptAutocompleteItem(item, activeAutocomplete);
+                }}
+                onMouseEnter={() => setAutocomplete((current) => (current ? { ...current, activeIndex: index } : null))}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '4px 10px',
+                  cursor: 'pointer',
+                  background: isSelected
+                    ? (editorTheme === 'dark' ? '#094771' : '#e0f2fe')
+                    : 'transparent',
+                  color: isSelected
+                    ? (editorTheme === 'dark' ? '#ffffff' : '#0c4a6e')
+                    : 'inherit',
+                }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {item.label}
+                </span>
+                {(item.kind || item.detail) && (
+                  <span style={{
+                    fontSize: 10,
+                    opacity: 0.72,
+                    flexShrink: 0,
+                    maxWidth: 130,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    {item.detail ?? item.kind}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {primaryDiagnostics.length > 0 && <div className="coral-text-editor-errors" role="region" aria-label="Source diagnostics" tabIndex={0} style={{ maxHeight: 240, overflow: 'auto', marginTop: 8, padding: '8px 12px', background: editorTheme === 'dark' ? '#5c2626' : '#ffebee', color: editorTheme === 'dark' ? '#fff' : '#7f1d1d', fontSize: 13 }}>
         <div>{errorCount} error{errorCount === 1 ? '' : 's'}, {warningCount} warning{warningCount === 1 ? '' : 's'}, {infoCount} info</div>
         {primaryDiagnostics.map((item, index) => <div key={index} style={{ marginTop: 4, fontFamily: font, fontSize: 12 }}>

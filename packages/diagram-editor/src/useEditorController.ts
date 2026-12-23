@@ -95,7 +95,8 @@ import type {
 import {
   applySequenceOperation, canEnterSequenceNotation, canonicalizeSequenceGraph, sequenceCanonicalGraph, type SequenceOperation, type SequenceOperationResult,
 } from './sequenceEditing';
-import type { SequenceSelection } from '@coral-viz/viz';
+import type { AutocompleteProvider, SequenceSelection } from '@coral-viz/viz';
+import { getCoralCompletions } from './autocomplete/coralAutocomplete';
 import type { OpenFailure, OpenFileInput } from './openFile';
 import { effectiveSymbolId } from './notationSemantics';
 import { analyzeEditorSource, type EntityOccurrence } from './editorAnalysis';
@@ -8129,6 +8130,11 @@ export function useEditorController() {
     return { ok: true, nodeId: placedId };
   }, [commitSourceEditWithResult029, notation, revisions, stencilEntries0220, stencilReadOnlyReason]);
 
+  const handleRequestAutocomplete = useMemo<AutocompleteProvider | undefined>(() => {
+    if (dslType !== 'coral') return undefined;
+    return (request) => getCoralCompletions(request, { fallbackNotation: notation });
+  }, [dslType, notation]);
+
   return {
     /** Detached AI plan staging and commit (0.2.10 slice 40); P4 owns the request UI. */
     plan: planSurface,
@@ -8308,6 +8314,8 @@ export function useEditorController() {
       sourceDiagnostics,
       editorAnalysis,
       entityHighlightingEnabled: userPreferences.editorEntityHighlighting === true,
+      onRequestAutocomplete: handleRequestAutocomplete,
+      autocompleteAutoOpen: userPreferences.editorAutocompleteAutoOpen !== false,
       debugInfo,
       onDslChange: sourceTextEditRef.current = (nextDsl: string) => {
         if (llmChat.isMutationPending) return false;

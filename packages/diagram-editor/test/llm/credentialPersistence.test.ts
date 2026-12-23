@@ -179,4 +179,22 @@ describe('credential persistence adapter', () => {
       unverifiable, preferences(), 'session-secret', true,
     )).toEqual({ ok: false, error: CREDENTIAL_PERSISTENCE_ERROR });
   });
+
+  it('round-trips editorAutocompleteAutoOpen and normalizes corrupted values to true', () => {
+    const disabled = memoryStorage({
+      'coral:user-preferences': JSON.stringify(preferences({ editorAutocompleteAutoOpen: false })),
+    });
+    const disabledSnap = captureCredentialPersistenceSnapshot(disabled);
+    expect(disabledSnap.initialPreferences.editorAutocompleteAutoOpen).toBe(false);
+    const reconciled = reconcileCredentialPersistence(disabled, disabledSnap);
+    expect(reconciled).toMatchObject({ ok: true });
+    expect(JSON.parse(disabled.getItem('coral:user-preferences')!).editorAutocompleteAutoOpen).toBe(false);
+
+    for (const corrupted of ['false', 0, null, {}]) {
+      const bad = memoryStorage({
+        'coral:user-preferences': JSON.stringify({ editorAutocompleteAutoOpen: corrupted }),
+      });
+      expect(captureCredentialPersistenceSnapshot(bad).initialPreferences.editorAutocompleteAutoOpen).toBe(true);
+    }
+  });
 });

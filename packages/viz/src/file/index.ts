@@ -49,6 +49,7 @@ export {
   type SettingsPanelState,
   DEFAULT_USER_PREFERENCES,
   normalizeLlmMaxRetries,
+  normalizeEditorAutocompleteAutoOpen,
   DEFAULT_LAYOUT_SETTINGS,
   LAYOUT_PRESETS,
   getLayoutPreset,

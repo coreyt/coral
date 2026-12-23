@@ -6,7 +6,7 @@
  */
 
 import { AI_FEATURES_AVAILABLE } from '../releaseFeatures029.js';
-import React, { useCallback, useMemo, type ReactNode } from 'react';
+import React, { useCallback, useId, useMemo, type ReactNode } from 'react';
 import type {
   UserPreferences,
   LayoutPresetId,
@@ -74,6 +74,7 @@ export function PreferencesDialog({
   onDeleteAssociatedTranscript,
   onDeviceSection,
 }: PreferencesDialogProps) {
+  const autocompleteHelpId = useId();
   // Derive form styles from theme
   const labelStyles = useMemo<React.CSSProperties>(() => ({
     fontSize: '12px',
@@ -250,6 +251,21 @@ export function PreferencesDialog({
               />
               <span style={{ fontSize: '13px' }}>Entity highlighting</span>
             </label>
+
+            <div style={{ marginBottom: '8px' }}>
+              <label style={{ ...checkboxGroupStyles, marginBottom: '2px' }}>
+                <input
+                  type="checkbox"
+                  checked={userPreferences.editorAutocompleteAutoOpen !== false}
+                  aria-describedby={autocompleteHelpId}
+                  onChange={handleCheckboxChange('editorAutocompleteAutoOpen')}
+                />
+                <span style={{ fontSize: '13px' }}>Auto-open editor autocomplete while typing</span>
+              </label>
+              <div id={autocompleteHelpId} style={{ fontSize: '11px', color: mutedText, marginLeft: '22px' }}>
+                Ctrl+Space remains available when disabled
+              </div>
+            </div>
             {onResetWorkspace && (
               <button type="button" className="coral-button" onClick={onResetWorkspace}>
                 Reset workspace layout

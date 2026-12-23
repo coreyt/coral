@@ -364,3 +364,63 @@ describe('0.2.9 AI source repair deferral', () => {
     expect(screen.queryByRole('button', { name: 'Fix current source error with AI' })).toBeNull();
   });
 });
+
+describe('EditorPane autocomplete integration (Slice 30)', () => {
+  it('dismisses autocomplete on Escape without arming sourceExitArmed Tab exit', () => {
+    const provider = vi.fn(() => ({
+      replaceStart: 7,
+      replaceEnd: 7,
+      items: [{ label: 'sync', kind: 'relation' }, { label: 'async', kind: 'relation' }],
+    }));
+    render(<>
+      <EditorPane {...defaultProps({
+        dsl: 'a -> b [',
+        dslType: 'coral',
+        onRequestAutocomplete: provider,
+        autocompleteAutoOpen: true,
+      })} />
+      <div role="separator" aria-label="Resize source" tabIndex={0} />
+    </>);
+    const editor = screen.getByLabelText('DSL editor') as HTMLTextAreaElement;
+    editor.focus();
+    editor.setSelectionRange(7, 7);
+
+    // Open autocomplete explicitly
+    fireEvent.keyDown(editor, { key: ' ', code: 'Space', ctrlKey: true });
+    expect(screen.getByRole('listbox', { name: 'Autocomplete suggestions' })).toBeDefined();
+
+    // First Escape closes autocomplete and must NOT arm sourceExitArmed
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    // Pressing Tab now must NOT exit the editor to the Resize source splitter
+    fireEvent.keyDown(editor, { key: 'Tab' });
+    expect(document.activeElement).toBe(editor);
+  });
+
+  it('respects autocompleteAutoOpen=false while keeping Ctrl+Space available', () => {
+    const onDslChange = vi.fn();
+    const provider = vi.fn(() => ({
+      replaceStart: 8,
+      replaceEnd: 8,
+      items: [{ label: 'sync', kind: 'relation' }],
+    }));
+    render(<EditorPane {...defaultProps({
+      dsl: 'a -> b [',
+      dslType: 'coral',
+      onDslChange,
+      onRequestAutocomplete: provider,
+      autocompleteAutoOpen: false,
+    })} />);
+    const editor = screen.getByLabelText('DSL editor') as HTMLTextAreaElement;
+    editor.focus();
+    fireEvent.change(editor, { target: { value: 'a -> b [s', selectionStart: 9, selectionEnd: 9 } });
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    editor.setSelectionRange(8, 8);
+    fireEvent.keyDown(editor, { key: ' ', code: 'Space', ctrlKey: true });
+    expect(screen.getByRole('listbox', { name: 'Autocomplete suggestions' })).toBeDefined();
+    fireEvent.keyDown(editor, { key: 'Tab' });
+    expect(onDslChange).toHaveBeenCalledWith('a -> b [sync');
+  });
+});
