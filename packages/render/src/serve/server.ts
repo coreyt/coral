@@ -420,7 +420,9 @@ export async function createWorkbenchServer(
       if (closed) return;
       if (jail.mode === 'file') {
         if (!jail.singleFileName) return;
-        const changedName = filename ? path.basename(filename.toString()) : null;
+        const changedName = filename
+          ? path.basename(filename.toString().replaceAll('\\', '/'))
+          : null;
         if (!changedName || changedName === jail.singleFileName) {
           scheduleFileCheck(jail.singleFileName);
         }

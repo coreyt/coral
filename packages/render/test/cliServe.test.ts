@@ -4,12 +4,12 @@ import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  createPathJail,
   isAllowedHostHeader,
   isAllowedOriginHeader,
   isLoopbackHost,
   normalizeRelativeCoralPath,
   resolveJailedPath,
-  type PathJail,
 } from '../src/serve/pathSafety.js';
 import { createWorkbenchServer, type WorkbenchServerHandle } from '../src/serve/server.js';
 import { runServeCli } from '../src/serve/index.js';
@@ -248,9 +248,17 @@ describe('pathSafety & loopback validation', () => {
     expect(normalizeRelativeCoralPath('arch.coral.json')).toBeUndefined();
     expect(normalizeRelativeCoralPath('notes.txt')).toBeUndefined();
     expect(normalizeRelativeCoralPath('')).toBeUndefined();
+    // Windows NTFS Alternate Data Streams, reserved device names, and trailing dot/space segments
+    expect(normalizeRelativeCoralPath('arch.coral:ads.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('sub:ads/arch.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('sub /arch.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('sub./arch.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('NUL.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('con.sub/a.coral')).toBeUndefined();
+    expect(normalizeRelativeCoralPath('COM1.coral')).toBeUndefined();
   });
 
-  it('blocks symlink escapes outside the served directory root', async () => {
+  it('blocks symlink escapes outside the served directory root (including via symlinked tmpdir roots)', async () => {
     const root = await makeTempDir('coral-jail-root-');
     const outside = await makeTempDir('coral-jail-outside-');
     const outsideFile = join(outside, 'secret.coral');
@@ -258,11 +266,13 @@ describe('pathSafety & loopback validation', () => {
     await symlink(outsideFile, join(root, 'escape.coral'));
     await writeFile(join(root, 'safe.coral'), SAMPLE_ARCH, 'utf8');
 
-    const jail: PathJail = { mode: 'directory', rootReal: root };
-    const safe = await resolveJailedPath(jail, 'safe.coral');
+    const created = await createPathJail(root);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const safe = await resolveJailedPath(created.jail, 'safe.coral');
     expect(safe.ok).toBe(true);
 
-    const escaped = await resolveJailedPath(jail, 'escape.coral');
+    const escaped = await resolveJailedPath(created.jail, 'escape.coral');
     expect(escaped.ok).toBe(false);
     if (!escaped.ok) {
       expect(escaped.status).toBe(403);
@@ -480,6 +490,27 @@ describe('coral serve HTTP security & API integration', () => {
       headers: { Host: `127.0.0.1:${srv.port}`, 'X-Coral-Token': srv.sessionToken },
     });
     expect(symlinkRes.status).toBe(403);
+
+    const adsRes = await rawRequest({
+      port: srv.port,
+      path: '/api/state?path=arch.coral:ads.coral',
+      headers: { Host: `127.0.0.1:${srv.port}`, 'X-Coral-Token': srv.sessionToken },
+    });
+    expect(adsRes.status).toBe(400);
+
+    const trailSpaceRes = await rawRequest({
+      port: srv.port,
+      path: '/api/state?path=sub%20/arch.coral',
+      headers: { Host: `127.0.0.1:${srv.port}`, 'X-Coral-Token': srv.sessionToken },
+    });
+    expect(trailSpaceRes.status).toBe(400);
+
+    const reservedRes = await rawRequest({
+      port: srv.port,
+      path: '/api/state?path=NUL.coral',
+      headers: { Host: `127.0.0.1:${srv.port}`, 'X-Coral-Token': srv.sessionToken },
+    });
+    expect(reservedRes.status).toBe(400);
 
     // 10. Spoofed Content-Length > 2 MiB (without sending 2 MiB body) -> 413 with Connection: close
     const spoofedTooBig = await rawRequest({

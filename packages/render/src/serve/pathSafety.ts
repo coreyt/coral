@@ -28,6 +28,7 @@ type SafeFileWriteResult =
   | { readonly ok: false; readonly status: 403 | 404; readonly reason: string };
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build']);
+const WINDOWS_RESERVED_NAME_RE = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
 const DEFAULT_MAX_DEPTH = 12;
 const DEFAULT_MAX_FILES = 500;
 const DEFAULT_MAX_ENTRIES = 10_000;
@@ -110,7 +111,14 @@ export function normalizeRelativeCoralPath(raw: string): string | undefined {
   }
   const segments = normalized.split('/');
   for (const segment of segments) {
-    if (segment.length === 0 || segment === '.' || segment === '..') {
+    if (
+      segment.length === 0 ||
+      segment === '.' ||
+      segment === '..' ||
+      segment.includes(':') ||
+      /[. ]$/.test(segment) ||
+      WINDOWS_RESERVED_NAME_RE.test(segment)
+    ) {
       return undefined;
     }
   }
@@ -122,8 +130,14 @@ export function normalizeRelativeCoralPath(raw: string): string | undefined {
 }
 
 function isContainedInRoot(rootReal: string, targetReal: string): boolean {
-  const rel = path.relative(rootReal, targetReal);
-  if (rel === '' || rel === '..' || rel.startsWith(`..${path.sep}`) || rel.startsWith('../') || path.isAbsolute(rel)) {
+  const rel = path.relative(rootReal, targetReal).replaceAll('\\', '/');
+  if (
+    rel === '' ||
+    rel === '..' ||
+    rel.startsWith('../') ||
+    path.isAbsolute(rel) ||
+    /^[A-Za-z]:/.test(rel)
+  ) {
     return false;
   }
   return true;
@@ -314,7 +328,14 @@ export async function writeRegularFileSafe(
     }
     const data = Buffer.from(content, 'utf8');
     await handle.truncate(0);
-    await handle.write(data, 0, data.length, 0);
+    let offset = 0;
+    while (offset < data.length) {
+      const { bytesWritten } = await handle.write(data, offset, data.length - offset, offset);
+      if (bytesWritten === 0) {
+        throw new Error('Short write (0 bytes written) while saving target file.');
+      }
+      offset += bytesWritten;
+    }
     return { ok: true };
   } finally {
     await handle.close();

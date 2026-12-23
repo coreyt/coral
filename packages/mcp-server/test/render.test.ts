@@ -1,5 +1,6 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { handleRender, renderTool } from '../src/tools/render.js';
 
@@ -745,7 +746,7 @@ describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', 
   it('writes SVG, HTML, and TXT artifacts safely via options.outputPath without dumping raw XML', async () => {
     const tmpBase = mkdtempSync(join(process.cwd(), '.tmp-mcp-render-'));
     try {
-      const relBase = tmpBase.slice(process.cwd().length + 1).replaceAll('\\', '/');
+      const relBase = relative(process.cwd(), tmpBase).replaceAll('\\', '/');
       const svgOut = `${relBase}/nested/diagram.svg`;
       const svgRes = await handleRender({
         content: sampleArch,
@@ -787,12 +788,13 @@ describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', 
 
   it('rejects unsafe outputPath values (empty, NUL, traversal, absolute escape, .coral, directory, symlink escape)', async () => {
     const tmpBase = mkdtempSync(join(process.cwd(), '.tmp-mcp-render-unsafe-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'coral-mcp-outside-'));
     try {
-      const relBase = tmpBase.slice(process.cwd().length + 1).replaceAll('\\', '/');
+      const relBase = relative(process.cwd(), tmpBase).replaceAll('\\', '/');
       const subDir = join(tmpBase, 'existing-dir');
       mkdirSync(subDir);
       const escapeLink = join(tmpBase, 'escape-link');
-      symlinkSync('/tmp', escapeLink);
+      symlinkSync(outsideDir, escapeLink, process.platform === 'win32' ? 'junction' : 'dir');
       const fileLink = join(tmpBase, 'file-link.svg');
       const realFile = join(tmpBase, 'real.svg');
       writeFileSync(realFile, '<svg/>', 'utf8');
@@ -815,6 +817,9 @@ describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', 
         `${relBase}/a.coral.`,
         `${relBase}/a.coral `,
         `${relBase}/a.coral::$DATA`,
+        `${relBase}/CON.svg`,
+        `${relBase}/COM1.svg`,
+        `${relBase}/nul/out.svg`,
         `${relBase}/existing-dir`,
         `${relBase}/nested/`,
         `${relBase}/escape-link/evil.svg`,
@@ -831,6 +836,7 @@ describe('coral_render: Slice 60 hygiene (compact, outputPath, opt-in repair)', 
       }
     } finally {
       rmSync(tmpBase, { recursive: true, force: true });
+      rmSync(outsideDir, { recursive: true, force: true });
     }
   });
 

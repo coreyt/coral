@@ -387,6 +387,8 @@ function isInsideDir(baseReal: string, candidatePath: string): { ok: boolean; re
   return { ok: true, rel };
 }
 
+const WINDOWS_RESERVED_NAME_RE = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
+
 function validateOutputPath(rawPath: string): ValidatedOutputPath {
   if (!rawPath || !rawPath.trim()) {
     return { ok: false, message: 'outputPath must be a non-empty relative path inside the working directory.' };
@@ -411,6 +413,9 @@ function validateOutputPath(rawPath: string): ValidatedOutputPath {
     }
     if (/[. ]$/.test(segment)) {
       return { ok: false, message: 'outputPath segments must not end with "." or space.' };
+    }
+    if (WINDOWS_RESERVED_NAME_RE.test(segment)) {
+      return { ok: false, message: 'outputPath must not use Windows reserved device names.' };
     }
   }
   const fileName = segments[segments.length - 1]!;
