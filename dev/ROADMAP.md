@@ -751,37 +751,42 @@ production Pages, and MCP Registry `io.github.coreyt/coral@0.2.22`):
   Structurizr importers plus `transpileDotToCoral`,
   `transpilePlantUmlToCoral`, and `transpileStructurizrToCoral`.
 
-## Planned for 0.2.23
+## Shipped in 0.2.23
 
-- **Local offline workbench (`#10`, `coral serve`):** Pull `#10` forward into
-  a zero-network local browser authoring runner with live file reload so
-  engineers can iterate on repository `.coral` files locally without external
-  resource requests.
-- **Actionable vocabulary hints & editor autocomplete:** Add "did you mean"
-  diagnostics for unknown node types, symbols, and relation kinds (for example,
-  `[http]` -> `[sync]` in `infrastructure`) across parser, CLI, MCP, and editor,
-  paired with notation-aware editor autocomplete for valid types, relations, and
-  symbols.
+Published as `v0.2.23` on 2026-12-24
+([closure record](releases/0.2.23/closure.md),
+[retrospective](releases/0.2.23/retrospective.md)). All five planned `0.2.23`
+items and `0.2.22` carry-forwards shipped while keeping total notations frozen
+at `13`, published packages at `6`, and frozen saved-source editions
+(`0.2.8`–`0.2.21`) bit-identical:
+
+- **Local offline workbench (`#10`, `coral serve`):** Shipped a loopback-only
+  zero-network local browser authoring server in `@coral-viz/render` with Host
+  and per-session CSRF token guards, canonical directory jail, SSE live reload,
+  ETag `409 Conflict` safe save, strict CSP (`0` external requests), and `0 B`
+  impact on `@coral-viz/browser`.
+- **Actionable vocabulary hints & editor autocomplete:** Added edition-aware
+  `notationRegistry.getVocabulary`, actionable `"Did you mean"` diagnostics for
+  unknown node types, symbols, variants, and relation kinds across parser,
+  render, CLI, MCP, and editor, plus configurable hybrid notation-aware editor
+  autocomplete (`Ctrl+Space` and quiet contextual popup with Preferences
+  toggle).
 - **Short `coral` CLI polish & Mermaid-in -> Anemone-out editor deep link:**
-  Provide concise zero-setup CLI invocations (`coral render --style anemone`,
-  `coral render --format txt`, `coral guide <notation>`, `coral from-mermaid`)
-  and make deterministic Mermaid-to-Coral upgrade (editable `.coral`, `anemone`
-  SVG/HTML, ASCII PR comment) return an "Open in Coral Editor" deep link for
-  interactive visual editing.
-- **Low-overhead `@coral-viz/mcp-server` hygiene:** Default `coral_render`
-  style to `anemone` with compact, file-output, and `txt` response options for
-  text-only hosts; fix the `coral_generate` regex-heuristic footgun via
-  structured spec input or explicit scoping; and expose opt-in `repairCoralDsl`
-  for single-hop recovery (keeping Coral `100%` standalone with zero extra
-  plugin or UI-host coupling).
-- **Release-engineering carry-forwards from `0.2.22`
-  ([retrospective](releases/0.2.22/retrospective.md)):** Require local
-  `test:online-delivery:integration` and a Windows path-safety audit
-  (`globSync` normalization and `C:\...` drive-letter handling) before pushing
-  `release/0.2.23`, commit at every green slice boundary, evaluate GitHub
-  Actions OIDC (`mcp-publisher login github-oidc`) for automated MCP Registry
-  publication, and feed `0.2.22` uncoached `V1`/`V2`/`V4` cohort findings into
-  CLI/MCP ergonomics before freezing `0.2.23` contracts.
+  Added short flags (`-f`/`-s`/`-t`/`-d`/`-o`), `--out` extension inference,
+  `coral guide <notation>`, `coral from-mermaid`, and `#coral=v1.` deflate-raw
+  base64url editor deep links (`8 KiB` encoded / `64 KiB` streaming-inflate
+  caps) plus `"Copy share link"` in `@coral-viz/diagram-editor`.
+- **Low-overhead `@coral-viz/mcp-server` hygiene:** Defaulted `coral_render`
+  style to `anemone` with `compact`, cwd-jailed `outputPath`, and `txt`
+  support; added structured `spec` compilation and tightened multi-word
+  heuristics on `coral_generate`; and exposed opt-in `repairCoralDsl` on
+  `coral_validate` and `coral_render` while keeping the exact `7`-tool
+  inventory.
+- **Release-engineering carry-forwards & OIDC MCP Registry automation:** Kept
+  atomic per-slice commits, executed local `test:online-delivery:integration`
+  and Slice 70 Windows/macOS path-safety probes (`almost-escape-hunt`), and
+  shipped `.github/workflows/mcp-registry.yml` (`mcp-publisher login
+  github-oidc`) for automated MCP Registry publication.
 
 > Deferred out of `0.2.23` to post-`0.2.26` (`0.8.x`): multi-host AI/LLM
 > harness packaging (1-click plugin bundles across `.claude-plugin`,

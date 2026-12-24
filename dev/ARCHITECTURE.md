@@ -1,8 +1,8 @@
-# Coral 0.2.22 Architecture
+# Coral 0.2.23 Architecture
 
-Status: `0.2.22` released baseline (`v0.2.22`;
-[closure record](releases/0.2.22/closure.md)). Prior `0.2.8`–`0.2.22` tags
-remain immutable. Planned `0.2.23`–`0.2.26` evolution is tracked in
+Status: `0.2.23` released baseline (`v0.2.23`;
+[closure record](releases/0.2.23/closure.md)). Prior `0.2.8`–`0.2.23` tags
+remain immutable. Planned `0.2.24`–`0.2.26` evolution is tracked in
 [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
@@ -13,7 +13,7 @@ entry-point-labelled conformance, current support facts and total field
 matrices are checked together and distributed in the language package. The
 [evolution policy](designs/language-design-and-evolution.md) owns proposal
 criteria and change review. Runtime acceptance alone is not another authority.
-Language `1.4.0`, package `0.2.22`, and saved-source editions `0.2.8`,
+Language `1.4.0`, package `0.2.23`, and saved-source editions `0.2.8`,
 `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21` are distinct.
 
 Released GraphIR 3 provenance and the separately pinned installed successor
