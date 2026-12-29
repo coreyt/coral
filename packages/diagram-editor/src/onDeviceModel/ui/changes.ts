@@ -3,13 +3,13 @@
  * apply boundary"): one line per change computed from the base and candidate
  * documents, every removal marked in words, and a count line.
  */
-import type { SuccessorSourceGraph028 } from '@coral-viz/render';
+import type { PlanSourceGraph } from '@coral-viz/language/plan';
 import { preorder } from '../../llm/plan/snapshot';
 import type { PlanChange, PlanStage } from '../../llm/plan/stage';
 
 const FIELD_WORDS: Record<string, string> = { position: 'moved', pinned: 'pin changed', parent: 'moved to another group' };
 
-function namer(...graphs: SuccessorSourceGraph028[]) {
+function namer(...graphs: PlanSourceGraph[]) {
   const labels = new Map<string, string | undefined>();
   for (const graph of graphs) for (const node of preorder(graph.nodes)) if (!labels.has(node.id)) labels.set(node.id, node.label);
   return (id: string) => {

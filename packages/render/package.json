@@ -66,6 +66,10 @@
     "./astro": {
       "types": "./dist/markdown/astro.d.ts",
       "import": "./dist/markdown/astro.js"
+    },
+    "./plan-runtime": {
+      "import": "./dist/planRuntime.js",
+      "types": "./dist/planRuntime.d.ts"
     }
   },
   "files": [

@@ -15,6 +15,8 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
     "paths": {
+      "@coral-viz/language/plan": ["../language/src/plan/index.ts"],
+      "@coral-viz/render/plan-runtime": ["../render/dist/planRuntime.d.ts"],
       "@coral-viz/language": ["../language/src"],
       "@coral-viz/viz": ["../viz/src"]
     }

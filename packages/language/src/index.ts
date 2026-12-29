@@ -6,11 +6,12 @@
 // explicit parser-only entry for derived interchange paths.
 export { labelToId } from './parser/index.js';
 export { CORAL_LANGUAGE_VERSION } from './spellings.js';
+export { sha256Hex028 } from './sha256.js';
 export { parseDocument028 as parse, parseDocument028, formatDocument028 } from './parser/document028.js';
 export { CAMEL_RELATION_MAP_0214, isContainerKind028, KNOWN_RELATIONS_0214, setCandidateLabel } from './parser/candidate028.js';
 export { isDashedOpenArrow028, parseCrowsFootConnector0214 } from './parser/connector028.js';
 export type { CandidateEdgeSyntax, CandidateErdColumnSyntax, CandidateFragmentSyntax, CandidateNodeSyntax,
-  CandidateParticipantGroupSyntax,
+  CandidateParticipantGroupSyntax, CandidateRouteSyntax,
   CandidatePortSyntax, CandidateSequenceItemSyntax, NodeStyleIntent0214 } from './parser/candidate028.js';
 export { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029, parseHeader028, pinHeaderEdition029,
   prepareHeaderForSave028 } from './parser/header028.js';

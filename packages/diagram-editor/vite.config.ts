@@ -30,6 +30,8 @@ export default defineConfig(({ command }) => ({
     alias: {
       '@coral-viz/render/artwork-import': path.resolve(import.meta.dirname, '../render/src/artwork/svgIconImport029.ts'),
       '@coral-viz/render/svg-layout': path.resolve(import.meta.dirname, '../render/src/svg/layout.ts'),
+      '@coral-viz/render/plan-runtime': path.resolve(import.meta.dirname, '../render/src/planRuntime.ts'),
+      '@coral-viz/language/plan': path.resolve(import.meta.dirname, '../language/src/plan/index.ts'),
       '@coral-viz/language': path.resolve(import.meta.dirname, '../language/src'),
       '@coral-viz/viz': path.resolve(import.meta.dirname, '../viz/src'),
       '@coral-viz/render': path.resolve(import.meta.dirname, '../render/src'),

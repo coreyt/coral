@@ -47,6 +47,10 @@
     "./formats": {
       "types": "./dist/formats/index.d.ts",
       "import": "./dist/formats/index.js"
+    },
+    "./plan": {
+      "types": "./dist/plan/index.d.ts",
+      "import": "./dist/plan/index.js"
     }
   },
   "files": [

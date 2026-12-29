@@ -54,7 +54,10 @@ try {
   const packageDirectory = path.join(consumer, 'package');
   const language = await import(pathToFileURL(path.join(packageDirectory, 'dist/index.js')).href);
   await verifyLanguageReader028(language, { root, packageDirectory });
-  process.stdout.write('Packed language reader passed.\n');
+  const plan = await import(pathToFileURL(path.join(packageDirectory, 'dist/plan/index.js')).href);
+  assert.equal(plan.FLOWCHART_PLAN_V1.id, 'flowchart-plan-v1');
+  assert.match(plan.computeSourceDigest(''), /^sha256-[0-9a-f]{64}$/);
+  process.stdout.write('Packed language reader and plan entry passed.\n');
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

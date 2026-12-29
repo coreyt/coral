@@ -29,6 +29,12 @@ The additive `/artwork-import` entry provides bounded SVG import normalization
 and measurement. It is separate from the root entry and does not provide
 a worker or storage; see the Render API for its bounds-engine contract.
 
+The additive `/plan-runtime` entry binds `@coral-viz/language/plan` to the
+installed notation catalogs, semantic port resolution, GraphIR 4.0.0 export
+verification, and lazy SVG layout measurement (`createInstalledPlanRuntime`,
+`buildNotationCapability`, `verifyExportGraph`, and `previewGeometry`). It is
+separate from the root entry so browser bundles stay unaffected.
+
 `resolveRenderScene` is the DOM-free notation boundary shared by SVG and the
 reference canvas. It resolves symbol variants, the finite accessible glyph
 registry, notation edge styles, and independent GraphIR source/target endpoint

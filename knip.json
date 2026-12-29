@@ -7,12 +7,12 @@
   ],
   "workspaces": {
     "packages/language": {
-      "entry": ["src/index.ts"],
+      "entry": ["src/index.ts", "src/plan/index.ts"],
       "project": ["src/**/*.ts"],
       "vitest": false
     },
     "packages/render": {
-      "entry": ["src/index.ts"],
+      "entry": ["src/index.ts", "src/planRuntime.ts"],
       "project": ["src/**/*.ts"],
       "vitest": false
     },

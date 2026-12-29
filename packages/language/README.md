@@ -52,9 +52,14 @@ staging view is not a complete portable successor projection.
 applied fix, and leaves ambiguous defects unresolved. Review repaired source
 before replacing authored text.
 
-Public entries are the root plus `/parser`, `/sequence`, `/printer`, and `/formats`.
+Public entries are the root plus `/parser`, `/sequence`, `/printer`,
+`/formats`, and `/plan`.
 The narrow `/sequence` entry exposes structural UML sequence validation for
 GraphIR consumers without loading the source parser.
+The additive `/plan` entry exports the pure, DOM-free `coral-plan/1` mutation
+kernel (`FLOWCHART_PLAN_V1`, decoder, snapshot/digest helpers, byte-preserving
+source splices, executor, spatial transform, and diffing) parameterized by
+`PlanKernelEnv` and depending only on `@graph-ir/core`.
 Coral 0.2.9 exposes versioned `parseDocument028`,
 `parseHeader028`, `prepareHeaderForSave028`, and `HEADER_MANIFEST_028` from the
 root entry. These read the required source `@diagram` type, resolve optional

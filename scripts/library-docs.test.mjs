@@ -164,8 +164,8 @@ test('Current READMEs provide complete executable installs and durable Embed lin
 
 test('documented public subpaths and package files match manifests', async () => {
   const expectations = new Map([
-    ['@coral-viz/language', ['.', './parser', './sequence', './printer', './formats']],
-    ['@coral-viz/render', ['.', './layout', './svg-layout', './artwork-import', './diff', './remark', './vitepress', './astro']],
+    ['@coral-viz/language', ['.', './parser', './sequence', './printer', './formats', './plan']],
+    ['@coral-viz/render', ['.', './layout', './svg-layout', './artwork-import', './diff', './remark', './vitepress', './astro', './plan-runtime']],
     ['@coral-viz/viz', ['.', './editor', './layout', './text-editor']],
   ]);
   for (const [directory, name] of packages) {

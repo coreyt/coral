@@ -12,10 +12,10 @@
  * the revisions and commits it through its source-owned edit path.
  */
 import { renderSvg, successorSourceDisplayWithSemanticPorts028, type SvgOptions,
-  type SuccessorSourceEdge028, type SuccessorSourceGraph028, type SuccessorSourceNode028 } from '@coral-viz/render';
+  type SuccessorSourceGraph028 } from '@coral-viz/render';
+import { alignConnectors, diffPlanDocuments, type PlanChange } from '@coral-viz/language/plan';
 import { layoutGraphForSvg, type SvgLayoutOptions } from '@coral-viz/render/svg-layout';
 import type { LayoutWorkerFactory } from '../../layoutWorkerClient';
-import { canonicalJson } from '../../sourceOwnedEdits028';
 import type { ResolvedLayoutDiagnostic } from '@coral-viz/render/layout';
 import type { PlanResponse } from './decode';
 import type { SpatialRect } from '../spatial/types';
@@ -23,24 +23,10 @@ import type { PlanExecution, PlanExecutionRefusal } from './execute';
 import { executePlanWithGeometry, type MeasurePlanGeometry } from './spatial';
 import { planCaptureIsCurrent, preorder, type CaptureInput, type PlanCapture } from './snapshot';
 
+export { alignConnectors, diffPlanDocuments, type PlanChange };
+
 /** The live document a capture was taken from, as the editor reports it now. */
 export type PlanBase = Required<Pick<CaptureInput, 'source' | 'sourceRevision' | 'geometryRevision'>>;
-
-/** One difference between the base and candidate documents. */
-export interface PlanChange {
-  change: 'added' | 'removed' | 'changed';
-  kind: 'node' | 'relation' | 'document';
-  /** Source identity; empty for the document. */
-  id: string;
-  type?: string;
-  /** The label after the change, or before a removal. */
-  label?: string;
-  parent?: string;
-  first?: string;
-  second?: string;
-  /** For `changed`: each differing field, with its value before and after (absent when unset). */
-  fields?: { field: string; before?: unknown; after?: unknown }[];
-}
 
 export interface PlanStage {
   readonly capture: PlanCapture;
@@ -92,68 +78,6 @@ export function planStageIsOpen(stage: PlanStage): boolean {
 /** Close a stage; it can no longer be committed. */
 export function discardPlanStage(stage: PlanStage): void {
   open.delete(stage);
-}
-
-const nodeFields = (node: SuccessorSourceNode028) => {
-  const { children: _children, ...fields } = node;
-  return fields as Record<string, unknown>;
-};
-
-function fieldDiff(before: Record<string, unknown>, after: Record<string, unknown>) {
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()
-    .filter(field => canonicalJson(before[field] ?? null) !== canonicalJson(after[field] ?? null))
-    .map(field => ({ field, ...(field in before ? { before: before[field] } : {}), ...(field in after ? { after: after[field] } : {}) }));
-}
-
-/**
- * Every difference between two documents: removed and changed entities in
- * base order, then added ones in candidate order; nodes, relations, then any
- * document-level field.
- */
-export function diffPlanDocuments(base: SuccessorSourceGraph028, candidate: SuccessorSourceGraph028): PlanChange[] {
-  const describeNode = (node: SuccessorSourceNode028) => ({ kind: 'node' as const, id: node.id, type: node.type,
-    ...(node.label !== undefined ? { label: node.label } : {}), ...(node.parent ? { parent: node.parent } : {}) });
-  const describeEdge = (edge: SuccessorSourceEdge028) => ({ kind: 'relation' as const, id: edge.id,
-    ...(edge.type !== undefined ? { type: edge.type } : {}), ...(edge.label !== undefined ? { label: edge.label } : {}),
-    first: edge.first.node, second: edge.second.node });
-  const changes: PlanChange[] = [];
-  const compare = <T extends { id: string }>(before: T[], after: T[], describe: (item: T) => Omit<PlanChange, 'change'>,
-    fields: (item: T) => Record<string, unknown>) => {
-    const next = new Map(after.map(item => [item.id, item]));
-    const prior = new Set(before.map(item => item.id));
-    for (const item of before) {
-      const successor = next.get(item.id);
-      if (!successor) { changes.push({ change: 'removed', ...describe(item) }); continue; }
-      const differences = fieldDiff(fields(item), fields(successor));
-      if (differences.length) changes.push({ change: 'changed', ...describe(successor), fields: differences });
-    }
-    for (const item of after) if (!prior.has(item.id)) changes.push({ change: 'added', ...describe(item) });
-  };
-  compare(preorder(base.nodes), preorder(candidate.nodes), describeNode, nodeFields);
-  compare(base.edges, candidate.edges, describeEdge, edge => ({ ...edge }));
-  const { nodes: _bn, edges: _be, ...baseDocument } = base;
-  const { nodes: _cn, edges: _ce, ...candidateDocument } = candidate;
-  const document = fieldDiff(baseDocument, candidateDocument);
-  if (document.length) changes.push({ change: 'changed', kind: 'document', id: '', fields: document });
-  return changes;
-}
-
-/**
- * The candidate with each surviving connector under its base ID, so the diff
- * compares the same connectors. The executor reports renumbered derived IDs
- * and removed connectors; a new connector that reuses a removed or moved base
- * ID is kept apart.
- */
-function alignConnectors(capture: PlanCapture, candidate: SuccessorSourceGraph028,
-  renumbered: Readonly<Record<string, string>>, removedEdges: readonly string[]): SuccessorSourceGraph028 {
-  const back = new Map(Object.entries(renumbered).map(([from, to]) => [to, from]));
-  const removed = new Set(removedEdges);
-  const base = new Set(capture.graph.edges.map(edge => edge.id));
-  const vacated = (id: string) => removed.has(id) || id in renumbered;
-  return { ...candidate, edges: candidate.edges.map(edge => {
-    const id = back.get(edge.id) ?? (base.has(edge.id) && vacated(edge.id) ? `${edge.id} (new)` : edge.id);
-    return id === edge.id ? edge : { ...edge, id };
-  }) };
 }
 
 let previews = 0;
@@ -260,7 +184,7 @@ export async function stagePlan(capture: PlanCapture, response: PlanResponse, cu
   let svg: string;
   let previewDiagnostics: readonly ResolvedLayoutDiagnostic[];
   try {
-    const drawn = await offThread({ kind: 'preview', graph: execution.graph, options: preview }, signal, workerFactory);
+    const drawn = await offThread({ kind: 'preview', graph: execution.graph as SuccessorSourceGraph028, options: preview }, signal, workerFactory);
     svg = drawn.svg;
     previewDiagnostics = drawn.layoutDiagnostics;
   } catch (error) {
@@ -272,7 +196,7 @@ export async function stagePlan(capture: PlanCapture, response: PlanResponse, cu
   const after = current();
   if (!after || !planCaptureIsCurrent(capture, after)) return stale();
   const removed = (kind: PlanChange['kind']) => changes.filter(item => item.change === 'removed' && item.kind === kind).map(item => item.id);
-  const stage: PlanStage = { capture, source: execution.source, graph: execution.graph, changes,
+  const stage: PlanStage = { capture, source: execution.source, graph: execution.graph as SuccessorSourceGraph028, changes,
     removed: { nodes: removed('node'), relations: removed('relation') }, allocations: execution.allocations,
     renumbered: execution.renumbered, preview: svg, moved: execution.moved ?? [], anchored: execution.anchored ?? [],
     layoutDiagnostics: previewDiagnostics };
