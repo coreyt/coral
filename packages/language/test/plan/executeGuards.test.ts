@@ -168,4 +168,97 @@ describe('language/plan executor guards', () => {
     expect(() => editSourceOwnedNodeLabel(unknownPortEnv, SOURCE, 'a', 'Alpha'))
       .toThrow(/coral\.editor\.source-label\.invalid/);
   });
+
+  it('uses AST declaration.id instead of regex when classifying explicit edge-1 vs unnamed edge-2', () => {
+    const docSource = [
+      '@diagram flowchart',
+      '@coralVersion "0.2.24"',
+      'a process as "A"',
+      'b process as "B"',
+      'c process as "C"',
+      'e1 = a -> b',
+      'b -> c',
+      '',
+    ].join('\n');
+    // Simulate a programmatic/future AST where the first edge has an explicit id `edge-1`
+    // and the second edge is genuinely unnamed (`declaration.id === undefined`) with `edge-2`.
+    const makeExplicitEdgeEnv = (): PlanKernelEnv => {
+      const base = createMockEnv();
+      const wrappedSources = new WeakMap<PlanParsedDocument, string>();
+      const wrapParsed = (source: string): PlanParsedDocument => {
+        const parsed = base.runtime.parseDocument(source) as unknown as ReturnType<typeof parseDocument028>;
+        const patchedStatements = parsed.syntax.statements.map((stmt) => {
+          if (stmt.kind === 'edge' && stmt.id?.value === 'e1') {
+            return {
+              ...stmt,
+              id: { ...stmt.id, value: 'edge-1' },
+              qualifiedId: 'edge-1',
+            };
+          }
+          return stmt;
+        });
+        const remapEdge = (edge: (typeof parsed.syntax.graph.edges)[number]) => (
+          edge.id === 'e1' ? { ...edge, id: 'edge-1' } : edge.id === 'edge-1' ? { ...edge, id: 'edge-2' } : edge
+        );
+        const patchedGraph = {
+          ...parsed.syntax.graph,
+          edges: parsed.syntax.graph.edges.map(remapEdge),
+        };
+        const wrapped = {
+          ...parsed,
+          ...(parsed.graph ? { graph: { ...parsed.graph, edges: parsed.graph.edges.map(remapEdge) } } : {}),
+          syntax: { ...parsed.syntax, statements: patchedStatements, graph: patchedGraph },
+        } as unknown as PlanParsedDocument;
+        wrappedSources.set(wrapped, source);
+        return wrapped;
+      };
+      return {
+        runtime: {
+          ...base.runtime,
+          parseDocument: wrapParsed,
+          projectSource: (sourceOrDoc) => {
+            const text = typeof sourceOrDoc === 'string' ? sourceOrDoc : (wrappedSources.get(sourceOrDoc) ?? sourceOrDoc.header.body);
+            const proj = base.runtime.projectSource(text);
+            if (!proj.graph) return proj;
+            return {
+              ...proj,
+              graph: {
+                ...proj.graph,
+                edges: proj.graph.edges.map((edge) => {
+                  if (edge.id === 'e1') return { ...edge, id: 'edge-1' };
+                  if (edge.id === 'edge-1') return { ...edge, id: 'edge-2' };
+                  return edge;
+                }),
+              },
+            };
+          },
+        },
+        validator: base.validator,
+      };
+    };
+
+    const env = makeExplicitEdgeEnv();
+    const captured = capturePlanSnapshot(env, {
+      source: docSource,
+      requestId: 'explicit-edge-1',
+      snapshotToken: 's1234567',
+    });
+    expect(captured.ok).toBe(true);
+    if (!captured.ok) return;
+    // Sanity check: mocked AST has edge-1 (explicit) and edge-2 (unnamed).
+    expect(captured.capture.graph.edges.map((edge) => edge.id)).toEqual(['edge-1', 'edge-2']);
+
+    const decoded = decodePlanResponse(JSON.stringify({
+      protocol: 'coral-plan/1',
+      snapshot: captured.capture.view.snapshot,
+      kind: 'plan',
+      operations: [{ id: 'o1', op: 'edge.remove', target: { existing: captured.capture.view.relations[0]!.ref } }],
+    }), captured.capture.view, captured.capture.capability);
+    const executed = executePlan(env, captured.capture, decoded);
+    expect(executed.ok, executed.ok ? '' : JSON.stringify(executed.refusal)).toBe(true);
+    if (executed.ok) {
+      expect(executed.execution.renumbered).toEqual({});
+      expect(executed.execution.graph.edges.map((edge) => edge.id)).toEqual(['edge-2']);
+    }
+  });
 });

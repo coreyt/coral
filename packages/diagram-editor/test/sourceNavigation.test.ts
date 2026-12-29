@@ -364,4 +364,38 @@ describe('sourceNavigation (@diagram Coral 0.2.8 - 0.2.24)', () => {
     expect(realEdgeRange?.line).toBe(5);
     expect(unresolvedSource.slice(realEdgeRange!.start, realEdgeRange!.end)).toContain('a -> b');
   });
+
+  it('keeps full parameter list and closing parenthesis for UML operations without return type or modifiers', () => {
+    const source = [
+      '@diagram uml-class',
+      '@coralVersion "0.2.24"',
+      'user class {',
+      '  operations {',
+      '    validate(id: String)',
+      '    save()',
+      '    private operation find(id: String): Boolean',
+      '  }',
+      '}',
+    ].join('\n');
+    const parsed = parseInstalledDocument028(source);
+    const graph = parsed.graph ?? parsed.syntax.graph;
+
+    const validateHit = findEntityAtSourceOffset(
+      source, 'coral', source.indexOf('validate(id: String)') + 2, graph.nodes, graph.edges,
+    );
+    expect(validateHit?.line).toBe(5);
+    expect(source.slice(validateHit!.start, validateHit!.end)).toBe('validate(id: String)');
+
+    const saveHit = findEntityAtSourceOffset(
+      source, 'coral', source.indexOf('save()') + 1, graph.nodes, graph.edges,
+    );
+    expect(saveHit?.line).toBe(6);
+    expect(source.slice(saveHit!.start, saveHit!.end)).toBe('save()');
+
+    const findHit = findEntityAtSourceOffset(
+      source, 'coral', source.indexOf('private operation find'), graph.nodes, graph.edges,
+    );
+    expect(findHit?.line).toBe(7);
+    expect(source.slice(findHit!.start, findHit!.end)).toBe('private operation find(id: String): Boolean');
+  });
 });

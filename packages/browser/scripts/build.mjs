@@ -146,10 +146,10 @@ const successorValidatorModule = successorBinding.validatorModule;
 
 // Rolldown reports native ids; compare them with POSIX separators.
 const posix = (id) => id?.replaceAll('\\', '/');
-const stripQuery = (id) => id?.replace(/[?#].*$/, '');
+const stripQuery = (id) => id?.replace(/^\/\/\?\//, '').replace(/[?#].*$/, '');
 const normPath = (id) => {
   if (!id) return id;
-  const p = stripQuery(posix(id)).replace(/^\/\/\?\//, '');
+  const p = stripQuery(posix(id));
   return process.platform === 'win32' ? p.toLowerCase() : p;
 };
 const AJV_STUB = '\0coral-browser:ajv-stub';

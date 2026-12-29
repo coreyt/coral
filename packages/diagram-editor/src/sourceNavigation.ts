@@ -338,13 +338,10 @@ function indexCoral028(source: string): IndexedEntry[] | null {
     });
   } else {
     const reservedEdgeIds = new Set<string>();
-    const reservedSeqIds = new Set<string>();
     if (admits0224) {
       for (const stmt of statements) {
         if (stmt.kind === 'edge' && stmt.id) {
-          const id = stmt.qualifiedId ?? stmt.id.value;
-          reservedEdgeIds.add(id);
-          if (sequence) reservedSeqIds.add(id);
+          reservedEdgeIds.add(stmt.qualifiedId ?? stmt.id.value);
         } else if (
           sequence
           && (stmt.kind === 'note' || stmt.kind === 'activation' || stmt.kind === 'region'
@@ -352,13 +349,11 @@ function indexCoral028(source: string): IndexedEntry[] | null {
           && stmt.id
         ) {
           reservedEdgeIds.add(stmt.id.value);
-          reservedSeqIds.add(stmt.id.value);
         }
       }
       if (sequence) {
         for (const nodeId of nodeIdSet) {
           reservedEdgeIds.add(nodeId);
-          reservedSeqIds.add(nodeId);
         }
       }
     }
@@ -623,13 +618,26 @@ function indexCoral028(source: string): IndexedEntry[] | null {
       const lastCandidates = stmt.kind === 'attribute'
         ? [stmt.name, stmt.valueType, ...(stmt.modifiers ?? [])]
         : stmt.kind === 'operation'
-          ? [stmt.name, stmt.returnType, ...(stmt.modifiers ?? [])]
+          ? [
+            stmt.name,
+            ...stmt.parameters.flatMap((param) => [param.name, param.type]),
+            stmt.returnType,
+            ...(stmt.modifiers ?? []),
+          ]
           : stmt.kind === 'literal'
             ? [stmt.value]
             : stmt.kind === 'state-behavior'
               ? [stmt.text]
               : [stmt.columnType, ...stmt.flags, stmt.comment];
-      const { start, end } = lineHeaderSpan(source, lineIndex, firstToken, lastCandidates);
+      const { start, end: rawEnd } = lineHeaderSpan(source, lineIndex, firstToken, lastCandidates);
+      let end = rawEnd;
+      if (stmt.kind === 'operation' && !stmt.returnType && !stmt.modifiers?.length) {
+        const lineEnd = lineIndex.ends[lineNumberAtOffset(lineIndex, start) - 1] ?? source.length;
+        const closeParen = source.indexOf(')', rawEnd);
+        if (closeParen >= rawEnd && closeParen < lineEnd && /^(?:\s*\(\s*\)|[^()]*\))$/.test(source.slice(rawEnd, closeParen + 1))) {
+          end = closeParen + 1;
+        }
+      }
       const range = toRange(lineIndex, source.length, start, end, { kind: 'node', id: ownerId }, nodeLabels.get(ownerId) ?? ownerId);
       entries.push({ range, headerLine: range.line });
     }

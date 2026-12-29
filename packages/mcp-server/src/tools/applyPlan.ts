@@ -80,10 +80,47 @@ type StrictSerializeResult =
   | { readonly ok: false; readonly category: 'malformed' | 'resources'; readonly message: string };
 
 /**
+ * Measure the exact UTF-8 byte length of `JSON.stringify(value)` for a string,
+ * stopping immediately once `bytes > budget` so shared-DAG references can never
+ * allocate beyond `PLAN_LIMITS.responseBytes`.
+ */
+function addJsonStringBytes(value: string, current: number, budget: number): number {
+  let bytes = current + 2; // opening and closing quotes
+  if (bytes > budget) return bytes;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x22 || code === 0x5c || code === 0x08 || code === 0x0c || code === 0x0a || code === 0x0d || code === 0x09) {
+      bytes += 2;
+    } else if (code < 0x20) {
+      bytes += 6; // \u00xx
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < value.length ? value.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i += 1;
+      } else {
+        bytes += 6; // lone high surrogate escaped as \udxxx
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      bytes += 6; // lone low surrogate escaped as \udxxx
+    } else if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else {
+      bytes += 3;
+    }
+    if (bytes > budget) return bytes;
+  }
+  return bytes;
+}
+
+/**
  * Validate and serialize an object-form `plan` without Zod stripping keys like
  * `"__proto__"`. Rejects cycles, excessive nesting, non-plain objects,
  * `toJSON` hooks, accessors, symbol keys, sparse arrays, non-JSON primitives,
- * and non-finite numbers iteratively.
+ * non-finite numbers, and shared-DAG byte explosions iteratively before calling
+ * `JSON.stringify`.
  */
 function serializeStrictPlanObject(root: object): StrictSerializeResult {
   type Frame =
@@ -93,11 +130,18 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
   const active = new WeakSet<object>();
   const stack: Frame[] = [{ phase: 'enter', value: root, depth: 1, path: 'plan' }];
   let visitedNodes = 0;
+  let estimatedBytes = 0;
+  const maxBytes = PLAN_LIMITS.responseBytes;
 
   const malformed = (message: string): StrictSerializeResult => ({
     ok: false,
     category: 'malformed',
     message,
+  });
+  const tooLarge = (): StrictSerializeResult => ({
+    ok: false,
+    category: 'resources',
+    message: `response longer than ${maxBytes} bytes`,
   });
 
   while (stack.length > 0) {
@@ -108,13 +152,27 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
     }
 
     const { value, depth, path } = frame;
-    if (value === null || typeof value === 'boolean' || typeof value === 'string') {
+    if (value === null) {
+      estimatedBytes += 4;
+      if (estimatedBytes > maxBytes) return tooLarge();
+      continue;
+    }
+    if (typeof value === 'boolean') {
+      estimatedBytes += value ? 4 : 5;
+      if (estimatedBytes > maxBytes) return tooLarge();
+      continue;
+    }
+    if (typeof value === 'string') {
+      estimatedBytes = addJsonStringBytes(value, estimatedBytes, maxBytes);
+      if (estimatedBytes > maxBytes) return tooLarge();
       continue;
     }
     if (typeof value === 'number') {
       if (!Number.isFinite(value)) {
         return malformed(`${path}: non-finite number is not permitted in JSON.`);
       }
+      estimatedBytes += String(value).length;
+      if (estimatedBytes > maxBytes) return tooLarge();
       continue;
     }
     if (typeof value !== 'object') {
@@ -154,6 +212,8 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
     stack.push({ phase: 'exit', ref: value });
 
     if (isArray) {
+      estimatedBytes += 2 + Math.max(0, value.length - 1);
+      if (estimatedBytes > maxBytes) return tooLarge();
       for (const key of names) {
         if (key === '__proto__' || key === 'toJSON') {
           return malformed(`${path}: forbidden property "${key}" in plan array.`);
@@ -178,11 +238,15 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
         stack.push({ phase: 'enter', value: descriptor.value, depth: depth + 1, path: `${path}[${i}]` });
       }
     } else {
+      estimatedBytes += 2 + Math.max(0, names.length - 1);
+      if (estimatedBytes > maxBytes) return tooLarge();
       for (let i = names.length - 1; i >= 0; i--) {
         const key = names[i]!;
         if (key === '__proto__' || key === 'toJSON') {
           return malformed(`${path}: forbidden property "${key}" in plan object.`);
         }
+        estimatedBytes = addJsonStringBytes(key, estimatedBytes, maxBytes) + 1; // ":"
+        if (estimatedBytes > maxBytes) return tooLarge();
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (!descriptor || descriptor.get !== undefined || descriptor.set !== undefined) {
           return malformed(`${path}.${key}: accessor properties are not permitted in plan object.`);
@@ -201,12 +265,8 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
   if (typeof json !== 'string') {
     return malformed('Plan object did not serialize to a JSON string.');
   }
-  if (json.length > PLAN_LIMITS.responseBytes || Buffer.byteLength(json, 'utf8') > PLAN_LIMITS.responseBytes) {
-    return {
-      ok: false,
-      category: 'resources',
-      message: `response longer than ${PLAN_LIMITS.responseBytes} bytes`,
-    };
+  if (json.length > maxBytes || Buffer.byteLength(json, 'utf8') > maxBytes) {
+    return tooLarge();
   }
   return { ok: true, json };
 }
@@ -246,8 +306,8 @@ export async function handleApplyPlan(args: unknown) {
 
   const metaInput: Record<string, unknown> = Object.create(null);
   for (const key of Object.keys(args)) {
-    metaInput[key] = key === 'plan' && isObjectPlan
-      ? true
+    metaInput[key] = key === 'plan'
+      ? (isObjectPlan ? true : rawArgPlan)
       : (args as Record<string, unknown>)[key];
   }
   const parsed = ApplyPlanMetaSchema.parse(metaInput);

@@ -538,8 +538,23 @@ export function deleteSourceOwnedEdges(
     }
   }
   let unnamed = 0;
-  const survivingEdges = priorEdges.filter((edge) => !removed.has(edge.id)).map((edge) =>
-    options.renumberUnnamed && !expectedInteraction && /^edge-\d+$/.test(edge.id) ? { ...edge, id: `edge-${++unnamed}` } : edge);
+  const survivingDecls = declarations.filter((_, index) => !removed.has(before.graph!.edges[index]!.id));
+  const survivingEdgeList = priorEdges.filter((edge) => !removed.has(edge.id));
+  const useAst = survivingDecls.length === survivingEdgeList.length;
+  const survivingExplicitIds = new Set(
+    survivingEdgeList
+      .filter((edge, index) => (useAst ? survivingDecls[index]!.id !== undefined : !/^edge-\d+$/.test(edge.id)))
+      .map((edge) => edge.id),
+  );
+  const survivingEdges = survivingEdgeList.map((edge, index) => {
+    const isUnnamed = useAst
+      ? survivingDecls[index]!.id === undefined
+      : /^edge-\d+$/.test(edge.id);
+    if (!options.renumberUnnamed || expectedInteraction || !isUnnamed) return edge;
+    let nextId: string;
+    do { nextId = `edge-${++unnamed}`; } while (survivingExplicitIds.has(nextId));
+    return { ...edge, id: nextId };
+  });
   if (canonicalJson(nextRest) !== canonicalJson(priorRest) ||
     canonicalJson(nextEdges) !== canonicalJson(survivingEdges) ||
     canonicalJson(nextInteraction) !== canonicalJson(expectedInteraction)) {

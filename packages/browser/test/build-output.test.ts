@@ -100,4 +100,28 @@ describe('browser build intermediates', () => {
     }
     expect(shareSum).toBeCloseTo(1, 2);
   });
+
+  it('strips Windows extended-length //?/ prefixes before stripping query/hash in scripts/build.mjs', () => {
+    const buildScript = readFileSync(resolve(packageRoot, 'scripts/build.mjs'), 'utf8');
+    const fnMatch = buildScript.match(
+      /const posix = [\s\S]*?const normPath = [\s\S]*?\n\};/,
+    );
+    expect(fnMatch).not.toBeNull();
+    const helpers = new Function(
+      'process',
+      `${fnMatch![0]}\nreturn { posix, stripQuery, normPath };`,
+    )({ platform: 'win32' }) as {
+      posix: (id: string) => string;
+      stripQuery: (id: string) => string;
+      normPath: (id: string) => string;
+    };
+
+    const extended = '\\\\?\\C:\\Repo\\packages\\language\\dist\\didYouMean.js?v=1';
+    expect(helpers.stripQuery(helpers.posix(extended)))
+      .toBe('C:/Repo/packages/language/dist/didYouMean.js');
+    expect(helpers.normPath(extended))
+      .toBe('c:/repo/packages/language/dist/didyoumean.js');
+    expect(helpers.stripQuery(helpers.posix('\\\\?\\C:\\Repo\\packages\\language\\dist\\plan\\index.js#hash')))
+      .toBe('C:/Repo/packages/language/dist/plan/index.js');
+  });
 });

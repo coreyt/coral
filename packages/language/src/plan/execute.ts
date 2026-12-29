@@ -177,11 +177,25 @@ function semanticPass(env: PlanKernelEnv, capture: PlanCapture, operations: Plan
     ?? capability.edition
     ?? '';
   const isUmlClass = (expected.catalog.id || expected.profile.id) === 'uml-class';
-  const unnamed = unnamedRemovals(capture, operations);
+  const unnamedSet = unnamedEdgeIdSet(parsedCapture, capture.graph.edges);
+  const unnamed = unnamedRemovals(capture, operations, unnamedSet);
   const unnamedIds = new Set(unnamed.map(removal => removal.id));
-  const survivors = capture.graph.edges.map(edge => edge.id).filter(id => UNNAMED.test(id) && !unnamedIds.has(id));
-  const working = new Map<string, string>([...survivors.map((id, k) => [id, `edge-${k + 1}`] as const),
-    ...[...unnamedIds].map(id => [id, `removed:${id}`] as const)]);
+  const survivors = capture.graph.edges.map(edge => edge.id).filter(id => unnamedSet.has(id) && !unnamedIds.has(id));
+  const survivingExplicitIds = new Set(
+    capture.graph.edges.map(edge => edge.id).filter(id => !unnamedSet.has(id) && !operations.some(op =>
+      op.op === 'edge.remove' && 'existing' in (op.target as PlanRef)
+        && capture.entities.get((op.target as { existing: string }).existing)?.id === id)),
+  );
+  const working = new Map<string, string>();
+  if (unnamed.length > 0) {
+    let ordinal = 0;
+    for (const id of survivors) {
+      let nextId: string;
+      do { nextId = `edge-${++ordinal}`; } while (survivingExplicitIds.has(nextId));
+      working.set(id, nextId);
+    }
+    for (const id of unnamedIds) working.set(id, `removed:${id}`);
+  }
   const work = (entity: EntityId) => (entity.kind === 'relation' ? working.get(entity.id) ?? entity.id : entity.id);
   for (const edge of expected.edges) edge.id = working.get(edge.id) ?? edge.id;
   let added = 0;
@@ -367,14 +381,16 @@ function semanticPass(env: PlanKernelEnv, capture: PlanCapture, operations: Plan
     dependencies[op.id] = [...after];
     steps.push({ op, ...step });
   }
-  const renumbering = renumberingRefusal(capture, unnamed);
+  const renumbering = renumberingRefusal(capture, unnamed, unnamedSet);
   if (renumbering) throw new Refusal(renumbering);
   const removals: Step[] = [...unnamed].sort((a, b) => b.ordinal - a.ordinal).map(removal => ({
     op: removal.op,
     owns: { kind: 'relation', id: removal.id, block: false },
     write: source => deleteSourceOwnedEdges(env, source, [removal.id], { renumberUnnamed: RENUMBER_UNNAMED_CONNECTORS }),
   }));
-  const renumbered = Object.fromEntries(survivors.map(id => [id, working.get(id)!]).filter(([from, to]) => from !== to));
+  const renumbered = unnamed.length > 0
+    ? Object.fromEntries(survivors.map(id => [id, working.get(id) ?? id]).filter(([from, to]) => from !== to))
+    : {};
   return { expected, allocations, dependencies, renumbered, removedEdges, steps: [...removals, ...steps], spatial };
 }
 
@@ -383,8 +399,16 @@ export const RENUMBER_UNNAMED_CONNECTORS: boolean = true;
 
 const UNNAMED = /^edge-\d+$/;
 
-function unnamedRemovals(capture: PlanCapture, operations: PlanOperation[]) {
-  const unnamed = capture.graph.edges.filter(edge => UNNAMED.test(edge.id)).map(edge => edge.id);
+function unnamedEdgeIdSet(parsed: ReturnType<PlanKernelEnv['runtime']['parseDocument']>, edges: PlanSourceGraph['edges']): Set<string> {
+  const declarations = parsed.syntax.statements.filter(isGraphEdgeStatement);
+  if (declarations.length === edges.length) {
+    return new Set(edges.filter((_, index) => declarations[index]!.id === undefined).map(edge => edge.id));
+  }
+  return new Set(edges.filter(edge => UNNAMED.test(edge.id)).map(edge => edge.id));
+}
+
+function unnamedRemovals(capture: PlanCapture, operations: PlanOperation[], unnamedSet: ReadonlySet<string>) {
+  const unnamed = capture.graph.edges.filter(edge => unnamedSet.has(edge.id)).map(edge => edge.id);
   return operations.flatMap(op => {
     const target = op.op === 'edge.remove' && 'existing' in (op.target as PlanRef)
       ? capture.entities.get((op.target as { existing: string }).existing) : undefined;
@@ -393,12 +417,16 @@ function unnamedRemovals(capture: PlanCapture, operations: PlanOperation[]) {
   });
 }
 
-function renumberingRefusal(capture: PlanCapture, removals: ReturnType<typeof unnamedRemovals>): PlanExecutionRefusal | undefined {
+function renumberingRefusal(
+  capture: PlanCapture,
+  removals: ReturnType<typeof unnamedRemovals>,
+  unnamedSet: ReadonlySet<string>,
+): PlanExecutionRefusal | undefined {
   if (RENUMBER_UNNAMED_CONNECTORS || !removals.length) return undefined;
   const removed = new Set(removals.map(removal => removal.id));
   const first = removals.reduce((a, b) => (b.ordinal < a.ordinal ? b : a));
   const refOf = new Map([...capture.entities].map(([ref, entity]) => [`${entity.kind}:${entity.id}`, ref]));
-  const survivors = capture.graph.edges.map(edge => edge.id).filter(id => UNNAMED.test(id))
+  const survivors = capture.graph.edges.map(edge => edge.id).filter(id => unnamedSet.has(id))
     .filter((id, ordinal) => ordinal > first.ordinal && !removed.has(id));
   if (!survivors.length) return undefined;
   const refs = survivors.map(id => refOf.get(`relation:${id}`)!);
@@ -578,13 +606,14 @@ export type OperationEditability =
 /** Whether the source compiler can perform each operation on its own against the captured source. */
 export function operationEditability(env: PlanKernelEnv, capture: PlanCapture, response: PlanResponse): OperationEditability[] {
   if (response.kind !== 'plan') return [];
+  const unnamedSet = unnamedEdgeIdSet(env.runtime.parseDocument(capture.source), capture.graph.edges);
+  const unnamed = unnamedRemovals(capture, response.operations, unnamedSet);
   return response.operations.map((op): OperationEditability => {
     const usesNew = operationRefs(op).some(ref => 'new' in ref);
     const id = !usesNew && op.op === 'node.remove' ? capture.entities.get((op.target as { existing: string }).existing)?.id : undefined;
     const dependents = id !== undefined && (Boolean(findNode(capture.graph.nodes, id)?.children?.length) ||
       capture.graph.edges.some(edge => edge.first.node === id || edge.second.node === id));
     if (usesNew || dependents) return { operation: op.id, verdict: 'unchecked' };
-    const unnamed = unnamedRemovals(capture, response.operations);
     const together = unnamed.some(removal => removal.op === op) ? unnamed.map(removal => removal.op) : [op];
     const result = executePlan(env, capture, { ...response, operations: together });
     if (result.ok) return { operation: op.id, verdict: 'writable' };

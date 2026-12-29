@@ -1296,6 +1296,43 @@ describe('MCP preservation-first plan tools (T4)', () => {
     await expect(handleApplyPlan({ source: HUMAN_PINNED_FLOWCHART, expectedRevision: rev, plan: '{}', layoutOptions: { direction: 'DIAGONAL' } })).rejects.toThrow();
   });
 
+  it('rejects diamond-DAG shared-reference string explosions before JSON.stringify and reads args.plan once', async () => {
+    const rev = computeSourceDigest(HUMAN_PINNED_FLOWCHART);
+    const leaf = 'A'.repeat(200 * 1024);
+    let dag: Record<string, unknown> = { v: leaf };
+    for (let i = 0; i < 10; i++) dag = { l: dag, r: dag };
+
+    const t0 = performance.now();
+    const dagReply = await handleApplyPlan({
+      source: HUMAN_PINNED_FLOWCHART,
+      expectedRevision: rev,
+      plan: { protocol: 'coral-plan/1', snapshot: 's0000000', kind: 'plan', operations: [], extra: dag },
+    }) as ToolReply;
+    const elapsedMs = performance.now() - t0;
+    expect(dagReply.isError).toBe(false);
+    const dagPayload = parseToolJson<ApplyPayload>(dagReply);
+    expect(dagPayload.ok).toBe(false);
+    expect(dagPayload.refusal?.code).toBe('coral.plan.decode.resources');
+    expect(elapsedMs).toBeLessThan(50);
+
+    // String-valued args.plan getter must be read exactly once (no double-read TOCTOU).
+    let planGetterHits = 0;
+    const argsWithStringPlanGetter: Record<string, unknown> = {
+      source: HUMAN_PINNED_FLOWCHART,
+      expectedRevision: rev,
+    };
+    Object.defineProperty(argsWithStringPlanGetter, 'plan', {
+      enumerable: true,
+      get() {
+        planGetterHits += 1;
+        return '{}';
+      },
+    });
+    const getterReply = await handleApplyPlan(argsWithStringPlanGetter) as ToolReply;
+    expect(getterReply.isError).toBe(false);
+    expect(planGetterHits).toBe(1);
+  });
+
   it('supports partial snapshots with selection/limits, rejects cross-view tokens, and protects stub refs', async () => {
     await withMemoryClient(async (client) => {
       const selection = [{ kind: 'node', id: 'intake' }];
