@@ -15,10 +15,13 @@
  * - GraphIR 3 uses semantic validation; its unused schema compiler is stubbed.
  *   Successor validation uses an ahead-of-time compiled exact schema, keeping
  *   Core's structural, local and catalog verification without runtime codegen;
+ * - @coral-viz/language's CLI/editor "Did you mean?" alias tables are stubbed
+ *   with zero-overhead no-ops so browser bundles stay within headroom (browser
+ *   `toCoralDiagnostic` already omits `.hint`, so public diagnostics are unchanged);
  * - ELK's GWT module stops creating `window.goog`, a global nothing reads.
  * Each rewrite fails the build if its target is not found exactly.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -33,7 +36,17 @@ const UNAVAILABLE_FACE = 'coral-browser:unavailable-face';
 const KEPT_FACES = new Set(['sans:400', 'sans:700']);
 const ELK_GLOBAL = '$wnd.goog=$wnd.goog||{};$wnd.goog.global=$wnd.goog.global||$wnd;';
 
-const renderDist = dirname(fileURLToPath(import.meta.resolve('@coral-viz/render')));
+const renderDist = realpathSync(dirname(fileURLToPath(import.meta.resolve('@coral-viz/render'))));
+const languageDist = realpathSync(dirname(fileURLToPath(import.meta.resolve('@coral-viz/language'))));
+const didYouMeanModulePath = resolve(languageDist, 'didYouMean.js');
+const didYouMeanMod = await import(pathToFileURL(didYouMeanModulePath).href);
+const expectedDidYouMeanExports = ['formatDidYouMeanHint', 'levenshteinDistance', 'suggestCandidates'];
+const actualDidYouMeanExports = Object.keys(didYouMeanMod).sort();
+if (JSON.stringify(actualDidYouMeanExports) !== JSON.stringify(expectedDidYouMeanExports)) {
+  throw new Error(
+    `Unexpected exports in ${didYouMeanModulePath}: expected ${expectedDidYouMeanExports.join(', ')}; got ${actualDidYouMeanExports.join(', ')}.`,
+  );
+}
 const fontModulePath = resolve(renderDist, 'text/generated-fonts.js');
 const { GENERATED_FONT_ASSETS } = await import(pathToFileURL(fontModulePath).href);
 const reducedFonts = Object.fromEntries(Object.entries(GENERATED_FONT_ASSETS).map(([id, { metrics, source, data400, data700 }]) => [id, {
@@ -133,8 +146,15 @@ const successorValidatorModule = successorBinding.validatorModule;
 
 // Rolldown reports native ids; compare them with POSIX separators.
 const posix = (id) => id?.replaceAll('\\', '/');
+const stripQuery = (id) => id?.replace(/[?#].*$/, '');
+const normPath = (id) => {
+  if (!id) return id;
+  const p = stripQuery(posix(id)).replace(/^\/\/\?\//, '');
+  return process.platform === 'win32' ? p.toLowerCase() : p;
+};
 const AJV_STUB = '\0coral-browser:ajv-stub';
 const SCHEMA_STUB = '\0coral-browser:schema-stub';
+const DID_YOU_MEAN_STUB = '\0coral-browser:did-you-mean-stub';
 const STATIC_CAVEAT_LOADER = '\0coral-browser:static-caveat-loader';
 const MODERN_CAVEAT_LOADER = '\0coral-browser:modern-caveat-loader';
 const STATIC_SPATIAL_LOADER = '\0coral-browser:static-spatial-loader';
@@ -143,8 +163,9 @@ const MODERN_RENDER_TEXT = '\0coral-browser:modern-render-text';
 const EMPTY_CAVEAT_METRICS = '\0coral-browser:empty-caveat-metrics';
 const EMPTY_CAVEAT_INK = '\0coral-browser:empty-caveat-ink';
 
-const fontsModulePosix = posix(resolve(renderDist, 'text/fonts.js'));
-const reducedFontModulePosix = posix(reducedFontModule);
+const fontsModuleNorm = normPath(resolve(renderDist, 'text/fonts.js'));
+const didYouMeanModuleNorm = normPath(didYouMeanModulePath);
+const reducedFontModuleNorm = normPath(reducedFontModule);
 const caveatRegistryPosix = posix(resolve(packageRoot, 'src/caveatRegistry.ts'));
 const errorsModulePosix = posix(resolve(packageRoot, 'src/errors.ts'));
 const svgLayoutModulePosix = posix(resolve(renderDist, 'svg/layout.js'));
@@ -172,6 +193,7 @@ function createRewritesPlugin(mode) {
     name: `coral-browser-rewrites-${mode}`,
     resolveId(source, importer) {
       const imp = posix(importer);
+      const impNorm = normPath(importer);
       // Unused migration exports compile old schemas at module initialization.
       if (['./skills/migrate.js', './skills/successor-migrate.js'].includes(source) &&
         imp?.endsWith('/@graph-ir/core/dist/index.js'))
@@ -180,7 +202,11 @@ function createRewritesPlugin(mode) {
         return { id: source, external: true, moduleSideEffects: false };
       if (source === 'ajv/dist/2020.js' && imp?.endsWith('/@graph-ir/core/dist/validation/ir-validator.js')) return AJV_STUB;
       if (source === '../schemas/graph-ir.schema.json' && imp?.endsWith('/@graph-ir/core/dist/validation/ir-validator.js')) return SCHEMA_STUB;
-      if (source === './generated-fonts.js' && imp === fontsModulePosix) return reducedFontModule;
+      if (source === './generated-fonts.js' && impNorm === fontsModuleNorm) return reducedFontModule;
+      if (importer && !importer.startsWith('\0') && source.startsWith('.') &&
+        normPath(resolve(dirname(stripQuery(importer)), stripQuery(source))) === didYouMeanModuleNorm) {
+        return { id: DID_YOU_MEAN_STUB, moduleSideEffects: false };
+      }
 
       if (source === './caveat-metrics028.js' && imp?.includes('/packages/render/dist/text/')) {
         return mode === 'iife-modern' ? EMPTY_CAVEAT_METRICS : packedCaveatMetricsModule;
@@ -222,6 +248,11 @@ function createRewritesPlugin(mode) {
         return 'export default class Ajv2020 { compile() { const validate = () => { throw new Error("coral.browser.validation.unsupported: GraphIR 3 schema validation is unavailable in the semantic browser path"); }; validate.errors = null; return validate; } }';
       }
       if (id === SCHEMA_STUB) return 'export default {};';
+      if (id === DID_YOU_MEAN_STUB) {
+        return 'export function levenshteinDistance() { return 0; }\n' +
+          'export function suggestCandidates() { return []; }\n' +
+          'export function formatDidYouMeanHint() { return undefined; }\n';
+      }
       if (id === STATIC_CAVEAT_LOADER) {
         return 'export const MODERN_BUILD_ONLY = false;\nexport async function ensureCaveatFontLoaded() {}\n';
       }
@@ -251,12 +282,12 @@ function createRewritesPlugin(mode) {
         successorRewritten = true;
         return successorCode;
       }
-      if (posix(id) === reducedFontModulePosix) {
+      if (normPath(id) === reducedFontModuleNorm) {
         if (!SANS_SOURCE_RE.test(code)) throw new Error(`Expected Inter build-time provenance block in ${id}.`);
         sansSourceRewritten = true;
         return code.replace(SANS_SOURCE_RE, '');
       }
-      if (posix(id) === fontsModulePosix) {
+      if (normPath(id) === fontsModuleNorm) {
         if (!CAVEAT_SOURCE_RE.test(code)) throw new Error(`Expected Caveat build-time provenance block in ${id}.`);
         caveatSourceRewritten = true;
         let next = code.replace(CAVEAT_SOURCE_RE, '');
@@ -287,7 +318,7 @@ function createRewritesPlugin(mode) {
     buildEnd(error) {
       if (error) return;
       const seen = new Set(this.getModuleIds());
-      for (const required of [AJV_STUB, SCHEMA_STUB, reducedFontModule, successorValidatorModule]) {
+      for (const required of [AJV_STUB, SCHEMA_STUB, DID_YOU_MEAN_STUB, reducedFontModule, successorValidatorModule]) {
         if (!seen.has(required)) throw new Error(`Build rewrite target was not used (${mode}): ${required}`);
       }
       if (!elkRewritten) throw new Error(`The ELK window.goog rewrite did not run (${mode}).`);
@@ -318,6 +349,25 @@ function wrapIife(esmCode, banner, label) {
 }
 
 const gzip9 = (text) => gzipSync(text, { level: 9 }).length;
+
+const FORBIDDEN_BUNDLED_MODULE_PATTERNS = [
+  { label: '@coral-viz/language plan module', pattern: /(?:^|\/)language\/dist\/plan(?:\/|\.js$)/i },
+  { label: '@coral-viz/language didYouMean module', pattern: /(?:^|\/)didYouMean\.js$/i },
+];
+
+function assertNoForbiddenBundledModules(targetLabel, chunks) {
+  for (const chunk of chunks) {
+    for (const [id, mod] of Object.entries(chunk.modules ?? {})) {
+      if (!mod.renderedLength) continue;
+      const normalized = stripQuery(posix(id));
+      for (const { label, pattern } of FORBIDDEN_BUNDLED_MODULE_PATTERNS) {
+        if (pattern.test(normalized)) {
+          throw new Error(`Forbidden ${label} bundled in ${targetLabel} (${chunk.fileName}): ${normalized}`);
+        }
+      }
+    }
+  }
+}
 
 const BUCKET_NAMES = [
   'elkjs',
@@ -387,6 +437,7 @@ const esmBuild = await build({
 });
 
 const esmChunks = esmBuild.output.filter((item) => item.type === 'chunk');
+assertNoForbiddenBundledModules('esm', esmChunks);
 const emittedChunkFiles = new Set(esmChunks.map((chunk) => chunk.fileName));
 for (const chunk of esmChunks) {
   for (const imp of [...chunk.imports, ...chunk.dynamicImports]) {
@@ -408,6 +459,7 @@ const iifeBuild = await build({
 });
 const iifeChunks = iifeBuild.output.filter((item) => item.type === 'chunk');
 if (iifeChunks.length !== 1) throw new Error(`Expected 1 full IIFE chunk; got ${iifeChunks.length}`);
+assertNoForbiddenBundledModules('iife', iifeChunks);
 const iifeImports = [...iifeChunks[0].imports, ...iifeChunks[0].dynamicImports];
 if (iifeImports.length) throw new Error(`Full IIFE bundle has external imports: ${iifeImports.join(', ')}`);
 
@@ -444,6 +496,7 @@ const modernBuild = await build({
 });
 const modernChunks = modernBuild.output.filter((item) => item.type === 'chunk');
 if (modernChunks.length !== 1) throw new Error(`Expected 1 modern IIFE chunk; got ${modernChunks.length}`);
+assertNoForbiddenBundledModules('iife-modern', modernChunks);
 const modernImports = [...modernChunks[0].imports, ...modernChunks[0].dynamicImports];
 if (modernImports.length) throw new Error(`Modern IIFE bundle has external imports: ${modernImports.join(', ')}`);
 const modernIifeText = wrapIife(modernChunks[0].code, modernBanner, 'modern IIFE');
@@ -467,6 +520,7 @@ const viewerBuild = await build({
 });
 const viewerChunks = viewerBuild.output.filter((item) => item.type === 'chunk');
 if (viewerChunks.length !== 1) throw new Error(`Expected 1 viewer chunk; got ${viewerChunks.length}`);
+assertNoForbiddenBundledModules('viewer', viewerChunks);
 const viewerImports = [...viewerChunks[0].imports, ...viewerChunks[0].dynamicImports];
 if (viewerImports.length) throw new Error(`Viewer bundle has external imports: ${viewerImports.join(', ')}`);
 

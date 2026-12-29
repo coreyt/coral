@@ -13,7 +13,7 @@ import * as source from '../src/index.js';
 import { ACTIVE_RENDERER_SOURCE_CASES_028 } from '../../../scripts/renderer-source-cases.mjs';
 import { BUNDLED_PACKAGES } from './support/bundledPackages.js';
 
-/** Built-artifact gates (R-061 AC-1/AC-4, Coral 0.2.22 Slice 30).
+/** Built-artifact gates (R-061 AC-1/AC-4; browser headroom guards).
  * Run `npm run build -w @coral-viz/browser` first.
  * These read only packaged dist; build-output.test.ts owns build/ intermediates. */
 
@@ -26,9 +26,26 @@ const MODERN_IIFE = resolve(dist, 'coral-browser.modern.iife.js');
 const VIEWER = resolve(dist, 'coral-viewer.js');
 const KIB = 1024;
 const IIFE_BUDGET_KIB = 855;
+const IIFE_HEADROOM_TARGET_KIB = 850;
 const MODERN_IIFE_BUDGET_KIB = 816;
 const VIEWER_BUDGET_KIB = 15;
 const ESM_EAGER_BUDGET_KIB = 280;
+const FORBIDDEN_DID_YOU_MEAN_MARKERS = [
+  'amazonwebservices',
+  'googlecloud',
+  'pinecone',
+  'bigquery',
+  'foreignkey',
+  'sequenceFlow',
+  'dataAssociation',
+  'Valid options: ',
+] as const;
+const FORBIDDEN_DID_YOU_MEAN_PATTERNS = [
+  /Did you mean [^;]{1,120},? or /,
+] as const;
+const FORBIDDEN_PLAN_MARKERS = [
+  'coral-plan/1',
+] as const;
 const fixture = (name: string): string => readFileSync(resolve(import.meta.dirname, 'fixtures', name), 'utf8');
 const FIXTURES = ACTIVE_RENDERER_SOURCE_CASES_028.map((name: string) => `acceptance028/${name}.coral`);
 
@@ -152,6 +169,10 @@ describe('bundle size budgets (R-061 AC-4 / Slice 30)', () => {
     expect(sizes.esmEager).toBeLessThanOrEqual(ESM_EAGER_BUDGET_KIB * KIB);
     expect(sizes.esmEager).toBeLessThan(sizes.iife);
   });
+
+  it(`reclaims full IIFE headroom to <= ${IIFE_HEADROOM_TARGET_KIB} KiB`, () => {
+    expect(gzip(iife)).toBeLessThanOrEqual(IIFE_HEADROOM_TARGET_KIB * KIB);
+  });
 });
 
 describe.each([['IIFE', () => iife], ['MODERN_IIFE', () => modernIife]])('%s single-file bundle contents', (label, text) => {
@@ -219,6 +240,16 @@ describe.each([['IIFE', () => iife], ['MODERN_IIFE', () => modernIife]])('%s sin
     expect(text()).not.toContain('GraphIR authored graph 4.0 draft');
     expect(text()).not.toContain('https://graph-ir.dev/schemas/4.0/graph-ir.schema.json');
   });
+
+  it('does not bundle language didYouMean alias tables or coral-plan/1', () => {
+    const bundle = text();
+    for (const marker of [...FORBIDDEN_DID_YOU_MEAN_MARKERS, ...FORBIDDEN_PLAN_MARKERS]) {
+      expect(bundle, `${label}: ${marker}`).not.toContain(marker);
+    }
+    for (const pattern of FORBIDDEN_DID_YOU_MEAN_PATTERNS) {
+      expect(bundle, `${label}: ${String(pattern)}`).not.toMatch(pattern);
+    }
+  });
 });
 
 describe('split ESM bundle contents and security gates', () => {
@@ -241,6 +272,12 @@ describe('split ESM bundle contents and security gates', () => {
       expect(code, file).not.toContain('$dynamicRef');
       expect(code, file).not.toContain('https://json-schema.org/draft/2020-12/schema');
       expect(code, file).not.toContain('https://graph-ir.dev/schemas/4.0/graph-ir.schema.json');
+      for (const marker of [...FORBIDDEN_DID_YOU_MEAN_MARKERS, ...FORBIDDEN_PLAN_MARKERS]) {
+        expect(code, `${file}: ${marker}`).not.toContain(marker);
+      }
+      for (const pattern of FORBIDDEN_DID_YOU_MEAN_PATTERNS) {
+        expect(code, `${file}: ${String(pattern)}`).not.toMatch(pattern);
+      }
     }
     expect(esm.startsWith('/*!')).toBe(true);
     expect(esm.slice(0, 600)).toMatch(/@coral-viz\/browser[\s\S]*Apache-2\.0[\s\S]*EPL-2\.0[\s\S]*MIT[\s\S]*OFL-1\.1[\s\S]*THIRD_PARTY_NOTICES/);
@@ -358,14 +395,89 @@ describe('ESM artifact parity', () => {
     expect(normalizeScope(defaultUndefined.svg)).toBe(normalizeScope(defaultEmpty.svg));
     expect(normalizeScope(defaultUndefined.svg)).toBe(normalizeScope(lowfi1.svg));
   });
+
+  it('executes formatDidYouMeanHint call sites cleanly without TypeError or hint leakage', async () => {
+    const built = await import(pathToFileURL(ESM).href) as typeof source;
+    const unknownRelation = '@diagram architecture\n@coralVersion "0.2.14"\na service\nb service\na -> b [http]\n';
+    const invalidProvider = '@diagram infrastructure\n@coralVersion "0.2.14"\na compute [provider: "gcp2"]\n';
+
+    const relResult = await built.render(unknownRelation, { style: 'anemone' });
+    expect(relResult.svg).toContain('<svg');
+    expect(relResult.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'warning', code: 'coral.relation.unknown' }),
+    ]));
+    for (const diag of relResult.diagnostics) {
+      expect('hint' in diag).toBe(false);
+      expect(diag.message).not.toContain('Did you mean');
+    }
+
+    let providerErr: unknown;
+    try {
+      await built.render(invalidProvider, { style: 'anemone' });
+    } catch (err) {
+      providerErr = err;
+    }
+    expect(providerErr).toMatchObject({
+      name: 'CoralRenderError',
+      code: 'coral.browser.input.invalid',
+    });
+    const errDiags = (providerErr as { diagnostics: readonly Record<string, unknown>[] }).diagnostics;
+    expect(errDiags).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'error', code: 'coral.infrastructure.provider.unknown' }),
+    ]));
+    for (const diag of errDiags) {
+      expect('hint' in diag).toBe(false);
+      expect(String(diag.message)).not.toContain('Did you mean');
+    }
+  });
 });
 
 describe('IIFE artifacts', () => {
-  it('full IIFE defines only the Coral global and matches all source exports', () => {
-    const context: Record<string, unknown> = {};
+  it('full IIFE defines only the Coral global, matches all source exports, and handles stubbed didYouMean call sites cleanly', async () => {
+    const bareContext: Record<string, unknown> = {};
+    runInNewContext(iife, bareContext);
+    expect(Object.keys(bareContext)).toEqual(['Coral']);
+    expect(Object.keys(bareContext.Coral as object).sort()).toEqual(Object.keys(source).sort());
+
+    const context: Record<string, unknown> = {
+      TextEncoder, TextDecoder, setTimeout, clearTimeout, queueMicrotask, structuredClone, console,
+    };
+    context.window = context;
+    context.self = context;
     runInNewContext(iife, context);
-    expect(Object.keys(context)).toEqual(['Coral']);
-    expect(Object.keys(context.Coral as object).sort()).toEqual(Object.keys(source).sort());
+    const Coral = context.Coral as typeof source;
+
+    const opt = <T extends Record<string, unknown>>(obj: T): T => Object.assign(Object.create(null), obj);
+    const unknownRelation = '@diagram architecture\n@coralVersion "0.2.14"\na service\nb service\na -> b [http]\n';
+    const invalidProvider = '@diagram infrastructure\n@coralVersion "0.2.14"\na compute [provider: "gcp2"]\n';
+
+    const relResult = await Coral.render(unknownRelation, opt({ style: 'anemone' }));
+    expect(relResult.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'warning', code: 'coral.relation.unknown' }),
+    ]));
+    for (const diag of relResult.diagnostics) {
+      expect('hint' in diag).toBe(false);
+      expect(diag.message).not.toContain('Did you mean');
+    }
+
+    let providerErr: unknown;
+    try {
+      await Coral.render(invalidProvider, opt({ style: 'anemone' }));
+    } catch (err) {
+      providerErr = err;
+    }
+    expect(providerErr).toMatchObject({
+      name: 'CoralRenderError',
+      code: 'coral.browser.input.invalid',
+    });
+    const errDiags = (providerErr as { diagnostics: readonly Record<string, unknown>[] }).diagnostics;
+    expect(errDiags).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'error', code: 'coral.infrastructure.provider.unknown' }),
+    ]));
+    for (const diag of errDiags) {
+      expect('hint' in diag).toBe(false);
+      expect(String(diag.message)).not.toContain('Did you mean');
+    }
   });
 
   it('modern IIFE renders anemone/hifi cleanly and fails closed with CoralRenderError on lowfi and renderText', async () => {
@@ -436,6 +548,13 @@ describe('ultra-light viewer artifact (./viewer)', () => {
       expect(viewer, String(pattern)).not.toMatch(pattern);
     }
     expect(viewer).not.toMatch(/(?<![.\w$])Function\s*\(/);
+    expect(viewer).not.toContain('Did you mean ');
+    for (const marker of [...FORBIDDEN_DID_YOU_MEAN_MARKERS, ...FORBIDDEN_PLAN_MARKERS]) {
+      expect(viewer, `viewer: ${marker}`).not.toContain(marker);
+    }
+    for (const pattern of FORBIDDEN_DID_YOU_MEAN_PATTERNS) {
+      expect(viewer, `viewer: ${String(pattern)}`).not.toMatch(pattern);
+    }
     expect(viewer.startsWith('/*!')).toBe(true);
     expect(viewer.slice(0, 200)).toContain('@coral-viz/browser/viewer');
   });
