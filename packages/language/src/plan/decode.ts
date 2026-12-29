@@ -367,6 +367,7 @@ export function decodePlanResponse(
   view: PlanSnapshotView,
   capability?: PlanCapability,
 ): PlanResponse {
+  if (raw.length > PLAN_LIMITS.responseBytes) fail('resources', `response longer than ${PLAN_LIMITS.responseBytes} bytes`);
   const bytes = typeof raw === 'string' ? utf8Length(raw) : raw.length;
   if (bytes > PLAN_LIMITS.responseBytes) fail('resources', `response longer than ${PLAN_LIMITS.responseBytes} bytes`);
   let textValue = raw as string;

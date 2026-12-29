@@ -291,7 +291,7 @@ test('current capability and notation guides consume current inventory and catal
     assert(notations.includes(`{#${id}}`), id);
   }
   assert.match(capabilities, /`notation-erd` \| `0\.2\.14` Crow's Foot ERD/);
-  assert.match(capabilities, /Seven/);
+  assert.match(capabilities, /Nine/);
   assert.match(capabilities, /MonoTrue v0\.2\.0/);
   assert.match(capabilities, /`0\.2\.17`[\s\S]*uml-state/i);
   assert.match(capabilities, /standalone `coral` CLI/);

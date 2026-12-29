@@ -160,6 +160,7 @@ const reactDocSource = await readFile(
 );
 const expectedGraphVersion = artifactGeneration.schema;
 const isAtLeast0217 = versionAtLeast(expectedArtifactVersion, '0.2.17');
+const isAtLeast0224 = versionAtLeast(expectedArtifactVersion, '0.2.24');
 const savedSource028 = '@diagram architecture\nconsumer service as "Consumer"\norders database as "Orders"\nconsumer -> orders\n';
 const source028 = ['0.2.8', '0.2.9', '0.2.11', '0.2.12', '0.2.14', '0.2.15'].includes(expectedArtifactVersion) || isAtLeast0217;
 const languageRuntime = source028
@@ -491,8 +492,11 @@ if (client.getServerVersion()?.version !== '${expectedArtifactVersion}') throw n
 const result = await client.listTools();
 const names = result.tools.map((tool) => tool.name).sort();
 const expected = ${JSON.stringify([
+      ...(isAtLeast0224 ? ['coral_apply_plan'] : []),
       ...(source028 ? ['coral_check_conformance'] : []),
-      'coral_convert', 'coral_explain', 'coral_generate', 'coral_layout', 'coral_render', 'coral_validate',
+      'coral_convert', 'coral_explain', 'coral_generate', 'coral_layout',
+      ...(isAtLeast0224 ? ['coral_plan_snapshot'] : []),
+      'coral_render', 'coral_validate',
     ])};
 if (JSON.stringify(names) !== JSON.stringify(expected)) throw new Error('MCP tool list drifted: ' + names.join(', '));
 ${source028 ? `const source = '@diagram architecture\\napi service as "API"\\nstore database as "Store"\\napi -> store [reads]\\n';
@@ -516,7 +520,33 @@ if (convertedFlow.isError || !convertedFlow.content[0].text.includes('@diagram f
 const unsupportedMermaid = await client.callTool({ name: 'coral_convert', arguments: { content: 'gantt\\n  title Plan\\n  section A\\n  Task :a1, 2026-01-01, 5d' } });
 if (!unsupportedMermaid.isError || !JSON.stringify(unsupportedMermaid).includes('mermaid.diagram.unsupported')) throw new Error('Packed MCP 0.2.17+ did not refuse unsupported Mermaid gantt');
 const unsupportedDot = await client.callTool({ name: 'coral_convert', arguments: { content: 'digraph G { A -> B; }', from: 'dot', to: 'coral' } });
-if (!unsupportedDot.isError || !JSON.stringify(unsupportedDot).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP 0.2.17+ did not refuse DOT-to-Coral');` : `const unsupportedImport = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
+if (!unsupportedDot.isError || !JSON.stringify(unsupportedDot).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP 0.2.17+ did not refuse DOT-to-Coral');
+${isAtLeast0224 ? `const planBase = '@diagram flowchart\\n@coralVersion "0.2.21"\\nintake terminal as "Intake" @ (40, 80) pinned\\ntriage process as "Triage" @ (280, 80) pinned\\nnotes process as "Notes"\\nintake -> triage\\ntriage -> notes\\n';
+const snapCall = await client.callTool({ name: 'coral_plan_snapshot', arguments: { source: planBase } });
+if (snapCall.isError) throw new Error('Packed MCP 0.2.24+ coral_plan_snapshot returned isError');
+const snapJson = JSON.parse(snapCall.content[0].text);
+if (!snapJson.ok || snapJson.status !== 'ready') throw new Error('Packed MCP 0.2.24+ coral_plan_snapshot refused: ' + JSON.stringify(snapJson));
+const applyCall = await client.callTool({
+  name: 'coral_apply_plan',
+  arguments: {
+    source: planBase,
+    expectedRevision: snapJson.revision,
+    plan: {
+      protocol: 'coral-plan/1',
+      snapshot: snapJson.snapshot.snapshot,
+      kind: 'plan',
+      operations: [
+        { id: 'o1', op: 'node.add', as: 'audit', parent: null, type: 'process', label: 'Audit' },
+        { id: 'o2', op: 'layout.relative', subject: { new: 'audit' }, target: { existing: 'n2' }, relation: 'below', spacing: 'normal' },
+      ],
+    },
+  },
+});
+if (applyCall.isError) throw new Error('Packed MCP 0.2.24+ coral_apply_plan returned isError');
+const applyJson = JSON.parse(applyCall.content[0].text);
+if (!applyJson.ok || applyJson.status !== 'applied' || !applyJson.source.includes('audit process as "Audit" @ (')) {
+  throw new Error('Packed MCP 0.2.24+ coral_apply_plan spatial round-trip failed: ' + JSON.stringify(applyJson));
+}` : ''}` : `const unsupportedImport = await client.callTool({ name: 'coral_convert', arguments: { content: 'graph TD\\n A[Alpha] --> B[Beta]' } });
 if (!unsupportedImport.isError || !JSON.stringify(unsupportedImport).includes('mcp.coral028.writer.unavailable')) throw new Error('Packed MCP did not refuse unsupported import-to-Coral');`}` : `const source = 'service "API" as api\\ndatabase "Store" as store\\napi -> store';
 const valid = await client.callTool({ name: 'coral_validate', arguments: { content: source } });
 if (valid.isError || !JSON.stringify(valid).includes('2 nodes')) throw new Error('Packed historical MCP rejected its source generation');
@@ -581,7 +611,7 @@ ${isAtLeast0217 ? `{
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\\n');
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\\n');
     const listRes = await waitForId(2);
-    if (listRes.result?.tools?.length !== 7) throw new Error('coral-mcp bin did not list 7 tools: ' + JSON.stringify(listRes));
+    if (listRes.result?.tools?.length !== ${isAtLeast0224 ? 9 : 7}) throw new Error('coral-mcp bin did not list ${isAtLeast0224 ? 9 : 7} tools: ' + JSON.stringify(listRes));
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'coral_validate', arguments: { content: '@diagram architecture\\napi service\\n' } } }) + '\\n');
     const valRes = await waitForId(3);
     if (valRes.result?.isError) throw new Error('coral-mcp bin rejected valid Coral: ' + JSON.stringify(valRes));

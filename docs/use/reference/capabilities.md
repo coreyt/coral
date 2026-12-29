@@ -78,7 +78,7 @@ unsupported target operation refuses.
 | `package-render` | `@coral-viz/render` | DOM-free layout, SVG/HTML/ASCII rendering, `parrotfish`/`anemone`, verified Mermaid transpilation, and standalone `coral` CLI (`validate`, `render`, `convert`) |
 | `package-browser` | `@coral-viz/browser` | Coral-source ESM/IIFE/DOM/custom-element rendering |
 | `package-viz` | `@coral-viz/viz` | React 18/19 editing components and view helpers |
-| `package-mcp` | `@coral-viz/mcp-server` | Seven diagram, conversion, and conformance tools over MCP stdio (`coral-mcp`) |
+| `package-mcp` | `@coral-viz/mcp-server` | Nine diagram, conversion, plan-editing, and conformance tools over MCP stdio (`coral-mcp`) |
 | `package-tree-sitter` | `tree-sitter-coral` | Native syntax tooling for saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17`; no semantic validation |
 
 ## Platform claims

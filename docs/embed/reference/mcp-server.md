@@ -1,9 +1,9 @@
 # MCP server
 
-Use `@coral-viz/mcp-server` (`0.2.23`) over stdio to expose seven bounded Coral
-diagram, conversion, and conformance operations to an MCP client. For shell
-pipelines and CI scripts without MCP, use the standalone `coral` CLI shipped on
-`@coral-viz/render` (`npx -y --package=@coral-viz/render -- coral`).
+Use `@coral-viz/mcp-server` (`0.2.23`) over stdio to expose nine bounded Coral
+diagram, conversion, plan-editing, and conformance operations to an MCP client.
+For shell pipelines and CI scripts without MCP, use the standalone `coral` CLI
+shipped on `@coral-viz/render` (`npx -y --package=@coral-viz/render -- coral`).
 
 | Tool | Required input | Optional input and behavior |
 | --- | --- | --- |
@@ -14,6 +14,8 @@ pipelines and CI scripts without MCP, use the standalone `coral` CLI shipped on
 | `coral_render` | `content` | `options.format` (svg/html/txt/ascii), `direction`, `theme`, `style` (anemone/ane default, lowfi, hifi, parrotfish/pf), `compact`, cwd-jailed `outputPath`, opt-in `repair`, `nodeSpacing`, font settings, and `notation` |
 | `coral_explain` | `content` | `level`, `focus`; handles groups, `uml-class`, `uml-sequence` (including `lost`/`found`), `0.2.14`–`0.2.21` fields, GraphIR 4 JSON, notation headings, and distinct `detailed` output |
 | `coral_check_conformance` | `content` | `level`, `notificationLevel`; versioned bounded-profile findings |
+| `coral_plan_snapshot` | `source` | Optional `selection`, `limits` (max `200` nodes / `400` relations); pure source-in snapshot with deterministic source-bound token, `sha256-...` revision digest, capability, contract text, and JSON Schema |
+| `coral_apply_plan` | `source`, `expectedRevision`, `plan` | Optional `selection`, `limits`, `measureLayout`, `layoutOptions.direction`; pure source-in/out atomic `coral-plan/1` edit preserving untouched bytes, comments, pins, and routes |
 
 Layout and render settings above belong inside the `options` object. Render
 font options are `fontSettings`, `fontFamily`, `fontSize`, `fontWeight`, and
@@ -116,6 +118,34 @@ Full external ISO/UML/BPMN conformance is not claimed. Edition `0.2.8` UML State
 remains a partial character-only profile with unverified obligations; edition
 `0.2.17` adds visual rendering and a bounded `uml-state` U2 ruleset. The
 published 0.2.6 server had six tools; that is a historical contract.
+
+## Preservation-first plan editing
+
+`coral_plan_snapshot` and `coral_apply_plan` expose Coral's shared
+`@coral-viz/language/plan` mutation kernel over pure source-in / source-out MCP
+calls with zero filesystem writes or repository discovery:
+
+1. Call `coral_plan_snapshot` with `{ source }` (plus optional `selection` and
+   `limits` up to `200` nodes / `400` relations) to receive `snapshot` with a
+   deterministic token bound to source (and selection/limits), `revision`
+   (`sha256-<hex>`), `capability`, `contract`, and `schema`.
+2. Call `coral_apply_plan` with `{ source, expectedRevision, plan }` (plus
+   optional matching `selection` / `limits`, `measureLayout`, and
+   `layoutOptions.direction`). Stale revisions fail with `coral.plan.stale`
+   before parsing. Plans are capped at `65_536` UTF-8 response bytes; raw JSON
+   strings enforce strict JSON (rejecting duplicate keys, invalid UTF-8, and
+   forbidden control characters) and plain object plans reject `"__proto__"`,
+   `toJSON`, cycles, non-plain instances, accessors, sparse arrays, and
+   non-finite numbers. Spatial plans (`layout.*`) and `measureLayout: true` run
+   headless `previewGeometry` with `keepCanvas`; authored `layout [direction:
+   ...]` overrides `layoutOptions.direction`. `measureLayout: true` fails
+   closed with `coral.plan.spatial.measure` if measurement fails or is
+   unavailable.
+
+Domain refusals (stale revision, decode errors, non-plan responses, unsupported
+profiles, and atomic execution refusals) return `isError: false` with
+`{ ok: false, status: "refused", revision, refusal }` and omit any candidate
+`source`. `isError: true` is reserved for malformed MCP tool arguments.
 
 ## Responses and failures
 

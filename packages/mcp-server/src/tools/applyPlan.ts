@@ -1,0 +1,389 @@
+/** Pure source-in / source-out atomic `coral-plan/1` application tool. */
+import {
+  PLAN_LIMITS,
+  PlanDecodeError,
+  alignConnectors,
+  capturePlanSnapshot,
+  computeSourceDigest,
+  decodePlanResponse,
+  diffPlanDocuments,
+  executePlan,
+  executePlanWithGeometry,
+  preorder,
+} from '@coral-viz/language/plan';
+import { previewGeometry } from '@coral-viz/render/plan-runtime';
+import { z } from 'zod';
+import {
+  EntityIdSchema,
+  LimitsSchema,
+  deriveSnapshotToken,
+  jsonToolResponse,
+  limitsInputSchema,
+  planEnv,
+  selectionInputSchema,
+} from './planSnapshot.js';
+
+const MAX_PLAN_OBJECT_NODES = 4_096;
+const CANONICAL_ARRAY_INDEX_RE = /^(?:0|[1-9]\d*)$/;
+
+export const applyPlanTool = {
+  name: 'coral_apply_plan',
+  description:
+    'Validate and atomically apply a coral-plan/1 JSON edit plan to Coral source text using the shared byte-preserving mutation kernel without modifying files.',
+  inputSchema: {
+    type: 'object' as const,
+    properties: {
+      source: { type: 'string', description: 'Exact current Coral DSL source text' },
+      expectedRevision: {
+        type: 'string',
+        description: 'Required sha256-<hex> content digest from coral_plan_snapshot',
+      },
+      plan: {
+        oneOf: [{ type: 'string' }, { type: 'object' }],
+        description: 'coral-plan/1 response as a raw JSON string or plain JSON object',
+      },
+      selection: selectionInputSchema,
+      limits: limitsInputSchema,
+      measureLayout: {
+        type: 'boolean',
+        description:
+          'Measure pre-edit layout for keepCanvas preservation and post-edit layout via SVG layout even when no spatial operation is present (refuses with coral.plan.spatial.measure if measurement fails)',
+      },
+      layoutOptions: {
+        type: 'object',
+        additionalProperties: false,
+        description: 'Optional fallback layout direction for spatial measurement (overridden by authored layout [direction: ...])',
+        properties: {
+          direction: { type: 'string', enum: ['RIGHT', 'DOWN', 'LEFT', 'UP'], default: 'RIGHT' },
+        },
+      },
+    },
+    required: ['source', 'expectedRevision', 'plan'],
+    additionalProperties: false,
+  },
+};
+
+const ApplyPlanMetaSchema = z.object({
+  source: z.string(),
+  expectedRevision: z.string(),
+  plan: z.union([z.string(), z.literal(true)]),
+  selection: z.array(EntityIdSchema).optional(),
+  limits: LimitsSchema.optional(),
+  measureLayout: z.boolean().optional(),
+  layoutOptions: z.object({
+    direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).optional(),
+  }).strict().optional(),
+}).strict();
+
+type StrictSerializeResult =
+  | { readonly ok: true; readonly json: string }
+  | { readonly ok: false; readonly category: 'malformed' | 'resources'; readonly message: string };
+
+/**
+ * Validate and serialize an object-form `plan` without Zod stripping keys like
+ * `"__proto__"`. Rejects cycles, excessive nesting, non-plain objects,
+ * `toJSON` hooks, accessors, symbol keys, sparse arrays, non-JSON primitives,
+ * and non-finite numbers iteratively.
+ */
+function serializeStrictPlanObject(root: object): StrictSerializeResult {
+  type Frame =
+    | { readonly phase: 'enter'; readonly value: unknown; readonly depth: number; readonly path: string }
+    | { readonly phase: 'exit'; readonly ref: object };
+
+  const active = new WeakSet<object>();
+  const stack: Frame[] = [{ phase: 'enter', value: root, depth: 1, path: 'plan' }];
+  let visitedNodes = 0;
+
+  const malformed = (message: string): StrictSerializeResult => ({
+    ok: false,
+    category: 'malformed',
+    message,
+  });
+
+  while (stack.length > 0) {
+    const frame = stack.pop()!;
+    if (frame.phase === 'exit') {
+      active.delete(frame.ref);
+      continue;
+    }
+
+    const { value, depth, path } = frame;
+    if (value === null || typeof value === 'boolean' || typeof value === 'string') {
+      continue;
+    }
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) {
+        return malformed(`${path}: non-finite number is not permitted in JSON.`);
+      }
+      continue;
+    }
+    if (typeof value !== 'object') {
+      return malformed(`${path}: value of type "${typeof value}" is not permitted in JSON.`);
+    }
+
+    if (depth > PLAN_LIMITS.nesting) {
+      return {
+        ok: false,
+        category: 'resources',
+        message: `nesting deeper than ${PLAN_LIMITS.nesting}`,
+      };
+    }
+    if (++visitedNodes > MAX_PLAN_OBJECT_NODES) {
+      return {
+        ok: false,
+        category: 'resources',
+        message: `${path}: object graph exceeds maximum node count (${MAX_PLAN_OBJECT_NODES}).`,
+      };
+    }
+    if (active.has(value)) {
+      return malformed(`${path}: circular reference is not permitted in plan object.`);
+    }
+
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      return malformed(`${path}: symbol keys are not permitted in plan object.`);
+    }
+
+    const isArray = Array.isArray(value);
+    const proto = Object.getPrototypeOf(value);
+    if (isArray ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) {
+      return malformed(`${path}: non-plain object instances are not permitted in plan object.`);
+    }
+
+    const names = Object.getOwnPropertyNames(value);
+    active.add(value);
+    stack.push({ phase: 'exit', ref: value });
+
+    if (isArray) {
+      for (const key of names) {
+        if (key === '__proto__' || key === 'toJSON') {
+          return malformed(`${path}: forbidden property "${key}" in plan array.`);
+        }
+        if (key === 'length') continue;
+        if (!CANONICAL_ARRAY_INDEX_RE.test(key)) {
+          return malformed(`${path}: unexpected array property "${key}".`);
+        }
+        const index = Number(key);
+        if (!Number.isInteger(index) || index < 0 || index >= value.length) {
+          return malformed(`${path}: out-of-range array property "${key}".`);
+        }
+      }
+      for (let i = value.length - 1; i >= 0; i--) {
+        if (!Object.prototype.hasOwnProperty.call(value, i)) {
+          return malformed(`${path}[${i}]: sparse arrays are not permitted in plan object.`);
+        }
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+        if (!descriptor || descriptor.get !== undefined || descriptor.set !== undefined) {
+          return malformed(`${path}[${i}]: accessor properties are not permitted in plan object.`);
+        }
+        stack.push({ phase: 'enter', value: descriptor.value, depth: depth + 1, path: `${path}[${i}]` });
+      }
+    } else {
+      for (let i = names.length - 1; i >= 0; i--) {
+        const key = names[i]!;
+        if (key === '__proto__' || key === 'toJSON') {
+          return malformed(`${path}: forbidden property "${key}" in plan object.`);
+        }
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || descriptor.get !== undefined || descriptor.set !== undefined) {
+          return malformed(`${path}.${key}: accessor properties are not permitted in plan object.`);
+        }
+        stack.push({ phase: 'enter', value: descriptor.value, depth: depth + 1, path: `${path}.${key}` });
+      }
+    }
+  }
+
+  let json: string;
+  try {
+    json = JSON.stringify(root);
+  } catch (error) {
+    return malformed(error instanceof Error ? error.message : 'Plan object could not be serialized as JSON.');
+  }
+  if (typeof json !== 'string') {
+    return malformed('Plan object did not serialize to a JSON string.');
+  }
+  if (json.length > PLAN_LIMITS.responseBytes || Buffer.byteLength(json, 'utf8') > PLAN_LIMITS.responseBytes) {
+    return {
+      ok: false,
+      category: 'resources',
+      message: `response longer than ${PLAN_LIMITS.responseBytes} bytes`,
+    };
+  }
+  return { ok: true, json };
+}
+
+function refusePayload(
+  revision: string,
+  refusal: {
+    code: string;
+    category?: string;
+    message: string;
+    operation?: string;
+    refs?: readonly string[];
+  },
+) {
+  return jsonToolResponse({
+    ok: false as const,
+    status: 'refused' as const,
+    revision,
+    refusal: {
+      code: refusal.code,
+      ...(refusal.category !== undefined ? { category: refusal.category } : {}),
+      message: refusal.message,
+      ...(refusal.operation !== undefined ? { operation: refusal.operation } : {}),
+      ...(refusal.refs !== undefined ? { refs: [...refusal.refs] } : {}),
+    },
+  });
+}
+
+export async function handleApplyPlan(args: unknown) {
+  // Inspect raw `args.plan` BEFORE Zod parsing so Zod cannot silently strip `"__proto__"`.
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    throw new Error('Arguments must be an object.');
+  }
+  const hasPlan = Object.prototype.hasOwnProperty.call(args, 'plan');
+  const rawArgPlan = hasPlan ? (args as Record<string, unknown>).plan : undefined;
+  const isObjectPlan = rawArgPlan !== null && typeof rawArgPlan === 'object' && !Array.isArray(rawArgPlan);
+
+  const metaInput: Record<string, unknown> = Object.create(null);
+  for (const key of Object.keys(args)) {
+    metaInput[key] = key === 'plan' && isObjectPlan
+      ? true
+      : (args as Record<string, unknown>)[key];
+  }
+  const parsed = ApplyPlanMetaSchema.parse(metaInput);
+  const baseRevision = computeSourceDigest(parsed.source);
+
+  // Step 1: refuse stale revisions atomically before parsing or mutating.
+  if (baseRevision !== parsed.expectedRevision) {
+    return refusePayload(baseRevision, {
+      code: 'coral.plan.stale',
+      category: 'stale',
+      message: 'The diagram source changed since the expected revision; capture a new snapshot before applying a plan.',
+    });
+  }
+
+  let rawPlan: string;
+  if (typeof rawArgPlan === 'string') {
+    rawPlan = rawArgPlan;
+  } else {
+    const serialized = serializeStrictPlanObject(rawArgPlan as object);
+    if (!serialized.ok) {
+      return refusePayload(baseRevision, {
+        code: `coral.plan.decode.${serialized.category}`,
+        category: serialized.category,
+        message: serialized.message,
+      });
+    }
+    rawPlan = serialized.json;
+  }
+
+  // Step 2: bind deterministically to source bytes (plus optional selection/limits).
+  const snapshotToken = deriveSnapshotToken(parsed.source, parsed.selection, parsed.limits);
+  const captured = capturePlanSnapshot(planEnv, {
+    source: parsed.source,
+    requestId: 'mcp-apply-plan',
+    snapshotToken,
+    ...(parsed.selection !== undefined ? { selection: parsed.selection } : {}),
+    ...(parsed.limits !== undefined ? { limits: parsed.limits } : {}),
+  });
+  if (!captured.ok) {
+    return refusePayload(baseRevision, captured.refusal);
+  }
+  const { capture } = captured;
+
+  // Step 3: strictly decode and validate against the captured view and capability.
+  let decoded;
+  try {
+    decoded = decodePlanResponse(rawPlan, capture.view, capture.capability);
+  } catch (error) {
+    if (error instanceof PlanDecodeError) {
+      return refusePayload(capture.revision.sourceDigest, {
+        code: `coral.plan.decode.${error.category}`,
+        category: error.category,
+        message: error.message,
+      });
+    }
+    throw error;
+  }
+
+  // Step 4: non-plan responses never execute or mutate source.
+  if (decoded.kind !== 'plan') {
+    const detail = decoded.kind === 'no_change' ? decoded.message : decoded.question;
+    return refusePayload(capture.revision.sourceDigest, {
+      code: 'coral.plan.not-a-plan',
+      message: `A ${decoded.kind} response never executes: ${detail}`,
+    });
+  }
+
+  // Step 5: execute with previewGeometry for spatial or explicitly measured plans.
+  const hasSpatialOp = decoded.operations.some((op) => op.op.startsWith('layout.'));
+  let result;
+  if (parsed.measureLayout === true || hasSpatialOp) {
+    const direction = parsed.layoutOptions?.direction ?? 'RIGHT';
+    const measure = previewGeometry({ direction, svgOptions: {} });
+    let shown: Awaited<ReturnType<typeof measure>> | undefined;
+    if (capture.graph.interaction) {
+      if (parsed.measureLayout === true) {
+        return refusePayload(capture.revision.sourceDigest, {
+          code: 'coral.plan.spatial.measure',
+          message: 'Spatial layout measurement is unavailable for sequence interaction diagrams.',
+        });
+      }
+    } else {
+      try {
+        const candidate = await measure(capture.graph, capture.source);
+        const missing = preorder(capture.graph.nodes).find((node) => {
+          const rect = candidate.get(node.id);
+          return rect === undefined || ![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite);
+        });
+        if (missing) {
+          if (parsed.measureLayout === true) {
+            return refusePayload(capture.revision.sourceDigest, {
+              code: 'coral.plan.spatial.measure',
+              message: `${missing.id} has no finite measured geometry.`,
+            });
+          }
+        } else {
+          shown = candidate;
+        }
+      } catch (error) {
+        if (parsed.measureLayout === true) {
+          return refusePayload(capture.revision.sourceDigest, {
+            code: 'coral.plan.spatial.measure',
+            message: `The diagram could not be measured: ${error instanceof Error ? error.message : String(error)}`,
+          });
+        }
+        // Spatial execution emits deterministic measurement refusals when required.
+      }
+    }
+    result = await executePlanWithGeometry(planEnv, capture, decoded, measure, shown);
+  } else {
+    result = executePlan(planEnv, capture, decoded);
+  }
+
+  if (!result.ok) {
+    return refusePayload(capture.revision.sourceDigest, result.refusal);
+  }
+
+  // Step 6: emit compiled source, new revision digest, structural diff, and diagnostics.
+  const { execution } = result;
+  const changes = diffPlanDocuments(
+    capture.graph,
+    alignConnectors(capture, execution.graph, execution.renumbered, execution.removedEdges),
+  );
+  return jsonToolResponse({
+    ok: true as const,
+    status: 'applied' as const,
+    changed: execution.changed,
+    source: execution.source,
+    revision: execution.revision.sourceDigest,
+    baseRevision: capture.revision.sourceDigest,
+    changes,
+    allocations: execution.allocations,
+    renumbered: execution.renumbered,
+    removedEdges: [...execution.removedEdges],
+    moved: execution.moved ?? [],
+    anchored: execution.anchored ?? [],
+    warnings: execution.layoutDiagnostics ?? [],
+  });
+}

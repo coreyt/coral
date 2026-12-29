@@ -190,7 +190,7 @@ test('documented public subpaths and package files match manifests', async () =>
   }
 });
 
-test('the MCP reference describes all seven current bounded contracts', async () => {
+test('the MCP reference describes all nine current bounded contracts', async () => {
   const server = await read('packages/mcp-server/src/server.ts');
   const guide = await read('docs/embed/reference/mcp-server.md');
   const readme = await read('packages/mcp-server/README.md');
@@ -198,13 +198,15 @@ test('the MCP reference describes all seven current bounded contracts', async ()
   const tools = [
     'coral_generate', 'coral_validate', 'coral_convert',
     'coral_layout', 'coral_render', 'coral_explain', 'coral_check_conformance',
+    'coral_plan_snapshot', 'coral_apply_plan',
   ];
   for (const name of tools) {
     assert.ok(server.includes(`case '${name}'`));
     assert.ok(guide.includes(name), `MCP guide missing ${name}`);
+    assert.ok(readme.includes(name), `MCP README missing ${name}`);
   }
   for (const source of [guide, readme]) {
-    assert.match(source, /[Ss]even/);
+    assert.match(source, /[Nn]ine/);
     assert.match(source, /full.*schema and catalog verification/);
     assert.match(source, /transpileAndVerifyMermaidToCoral/);
     assert.match(source, /mermaid\.diagram\.unsupported/);

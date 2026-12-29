@@ -2,8 +2,8 @@
 
 ## Coral 0.2.23
 
-Seven bounded Coral diagram, conversion, and conformance tools over MCP stdio.
-Run directly from npm without a local project install:
+Nine bounded Coral diagram, conversion, plan-editing, and conformance tools
+over MCP stdio. Run directly from npm without a local project install:
 
 ```sh
 npx -y @coral-viz/mcp-server
@@ -23,10 +23,30 @@ npx --no-install coral-mcp
 ```
 
 The server exposes `coral_generate`, `coral_validate`, `coral_convert`,
-`coral_layout`, `coral_render`, `coral_explain`, and `coral_check_conformance`.
-Documents are returned in `content[].text`; structured content is metadata.
-Tools use distinct validation and error envelopes, so clients must check
-`isError` as well as transport failures.
+`coral_layout`, `coral_render`, `coral_explain`, `coral_check_conformance`,
+`coral_plan_snapshot`, and `coral_apply_plan`. Documents are returned in
+`content[].text`; structured content is metadata. Tools use distinct validation
+and error envelopes, so clients must check `isError` as well as transport
+failures.
+
+`coral_plan_snapshot` and `coral_apply_plan` are pure source-in / source-out
+tools over the shared `@coral-viz/language/plan` mutation kernel (no filesystem
+writes or repository discovery). `coral_plan_snapshot` captures a `coral-plan/1`
+snapshot with a deterministic source-bound token, `sha256-...` revision digest,
+capability metadata, contract text, and JSON Schema (default bounds: `200` nodes
+and `400` relations; pass `selection` and `limits` on both tools for partial
+snapshots). `coral_apply_plan` verifies `expectedRevision` before parsing,
+strictly validates raw JSON strings (rejecting duplicate keys, invalid UTF-8,
+and control characters) as well as plain JSON objects (rejecting `"__proto__"`,
+`toJSON`, cycles, non-plain instances, accessors, and non-finite numbers) up to
+`65_536` response bytes, and applies edits atomically while keeping untouched
+bytes, comments, pins, and `route edge` blocks intact. Spatial (`layout.*`) and
+`measureLayout: true` calls run `previewGeometry` with `keepCanvas`; authored
+`layout [direction: ...]` overrides `layoutOptions.direction`. Stale revisions,
+decode errors, non-plan responses, and atomic execution refusals return
+`isError: false` with `{ ok: false, status: "refused", revision, refusal }` and
+zero mutated source; `isError: true` is reserved for malformed MCP tool
+arguments.
 
 `coral_check_conformance` uses the saved `@conformanceLevel` (default `typical`)
 for Coral source; `level` (`none`, `typical`, `strict`) overrides only that

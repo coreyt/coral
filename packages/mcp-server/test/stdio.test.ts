@@ -36,7 +36,7 @@ describe('built MCP server', () => {
     expect(child.stderr).toContain('Coral MCP Server running on stdio');
   });
 
-  it('serves all seven tools over real stdio JSON-RPC including 0.2.21 features', ({ skip }) => {
+  it('serves all nine tools over real stdio JSON-RPC including 0.2.21 features', ({ skip }) => {
     const entry = fileURLToPath(new URL('../dist/index.js', import.meta.url));
     const state0221 = [
       '@diagram uml-state',
@@ -98,6 +98,15 @@ describe('built MCP server', () => {
           },
         },
       }),
+      rpcLine({
+        jsonrpc: '2.0',
+        id: 10,
+        method: 'tools/call',
+        params: {
+          name: 'coral_plan_snapshot',
+          arguments: { source: state0221 },
+        },
+      }),
     ].join('');
 
     const child = spawnSync(process.execPath, [entry], {
@@ -117,11 +126,13 @@ describe('built MCP server', () => {
     const byId = new Map(messages.filter((m) => typeof m.id === 'number').map((m) => [m.id!, m]));
     expect(byId.get(1)?.error).toBeUndefined();
     const tools = (byId.get(2)?.result?.tools as Array<{ name: string }>).map((t) => t.name);
+    expect(tools).toHaveLength(9);
     expect(tools).toEqual(expect.arrayContaining([
       'coral_generate', 'coral_validate', 'coral_convert',
       'coral_layout', 'coral_render', 'coral_explain', 'coral_check_conformance',
+      'coral_plan_snapshot', 'coral_apply_plan',
     ]));
-    for (const id of [3, 4, 5, 6, 7, 8, 9]) {
+    for (const id of [3, 4, 5, 6, 7, 8, 9, 10]) {
       const res = byId.get(id)?.result;
       expect(res, `rpc id=${id}`).toBeDefined();
       expect(res?.isError, `rpc id=${id}: ${JSON.stringify(res)}`).toBeFalsy();
@@ -131,5 +142,62 @@ describe('built MCP server', () => {
     expect(JSON.stringify(byId.get(7)?.result)).toContain('<svg');
     expect(JSON.stringify(byId.get(8)?.result)).toContain('"4.0.0"');
     expect(JSON.stringify(byId.get(9)?.result)).toContain('@diagram infrastructure');
+    expect(byId.get(10)?.result?.structuredContent).toMatchObject({ ok: true, status: 'ready' });
+
+    const snap = byId.get(10)!.result!.structuredContent as {
+      revision: string;
+      snapshot: { snapshot: string };
+    };
+    const applyRequests = [
+      rpcLine({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          clientInfo: { name: 'slice30-apply-test', version: '1.0.0' },
+        },
+      }),
+      rpcLine({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+      rpcLine({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'coral_apply_plan',
+          arguments: {
+            source: state0221,
+            expectedRevision: snap.revision,
+            plan: {
+              protocol: 'coral-plan/1',
+              snapshot: snap.snapshot.snapshot,
+              kind: 'plan',
+              operations: [
+                { id: 'o1', op: 'entity.label.set', target: { existing: 'n3' }, value: 'Running' },
+              ],
+            },
+          },
+        },
+      }),
+    ].join('');
+    const applyChild = spawnSync(process.execPath, [entry], {
+      input: applyRequests,
+      encoding: 'utf8',
+      maxBuffer: 20 * 1024 * 1024,
+    });
+    if ((applyChild.error as NodeJS.ErrnoException | undefined)?.code === 'EPERM') {
+      skip('The local sandbox blocks child processes; CI executes this test.');
+    }
+    expect(applyChild.status, applyChild.stderr).toBe(0);
+    const applyMessages = applyChild.stdout
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { id?: number; result?: Record<string, unknown> });
+    const applyReply = applyMessages.find((m) => m.id === 2)?.result;
+    expect(applyReply?.isError).toBe(false);
+    expect(applyReply?.structuredContent).toMatchObject({ ok: true, status: 'applied' });
+    expect((applyReply?.structuredContent as { source: string }).source).toContain('Run state as "Running"');
   });
 });

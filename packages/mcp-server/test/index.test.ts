@@ -6,6 +6,8 @@ import { explainTool } from '../src/tools/explain.js';
 import { layoutTool } from '../src/tools/layout.js';
 import { renderTool } from '../src/tools/render.js';
 import { conformanceTool } from '../src/tools/conformance.js';
+import { planSnapshotTool } from '../src/tools/planSnapshot.js';
+import { applyPlanTool } from '../src/tools/applyPlan.js';
 
 /**
  * The tool surface the server advertises - R-030.
@@ -14,16 +16,28 @@ import { conformanceTool } from '../src/tools/conformance.js';
  * asserted, not assumed.
  */
 
-const tools = [generateTool, validateTool, conformanceTool, convertTool, explainTool, layoutTool, renderTool];
+const tools = [
+  generateTool,
+  validateTool,
+  conformanceTool,
+  convertTool,
+  explainTool,
+  layoutTool,
+  renderTool,
+  planSnapshotTool,
+  applyPlanTool,
+];
 
 describe('MCP tool surface', () => {
   it('advertises exactly the general diagram tools', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'coral_apply_plan',
       'coral_check_conformance',
       'coral_convert',
       'coral_explain',
       'coral_generate',
       'coral_layout',
+      'coral_plan_snapshot',
       'coral_render',
       'coral_validate',
     ]);
@@ -34,12 +48,12 @@ describe('MCP tool surface', () => {
     expect(names).not.toMatch(/codebase|repository[_-]?(index|search)/i);
   });
 
-  it('gives every tool a description and an object schema with content or description input', () => {
+  it('gives every tool a description and an object schema with content, description, or source input', () => {
     for (const tool of tools) {
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.inputSchema.type).toBe('object');
       const props = Object.keys(tool.inputSchema.properties);
-      expect(props.some((p) => p === 'content' || p === 'description')).toBe(true);
+      expect(props.some((p) => p === 'content' || p === 'description' || p === 'source')).toBe(true);
     }
   });
 
