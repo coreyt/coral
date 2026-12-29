@@ -445,4 +445,38 @@ describe('useEditorController bidirectional navigation', () => {
     expect(result.current.sequence?.revealTarget).toMatchObject({ kind: 'operand', id: 'inner-operand-2' });
     expect(result.current.editor.dsl).toBe(pureAltSource);
   });
+
+  it('reveals lost and found messages in uml-sequence diagrams via Show in Diagram', async () => {
+    const lostFoundSource = [
+      '@diagram uml-sequence',
+      '@coralVersion "0.2.24"',
+      'a participant as "Alice"',
+      'a -> * as "Dropped"',
+      '* -> a as "External"',
+    ].join('\n');
+    const { result } = renderHook(() => useEditorController());
+    await waitFor(() => expect(result.current.canvas.nodes.length).toBeGreaterThan(0));
+
+    act(() => {
+      result.current.editor.onDslChange(lostFoundSource);
+    });
+    await waitFor(() => expect(result.current.sequence).not.toBeNull());
+    await waitFor(() => expect(
+      (result.current.sequence?.graph as { sourceTimeline028?: { messages?: { id: string }[] } })
+        ?.sourceTimeline028?.messages?.length,
+    ).toBe(2));
+
+    act(() => {
+      result.current.editor.onShowInDiagram?.(lostFoundSource.indexOf('a -> *'));
+    });
+    expect(result.current.sequence?.selected).toEqual({ kind: 'message', id: 'edge-1' });
+    expect(result.current.sequence?.revealTarget).toMatchObject({ kind: 'message', id: 'edge-1' });
+
+    act(() => {
+      result.current.editor.onShowInDiagram?.(lostFoundSource.indexOf('* -> a'));
+    });
+    expect(result.current.sequence?.selected).toEqual({ kind: 'message', id: 'edge-2' });
+    expect(result.current.sequence?.revealTarget).toMatchObject({ kind: 'message', id: 'edge-2' });
+    expect(result.current.editor.dsl).toBe(lostFoundSource);
+  });
 });

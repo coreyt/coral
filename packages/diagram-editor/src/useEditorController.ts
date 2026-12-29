@@ -7745,6 +7745,7 @@ export function useEditorController() {
           fragments: readonly { id: string; operands: readonly { id: string }[] }[];
         };
         sourceTimeline028?: {
+          messages?: readonly { id: string }[];
           activations?: readonly { id: string }[];
           notes?: readonly { id: string }[];
           fragments?: readonly { id: string; operands: readonly { id: string }[] }[];
@@ -7758,6 +7759,7 @@ export function useEditorController() {
         ? seqDisplay.nodes.some((node) => node.id === id)
         : sequenceKind === 'message'
           ? seqDisplay.edges.some((edge) => edge.id === id)
+            || Boolean(timeline?.messages?.some((item) => item.id === id))
           : sequenceKind === 'activation'
             ? Boolean(seqDisplay.interaction?.activations?.some((item) => item.id === id)
               || timeline?.activations?.some((item) => item.id === id))

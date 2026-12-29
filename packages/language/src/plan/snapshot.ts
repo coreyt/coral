@@ -12,6 +12,7 @@ import type {
   PlanSourceNode,
 } from './env.js';
 import { PLAN_IDENTIFIER, PLAN_LIMITS } from './registry.js';
+import { toAuthoredRelationType } from './sourceOwnedEdits.js';
 
 export type { PlanRefusal } from './env.js';
 
@@ -236,6 +237,8 @@ function buildView(env: PlanKernelEnv, capture: CaptureBase, capabilityId: strin
   });
   const endpoint = (end: PlanSourceEdge['first']): SnapshotEndpoint => ({ node: nodeRef(end.node), ...(end.port ? { port: end.port } : {}) });
   const coverage: Coverage = focus ? 'partial' : 'complete';
+  const notationId = graph.catalog.id
+    || (graph.profile.kind ? `${graph.profile.id}-${graph.profile.kind}` : graph.profile.id);
   return {
     snapshot: capture.token,
     profile: graph.profile.id,
@@ -246,7 +249,7 @@ function buildView(env: PlanKernelEnv, capture: CaptureBase, capabilityId: strin
     nodes,
     relations: edges.map(edge => ({
       ref: refOf.get(`relation:${edge.id}`)!,
-      type: edge.type ?? defaultRelationType,
+      type: edge.type !== undefined ? toAuthoredRelationType(notationId, edge.type) : defaultRelationType,
       first: endpoint(edge.first),
       second: endpoint(edge.second),
       direction: edge.direction,

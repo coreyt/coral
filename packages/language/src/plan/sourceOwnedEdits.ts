@@ -6,6 +6,7 @@
  * reprinting -> reparse and assert `canonicalJson(after) === canonicalJson(expected)`.
  */
 import {
+  CAMEL_RELATION_MAP_0214,
   isContainerKind028,
   setCandidateLabel,
   type CandidateEdgeSyntax,
@@ -26,6 +27,33 @@ import type {
   PlanSourceNode,
   PlanUserSymbol,
 } from './env.js';
+
+/** Map an authored relation token to its projected GraphIR edge `type`. */
+export function toProjectedRelationType(
+  notationId: string | undefined,
+  token: string,
+  admits0214: boolean,
+): string {
+  const mapped = admits0214 && notationId
+    ? CAMEL_RELATION_MAP_0214[notationId]?.[token]
+    : undefined;
+  if (mapped) return mapped;
+  if (notationId === 'data-engineering' && token === 'batchFlow') return 'batch-flow';
+  return token;
+}
+
+/** Map a projected GraphIR edge `type` back to its authored camelCase token when defined. */
+export function toAuthoredRelationType(
+  notationId: string | undefined,
+  projectedType: string,
+): string {
+  const map = notationId ? CAMEL_RELATION_MAP_0214[notationId] : undefined;
+  if (!map) return projectedType;
+  for (const [authored, projected] of Object.entries(map)) {
+    if (projected === projectedType) return authored;
+  }
+  return projectedType;
+}
 
 /** Match edge statements that produce graph edges (excluding sequence `*` lost/found entries). */
 export function isGraphEdgeStatement(item: { readonly kind: string }): item is CandidateEdgeSyntax {
@@ -1170,11 +1198,18 @@ export function appendSourceOwnedEdge(env: PlanKernelEnv, source: string, input:
   if (portCheck && portCheck.code !== 'coral.port.connections.exceeded') {
     throw new Error(`coral.editor.source-edge.invalid: the new connector has an invalid semantic-port reference (${portCheck.code}: ${portCheck.message})`);
   }
+  const parsedBefore = env.runtime.parseDocument(source);
+  const effectiveVersion = parsedBefore.header.header?.effectiveCoralVersion ?? parsedBefore.header.effectiveCoralVersion;
+  const admits0214 = effectiveVersion !== undefined && editionAdmits0214(effectiveVersion);
+  const notationId = before.graph.catalog.id
+    || (before.graph.profile.kind ? `${before.graph.profile.id}-${before.graph.profile.kind}` : before.graph.profile.id);
   const { edges: nextEdges, interaction: nextInteraction, ...nextRest } = after.graph;
   if (canonicalJson(nextRest) !== canonicalJson(priorRest) ||
     canonicalJson(nextEdges.filter((_, index) => index !== insertAtIndex)) !== canonicalJson(priorEdges) ||
     (input.id !== undefined && inserted?.id !== input.id) ||
-    (input.type !== undefined && inserted?.type !== input.type) ||
+    (input.type !== undefined
+      ? inserted?.type !== toProjectedRelationType(notationId, input.type, admits0214)
+      : (notationId === 'uml-state' && inserted?.type !== 'transition')) ||
     inserted?.first.node !== input.sourceId ||
     inserted?.first.port !== sourcePortId ||
     inserted?.second.node !== input.targetId ||

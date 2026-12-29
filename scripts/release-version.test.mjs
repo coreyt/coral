@@ -116,6 +116,26 @@ test('the complete workspace is an atomic 0.2.24 release candidate', async () =>
     RELEASE,
     'action.yml inputs.coral-version.default',
   );
+  const examplePublishManifest = JSON.parse(
+    await readFile('examples/repo-publishing/diagrams/coral-manifest.json', 'utf8'),
+  );
+  assert.equal(
+    examplePublishManifest.coralVersion,
+    RELEASE,
+    'examples/repo-publishing/diagrams/coral-manifest.json coralVersion',
+  );
+  const examplePublishReadme = await readFile('examples/repo-publishing/README.md', 'utf8');
+  const readmePins = [...examplePublishReadme.matchAll(/@coral-viz\/render@(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  assert.equal(readmePins.length, 2, 'examples/repo-publishing/README.md render pins');
+  for (const pin of readmePins) {
+    assert.equal(pin, RELEASE, 'examples/repo-publishing/README.md @coral-viz/render version');
+  }
+  const examplePublishWorkflow = parseYaml(
+    await readFile('examples/repo-publishing/workflows/coral-diagrams.yml', 'utf8'),
+  );
+  const publishStep = examplePublishWorkflow?.jobs?.['check-diagrams']?.steps?.[1];
+  assert.equal(publishStep?.uses, `coreyt/coral@v${RELEASE}`, 'examples/repo-publishing workflow action ref');
+  assert.equal(publishStep?.with?.['coral-version'], RELEASE, 'examples/repo-publishing workflow coral-version');
   assert.equal(
     validateCoralVersion(undefined),
     RELEASE,

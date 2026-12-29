@@ -146,7 +146,7 @@ const successorValidatorModule = successorBinding.validatorModule;
 
 // Rolldown reports native ids; compare them with POSIX separators.
 const posix = (id) => id?.replaceAll('\\', '/');
-const stripQuery = (id) => id?.replace(/^\/\/\?\//, '').replace(/[?#].*$/, '');
+const stripQuery = (id) => id?.replace(/^(?:\/\/|\\\\)\?(?:\/|\\)/, '').replace(/[?#].*$/, '');
 const normPath = (id) => {
   if (!id) return id;
   const p = stripQuery(posix(id));
@@ -204,7 +204,7 @@ function createRewritesPlugin(mode) {
       if (source === '../schemas/graph-ir.schema.json' && imp?.endsWith('/@graph-ir/core/dist/validation/ir-validator.js')) return SCHEMA_STUB;
       if (source === './generated-fonts.js' && impNorm === fontsModuleNorm) return reducedFontModule;
       if (importer && !importer.startsWith('\0') && source.startsWith('.') &&
-        normPath(resolve(dirname(stripQuery(importer)), stripQuery(source))) === didYouMeanModuleNorm) {
+        normPath(resolve(dirname(posix(stripQuery(importer))), posix(stripQuery(source)))) === didYouMeanModuleNorm) {
         return { id: DID_YOU_MEAN_STUB, moduleSideEffects: false };
       }
 

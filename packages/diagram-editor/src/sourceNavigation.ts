@@ -637,6 +637,16 @@ function indexCoral028(source: string): IndexedEntry[] | null {
         if (closeParen >= rawEnd && closeParen < lineEnd && /^(?:\s*\(\s*\)|[^()]*\))$/.test(source.slice(rawEnd, closeParen + 1))) {
           end = closeParen + 1;
         }
+      } else if (
+        (stmt.kind === 'attribute' && stmt.modifiers?.length)
+        || (stmt.kind === 'operation' && stmt.modifiers?.length)
+        || (stmt.kind === 'erd-column' && stmt.flags.length)
+      ) {
+        const lineEnd = lineIndex.ends[lineNumberAtOffset(lineIndex, start) - 1] ?? source.length;
+        const closeBracket = source.indexOf(']', rawEnd);
+        if (closeBracket >= rawEnd && closeBracket < lineEnd && /^[^[\]]*\]/.test(source.slice(rawEnd, closeBracket + 1))) {
+          end = closeBracket + 1;
+        }
       }
       const range = toRange(lineIndex, source.length, start, end, { kind: 'node', id: ownerId }, nodeLabels.get(ownerId) ?? ownerId);
       entries.push({ range, headerLine: range.line });

@@ -3,6 +3,7 @@ import { CAMEL_RELATION_MAP_0214, HEADER_MANIFEST_028 } from '@coral-viz/languag
 import {
   FLOWCHART_PLAN_V1,
   alignConnectors,
+  appendSourceOwnedEdge,
   capturePlanSnapshot,
   computeSourceDigest,
   decodePlanResponse,
@@ -397,5 +398,259 @@ describe('@coral-viz/render/plan-runtime', () => {
       expect(edExec.execution.source).toContain(`@coralVersion "${edition}"`);
       expect(parseInstalledDocument028(edExec.execution.source).header.effectiveCoralVersion).toBe(edition);
     }
+  });
+
+  it('round-trips node.add and edge.add across all 13 notations with camelCase relations and uml-state default transition', () => {
+    const env = createInstalledPlanRuntime();
+    const cases: ReadonlyArray<{
+      notation: string;
+      initialSource: string;
+      nodeType: string;
+      edges: ReadonlyArray<{ as: string; type: string; expectedProjected?: string; expectedSnapshot: string }>;
+    }> = [
+      {
+        notation: 'block',
+        initialSource: '@diagram block\n@coralVersion "0.2.24"\na block as "A"\n',
+        nodeType: 'box',
+        edges: [{ as: 'e', type: 'flow', expectedSnapshot: 'flow' }],
+      },
+      {
+        notation: 'flowchart',
+        initialSource: '@diagram flowchart\n@coralVersion "0.2.24"\na process as "A"\n',
+        nodeType: 'process',
+        edges: [
+          { as: 'e1', type: 'flow', expectedSnapshot: 'flow' },
+          { as: 'e2', type: 'annotation', expectedProjected: 'annotation', expectedSnapshot: 'annotation' },
+        ],
+      },
+      {
+        notation: 'architecture',
+        initialSource: '@diagram architecture\n@coralVersion "0.2.24"\na service as "A"\n',
+        nodeType: 'database',
+        edges: [{ as: 'e', type: 'writes', expectedProjected: 'writes', expectedSnapshot: 'writes' }],
+      },
+      {
+        notation: 'infrastructure',
+        initialSource: '@diagram infrastructure\n@coralVersion "0.2.24"\na vpc as "A"\n',
+        nodeType: 'compute',
+        edges: [{ as: 'e', type: 'network', expectedSnapshot: 'network' }],
+      },
+      {
+        notation: 'bpmn',
+        initialSource: '@diagram bpmn\n@coralVersion "0.2.24"\na task as "A"\n',
+        nodeType: 'task',
+        edges: [{ as: 'e', type: 'sequence', expectedSnapshot: 'sequence' }],
+      },
+      {
+        notation: 'erd',
+        initialSource: '@diagram erd\n@coralVersion "0.2.24"\nuser entity as "User"\n',
+        nodeType: 'entity',
+        edges: [{ as: 'e', type: 'nonIdentifying', expectedProjected: 'nonIdentifying', expectedSnapshot: 'nonIdentifying' }],
+      },
+      {
+        notation: 'code',
+        initialSource: '@diagram code\n@coralVersion "0.2.24"\na module as "A"\n',
+        nodeType: 'function',
+        edges: [{ as: 'e', type: 'calls', expectedProjected: 'calls', expectedSnapshot: 'calls' }],
+      },
+      {
+        notation: 'aiml',
+        initialSource: '@diagram aiml\n@coralVersion "0.2.24"\nagent agent as "Agent"\nagent -> agent [dataFlow]\n',
+        nodeType: 'tool',
+        edges: [
+          { as: 'e1', type: 'dataFlow', expectedSnapshot: 'dataFlow' },
+          { as: 'e2', type: 'toolUse', expectedProjected: 'tool-use', expectedSnapshot: 'toolUse' },
+        ],
+      },
+      {
+        notation: 'data-engineering',
+        initialSource: '@diagram data-engineering\n@coralVersion "0.2.24"\nsrc source as "Src"\nsrc -> src [batchFlow]\n',
+        nodeType: 'sink',
+        edges: [
+          { as: 'e1', type: 'batchFlow', expectedSnapshot: 'batchFlow' },
+          { as: 'e2', type: 'streamFlow', expectedProjected: 'stream-flow', expectedSnapshot: 'streamFlow' },
+        ],
+      },
+      {
+        notation: 'sketch',
+        initialSource: '@diagram sketch\n@coralVersion "0.2.24"\na box as "A"\n',
+        nodeType: 'step',
+        edges: [{ as: 'e', type: 'flow', expectedSnapshot: 'flow' }],
+      },
+      {
+        notation: 'uml-class',
+        initialSource: '@diagram uml-class\n@coralVersion "0.2.24"\nOrder class as "Order"\n',
+        nodeType: 'class',
+        edges: [{ as: 'e', type: 'composition', expectedProjected: 'composition', expectedSnapshot: 'composition' }],
+      },
+      {
+        notation: 'uml-state',
+        initialSource: '@diagram uml-state\n@coralVersion "0.2.24"\nidle state as "Idle"\n',
+        nodeType: 'state',
+        edges: [
+          { as: 'e1', type: 'transition', expectedProjected: 'transition', expectedSnapshot: 'transition' },
+          { as: 'e2', type: 'annotation', expectedProjected: 'annotation', expectedSnapshot: 'annotation' },
+        ],
+      },
+    ];
+
+    expect(cases.map((c) => c.notation).concat('uml-sequence').sort())
+      .toEqual(notationRegistry.getAll().map((n) => n.id).sort());
+
+    for (const item of cases) {
+      const cap = capturePlanSnapshot(env, { source: item.initialSource, requestId: `rt-${item.notation}` });
+      expect(cap.ok, item.notation).toBe(true);
+      if (!cap.ok) continue;
+      for (const rel of cap.capture.view.relations) {
+        expect(Object.keys(cap.capture.capability.relationTypes), `${item.notation} initial relation ${rel.type}`)
+          .toContain(rel.type);
+      }
+      const plan = decodePlanResponse(JSON.stringify({
+        protocol: 'coral-plan/1',
+        snapshot: cap.capture.token,
+        kind: 'plan',
+        operations: [
+          { id: 'n', op: 'node.add', as: 'added', parent: null, type: item.nodeType, label: 'Added' },
+          ...item.edges.map((edge, idx) => ({
+            id: `e${idx}`,
+            op: 'edge.add',
+            as: edge.as,
+            type: edge.type,
+            first: { node: { existing: 'n1' } },
+            second: { node: { new: 'added' } },
+            direction: 'first-to-second',
+          })),
+        ],
+      }), cap.capture.view, cap.capture.capability);
+      const exec = executePlan(env, cap.capture, plan);
+      expect(exec.ok, `${item.notation}: ${exec.ok ? '' : `${exec.refusal.code}: ${exec.refusal.message}`}`).toBe(true);
+      if (!exec.ok) continue;
+
+      const afterCap = capturePlanSnapshot(env, { source: exec.execution.source, requestId: `rt-after-${item.notation}` });
+      expect(afterCap.ok, `${item.notation} after`).toBe(true);
+      if (!afterCap.ok) continue;
+      const addedEdges = afterCap.capture.view.relations.slice(cap.capture.view.relations.length);
+      expect(addedEdges.map((r) => r.type), `${item.notation} snapshot relation types`)
+        .toEqual(item.edges.map((e) => e.expectedSnapshot));
+      for (const rel of afterCap.capture.view.relations) {
+        expect(Object.keys(afterCap.capture.capability.relationTypes), `${item.notation} after relation ${rel.type}`)
+          .toContain(rel.type);
+      }
+      for (let i = 0; i < item.edges.length; i++) {
+        const expectedProjected = item.edges[i]!.expectedProjected;
+        const graphEdge = exec.execution.graph.edges[cap.capture.graph.edges.length + i]!;
+        if (expectedProjected !== undefined) {
+          expect(graphEdge.type, `${item.notation} projected edge ${i}`).toBe(expectedProjected);
+        }
+      }
+    }
+
+    // uml-sequence stays label-only in 0.2.24.
+    const seqCap = capturePlanSnapshot(env, {
+      source: '@diagram uml-sequence\n@coralVersion "0.2.24"\na participant as "Alice"\nb participant as "Bob"\na -#> b as "Ping"\n',
+      requestId: 'rt-uml-sequence',
+    });
+    expect(seqCap.ok).toBe(true);
+    if (seqCap.ok) {
+      expect(seqCap.capture.capability.operations).toEqual(['entity.label.set']);
+      const seqPlan = decodePlanResponse(JSON.stringify({
+        protocol: 'coral-plan/1',
+        snapshot: seqCap.capture.token,
+        kind: 'plan',
+        operations: [{ id: 'l1', op: 'entity.label.set', target: { existing: 'n1' }, value: 'Alicia' }],
+      }), seqCap.capture.view, seqCap.capture.capability);
+      const seqExec = executePlan(env, seqCap.capture, seqPlan);
+      expect(seqExec.ok).toBe(true);
+      if (seqExec.ok) expect(seqExec.execution.source).toContain('a participant as "Alicia"');
+    }
+
+    // Direct appendSourceOwnedEdge handles omitted type on uml-state (projected as transition)
+    // and camelCase tokens on aiml/data-engineering.
+    const stateEdited = appendSourceOwnedEdge(
+      env,
+      '@diagram uml-state\n@coralVersion "0.2.24"\nidle state\ndone state\n',
+      { sourceId: 'idle', targetId: 'done', sourceHandle: null, targetHandle: null },
+    );
+    expect(stateEdited).toContain('idle -> done');
+    const aimlEdited = appendSourceOwnedEdge(
+      env,
+      '@diagram aiml\n@coralVersion "0.2.24"\na agent\nt tool\n',
+      { sourceId: 'a', targetId: 't', sourceHandle: null, targetHandle: null, type: 'toolUse' },
+    );
+    expect(aimlEdited).toContain('a -> t [toolUse]');
+    const deEdited = appendSourceOwnedEdge(
+      env,
+      '@diagram data-engineering\n@coralVersion "0.2.24"\ns source\nk sink\n',
+      { sourceId: 's', targetId: 'k', sourceHandle: null, targetHandle: null, type: 'streamFlow' },
+    );
+    expect(deEdited).toContain('s -> k [streamFlow]');
+  });
+
+  it('skips surviving explicit edge-N IDs when allocating edge.add ordinals', () => {
+    const baseEnv = createInstalledPlanRuntime();
+    const source = [
+      '@diagram flowchart',
+      '@coralVersion "0.2.24"',
+      'a process as "A"',
+      'b process as "B"',
+      'c process as "C"',
+      'a -> b',
+      'explicitSecond = b -> c',
+      '',
+    ].join('\n');
+    const renameExplicit = (graph: typeof baseCap.capture.graph) => {
+      const hasSynthetic = graph.edges.some((edge) => edge.id === 'explicitSecond');
+      if (!hasSynthetic) return graph;
+      const used = new Set(['edge-2']);
+      let ordinal = 0;
+      const nextId = (): string => {
+        let candidate: string;
+        do { candidate = `edge-${++ordinal}`; } while (used.has(candidate));
+        used.add(candidate);
+        return candidate;
+      };
+      return {
+        ...graph,
+        edges: graph.edges.map((edge) => (
+          edge.id === 'explicitSecond' ? { ...edge, id: 'edge-2' } : { ...edge, id: nextId() }
+        )),
+      };
+    };
+    const baseCap = capturePlanSnapshot(baseEnv, { source, requestId: 'edge-ordinal-base' });
+    expect(baseCap.ok).toBe(true);
+    if (!baseCap.ok) return;
+    const env = {
+      ...baseEnv,
+      runtime: {
+        ...baseEnv.runtime,
+        projectSource(input: Parameters<typeof baseEnv.runtime.projectSource>[0]) {
+          const result = baseEnv.runtime.projectSource(input);
+          if (!result.graph) return result;
+          return { ...result, graph: renameExplicit(result.graph) };
+        },
+      },
+    };
+    const cap = capturePlanSnapshot(env, { source, requestId: 'edge-ordinal' });
+    expect(cap.ok).toBe(true);
+    if (!cap.ok) return;
+    const plan = decodePlanResponse(JSON.stringify({
+      protocol: 'coral-plan/1',
+      snapshot: cap.capture.token,
+      kind: 'plan',
+      operations: [{
+        id: 'o1',
+        op: 'edge.add',
+        as: 'addedEdge',
+        type: 'flow',
+        first: { node: { existing: 'n1' } },
+        second: { node: { existing: 'n3' } },
+        direction: 'first-to-second',
+      }],
+    }), cap.capture.view, cap.capture.capability);
+    const exec = executePlan(env, cap.capture, plan);
+    expect(exec.ok, exec.ok ? '' : `${exec.refusal.code}: ${exec.refusal.message}`).toBe(true);
+    if (!exec.ok) return;
+    expect(exec.execution.allocations.addedEdge).toBe('edge-3');
+    expect(exec.execution.graph.edges.map((e) => e.id)).toEqual(['edge-1', 'edge-2', 'edge-3']);
   });
 });

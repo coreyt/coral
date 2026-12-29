@@ -5,7 +5,7 @@
  * React, or DOM imports.
  */
 import type { CandidateEdgeSyntax, CandidateNodeSyntax } from '../parser/candidate028.js';
-import { editionAdmits0221 } from '../parser/header028.js';
+import { editionAdmits0214, editionAdmits0221 } from '../parser/header028.js';
 import { classifierFor } from '../uml.js';
 import { cloneData } from './clone.js';
 import type { PlanEndpoint, PlanOperation, PlanRef, PlanResponse } from './decode.js';
@@ -41,6 +41,7 @@ import {
   removeSourceOwnedEdgeLabel,
   removeSourceOwnedNodeLabel,
   sourceOwnedGraphForExport,
+  toProjectedRelationType,
 } from './sourceOwnedEdits.js';
 
 export interface PlanExecutionRefusal extends PlanRefusal { operation?: string; refs?: string[] }
@@ -176,7 +177,10 @@ function semanticPass(env: PlanKernelEnv, capture: PlanCapture, operations: Plan
     ?? parsedCapture.header.effectiveCoralVersion
     ?? capability.edition
     ?? '';
-  const isUmlClass = (expected.catalog.id || expected.profile.id) === 'uml-class';
+  const admits0214 = editionAdmits0214(effectiveEdition);
+  const notationId = expected.catalog.id
+    || (expected.profile.kind ? `${expected.profile.id}-${expected.profile.kind}` : expected.profile.id);
+  const isUmlClass = notationId === 'uml-class';
   const unnamedSet = unnamedEdgeIdSet(parsedCapture, capture.graph.edges);
   const unnamed = unnamedRemovals(capture, operations, unnamedSet);
   const unnamedIds = new Set(unnamed.map(removal => removal.id));
@@ -198,7 +202,14 @@ function semanticPass(env: PlanKernelEnv, capture: PlanCapture, operations: Plan
   }
   const work = (entity: EntityId) => (entity.kind === 'relation' ? working.get(entity.id) ?? entity.id : entity.id);
   for (const edge of expected.edges) edge.id = working.get(edge.id) ?? edge.id;
-  let added = 0;
+  let edgeOrdinal = 0;
+  const allocateEdgeId = (): string => {
+    const usedIds = new Set(expected.edges.map(edge => edge.id));
+    let nextId: string;
+    do { nextId = `edge-${++edgeOrdinal}`; }
+    while (survivingExplicitIds.has(nextId) || usedIds.has(nextId));
+    return nextId;
+  };
   const bindings = new Map<string, Binding>();
   for (const [ref, entity] of capture.entities) bindings.set(`existing:${ref}`, { ...entity, id: work(entity), label: ref });
   const taken = new Set<string>();
@@ -332,10 +343,20 @@ function semanticPass(env: PlanKernelEnv, capture: PlanCapture, operations: Plan
         const [first, second] = ([op.first, op.second] as PlanEndpoint[]).map(end =>
           ({ node: resolve(end.node, 'node').id, ...(end.port ? { port: end.port } : {}) }));
         const type = op.type as string;
-        const id = `edge-${survivors.length + ++added}`;
+        const id = allocateEdgeId();
         const label = op.label as string | undefined;
         const typed = type !== capability.defaultRelationType ? { type } : {};
-        expected.edges.push({ id, first: first!, second: second!, ...FLOW_CONNECTOR, ...typed, ...(label !== undefined ? { label } : {}) } as PlanSourceEdge);
+        const projectedType = type !== capability.defaultRelationType
+          ? toProjectedRelationType(notationId, type, admits0214)
+          : (notationId === 'uml-state' ? 'transition' : undefined);
+        expected.edges.push({
+          id,
+          first: first!,
+          second: second!,
+          ...FLOW_CONNECTOR,
+          ...(projectedType !== undefined ? { type: projectedType } : {}),
+          ...(label !== undefined ? { label } : {}),
+        } as PlanSourceEdge);
         bindings.set(`new:${op.as as string}`, { kind: 'relation', id, label: handle(op.as), introducedBy: op.id });
         if (label !== undefined) labelWrittenBy.set(`relation:${id}`, op.id);
         allocations[op.as as string] = id;

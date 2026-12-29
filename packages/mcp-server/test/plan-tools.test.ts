@@ -1431,4 +1431,140 @@ describe('MCP preservation-first plan tools (T4)', () => {
       expect(selectedEdit.source).toContain('intake terminal as "Entry point" @ (40, 80) pinned // entry point');
     });
   });
+
+  it('rejects Proxy objects with get(_, "toJSON") traps (injection and oversized) without invoking traps', async () => {
+    const rev = computeSourceDigest(HUMAN_PINNED_FLOWCHART);
+    let trapHits = 0;
+    const makeToJsonProxy = (toJsonImpl: () => unknown) => new Proxy(
+      { protocol: 'coral-plan/1', snapshot: 's0000000', kind: 'no_change', reason: 'already-satisfied', message: 'ok' },
+      {
+        get(target, prop, receiver) {
+          if (prop === 'toJSON') {
+            trapHits += 1;
+            return toJsonImpl;
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      },
+    );
+
+    const injectionProxy = makeToJsonProxy(() => ({
+      protocol: 'coral-plan/1',
+      snapshot: 's0000000',
+      kind: 'plan',
+      operations: [{ id: 'o1', op: 'entity.label.set', target: { existing: 'n1' }, value: 'INJECTED' }],
+    }));
+    const oversizedProxy = makeToJsonProxy(() => ({
+      protocol: 'coral-plan/1',
+      snapshot: 's0000000',
+      kind: 'no_change',
+      reason: 'already-satisfied',
+      message: 'x'.repeat(100_000),
+    }));
+    const nestedProxy = {
+      protocol: 'coral-plan/1',
+      snapshot: 's0000000',
+      kind: 'plan',
+      operations: [makeToJsonProxy(() => ({ id: 'o1', op: 'entity.label.set', target: { existing: 'n1' }, value: 'INJECTED' }))],
+    };
+
+    for (const [label, plan] of [
+      ['root injection proxy', injectionProxy],
+      ['root oversized proxy', oversizedProxy],
+      ['nested array proxy', nestedProxy],
+    ] as const) {
+      const reply = await handleApplyPlan({
+        source: HUMAN_PINNED_FLOWCHART,
+        expectedRevision: rev,
+        plan,
+      }) as ToolReply;
+      expect(reply.isError, label).toBe(false);
+      const payload = parseToolJson<ApplyPayload>(reply);
+      expect(payload.ok, label).toBe(false);
+      expect(payload.status, label).toBe('refused');
+      expect(payload.source, label).toBeUndefined();
+      expect(payload.refusal?.code, label).toBe('coral.plan.decode.malformed');
+    }
+    expect(trapHits).toBe(0);
+  });
+
+  it('round-trips uml-state transition and aiml toolUse/dataFlow over real stdio', async ({ skip }) => {
+    const stateSource = [
+      '@diagram uml-state',
+      '@coralVersion "0.2.24"',
+      'idle state as "Idle"',
+      '',
+    ].join('\n');
+    let stateResult: Awaited<ReturnType<typeof stdioTwoStep>>;
+    try {
+      stateResult = await stdioTwoStep(stateSource, (snap) => ({
+        protocol: 'coral-plan/1',
+        snapshot: snap.snapshot!.snapshot,
+        kind: 'plan',
+        operations: [
+          { id: 'o1', op: 'node.add', as: 'running', parent: null, type: 'state', label: 'Running' },
+          {
+            id: 'o2',
+            op: 'edge.add',
+            as: 'start',
+            type: 'transition',
+            first: { node: { existing: 'n1' } },
+            second: { node: { new: 'running' } },
+            direction: 'first-to-second',
+          },
+        ],
+      }));
+    } catch (error) {
+      skip(`stdio test unavailable: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    expect(stateResult.apply.ok, JSON.stringify(stateResult.apply.refusal)).toBe(true);
+    expect(stateResult.apply.source).toContain('idle -> running');
+    const stateAfter = await stdioTwoStep(stateResult.apply.source!, (snap) => ({
+      protocol: 'coral-plan/1',
+      snapshot: snap.snapshot!.snapshot,
+      kind: 'no_change',
+      reason: 'already-satisfied',
+      message: 'ok',
+    }));
+    expect(stateAfter.snap.snapshot?.relations.map((r) => r.type)).toEqual(['transition']);
+
+    const aimlSource = [
+      '@diagram aiml',
+      '@coralVersion "0.2.24"',
+      'agent agent as "Agent"',
+      'agent -> agent [dataFlow]',
+      '',
+    ].join('\n');
+    const aimlResult = await stdioTwoStep(aimlSource, (snap) => {
+      expect(snap.snapshot?.relations.map((r) => r.type)).toEqual(['dataFlow']);
+      return {
+        protocol: 'coral-plan/1',
+        snapshot: snap.snapshot!.snapshot,
+        kind: 'plan',
+        operations: [
+          { id: 'o1', op: 'node.add', as: 'search', parent: null, type: 'tool', label: 'Search' },
+          {
+            id: 'o2',
+            op: 'edge.add',
+            as: 'invoke',
+            type: 'toolUse',
+            first: { node: { existing: 'n1' } },
+            second: { node: { new: 'search' } },
+            direction: 'first-to-second',
+          },
+        ],
+      };
+    });
+    expect(aimlResult.apply.ok, JSON.stringify(aimlResult.apply.refusal)).toBe(true);
+    expect(aimlResult.apply.source).toContain('agent -> search [toolUse]');
+    const aimlAfter = await stdioTwoStep(aimlResult.apply.source!, (snap) => ({
+      protocol: 'coral-plan/1',
+      snapshot: snap.snapshot!.snapshot,
+      kind: 'no_change',
+      reason: 'already-satisfied',
+      message: 'ok',
+    }));
+    expect(aimlAfter.snap.snapshot?.relations.map((r) => r.type)).toEqual(['dataFlow', 'toolUse']);
+  }, 20_000);
 });

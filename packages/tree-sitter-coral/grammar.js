@@ -111,6 +111,8 @@ module.exports = grammar({
         choice(
           seq('=', $.node_kind, optional($.node_fields), optional($.label),
             optional($.node_label_placement), optional($.node_position), optional('pinned'), optional($.node_body)),
+          seq($.node_fields, optional($.label), optional($.node_label_placement),
+            optional($.node_position), optional('pinned'), optional($.node_body)),
           optional(seq(token.immediate(/[ \t]+/),
             choice(
               seq('=', $.node_kind, optional($.node_fields), optional($.label),

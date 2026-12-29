@@ -167,6 +167,25 @@ describe('sourceNavigation (@diagram Coral 0.2.8 - 0.2.24)', () => {
     expect(findEntityAtSourceOffset(classSource, 'coral', classSource.indexOf('totalOp ='), classGraph.nodes, classGraph.edges)?.target)
       .toEqual({ kind: 'node', id: 'order' });
 
+    const modClassSource = [
+      '@diagram uml-class',
+      '@coralVersion "0.2.21"',
+      'Order class as "Order" {',
+      '  attributes {',
+      '    - items: List<String> [readonly]',
+      '  }',
+      '  operations {',
+      '    + save(): void [abstract]',
+      '  }',
+      '}',
+    ].join('\n');
+    const modClassParsed = parseInstalledDocument028(modClassSource);
+    const modClassGraph = modClassParsed.graph ?? modClassParsed.syntax.graph;
+    const attrHit = findEntityAtSourceOffset(modClassSource, 'coral', modClassSource.indexOf('- items:'), modClassGraph.nodes, modClassGraph.edges);
+    expect(modClassSource.slice(attrHit!.start, attrHit!.end)).toBe('- items: List<String> [readonly]');
+    const opHit = findEntityAtSourceOffset(modClassSource, 'coral', modClassSource.indexOf('+ save'), modClassGraph.nodes, modClassGraph.edges);
+    expect(modClassSource.slice(opHit!.start, opHit!.end)).toBe('+ save(): void [abstract]');
+
     const erdSource = [
       '@diagram erd',
       '@coralVersion "0.2.14"',
@@ -178,8 +197,9 @@ describe('sourceNavigation (@diagram Coral 0.2.8 - 0.2.24)', () => {
     ].join('\n');
     const erdParsed = parseInstalledDocument028(erdSource);
     const erdGraph = erdParsed.graph ?? erdParsed.syntax.graph;
-    expect(findEntityAtSourceOffset(erdSource, 'coral', erdSource.indexOf('id uuid [pk]'), erdGraph.nodes, erdGraph.edges)?.target)
-      .toEqual({ kind: 'node', id: 'users' });
+    const erdColHit = findEntityAtSourceOffset(erdSource, 'coral', erdSource.indexOf('id uuid [pk]'), erdGraph.nodes, erdGraph.edges);
+    expect(erdColHit?.target).toEqual({ kind: 'node', id: 'users' });
+    expect(erdSource.slice(erdColHit!.start, erdColHit!.end)).toBe('id uuid [pk]');
 
     const stateSource = [
       '@diagram uml-state',

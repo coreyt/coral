@@ -1,4 +1,5 @@
 /** Pure source-in / source-out atomic `coral-plan/1` application tool. */
+import { isProxy } from 'node:util/types';
 import {
   PLAN_LIMITS,
   PlanDecodeError,
@@ -117,18 +118,20 @@ function addJsonStringBytes(value: string, current: number, budget: number): num
 
 /**
  * Validate and serialize an object-form `plan` without Zod stripping keys like
- * `"__proto__"`. Rejects cycles, excessive nesting, non-plain objects,
- * `toJSON` hooks, accessors, symbol keys, sparse arrays, non-JSON primitives,
- * non-finite numbers, and shared-DAG byte explosions iteratively before calling
- * `JSON.stringify`.
+ * `"__proto__"`. Rejects JS `Proxy` objects (preventing `get(_, "toJSON")`
+ * bypasses), cycles, excessive nesting, non-plain objects, `toJSON` hooks,
+ * accessors, symbol keys, sparse arrays, non-JSON primitives, non-finite
+ * numbers, and shared-DAG byte explosions iteratively while emitting JSON
+ * directly so no untrusted object is ever read twice.
  */
 function serializeStrictPlanObject(root: object): StrictSerializeResult {
   type Frame =
-    | { readonly phase: 'enter'; readonly value: unknown; readonly depth: number; readonly path: string }
-    | { readonly phase: 'exit'; readonly ref: object };
+    | { readonly phase: 'enter'; readonly value: unknown; readonly depth: number; readonly path: string; readonly prefix: string }
+    | { readonly phase: 'exit'; readonly ref: object; readonly close: string };
 
   const active = new WeakSet<object>();
-  const stack: Frame[] = [{ phase: 'enter', value: root, depth: 1, path: 'plan' }];
+  const stack: Frame[] = [{ phase: 'enter', value: root, depth: 1, path: 'plan', prefix: '' }];
+  const parts: string[] = [];
   let visitedNodes = 0;
   let estimatedBytes = 0;
   const maxBytes = PLAN_LIMITS.responseBytes;
@@ -148,35 +151,46 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
     const frame = stack.pop()!;
     if (frame.phase === 'exit') {
       active.delete(frame.ref);
+      parts.push(frame.close);
       continue;
     }
 
-    const { value, depth, path } = frame;
+    const { value, depth, path, prefix } = frame;
+    if (prefix) parts.push(prefix);
     if (value === null) {
       estimatedBytes += 4;
       if (estimatedBytes > maxBytes) return tooLarge();
+      parts.push('null');
       continue;
     }
     if (typeof value === 'boolean') {
-      estimatedBytes += value ? 4 : 5;
+      const lit = value ? 'true' : 'false';
+      estimatedBytes += lit.length;
       if (estimatedBytes > maxBytes) return tooLarge();
+      parts.push(lit);
       continue;
     }
     if (typeof value === 'string') {
       estimatedBytes = addJsonStringBytes(value, estimatedBytes, maxBytes);
       if (estimatedBytes > maxBytes) return tooLarge();
+      parts.push(JSON.stringify(value));
       continue;
     }
     if (typeof value === 'number') {
       if (!Number.isFinite(value)) {
         return malformed(`${path}: non-finite number is not permitted in JSON.`);
       }
-      estimatedBytes += String(value).length;
+      const lit = JSON.stringify(value);
+      estimatedBytes += lit.length;
       if (estimatedBytes > maxBytes) return tooLarge();
+      parts.push(lit);
       continue;
     }
     if (typeof value !== 'object') {
       return malformed(`${path}: value of type "${typeof value}" is not permitted in JSON.`);
+    }
+    if (isProxy(value)) {
+      return malformed(`${path}: proxy objects are not permitted in plan object.`);
     }
 
     if (depth > PLAN_LIMITS.nesting) {
@@ -209,7 +223,8 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
 
     const names = Object.getOwnPropertyNames(value);
     active.add(value);
-    stack.push({ phase: 'exit', ref: value });
+    parts.push(isArray ? '[' : '{');
+    stack.push({ phase: 'exit', ref: value, close: isArray ? ']' : '}' });
 
     if (isArray) {
       estimatedBytes += 2 + Math.max(0, value.length - 1);
@@ -235,36 +250,45 @@ function serializeStrictPlanObject(root: object): StrictSerializeResult {
         if (!descriptor || descriptor.get !== undefined || descriptor.set !== undefined) {
           return malformed(`${path}[${i}]: accessor properties are not permitted in plan object.`);
         }
-        stack.push({ phase: 'enter', value: descriptor.value, depth: depth + 1, path: `${path}[${i}]` });
+        stack.push({
+          phase: 'enter',
+          value: descriptor.value,
+          depth: depth + 1,
+          path: `${path}[${i}]`,
+          prefix: i === 0 ? '' : ',',
+        });
       }
     } else {
-      estimatedBytes += 2 + Math.max(0, names.length - 1);
-      if (estimatedBytes > maxBytes) return tooLarge();
-      for (let i = names.length - 1; i >= 0; i--) {
-        const key = names[i]!;
+      const enumEntries: Array<{ readonly key: string; readonly value: unknown }> = [];
+      for (const key of names) {
         if (key === '__proto__' || key === 'toJSON') {
           return malformed(`${path}: forbidden property "${key}" in plan object.`);
         }
-        estimatedBytes = addJsonStringBytes(key, estimatedBytes, maxBytes) + 1; // ":"
-        if (estimatedBytes > maxBytes) return tooLarge();
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (!descriptor || descriptor.get !== undefined || descriptor.set !== undefined) {
           return malformed(`${path}.${key}: accessor properties are not permitted in plan object.`);
         }
-        stack.push({ phase: 'enter', value: descriptor.value, depth: depth + 1, path: `${path}.${key}` });
+        if (!descriptor.enumerable) continue;
+        enumEntries.push({ key, value: descriptor.value });
+      }
+      estimatedBytes += 2 + Math.max(0, enumEntries.length - 1);
+      if (estimatedBytes > maxBytes) return tooLarge();
+      for (let i = enumEntries.length - 1; i >= 0; i--) {
+        const entry = enumEntries[i]!;
+        estimatedBytes = addJsonStringBytes(entry.key, estimatedBytes, maxBytes) + 1; // ":"
+        if (estimatedBytes > maxBytes) return tooLarge();
+        stack.push({
+          phase: 'enter',
+          value: entry.value,
+          depth: depth + 1,
+          path: `${path}.${entry.key}`,
+          prefix: `${i === 0 ? '' : ','}${JSON.stringify(entry.key)}:`,
+        });
       }
     }
   }
 
-  let json: string;
-  try {
-    json = JSON.stringify(root);
-  } catch (error) {
-    return malformed(error instanceof Error ? error.message : 'Plan object could not be serialized as JSON.');
-  }
-  if (typeof json !== 'string') {
-    return malformed('Plan object did not serialize to a JSON string.');
-  }
+  const json = parts.join('');
   if (json.length > maxBytes || Buffer.byteLength(json, 'utf8') > maxBytes) {
     return tooLarge();
   }

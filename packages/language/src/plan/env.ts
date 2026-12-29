@@ -70,7 +70,7 @@ export interface PlanCapability<TOp extends string = ExtendedPlanOperationName> 
 }
 
 export interface BuildNotationCapabilityOptions {
-  /** Saved-source edition (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`). */
+  /** Saved-source edition (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, `0.2.24`). */
   readonly edition?: string;
   /** Keep frozen `flowchart-plan-v1` contract when resolving `'flowchart'`. */
   readonly frozenFlowchart?: boolean;

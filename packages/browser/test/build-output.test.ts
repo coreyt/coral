@@ -117,6 +117,12 @@ describe('browser build intermediates', () => {
     };
 
     const extended = '\\\\?\\C:\\Repo\\packages\\language\\dist\\didYouMean.js?v=1';
+    expect(helpers.stripQuery(extended))
+      .toBe('C:\\Repo\\packages\\language\\dist\\didYouMean.js');
+    expect(helpers.stripQuery('\\\\?\\C:\\Repo\\packages\\language\\dist\\plan\\index.js#hash'))
+      .toBe('C:\\Repo\\packages\\language\\dist\\plan\\index.js');
+    expect(helpers.stripQuery('//?/C:/Repo/packages/language/dist/didYouMean.js?v=1'))
+      .toBe('C:/Repo/packages/language/dist/didYouMean.js');
     expect(helpers.stripQuery(helpers.posix(extended)))
       .toBe('C:/Repo/packages/language/dist/didYouMean.js');
     expect(helpers.normPath(extended))

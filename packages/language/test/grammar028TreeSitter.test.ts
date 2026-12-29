@@ -156,7 +156,7 @@ describe('Coral 0.2.8 Tree-sitter syntax-tooling parity', () => {
     });
     expect(accepted.length).toBeGreaterThan(0);
     const mismatches = accepted.filter(({ source }) => !treeAccepts(source))
-      .map(({ path }) => path);
+      .map(({ path }) => path.replaceAll('\\', '/'));
     expect(mismatches).toEqual([]);
   }, 30_000);
 
@@ -521,9 +521,18 @@ describe('Coral 0.2.21 Tree-sitter syntax-tooling parity', () => {
       '@diagram uml-state\n@coralVersion "0.2.21"\nActive state {\n  behaviors {\n    entry "start()"\n  }\n}\nSuper composite {\n  r1 = region "Net" {\n    A state\n  }\n}\nregion state as "US-East"\n'],
     ['UML sequence lost and found wildcard messages',
       '@diagram uml-sequence\n@coralVersion "0.2.21"\nc participant\nc -> * as "lost"\n* -> c as "found"\n'],
+    ['tight keyword-named region shorthand with fields',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion[provider: "aws"]\n'],
+    ['tight keyword-named region shorthand with fields and body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion[provider: "aws"] {\n  subnet\n}\n'],
   ] as const)('accepts %s in both syntax readers', (_name, source) => {
     const document = parseDocument028(source, rtAll);
     expect([...document.header.diagnostics, ...document.syntax.diagnostics], source).toEqual([]);
     expect(treeAccepts(source), source).toBe(true);
+  });
+
+  it('keeps tight sequence region body rejected by Tree-sitter', () => {
+    const source = '@diagram uml-sequence\na participant\nregion{\n  a -> a\n}\n';
+    expect(treeAccepts(source), source).toBe(false);
   });
 });
