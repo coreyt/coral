@@ -5,6 +5,42 @@ Notable changes to Coral are recorded here. The format follows
 Unreleased are planned for the named release and are updated when the owning
 slice closes.
 
+## 0.2.24
+
+Release `0.2.24` promotes the shared `coral-plan/1` mutation kernel, exposes
+two pure plan-editing MCP tools, adds the opt-in `@coralVersion "0.2.24"`
+human-markup ergonomics edition (Language Specification `1.5.0`), and ships
+explicit bidirectional `Show in Diagram` / `Show in Source` navigation (`#9a`)
+while keeping all `13` notations, `6` published npm packages, and frozen
+saved-source editions (`0.2.8`–`0.2.21`) intact.
+
+### Added
+
+- Shared `coral-plan/1` mutation kernel (`#4`, `T4`): additive
+  `@coral-viz/language/plan` (pure, DOM-free, zero weight in
+  `@coral-viz/browser`) and `@coral-viz/render/plan-runtime` (all `13`
+  notations plus `previewGeometry`), replacing duplicated editor logic.
+- Two pure source-in/source-out MCP tools (`@coral-viz/mcp-server`, `7 -> 9`
+  tools): `coral_plan_snapshot` and `coral_apply_plan`, with strict JSON
+  validation, revision checks, byte-preserving atomic edits, and `T4` parity.
+- Additive `@coralVersion "0.2.24"` human-markup edition (Language Spec
+  `1.5.0`): concise node shorthand when ID matches type, optional/inferred
+  binding IDs with collision avoidance, anonymous word-visibility `uml-class`
+  members, optional spacing and default `public` visibility on compact
+  `uml-class` members, and unguarded `} else {` in `uml-sequence` `alt`
+  fragments. Unpinned `@diagram` files remain on `0.2.8`.
+- Bidirectional `Show in Diagram` / `Show in Source` navigation (`#9a`) across
+  `@coral-viz/viz` and `@coral-viz/diagram-editor` via explicit click, context
+  menu, command palette, and keyboard actions while keeping normal typing quiet.
+
+### Changed
+
+- Reclaimed `@coral-viz/browser` `./iife` headroom by stubbing `didYouMean.js`
+  during browser bundling and guarding `0 B` inclusion for both `didYouMean.js`
+  and `@coral-viz/language/plan`.
+- Resolved `2` high transitive `domutils` advisories in
+  `website/package-lock.json`.
+
 ## 0.2.23
 
 Release `0.2.23` focuses on local authoring ergonomics, actionable diagnostics,

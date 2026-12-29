@@ -8,9 +8,9 @@
 import { editionAdmits0214, formatDidYouMeanHint } from '@coral-viz/language';
 import { getAllNotations, getNotation, notationRegistry } from './index.js';
 
-export const GUIDE_DEFAULT_EDITION = '0.2.21' as const;
+export const GUIDE_DEFAULT_EDITION = '0.2.24' as const;
 
-export const GUIDE_VALID_EDITIONS = ['0.2.8', '0.2.9', '0.2.14', '0.2.17', '0.2.21'] as const;
+export const GUIDE_VALID_EDITIONS = ['0.2.8', '0.2.9', '0.2.14', '0.2.17', '0.2.21', '0.2.24'] as const;
 export type GuideEdition = (typeof GUIDE_VALID_EDITIONS)[number];
 
 export interface NotationListEntry {
@@ -266,12 +266,13 @@ export function buildNotationGuide(
   const notation = getNotation(notationId);
   const vocab = notationRegistry.getVocabulary(notationId, edition);
   if (!notation || !vocab) return undefined;
-  const { snippet, availabilityNote } = resolveGuideSnippet(notation.id, vocab.edition);
+  const effectiveEdition = edition === '0.2.24' ? '0.2.24' : vocab.edition;
+  const { snippet, availabilityNote } = resolveGuideSnippet(notation.id, effectiveEdition);
   return {
     id: notation.id,
     name: notation.name,
     description: notation.description ?? '',
-    edition: vocab.edition,
+    edition: effectiveEdition,
     nodeTypes: vocab.nodeTypes,
     containerTypes: vocab.containerTypes,
     relations: vocab.relations,

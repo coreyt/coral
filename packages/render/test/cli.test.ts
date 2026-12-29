@@ -353,9 +353,11 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
       { name: 'flowchart', input: 'flowchart LR\n  A[Alpha] --> B[Beta]\n', extraArgs: [] },
       { name: 'sequence', input: 'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi\n', extraArgs: [] },
       { name: 'class', input: 'classDiagram\n  class Order {\n    +String id\n  }\n', extraArgs: ['--target-edition', '0.2.21'] },
+      { name: 'class-0224', input: 'classDiagram\n  class Order {\n    +String id\n  }\n', extraArgs: ['--target-edition', '0.2.24'] },
       { name: 'er', input: 'erDiagram\n  USER {\n    uuid id PK "primary key"\n  }\n  ORDER {\n    uuid id PK\n  }\n  USER ||--o{ ORDER : places\n', extraArgs: ['--target-edition', '0.2.21'] },
       { name: 'state-0217', input: 'stateDiagram-v2\n  [*] --> Active\n  Active --> Done\n', extraArgs: ['--state-target-edition', '0.2.17'] },
       { name: 'state-0221', input: 'stateDiagram-v2\n  [*] --> Active\n  Active: entry / start()\n', extraArgs: ['--state-target-edition', '0.2.21'] },
+      { name: 'state-0224', input: 'stateDiagram-v2\n  [*] --> Active\n  Active: entry / start()\n', extraArgs: ['--state-target-edition', '0.2.24'] },
     ];
     for (const c of cases) {
       const direct = createMemoryIo(c.input);

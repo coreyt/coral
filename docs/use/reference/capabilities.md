@@ -1,12 +1,16 @@
 # Capability matrix
 
-Supported subsets in the Coral 0.2.23 implementation. The language contract is
+Supported subsets in the Coral 0.2.24 implementation. The language contract is
 [Specification 1.5.0](../../embed/reference/language-specification-1.5.0.md).
 Saved source defaults to edition `0.2.8`; explicit `@coralVersion` headers
 select `0.2.9` (document-local symbols), `0.2.14` (Crow's Foot ERD, expanded
-architecture, cloud infrastructure, freeform blocks, and inline styles), or
-`0.2.17` (visual and hierarchical UML State). Parsing, source validation,
-notation checks, and target support have separate guarantees.
+architecture, cloud infrastructure, freeform blocks, and inline styles),
+`0.2.17` (visual and hierarchical UML State), `0.2.21` (Kubernetes
+infrastructure, UML classifiers/behaviors/regions, ERD column comments, and
+lost/found sequence messages), or `0.2.24` (concise node shorthand, inferred
+binding IDs, compact UML class members, and unguarded `} else {`). Parsing,
+source validation, notation checks, and target support have separate
+guarantees.
 
 | ID | Status | Claim and boundary |
 | --- | --- | --- |
@@ -79,7 +83,7 @@ unsupported target operation refuses.
 | `package-browser` | `@coral-viz/browser` | Coral-source ESM/IIFE/DOM/custom-element rendering |
 | `package-viz` | `@coral-viz/viz` | React 18/19 editing components and view helpers |
 | `package-mcp` | `@coral-viz/mcp-server` | Nine diagram, conversion, plan-editing, and conformance tools over MCP stdio (`coral-mcp`) |
-| `package-tree-sitter` | `tree-sitter-coral` | Native syntax tooling for saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17`; no semantic validation |
+| `package-tree-sitter` | `tree-sitter-coral` | Native syntax tooling for saved-source editions `0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, and `0.2.24`; no semantic validation |
 
 ## Platform claims
 

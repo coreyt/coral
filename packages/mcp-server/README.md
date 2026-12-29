@@ -1,6 +1,6 @@
 # @coral-viz/mcp-server
 
-## Coral 0.2.23
+## Coral 0.2.24
 
 Nine bounded Coral diagram, conversion, plan-editing, and conformance tools
 over MCP stdio. Run directly from npm without a local project install:
@@ -9,11 +9,11 @@ over MCP stdio. Run directly from npm without a local project install:
 npx -y @coral-viz/mcp-server
 ```
 
-For managed environments, install verified 0.2.23 archives together with the
+For managed environments, install verified 0.2.24 archives together with the
 matching published GraphIR Core 0.2.5 dependency:
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.23.tgz ./coral-viz-render-0.2.23.tgz ./coral-viz-mcp-server-0.2.23.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.24.tgz ./coral-viz-render-0.2.24.tgz ./coral-viz-mcp-server-0.2.24.tgz
 ```
 
 Run the installed executable:
@@ -62,18 +62,20 @@ remains a partial character-only profile with unverified obligations; edition
 published 0.2.6 server had six tools; that is a historical contract.
 
 Saved `@diagram` Coral defaults to source/header edition `0.2.8` and admits
-explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21`.
+explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, and
+`0.2.24`.
 Validation, layout, rendering, explanation, and conversion use the shared
 ID-first source reader. `coral_generate` supports deterministic compilation from
 a structured `spec` (`{ title?, direction?, nodes, edges?, groups? }`) alongside
 tightened multi-word `description` keyword heuristics (no LLM), plus optional
 `notation` (`architecture`, `flowchart`, `block`, `infrastructure`, `erd`,
 `uml-state`, `uml-class`, `uml-sequence`) and `edition` parameters (default
-`0.2.21`, with explicit `0.2.8`/`0.2.14`/`0.2.17` overrides). `coral_validate`
-accepts opt-in `repair: true` (default `false`) to run `repairCoralDsl` before
-validation and return `repairedSource`, `appliedFixes`, and `unresolved` in
-`structuredContent`. `coral_layout` accepts legacy and successor-only saved
-Coral (`0.2.14`–`0.2.21`) plus GraphIR 4 JSON (refusing sequence timelines).
+`0.2.24`, with explicit `0.2.8`/`0.2.14`/`0.2.17`/`0.2.21` overrides).
+`coral_validate` accepts opt-in `repair: true` (default `false`) to run
+`repairCoralDsl` before validation and return `repairedSource`, `appliedFixes`,
+and `unresolved` in `structuredContent`. `coral_layout` accepts legacy and
+successor-only saved Coral (`0.2.14`–`0.2.24`) plus GraphIR 4 JSON (refusing
+sequence timelines).
 `coral_explain` handles nested groups, `uml-class` modifiers/members/`literals`,
 `uml-state` `behaviors`, `uml-sequence` (including `lost`/`found` messages,
 fragments, activations, and notes), GraphIR 4 JSON, notation-specific headings,
@@ -90,9 +92,10 @@ standard.
 Mermaid-to-Coral conversion runs the deterministic zero-LLM 5-stage transpiler
 (`transpileAndVerifyMermaidToCoral`) covering Flowchart (`flowchartTarget`:
 `flowchart`, `block`, or `architecture`), Sequence (`uml-sequence`), Class
-(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.21`, `0.2.17`
-visual default, or `0.2.8` character-only), plus optional `targetEdition`
-(`0.2.14`, `0.2.17`, `0.2.21`). For those five Mermaid diagram types,
+(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.24`, `0.2.21`,
+`0.2.17` visual default, or `0.2.8` character-only), plus optional
+`targetEdition` (`0.2.14`, `0.2.17`, `0.2.21`, `0.2.24`). For those five Mermaid
+diagram types,
 `to: "json"` emits the same catalog-verified GraphIR 4 output as converting to
 Coral first and then to JSON; non-Top-5 Mermaid types fall back to the legacy
 importer, and unsupported Mermaid diagram types refuse with

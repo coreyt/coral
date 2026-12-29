@@ -1,18 +1,18 @@
 # MCP server
 
-Use `@coral-viz/mcp-server` (`0.2.23`) over stdio to expose nine bounded Coral
+Use `@coral-viz/mcp-server` (`0.2.24`) over stdio to expose nine bounded Coral
 diagram, conversion, plan-editing, and conformance operations to an MCP client.
 For shell pipelines and CI scripts without MCP, use the standalone `coral` CLI
 shipped on `@coral-viz/render` (`npx -y --package=@coral-viz/render -- coral`).
 
 | Tool | Required input | Optional input and behavior |
 | --- | --- | --- |
-| `coral_generate` | `spec` or `description` | Deterministic structured `spec` (`{ title?, direction?, nodes, edges?, groups? }`) or tightened `description` heuristics (not an LLM); `format` (dsl/json), `style` (minimal/detailed), `notation`, `edition` (default `0.2.21`) |
-| `coral_validate` | `content` | `strict`, opt-in `repair` (default `false`); validates saved Coral (`0.2.8`–`0.2.21`) or GraphIR JSON with recursive node counts and `"Did you mean"` hints |
-| `coral_convert` | `content` | `from`, `to`, `strict`, `flowchartTarget`, `edgeStyleMode`, `stateTargetEdition` (`0.2.21`/`0.2.17`/`0.2.8`), `targetEdition` (`0.2.14`/`0.2.17`/`0.2.21`); deterministic Top-5 Mermaid-to-Coral and GraphIR 4 JSON parity |
+| `coral_generate` | `spec` or `description` | Deterministic structured `spec` (`{ title?, direction?, nodes, edges?, groups? }`) or tightened `description` heuristics (not an LLM); `format` (dsl/json), `style` (minimal/detailed), `notation`, `edition` (default `0.2.24`) |
+| `coral_validate` | `content` | `strict`, opt-in `repair` (default `false`); validates saved Coral (`0.2.8`–`0.2.24`) or GraphIR JSON with recursive node counts and `"Did you mean"` hints |
+| `coral_convert` | `content` | `from`, `to`, `strict`, `flowchartTarget`, `edgeStyleMode`, `stateTargetEdition` (`0.2.24`/`0.2.21`/`0.2.17`/`0.2.8`), `targetEdition` (`0.2.14`/`0.2.17`/`0.2.21`/`0.2.24`); deterministic Top-5 Mermaid-to-Coral and GraphIR 4 JSON parity |
 | `coral_layout` | `content` | `options.direction`, `nodeSpacing`, `layerSpacing`, `algorithm` (layered/mrtree/force/box); supports successor-only saved Coral and GraphIR 4 JSON |
 | `coral_render` | `content` | `options.format` (svg/html/txt/ascii), `direction`, `theme`, `style` (anemone/ane default, lowfi, hifi, parrotfish/pf), `compact`, cwd-jailed `outputPath`, opt-in `repair`, `nodeSpacing`, font settings, and `notation` |
-| `coral_explain` | `content` | `level`, `focus`; handles groups, `uml-class`, `uml-sequence` (including `lost`/`found`), `0.2.14`–`0.2.21` fields, GraphIR 4 JSON, notation headings, and distinct `detailed` output |
+| `coral_explain` | `content` | `level`, `focus`; handles groups, `uml-class`, `uml-sequence` (including `lost`/`found`), `0.2.14`–`0.2.24` fields, GraphIR 4 JSON, notation headings, and distinct `detailed` output |
 | `coral_check_conformance` | `content` | `level`, `notificationLevel`; versioned bounded-profile findings |
 | `coral_plan_snapshot` | `source` | Optional `selection`, `limits` (max `200` nodes / `400` relations); pure source-in snapshot with deterministic source-bound token, `sha256-...` revision digest, capability, contract text, and JSON Schema |
 | `coral_apply_plan` | `source`, `expectedRevision`, `plan` | Optional `selection`, `limits`, `measureLayout`, `layoutOptions.direction`; pure source-in/out atomic `coral-plan/1` edit preserving untouched bytes, comments, pins, and routes |
@@ -54,12 +54,12 @@ Configure an MCP client using `npx`:
 }
 ```
 
-For managed or offline-pinned environments, install the verified 0.2.23 archive
+For managed or offline-pinned environments, install the verified 0.2.24 archive
 set together with its published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.23.tgz \
-  ./coral-viz-render-0.2.23.tgz ./coral-viz-mcp-server-0.2.23.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-language-0.2.24.tgz \
+  ./coral-viz-render-0.2.24.tgz ./coral-viz-mcp-server-0.2.24.tgz
 ```
 
 Then run `npx --no-install coral-mcp` from that installation directory. The
@@ -69,7 +69,8 @@ stdout.
 ## Source conversion and verification
 
 Saved `@diagram` Coral defaults to source/header edition `0.2.8` and admits
-explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21`.
+explicit `@coralVersion` editions `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, and
+`0.2.24`.
 Validation, layout, rendering, explanation, and conversion use the shared
 ID-first source reader. `coral_generate` accepts optional `notation` and
 `edition` parameters and emits reparse-verified source for supported kinds;
@@ -88,9 +89,10 @@ certify an entire external notation standard.
 Mermaid-to-Coral conversion runs the deterministic zero-LLM 5-stage transpiler
 (`transpileAndVerifyMermaidToCoral`) covering Flowchart (`flowchartTarget`:
 `flowchart`, `block`, or `architecture`), Sequence (`uml-sequence`), Class
-(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.21`, `0.2.17`
-visual default, or `0.2.8` character-only), plus optional `targetEdition`
-(`0.2.14`, `0.2.17`, `0.2.21`). Every emitted document is self-verified via
+(`uml-class`), ER (`erd`), and State (`stateTargetEdition`: `0.2.24`, `0.2.21`,
+`0.2.17` visual default, or `0.2.8` character-only), plus optional
+`targetEdition` (`0.2.14`, `0.2.17`, `0.2.21`, `0.2.24`). Every emitted document
+is self-verified via
 parse-back, successor projection, catalog validation, and the display seam. For
 those five Mermaid diagram types, `to: "json"` emits the same catalog-verified
 GraphIR 4 output as converting to Coral first and then to JSON (CLI

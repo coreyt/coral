@@ -7,8 +7,8 @@ import { validateCoralVersion } from '../action/runner.mjs';
 import { consumerCaseApplies, versionAtLeast } from './api-compat-lib.mjs';
 import { requiresPackedPackage028Validation } from './candidate-artifacts.mjs';
 
-const RELEASE = '0.2.23';
-const NEXT_MINOR_OR_PATCH = '0.2.24';
+const RELEASE = '0.2.24';
+const NEXT_MINOR_OR_PATCH = '0.2.25';
 const manifests = [
   'package.json',
   'packages/language/package.json',
@@ -63,7 +63,7 @@ function extractConsumerCaseGate(block) {
   };
 }
 
-test('the complete workspace is an atomic 0.2.23 release candidate', async () => {
+test('the complete workspace is an atomic 0.2.24 release candidate', async () => {
   for (const path of manifests) {
     const manifest = JSON.parse(await readFile(path, 'utf8'));
     assert.equal(manifest.version, RELEASE, `${path} version`);

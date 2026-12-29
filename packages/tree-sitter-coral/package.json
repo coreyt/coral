@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-coral",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "description": "Tree-sitter grammar for Coral DSL",
   "homepage": "https://coreyt.github.io/coral/",
   "bugs": {

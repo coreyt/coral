@@ -6,9 +6,20 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+function versionAtLeast(version, minimum) {
+  const parse = (value) => String(value ?? '').split('.').map((part) => Number.parseInt(part, 10));
+  const [maj = 0, min = 0, patch = 0] = parse(version);
+  const [minMaj = 0, minMin = 0, minPatch = 0] = parse(minimum);
+  if (maj !== minMaj) return maj > minMaj;
+  if (min !== minMin) return min > minMin;
+  return patch >= minPatch;
+}
+
 export async function verifyLanguageReader028(language, { root, packageDirectory }) {
-  assert.equal(language.CORAL_LANGUAGE_VERSION, '1.5.0', 'Packed public language version');
   const manifest = JSON.parse(readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
+  const isAtLeast0224 = versionAtLeast(manifest.version, '0.2.24');
+  const expectedSpecVersion = isAtLeast0224 ? '1.5.0' : '1.4.0';
+  assert.equal(language.CORAL_LANGUAGE_VERSION, expectedSpecVersion, 'Packed public language version');
   const sourceDirectory = path.join(root, 'packages/language');
   for (const file of ['SPEC.md', 'spec/grammar.ebnf', 'spec/grammar-028.ebnf',
     'spec/diagnostics.json', 'spec/behavior-matrix.json', 'spec/graphir-field-matrix.json',
@@ -29,7 +40,9 @@ export async function verifyLanguageReader028(language, { root, packageDirectory
   };
   for (const file of manifest.files.filter(file => file === 'SPEC.md' || file.startsWith('spec/'))) compareAsset(file);
   assert.match(readFileSync(path.join(packageDirectory, 'SPEC.md'), 'utf8'),
-    /^# Coral Language Specification 1\.4\.0\b/);
+    isAtLeast0224
+      ? /^# Coral Language Specification 1\.5\.0\b/
+      : /^# Coral Language Specification 1\.4\.0\b/);
   for (const file of ['behavior-matrix.json', 'implementation-deltas.json', 'conformance/manifest.json']) {
     assert.equal(JSON.parse(readFileSync(path.join(packageDirectory, 'spec', file), 'utf8')).languageVersion,
       language.CORAL_LANGUAGE_VERSION, file);

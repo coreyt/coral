@@ -1,14 +1,16 @@
 # @coral-viz/language
 
-## Coral 0.2.23
+## Coral 0.2.24
 
-Install verified 0.2.23 archives together with the matching published GraphIR
+Install verified 0.2.24 archives together with the matching published GraphIR
 Core 0.2.5 dependency. The commands below use exact local archive names.
 The root `parse` and `parseDocument028` read saved Coral source: default edition
-0.2.8 and explicitly pinned 0.2.9, 0.2.14, and 0.2.17.
+0.2.8 and explicitly pinned 0.2.9, 0.2.14, 0.2.17, 0.2.21, and 0.2.24.
 Edition 0.2.9 adds document-local symbols and port labels/connection limits;
 0.2.14 adds Crow's Foot ERD, cloud infrastructure, expanded architecture, and
-inline styles; and 0.2.17 adds visual hierarchical UML State.
+inline styles; 0.2.17 adds visual hierarchical UML State; 0.2.21 adds Kubernetes
+infrastructure, UML classifiers/behaviors/regions, ERD column comments, and
+sequence lost/found messages; and 0.2.24 adds concise human-markup shorthand.
 SVG admission and portable projection are separate render operations.
 The graph-only reader remains on the explicit `@coral-viz/language/parser`
 entry for deliberate interchange; it is not saved-source authority.
@@ -18,7 +20,7 @@ transpilation (`transpileMermaidToCoral`), Mermaid/DOT/PlantUML imports,
 diagnostics, and conservative syntax repair.
 
 ```sh
-npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.23.tgz
+npm install ./graph-ir-core-0.2.5.tgz ./coral-viz-language-0.2.24.tgz
 ```
 
 Saved 0.2.8 source includes the diagram type and declares each ID first:
@@ -45,7 +47,7 @@ if (result.header.diagnostics.length || result.syntax.diagnostics.length)
 
 Language Specification **1.5.0** owns syntax, meaning and declared entry-point
 contracts. `CORAL_LANGUAGE_VERSION` exposes that identity independently of
-package 0.2.23 and source/header editions 0.2.8, 0.2.9, 0.2.14, 0.2.17, 0.2.21,
+package 0.2.24 and source/header editions 0.2.8, 0.2.9, 0.2.14, 0.2.17, 0.2.21,
 and 0.2.24.
 The TypeScript reader implements the saved contract; its optional GraphIR 3
 staging view is not a complete portable successor projection.
@@ -75,7 +77,8 @@ catalog/display verification available in `@coral-viz/render` as
 The normative saved-source grammar is `spec/grammar-028.ebnf`, separate from
 graph interchange in `spec/grammar.ebnf`, and is
 exercised by parser tests. The native Tree-sitter grammar recognizes the saved
-0.2.8/0.2.9/0.2.14/0.2.17 syntax and is checked against the runtime reader;
+0.2.8/0.2.9/0.2.14/0.2.17/0.2.21/0.2.24 syntax and is checked against the
+runtime reader;
 semantic interpretation and runtime diagnostics remain implemented by the
 TypeScript reader. `SPEC.md`
 and the versioned `spec/` assets form the joined Language 1.5.0 contract, including

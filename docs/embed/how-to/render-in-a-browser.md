@@ -12,10 +12,10 @@ an element automatically.
 
 ## Install the package
 
-Use the verified 0.2.23 archive with the published Core dependency:
+Use the verified 0.2.24 archive with the published Core dependency:
 
 ```sh
-npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.23.tgz
+npm install @graph-ir/core@0.2.5 ./coral-viz-browser-0.2.24.tgz
 ```
 
 The archive bundles its Coral language and render implementation. Use local

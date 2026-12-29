@@ -94,13 +94,37 @@ describe('coral guide CLI command', () => {
         snippet: string;
       };
       expect(parsed.id).toBe(notation.id);
-      expect(parsed.edition).toBe('0.2.21');
+      expect(parsed.edition).toBe('0.2.24');
+      expect(parsed.snippet).toContain('@coralVersion "0.2.24"');
       expect(parsed.nodeTypes).toEqual([...expectedVocab.nodeTypes]);
       expect(parsed.containerTypes).toEqual([...expectedVocab.containerTypes]);
       expect(parsed.relations).toEqual([...expectedVocab.relations]);
       expect(parsed.symbols).toEqual([...expectedVocab.symbols]);
       expect(cliJson.getStdout()).not.toMatch(/\bC4\b/i);
     }
+
+    // Explicit --edition 0.2.24 preserves edition 0.2.24 (reusing 0.2.21 catalog vocabulary)
+    const arch0224 = createMemoryIo();
+    expect(await runCoralCli(['guide', 'architecture', '--edition', '0.2.24', '--json'], arch0224.io)).toBe(0);
+    const parsed0224 = JSON.parse(arch0224.getStdout()) as {
+      edition: string;
+      nodeTypes: string[];
+      snippet?: string;
+    };
+    expect(parsed0224.edition).toBe('0.2.24');
+    expect(parsed0224.nodeTypes).toEqual([...notationRegistry.getVocabulary('architecture', '0.2.21')!.nodeTypes]);
+    expect(parsed0224.snippet).toContain('@coralVersion "0.2.24"');
+    expect(validateSavedCoralSource(parsed0224.snippet!).valid).toBe(true);
+
+    // Explicit --edition 0.2.21 stays pinned to 0.2.21
+    const arch0221 = createMemoryIo();
+    expect(await runCoralCli(['guide', 'architecture', '--edition', '0.2.21', '--json'], arch0221.io)).toBe(0);
+    const parsed0221 = JSON.parse(arch0221.getStdout()) as {
+      edition: string;
+      snippet?: string;
+    };
+    expect(parsed0221.edition).toBe('0.2.21');
+    expect(parsed0221.snippet).toContain('@coralVersion "0.2.21"');
 
     // Edition override reflects exact vocabulary and accurate 0.2.8/0.2.9 snippets
     const arch028 = createMemoryIo();

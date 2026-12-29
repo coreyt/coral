@@ -92,7 +92,7 @@ import {
   type DeflateRawFn,
 } from './cliDeepLink.js';
 
-export const CLI_VERSION = '0.2.23';
+export const CLI_VERSION = '0.2.24';
 
 export interface CoralCliDirEntry {
   name: string;
@@ -123,9 +123,9 @@ const USAGE = [
   'Usage:',
   '  coral validate [--strict] [file]',
   '  coral render [-f|--format svg|html|txt|ascii] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark] [-d|--direction RIGHT|DOWN|LEFT|UP] [-o|--out FILE] [--profile document|comment] [--page letter|a4] [--columns N] [--page-width N] [--page-height N] [--charset ascii|utf8-box|monotrue-v1] [--monotrue-capability FILE] [--density compact|standard] [--comment none|slash|hash|dash|block-c|html] [--comment-prefix STRING] [--legend auto|always|none] [--eol lf|crlf] [--strict] [file]',
-  '  coral guide [notation] [--list] [--edition 0.2.8|0.2.9|0.2.14|0.2.17|0.2.21] [--json]',
-  '  coral from-mermaid [-f|--format coral|svg|html|txt|ascii|pr-comment] [-o|--out FILE] [-s|--style anemone|lowfi|hifi|parrotfish|ane|pf] [-t|--theme light|dark] [-d|--direction RIGHT|DOWN|LEFT|UP] [--charset ascii|utf8-box|monotrue-v1] [--editor-url URL] [--no-open-url] [--print-url] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
-  '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21] [file]',
+  '  coral guide [notation] [--list] [--edition 0.2.8|0.2.9|0.2.14|0.2.17|0.2.21|0.2.24] [--json]',
+  '  coral from-mermaid [-f|--format coral|svg|html|txt|ascii|pr-comment] [-o|--out FILE] [-s|--style anemone|lowfi|hifi|parrotfish|ane|pf] [-t|--theme light|dark] [-d|--direction RIGHT|DOWN|LEFT|UP] [--charset ascii|utf8-box|monotrue-v1] [--editor-url URL] [--no-open-url] [--print-url] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.24|0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21|0.2.24] [file]',
+  '  coral convert [--from auto|coral|mermaid|dot|plantuml] [--to coral|json] [--strict] [--flowchart-target flowchart|block|architecture] [--edge-style-mode visual-safe|portable] [--state-target-edition 0.2.24|0.2.21|0.2.17|0.2.8] [--target-edition 0.2.14|0.2.17|0.2.21|0.2.24] [file]',
   '  coral diff <before.svg> <after.svg> [--overlay-out FILE] [--markdown-out FILE] [--json] [--tolerance PX]',
   '  coral publish [paths...] [--out-dir DIR] [-f|--format svg|txt|ascii] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark|both] [-d|--direction RIGHT|DOWN|LEFT|UP] [--strict] [--check] [--prune-check] [--manifest FILE] [--diff-base DIR] [--diff-out-dir DIR] [--summary-out FILE] [--tolerance PX] [--json]',
   '  coral serve [file|dir] [--host 127.0.0.1|::1|localhost] [-p|--port N] [-s|--style lowfi|hifi|anemone|ane|parrotfish|pf] [-t|--theme light|dark] [--open|--no-open]',
@@ -875,17 +875,20 @@ async function handleConvertCommand(args: readonly string[], io: CoralCliIo): Pr
 
   const rawTargetEdition = parsed.parsed.flags.get('--target-edition') as string | undefined;
   if (rawTargetEdition !== undefined &&
-    rawTargetEdition !== '0.2.14' && rawTargetEdition !== '0.2.17' && rawTargetEdition !== '0.2.21') {
-    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, or 0.2.21.`);
+    rawTargetEdition !== '0.2.14' && rawTargetEdition !== '0.2.17' &&
+    rawTargetEdition !== '0.2.21' && rawTargetEdition !== '0.2.24') {
+    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, 0.2.21, or 0.2.24.`);
   }
-  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | undefined;
+  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24' | undefined;
 
   const rawStateEdition = parsed.parsed.flags.get('--state-target-edition') as string | undefined;
   if (rawStateEdition !== undefined &&
-    rawStateEdition !== '0.2.21' && rawStateEdition !== '0.2.17' && rawStateEdition !== '0.2.8') {
-    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.21, 0.2.17, or 0.2.8.`);
+    rawStateEdition !== '0.2.24' && rawStateEdition !== '0.2.21' &&
+    rawStateEdition !== '0.2.17' && rawStateEdition !== '0.2.8') {
+    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.24, 0.2.21, 0.2.17, or 0.2.8.`);
   }
-  const stateTargetEdition: StateTargetEdition = rawStateEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
+  const stateTargetEdition: StateTargetEdition =
+    rawStateEdition ?? (targetEdition === '0.2.24' ? '0.2.24' : targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
 
   const strict = parsed.parsed.flags.has('--strict');
 
@@ -1430,23 +1433,25 @@ async function handleFromMermaidCommand(args: readonly string[], io: CoralCliIo)
     rawTargetEdition !== undefined &&
     rawTargetEdition !== '0.2.14' &&
     rawTargetEdition !== '0.2.17' &&
-    rawTargetEdition !== '0.2.21'
+    rawTargetEdition !== '0.2.21' &&
+    rawTargetEdition !== '0.2.24'
   ) {
-    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, or 0.2.21.`);
+    return usageError(io, `Unsupported --target-edition "${rawTargetEdition}". Expected 0.2.14, 0.2.17, 0.2.21, or 0.2.24.`);
   }
-  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | undefined;
+  const targetEdition = rawTargetEdition as '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24' | undefined;
 
   const rawStateEdition = parsed.parsed.flags.get('--state-target-edition') as string | undefined;
   if (
     rawStateEdition !== undefined &&
+    rawStateEdition !== '0.2.24' &&
     rawStateEdition !== '0.2.21' &&
     rawStateEdition !== '0.2.17' &&
     rawStateEdition !== '0.2.8'
   ) {
-    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.21, 0.2.17, or 0.2.8.`);
+    return usageError(io, `Unsupported --state-target-edition "${rawStateEdition}". Expected 0.2.24, 0.2.21, 0.2.17, or 0.2.8.`);
   }
   const stateTargetEdition: StateTargetEdition =
-    rawStateEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
+    rawStateEdition ?? (targetEdition === '0.2.24' ? '0.2.24' : targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
 
   const noOpenUrl = parsed.parsed.flags.has('--no-open-url');
   const printUrl = parsed.parsed.flags.has('--print-url');

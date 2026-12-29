@@ -1,6 +1,6 @@
 {
   "languageVersion": "1.5.0",
-  "referenceBaseline": "Coral package 0.2.23; Language 1.5.0 entry-point-specific conformance",
+  "referenceBaseline": "Coral package 0.2.24; Language 1.5.0 entry-point-specific conformance",
   "deltas": [
     {
       "id": "graphir-version",

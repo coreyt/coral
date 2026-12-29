@@ -13,6 +13,7 @@ layout, SVG or standalone HTML serialization, and paginated or comment-ready tex
 | `@coral-viz/render/remark` | `remarkCoral`, `CoralMarkdownRenderError` | Added in `0.2.22`: Remark/Unified plugin compiling fenced `coral` blocks into dual-theme accessible SVG figures |
 | `@coral-viz/render/vitepress` | `withCoralVitePress`, `coralVitePressVitePlugin`, `coralVitePressPlugin` | Added in `0.2.22`: VitePress build-time integration emitting Vue SFC-safe dual-theme figures with zero client JavaScript |
 | `@coral-viz/render/astro` | `coralAstroIntegration`, `remarkCoral` | Added in `0.2.22`: Astro integration registering `remarkCoral` in `markdown.remarkPlugins` |
+| `@coral-viz/render/plan-runtime` | `createInstalledPlanRuntime`, `buildNotationCapability`, `verifyExportGraph`, `previewGeometry` | Added in `0.2.24`: binds `@coral-viz/language/plan` to installed catalogs, GraphIR 4 export verification, and lazy SVG layout measurement |
 
 ## Geometry and spatial behavior
 
@@ -130,6 +131,14 @@ The render tarball carries four OFL-1.1 notices under `third_party/fonts/` for
 the sans, serif, monospace, and handwritten assets. Applications that
 redistribute the rendered package or its assets must preserve applicable
 notices.
+
+## Plan runtime (added in 0.2.24)
+
+Coral `0.2.24` adds `@coral-viz/render/plan-runtime`
+(`createInstalledPlanRuntime`, `buildNotationCapability`, `verifyExportGraph`,
+and `previewGeometry`) to bind `@coral-viz/language/plan` to the installed
+notation catalogs, semantic port resolution, GraphIR 4.0.0 export checks, and
+lazy SVG layout measurement without adding weight to `@coral-viz/browser`.
 
 ## Local workbench, guides, and vocabulary (added in 0.2.23)
 

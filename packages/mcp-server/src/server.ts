@@ -12,7 +12,7 @@ import { planSnapshotTool, handlePlanSnapshot } from './tools/planSnapshot.js';
 import { applyPlanTool, handleApplyPlan } from './tools/applyPlan.js';
 
 export function createCoralMcpServer(): Server {
-  const server = new Server({ name: 'coral-mcp-server', version: '0.2.23' },
+  const server = new Server({ name: 'coral-mcp-server', version: '0.2.24' },
     { capabilities: { tools: {} } });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({

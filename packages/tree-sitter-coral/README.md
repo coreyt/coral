@@ -1,15 +1,18 @@
 # tree-sitter-coral
 
-## Coral 0.2.23
+## Coral 0.2.24
 
-Install the verified 0.2.23 grammar archive with its exact Tree-sitter peer.
+Install the verified 0.2.24 grammar archive with its exact Tree-sitter peer.
 Existing examples retain their documented compatibility API contracts.
 
 Native Tree-sitter grammar for Coral syntax tooling. This package implements
 Language Specification 1.5.0 syntax for saved source/header editions 0.2.8,
 0.2.9 (including raw `@symbol` blocks), 0.2.14 (Crow's Foot ERD, cloud
-infrastructure, inline styles, and metadata fields), and 0.2.17 (hierarchical
-`uml-state` containers).
+infrastructure, inline styles, and metadata fields), 0.2.17 (hierarchical
+`uml-state` containers), 0.2.21 (`provider: "k8s"`, UML classifiers/behaviors/
+regions, ERD column comments, and lost/found sequence messages), and 0.2.24
+(concise node shorthand, inferred binding IDs, compact UML class members, and
+unguarded `} else {`).
 It recognizes the saved `@diagram` document syntax: ID-first declarations,
 paired-quoted rendered labels, keyed node and edge fields, ports, groups,
 arrangements, UML class members, and recursive UML sequence fragments, notes,
@@ -22,17 +25,19 @@ error must not prevent an author from saving malformed text.
 
 The package name remains `coral` for its native binding. Its grammar is kept in
 sync with `packages/language/spec/tree-sitter-028/grammar.js` by a repeatable
-test. The package manifest identifies this version as 0.2.23.
+test. The package manifest identifies this version as 0.2.24.
 
 ## Install the grammar
 
 ```sh
-npm install ./tree-sitter-coral-0.2.23.tgz tree-sitter@0.25.1
+npm install ./tree-sitter-coral-0.2.24.tgz tree-sitter@0.25.1
 ```
 
 Saved source defaults to edition 0.2.8; explicit `@coralVersion` headers
 select 0.2.9 (custom `@symbol` blocks), 0.2.14 (Crow's Foot ERD, cloud
-infrastructure, inline styles), or 0.2.17 (hierarchical UML State).
+infrastructure, inline styles), 0.2.17 (hierarchical UML State), 0.2.21
+(Kubernetes infrastructure, UML additions, ERD comments, and lost/found
+messages), or 0.2.24 (concise human-markup shorthand).
 Use the [Tree-sitter embedding reference](https://coreyt.github.io/coral/docs/embed/reference/tree-sitter)
 for installation and native binding examples.
 This package compiles from source during installation; it doesn't ship

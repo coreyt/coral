@@ -370,4 +370,20 @@ describe('coral from-mermaid and deterministic #coral=v1. deep link', () => {
     expect(pr.getStdout()).toContain('````coral');
     expect(pr.getStdout()).toContain('\n````\n</details>');
   });
+
+  it('accepts 0.2.24 for --target-edition and --state-target-edition', async () => {
+    const flow0224 = createMemoryIo(SAMPLE_MERMAID_FLOW);
+    expect(
+      await runCoralCli(['from-mermaid', '--target-edition', '0.2.24'], flow0224.io),
+      flow0224.getStderr(),
+    ).toBe(0);
+    expect(flow0224.getStdout()).toContain('@coralVersion "0.2.24"');
+
+    const state0224 = createMemoryIo('stateDiagram-v2\n  [*] --> Active\n  Active: entry / start()\n');
+    expect(
+      await runCoralCli(['from-mermaid', '--state-target-edition', '0.2.24'], state0224.io),
+      state0224.getStderr(),
+    ).toBe(0);
+    expect(state0224.getStdout()).toContain('@coralVersion "0.2.24"');
+  });
 });
