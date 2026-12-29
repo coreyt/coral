@@ -23,6 +23,7 @@ export {
   type SequenceDiagramProps,
   type SequenceSelection,
   type SequenceSelectionKind,
+  type SequenceRevealTarget,
 } from './SequenceDiagram.js';
 export {
   DiagramFontFaces,

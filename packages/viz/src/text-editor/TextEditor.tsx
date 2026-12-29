@@ -70,11 +70,19 @@ export interface EditorAnalysisOwner {
   language: SyntaxLanguage;
   entityHighlighting?: boolean;
 }
+export interface TextEditorNavigationRequest {
+  token: number;
+  start: number;
+  end: number;
+  focus?: boolean;
+}
 
 export interface TextEditorProps {
   value: string;
   onChange: (value: string) => void;
   onSelectionChange?: (start: number, end: number) => void;
+  navigationRequest?: TextEditorNavigationRequest | null;
+  onEditorContextMenu?: (event: React.MouseEvent<HTMLTextAreaElement>, offset: number) => void;
   language?: SyntaxLanguage;
   /** Legacy locations use one-based columns. */
   errors?: ParseError[];
@@ -177,6 +185,7 @@ function DecorationLayer({
   value,
   diagnostics,
   decorations,
+  navigationHighlight,
   theme,
   textStyle,
   overlayRef,
@@ -184,13 +193,18 @@ function DecorationLayer({
   value: string;
   diagnostics: NormalizedDiagnostic[];
   decorations: EditorDecoration[];
+  navigationHighlight?: { start: number; end: number } | null;
   theme: EditorTheme;
   textStyle: React.CSSProperties;
   overlayRef: React.RefObject<HTMLPreElement | null>;
 }) {
   const safeDecorations = decorations.filter((item) => validRange(item.start, item.end, value.length));
+  const safeNav = navigationHighlight && validRange(navigationHighlight.start, navigationHighlight.end, value.length)
+    ? navigationHighlight
+    : null;
   const boundaries = new Set([0, value.length]);
   for (const item of safeDecorations) { boundaries.add(item.start); boundaries.add(item.end); }
+  if (safeNav) { boundaries.add(safeNav.start); boundaries.add(safeNav.end); }
   for (const item of diagnostics) {
     if (item.start !== undefined && item.end !== undefined) { boundaries.add(item.start); boundaries.add(item.end); }
   }
@@ -229,13 +243,20 @@ function DecorationLayer({
         const end = points[index + 1];
         const entity = segmentEntities[index];
         const diagnostic = diagnosticDepth[index] > 0;
+        const isNavTarget = safeNav !== null && safeNav.start <= start && safeNav.end >= end;
         const color = entity ? getEntityColor(entity.entityId, theme) : undefined;
         return <span
           key={`${start}:${end}`}
           {...(entity ? { 'data-entity-id': entity.entityId } : {})}
           {...(diagnostic ? { 'data-diagnostic': 'true' } : {})}
+          {...(isNavTarget ? { 'data-navigation-target': 'true' } : {})}
           style={{
             ...(color ? { backgroundColor: color.background, boxShadow: `inset 0 -2px ${color.edge}` } : {}),
+            ...(isNavTarget ? {
+              backgroundColor: theme === 'dark' ? 'rgba(56, 189, 248, 0.28)' : 'rgba(250, 204, 21, 0.35)',
+              boxShadow: theme === 'dark' ? 'inset 0 0 0 1px #38bdf8' : 'inset 0 0 0 1px #ca8a04',
+              borderRadius: 2,
+            } : {}),
             ...(diagnostic ? { textDecoration: `underline wavy ${getDiagnosticColor(theme)} 2px`, textUnderlineOffset: '2px' } : {}),
           }}
         >{value.slice(start, end)}</span>;
@@ -310,6 +331,8 @@ export const TextEditor: React.FC<TextEditorProps> = ({
   value,
   onChange,
   onSelectionChange,
+  navigationRequest = null,
+  onEditorContextMenu,
   language = 'coral',
   errors = [],
   diagnostics = [],
@@ -336,9 +359,12 @@ export const TextEditor: React.FC<TextEditorProps> = ({
   const listboxRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef(false);
   const pendingSelectionRef = useRef<{ value: string; caret: number } | null>(null);
+  const lastNavigationTokenRef = useRef<number | null>(null);
+  const navigationPendingRetryRef = useRef<number | null>(null);
   const listboxId = useId();
   const [activeMarker, setActiveMarker] = useState<number | null>(null);
   const [autocomplete, setAutocomplete] = useState<AutocompleteSession | null>(null);
+  const [navHighlight, setNavHighlight] = useState<{ start: number; end: number; token: number } | null>(null);
   const owned = analysisOwner === undefined
     || (analysisOwner.source === value && analysisOwner.language === language);
   const primaryDiagnostics = useMemo(
@@ -478,10 +504,117 @@ export const TextEditor: React.FC<TextEditorProps> = ({
     });
   }, [onChange, value]);
 
+  // Separate timer lifecycle so React 19 StrictMode mount -> cleanup -> remount
+  // always re-arms the auto-clear timeout instead of leaving highlights stuck.
+  useEffect(() => {
+    if (!navHighlight) return;
+    const token = navHighlight.token;
+    const timer = window.setTimeout(() => {
+      setNavHighlight((current) => (current?.token === token ? null : current));
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [navHighlight]);
+
+  useEffect(() => {
+    if (!navigationRequest) {
+      lastNavigationTokenRef.current = null;
+      navigationPendingRetryRef.current = null;
+      return;
+    }
+    const isFresh = lastNavigationTokenRef.current !== navigationRequest.token;
+    const needsRetry = navigationPendingRetryRef.current === navigationRequest.token;
+    if (!isFresh && !needsRetry) return;
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    lastNavigationTokenRef.current = navigationRequest.token;
+    const text = textarea.value;
+    const start = Math.max(0, Math.min(Math.trunc(navigationRequest.start), text.length));
+    const end = Math.max(start, Math.min(Math.trunc(navigationRequest.end), text.length));
+
+    const applyNavigation = (): boolean => {
+      if (navigationRequest.focus !== false) textarea.focus();
+      textarea.setSelectionRange(start, end);
+      let line = 0;
+      let lineStart = 0;
+      for (let i = 0; i < start; i++) {
+        if (text.charCodeAt(i) === 10) {
+          line += 1;
+          lineStart = i + 1;
+        }
+      }
+      let col = 0;
+      for (let i = lineStart; i < start; i++) {
+        col += text.charCodeAt(i) === 9 ? tabSize : 1;
+      }
+      const targetLineTop = 12 + line * lineHeightPx;
+      const clientHeight = textarea.clientHeight;
+      const nextScrollTop = Math.max(
+        0,
+        targetLineTop - (clientHeight > 0 ? Math.max(0, (clientHeight - lineHeightPx) / 2) : lineHeightPx * 2),
+      );
+      textarea.scrollTop = nextScrollTop;
+      let nextScrollLeft = textarea.scrollLeft;
+      if (wrap === 'off') {
+        const charWidth = fontSizePx * 0.6;
+        const targetLeft = paddingLeftPx + col * charWidth;
+        const clientWidth = textarea.clientWidth;
+        if (clientWidth > 0) {
+          if (targetLeft < textarea.scrollLeft + paddingLeftPx || targetLeft > textarea.scrollLeft + clientWidth - 40) {
+            nextScrollLeft = Math.max(0, targetLeft - clientWidth / 2);
+          }
+        } else if (targetLeft > 240) {
+          nextScrollLeft = Math.max(0, targetLeft - 120);
+        }
+        textarea.scrollLeft = nextScrollLeft;
+      }
+      if (overlayRef.current) {
+        overlayRef.current.scrollTop = textarea.scrollTop;
+        overlayRef.current.scrollLeft = textarea.scrollLeft;
+      }
+      if (gutterRef.current) gutterRef.current.scrollTop = textarea.scrollTop;
+      return clientHeight > 0 && (wrap !== 'off' || textarea.clientWidth > 0);
+    };
+
+    const settled = applyNavigation();
+    let raf: number | undefined;
+    let cancelled = false;
+    if (settled) {
+      navigationPendingRetryRef.current = null;
+    } else if (typeof window.requestAnimationFrame === 'function') {
+      navigationPendingRetryRef.current = navigationRequest.token;
+      let attempts = 0;
+      const MAX_RETRY_FRAMES = 5;
+      const tick = () => {
+        if (cancelled) return;
+        attempts += 1;
+        if (applyNavigation() || attempts >= MAX_RETRY_FRAMES) {
+          navigationPendingRetryRef.current = null;
+          return;
+        }
+        raf = window.requestAnimationFrame(tick);
+      };
+      raf = window.requestAnimationFrame(tick);
+    } else {
+      navigationPendingRetryRef.current = null;
+    }
+
+    if (isFresh) {
+      setNavHighlight(end > start ? { start, end, token: navigationRequest.token } : null);
+    }
+    return () => {
+      cancelled = true;
+      if (raf !== undefined && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(raf);
+      }
+    };
+  }, [fontSizePx, lineHeightPx, navigationRequest, paddingLeftPx, tabSize, wrap]);
+
   const handleChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
     const nextValue = event.target.value;
     const nextOffset = event.target.selectionStart ?? nextValue.length;
     pendingSelectionRef.current = null;
+    navigationPendingRetryRef.current = null;
+    setNavHighlight(null);
     onChange(nextValue);
     if (readOnly || !onRequestAutocomplete || isComposingRef.current) {
       setAutocomplete(null);
@@ -597,6 +730,7 @@ export const TextEditor: React.FC<TextEditorProps> = ({
     }}>
       <DecorationBoundary>
         <DecorationLayer value={value} diagnostics={currentDiagnostics} decorations={currentDecorations}
+          navigationHighlight={navHighlight}
           theme={editorTheme} textStyle={textStyle} overlayRef={overlayRef} />
         <div ref={gutterRef} data-testid="text-editor-marker-gutter" style={{ position: 'absolute', inset: '0 auto 0 0', width: gutterWidth, overflow: 'hidden', zIndex: 3 }}>
           <span aria-hidden="true" style={{ display: 'block', height: 12 + lineCount * lineHeightPx }} />
@@ -617,6 +751,10 @@ export const TextEditor: React.FC<TextEditorProps> = ({
       </DecorationBoundary>
       <textarea ref={textareaRef} value={value} onChange={handleChange}
         onSelect={(event) => onSelectionChange?.(event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
+        onContextMenu={(event) => {
+          if (!onEditorContextMenu) return;
+          onEditorContextMenu(event, event.currentTarget.selectionStart ?? 0);
+        }}
         onKeyDown={handleKeyDown} onScroll={handleScroll}
         onBlur={() => setAutocomplete(null)}
         onMouseDown={() => setAutocomplete(null)}

@@ -17,7 +17,7 @@ import type { useEditorController } from './useEditorController';
 import { AboutDialog, HelpDialog, OpenFailureList, WelcomeDialog } from './GuidanceDialogs';
 import { BottomPanel } from './BottomPanel';
 import { Group, Panel, Separator, useGroupRef, usePanelRef } from 'react-resizable-panels';
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ON_DEVICE_MODEL_AVAILABLE } from './releaseFeatures029';
 import { DEFAULT_WORKSPACE_PREFERENCES } from './workspacePreferences';
 
@@ -121,7 +121,7 @@ function DesktopAppView({ controller }: AppViewProps) {
     ? Math.min(80, Math.max(15, editorWidthPct))
     : DEFAULT_WORKSPACE_PREFERENCES.sourceWidthPercent;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (editor.sourceCollapsed) {
       sourcePanelRef.current?.collapse();
       return;
@@ -407,7 +407,10 @@ function DesktopAppView({ controller }: AppViewProps) {
                   />
                   {sequence
                     ? <SequencePane graph={sequence.graph} selected={sequence.selected} error={sequence.error}
-                      onSelect={sequence.onSelect} theme={canvas.theme} themeMode={themeName === 'dark' ? 'dark' : 'light'} fontSettings={fontSettings}
+                      onSelect={sequence.onSelect}
+                      revealTarget={sequence.revealTarget}
+                      onShowInSource={sequence.onShowInSource}
+                      theme={canvas.theme} themeMode={themeName === 'dark' ? 'dark' : 'light'} fontSettings={fontSettings}
                       renderStyle028={sequence.renderStyle028}
                       onRenderStyle028Change={sequence.onRenderStyle028Change}
                       updateStatus={canvas.updateStatus}

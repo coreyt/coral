@@ -26,6 +26,7 @@ export {
   type EditorDiagnostic,
   type EditorDecoration,
   type EditorAnalysisOwner,
+  type TextEditorNavigationRequest,
   type SplitLayout,
   type PrimaryPane,
   type SyncState,
@@ -77,6 +78,7 @@ export {
   type SequenceDiagramProps,
   type SequenceSelection,
   type SequenceSelectionKind,
+  type SequenceRevealTarget,
   DiagramFontFaces,
   type DiagramFontFacesProps,
   // Edit context for inline label editing

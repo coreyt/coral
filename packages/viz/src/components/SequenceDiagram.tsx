@@ -6,7 +6,7 @@
  * computes no geometry and never uses React Flow or ELK.
  */
 
-import { createElement, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   baseRenderStyle028,
   prepareSequenceScene028,
@@ -22,6 +22,7 @@ import { normalizeDiagramFontSettings, type DiagramFontSettings } from '../file/
 
 export type SequenceSelectionKind = 'participant' | 'message' | 'activation' | 'note' | 'fragment' | 'operand' | 'region' | 'group';
 export interface SequenceSelection { kind: SequenceSelectionKind; id: string; }
+export interface SequenceRevealTarget { token: number; kind: SequenceSelectionKind; id: string; }
 
 export interface SequenceDiagramProps {
   renderStyle028?: RenderStyle028;
@@ -36,6 +37,8 @@ export interface SequenceDiagramProps {
   fontFamily?: string;
   selected?: SequenceSelection | null;
   onSelect?: (selection: SequenceSelection) => void;
+  onContextMenu?: (selection: SequenceSelection, event: MouseEvent) => void;
+  revealTarget?: SequenceRevealTarget | null;
 }
 
 const SELECTABLE = ['participant', 'message', 'activation', 'note', 'fragment', 'operand', 'region', 'group'] as const;
@@ -46,7 +49,10 @@ function reactName(name: string): string {
 }
 
 export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSettings, fontSize, fontFamily,
-  renderStyle028 = 'lowfi', renderStyle0214, parrotfish, selected, onSelect }: SequenceDiagramProps) {
+  renderStyle028 = 'lowfi', renderStyle0214, parrotfish, selected, onSelect, onContextMenu, revealTarget = null }: SequenceDiagramProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const lastRevealTokenRef = useRef<number | null>(null);
+  const [navHighlight, setNavHighlight] = useState<{ kind: SequenceSelectionKind; id: string; token: number } | null>(null);
   const baseStyle = baseRenderStyle028(renderStyle0214 ?? renderStyle028);
   const visual = visualStyle028(baseStyle, themeMode);
   const layout = useMemo(() => {
@@ -66,6 +72,37 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
     }
   }, [graph, fontSettings, fontSize, fontFamily, baseStyle, renderStyle0214, parrotfish, themeMode, theme, visual]);
 
+  // Separate timer lifecycle so React 19 StrictMode remount always re-arms cleanup.
+  useEffect(() => {
+    if (!navHighlight) return;
+    const token = navHighlight.token;
+    const timer = window.setTimeout(() => {
+      setNavHighlight((current) => (current?.token === token ? null : current));
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [navHighlight]);
+
+  useEffect(() => {
+    if (!revealTarget) {
+      lastRevealTokenRef.current = null;
+      return;
+    }
+    if (revealTarget.token === lastRevealTokenRef.current) return;
+    const svg = svgRef.current;
+    if (!svg || !layout.prepared) return;
+    const targetAttr = revealTarget.kind === 'fragment'
+      ? 'data-coral-fragment-frame'
+      : `data-coral-sequence-${revealTarget.kind}`;
+    const candidate = [...svg.querySelectorAll<SVGGElement>('g[role="button"]')]
+      .find((element) => element.getAttribute(targetAttr) === revealTarget.id);
+    if (!candidate) return;
+    lastRevealTokenRef.current = revealTarget.token;
+    (candidate as unknown as { scrollIntoView?: (options?: ScrollIntoViewOptions) => void })
+      .scrollIntoView?.({ block: 'center', inline: 'center' });
+    (candidate as unknown as { focus?: (options?: FocusOptions) => void }).focus?.({ preventScroll: true });
+    setNavHighlight({ kind: revealTarget.kind, id: revealTarget.id, token: revealTarget.token });
+  }, [layout.prepared, revealTarget]);
+
   if (!layout.prepared) {
     return <div role="alert" className="coral-sequence-error">{layout.error}</div>;
   }
@@ -84,12 +121,22 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
     if (primitive.tag === 'g' && kind === 'fragment') props.role = 'group';
     if (primitive.tag === 'g' && selection) {
       const isSelected = selected?.kind === selection.kind && selected.id === selection.id;
+      const isHighlighted = navHighlight?.kind === selection.kind && navHighlight.id === selection.id;
       Object.assign(props, {
         role: 'button',
         tabIndex: 0,
         style: { cursor: onSelect ? 'pointer' : undefined, outline: 'none' },
         ...(isSelected ? { 'aria-current': 'true', filter: 'drop-shadow(0 0 2px #2563eb)' } : {}),
+        ...(isHighlighted ? {
+          'data-coral-nav-highlight': 'true',
+          filter: isSelected ? 'drop-shadow(0 0 3px #ca8a04) drop-shadow(0 0 2px #2563eb)' : 'drop-shadow(0 0 4px #ca8a04)',
+        } : {}),
         onClick: (event: MouseEvent) => { event.stopPropagation(); onSelect?.(selection); },
+        onContextMenu: (event: MouseEvent) => {
+          if (!onContextMenu) return;
+          event.stopPropagation();
+          onContextMenu(selection, event);
+        },
         onKeyDown: (event: KeyboardEvent) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -100,7 +147,7 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
       });
     }
     const children = [
-      ...(selection && onSelect ? (() => {
+      ...(selection && (onSelect || onContextMenu) ? (() => {
         const { kind: selectionKind, id } = selection;
         // Lifelines paint above shaded fragments/operands so vertical lines stay
         // uninterrupted; emit separate header and 12px lifeline hit rects for
@@ -137,6 +184,7 @@ export function SequenceDiagram({ graph, theme, themeMode = 'light', fontSetting
 
   return (
     <svg
+      ref={svgRef}
       className="coral-sequence-diagram"
       xmlns="http://www.w3.org/2000/svg"
       width={scene.width}

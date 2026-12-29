@@ -95,7 +95,17 @@ import type {
 import {
   applySequenceOperation, canEnterSequenceNotation, canonicalizeSequenceGraph, sequenceCanonicalGraph, type SequenceOperation, type SequenceOperationResult,
 } from './sequenceEditing';
-import type { AutocompleteProvider, SequenceSelection } from '@coral-viz/viz';
+import type {
+  AutocompleteProvider,
+  SequenceRevealTarget,
+  SequenceSelection,
+  TextEditorNavigationRequest,
+} from '@coral-viz/viz';
+import {
+  findEntityAtSourceOffset,
+  findSourceRangeForEntity,
+  type SourceNavigableTarget,
+} from './sourceNavigation';
 import { getCoralCompletions } from './autocomplete/coralAutocomplete';
 import type { OpenFailure, OpenFileInput } from './openFile';
 import { effectiveSymbolId } from './notationSemantics';
@@ -1689,7 +1699,11 @@ export function useEditorController() {
   }, [stencilWideViewport, inspectorCollapsed]);
   // Selected node for properties panel
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const selectedNodeIdRef = useRef<string | null>(null);
+  selectedNodeIdRef.current = selectedNodeId;
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const selectedEdgeIdRef = useRef<string | null>(null);
+  selectedEdgeIdRef.current = selectedEdgeId;
   const [selectionSummary, setSelectionSummary] = useState<{
     kind: 'none' | 'node' | 'edge' | 'mixed'; count: number; label?: string;
   }>({ kind: 'none', count: 0 });
@@ -1717,7 +1731,16 @@ export function useEditorController() {
   const [guidanceAnnouncement, setGuidanceAnnouncement] = useState('');
   // UML sequence documents (Slice 70): selection and the last refused edit.
   const [sequenceSelection, setSequenceSelection] = useState<SequenceSelection | null>(null);
+  const sequenceSelectionRef = useRef<SequenceSelection | null>(null);
+  sequenceSelectionRef.current = sequenceSelection;
   const [sequenceError, setSequenceError] = useState<string | null>(null);
+  const [editorNavigationRequest, setEditorNavigationRequest] = useState<TextEditorNavigationRequest | null>(null);
+  const editorNavigationTokenRef = useRef(0);
+  const editorCursorOffsetRef = useRef(0);
+  const [canvasRevealRequest, setCanvasRevealRequest] = useState<{ token: number; kind: 'node' | 'edge'; id: string; focus?: boolean } | null>(null);
+  const canvasRevealTokenRef = useRef(0);
+  const [sequenceRevealTarget, setSequenceRevealTarget] = useState<SequenceRevealTarget | null>(null);
+  const sequenceRevealTokenRef = useRef(0);
   const replacementNeedsConfirmationRef = useRef(false);
   const modalInvokerRef = useRef<HTMLElement | null>(null);
   const focusSourceAfterWelcomeRef = useRef(false);
@@ -1749,7 +1772,6 @@ export function useEditorController() {
   sourceCollapsedRef.current = sourceCollapsed;
   const setSourceCollapsed = useCallback((next: boolean | ((previous: boolean) => boolean)) => {
     const collapsed = typeof next === 'function' ? next(sourceCollapsedRef.current) : next;
-    sourceCollapsedRef.current = collapsed;
     workspaceStore.update({ sourceCollapsed: collapsed });
   }, [workspaceStore.update]);
   const toggleSourceCollapsed = useCallback(() => {
@@ -1958,6 +1980,8 @@ export function useEditorController() {
   }, [updateRefusal]);
   const acceptTextSource = useCallback(() => {
     setCanvasFocusRequest(null);
+    setCanvasRevealRequest(null);
+    setSequenceRevealTarget(null);
     textProjectionRef.current = null;
     isInternalDslUpdateRef.current = false;
     textOriginOwnerRef.current = null;
@@ -5348,6 +5372,9 @@ export function useEditorController() {
     graphIRPreviewSourceRef.current = null;
     resetActiveSaveTarget();
     setDeepLinkCue((cur) => (cur?.kind === 'mermaid-paste' ? null : cur));
+    setEditorNavigationRequest(null);
+    setCanvasRevealRequest(null);
+    setSequenceRevealTarget(null);
     setDslType(newType);
     setDsl(newDsl);
     needsFullLayoutRef.current = true;
@@ -6078,6 +6105,7 @@ export function useEditorController() {
     openClaimedOwnerRef.current = null;
     isLoadingDocumentRef.current = true;
     acceptTextSource();
+    setEditorNavigationRequest(null);
     clearHistory();
     clearDslHistory();
     transcriptWriteGenerationRef.current += 1;
@@ -7651,7 +7679,183 @@ export function useEditorController() {
     setGuidanceAnnouncement('Discarded recovery data.');
   }, [closeWelcome, discardRecovery, llmChat.isMutationPending]);
 
-  // Command Palette: Ctrl+K; Preferences: Ctrl+,; authoring: Ctrl/Cmd+Alt+N/E.
+  const handleShowInSource = useCallback((explicitTarget?: SourceNavigableTarget): boolean => {
+    const seqActive = isSequenceGraph(sourceGraphRef.current);
+    const target: SourceNavigableTarget | null = explicitTarget
+      ?? (seqActive && sequenceSelectionRef.current
+        ? { kind: 'sequence', sequenceKind: sequenceSelectionRef.current.kind, id: sequenceSelectionRef.current.id }
+        : selectedNodeIdRef.current
+          ? { kind: 'node', id: selectedNodeIdRef.current }
+          : selectedEdgeIdRef.current
+            ? { kind: 'edge', id: selectedEdgeIdRef.current }
+            : null);
+    if (!target) {
+      setGuidanceAnnouncement('Select a diagram element to show in source.');
+      return false;
+    }
+    const range = findSourceRangeForEntity(
+      dslRef.current,
+      dslTypeRef.current,
+      target,
+      lastParsedRef.current.nodes,
+      lastParsedRef.current.edges,
+    );
+    if (!range) {
+      setGuidanceAnnouncement('No matching source declaration found.');
+      return false;
+    }
+    if (sourceCollapsedRef.current) setSourceCollapsed(false);
+    setEditorNavigationRequest({
+      token: ++editorNavigationTokenRef.current,
+      start: range.start,
+      end: range.end,
+      focus: true,
+    });
+    const label = range.label ?? (target.kind === 'sequence' ? `${target.sequenceKind} ${target.id}` : target.id);
+    setGuidanceAnnouncement(`Showing ${label} in source, line ${range.line}.`);
+    return true;
+  }, [setSourceCollapsed]);
+
+  const handleShowInDiagram = useCallback((explicitOffset?: number): boolean => {
+    const offset = explicitOffset ?? editorCursorOffsetRef.current;
+    const match = findEntityAtSourceOffset(
+      dslRef.current,
+      dslTypeRef.current,
+      offset,
+      lastParsedRef.current.nodes,
+      lastParsedRef.current.edges,
+    );
+    if (!match) {
+      setGuidanceAnnouncement('No diagram element found at cursor.');
+      return false;
+    }
+    if (match.target.kind === 'sequence') {
+      const accepted = lastParsedRef.current;
+      const seqDisplay = accepted.sourceMeaning028?.interaction && accepted.sourceText028 === dslRef.current &&
+        !sourceErrorsLockedRef.current
+        ? successorSequenceDisplay028(accepted.sourceMeaning028)
+        : sourceGraphRef.current;
+      if (!isSequenceGraph(seqDisplay)) {
+        setGuidanceAnnouncement(`Diagram element ${match.label ?? match.target.id} is not yet available.`);
+        return false;
+      }
+      const { sequenceKind, id } = match.target;
+      const seqDisplayWithExtras = seqDisplay as GraphIR & {
+        recursiveFragments028?: {
+          fragments: readonly { id: string; operands: readonly { id: string }[] }[];
+        };
+        sourceTimeline028?: {
+          activations?: readonly { id: string }[];
+          notes?: readonly { id: string }[];
+          fragments?: readonly { id: string; operands: readonly { id: string }[] }[];
+          regions?: readonly { id: string }[];
+          groups?: readonly { id: string }[];
+        };
+      };
+      const recursiveFragments = seqDisplayWithExtras.recursiveFragments028;
+      const timeline = seqDisplayWithExtras.sourceTimeline028;
+      const seqExists = sequenceKind === 'participant'
+        ? seqDisplay.nodes.some((node) => node.id === id)
+        : sequenceKind === 'message'
+          ? seqDisplay.edges.some((edge) => edge.id === id)
+          : sequenceKind === 'activation'
+            ? Boolean(seqDisplay.interaction?.activations?.some((item) => item.id === id)
+              || timeline?.activations?.some((item) => item.id === id))
+            : sequenceKind === 'note'
+              ? Boolean(seqDisplay.interaction?.notes?.some((item) => item.id === id)
+                || timeline?.notes?.some((item) => item.id === id))
+              : sequenceKind === 'fragment'
+                ? Boolean(seqDisplay.interaction?.fragments?.some((item) => item.id === id)
+                  || timeline?.fragments?.some((item) => item.id === id)
+                  || recursiveFragments?.fragments.some((item) => item.id === id))
+                : sequenceKind === 'operand'
+                  ? Boolean(seqDisplay.interaction?.fragments?.some((frag) => frag.operands.some((op) => op.id === id))
+                    || timeline?.fragments?.some((frag) => frag.operands.some((op) => op.id === id))
+                    || recursiveFragments?.fragments.some((frag) => frag.operands.some((op) => op.id === id)))
+                  : sequenceKind === 'region'
+                    ? Boolean(timeline?.regions?.some((item) => item.id === id))
+                    : Boolean(timeline?.groups?.some((item) => item.id === id));
+      if (!seqExists) {
+        setGuidanceAnnouncement(`Diagram element ${match.label ?? id} is not yet rendered.`);
+        return false;
+      }
+      const nextSelection: SequenceSelection = { kind: sequenceKind, id };
+      setSequenceSelection(nextSelection);
+      setSequenceRevealTarget({
+        token: ++sequenceRevealTokenRef.current,
+        kind: sequenceKind,
+        id,
+      });
+      setGuidanceAnnouncement(`Showing ${sequenceKind} ${match.label ?? id} in diagram.`);
+      return true;
+    }
+    if (match.target.kind === 'node') {
+      const targetId = match.target.id;
+      const matchedNode = nodesRef.current.find((node) => node.id === targetId);
+      if (!matchedNode) {
+        setGuidanceAnnouncement(`Diagram element ${match.label ?? targetId} is not yet rendered.`);
+        return false;
+      }
+      const nodeChanges = nodesRef.current.map((node) => ({
+        id: node.id,
+        type: 'select' as const,
+        selected: node.id === targetId,
+      }));
+      const edgeChanges = edgesRef.current
+        .filter((edge) => edge.selected)
+        .map((edge) => ({ id: edge.id, type: 'select' as const, selected: false }));
+      if (nodeChanges.length) onNodesChange(nodeChanges);
+      if (edgeChanges.length) onEdgesChange(edgeChanges);
+      setSelectedNodeId(targetId);
+      setSelectedEdgeId(null);
+      setSelectionSummary({
+        kind: 'node',
+        count: 1,
+        label: String(matchedNode.data?.label ?? match.label ?? targetId),
+      });
+      setCanvasRevealRequest({
+        token: ++canvasRevealTokenRef.current,
+        kind: 'node',
+        id: targetId,
+        focus: true,
+      });
+      setGuidanceAnnouncement(`Showing node ${match.label ?? targetId} in diagram.`);
+      return true;
+    }
+    const targetId = match.target.id;
+    const matchedEdge = edgesRef.current.find((edge) => edge.id === targetId);
+    if (!matchedEdge) {
+      setGuidanceAnnouncement(`Diagram element ${match.label ?? targetId} is not yet rendered.`);
+      return false;
+    }
+    const nodeChanges = nodesRef.current
+      .filter((node) => node.selected)
+      .map((node) => ({ id: node.id, type: 'select' as const, selected: false }));
+    const edgeChanges = edgesRef.current.map((edge) => ({
+      id: edge.id,
+      type: 'select' as const,
+      selected: edge.id === targetId,
+    }));
+    if (nodeChanges.length) onNodesChange(nodeChanges);
+    if (edgeChanges.length) onEdgesChange(edgeChanges);
+    setSelectedNodeId(null);
+    setSelectedEdgeId(targetId);
+    setSelectionSummary({
+      kind: 'edge',
+      count: 1,
+      label: String(matchedEdge.label ?? match.label ?? targetId),
+    });
+    setCanvasRevealRequest({
+      token: ++canvasRevealTokenRef.current,
+      kind: 'edge',
+      id: targetId,
+      focus: true,
+    });
+    setGuidanceAnnouncement(`Showing edge ${match.label ?? targetId} in diagram.`);
+    return true;
+  }, [onEdgesChange, onNodesChange]);
+
+  // Command Palette: Ctrl+K; Preferences: Ctrl+,; authoring: Ctrl/Cmd+Alt+N/E; navigation: Alt+Shift+D/S.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Windows AltGr reports Ctrl+Alt. Do not consume text input or IME.
@@ -7663,6 +7867,48 @@ export function useEditorController() {
         || authoringSession !== null || textExport !== null || myIconsOpen029
         || (!showPreferences && e.target instanceof Element && e.target.closest('[role="dialog"]') !== null);
       const modalOrDialogOpen = nonPaletteModalOpen || showCommandPalette;
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        if (modalOrDialogOpen) return;
+        const lower = e.key.toLowerCase();
+        if (e.code === 'KeyD' || lower === 'd') {
+          const isDslEditor = e.target instanceof Element && e.target.closest('[aria-label="DSL editor"]') !== null;
+          if (!isDslEditor && isNativeEditingTarget(e.target)) return;
+          e.preventDefault();
+          const targetOffset = isDslEditor && e.target instanceof HTMLTextAreaElement
+            ? (e.target.selectionStart ?? editorCursorOffsetRef.current)
+            : editorCursorOffsetRef.current;
+          handleShowInDiagram(targetOffset);
+          return;
+        }
+        if (e.code === 'KeyS' || lower === 's') {
+          if (isNativeEditingTarget(e.target)) return;
+          e.preventDefault();
+          let focusedTarget: SourceNavigableTarget | undefined;
+          if (e.target instanceof Element) {
+            const nodeEl = e.target.closest<HTMLElement>('.react-flow__node[data-id]');
+            const edgeEl = !nodeEl ? e.target.closest<HTMLElement>('.react-flow__edge[data-id]') : null;
+            const entityId = (nodeEl ?? edgeEl)?.getAttribute('data-id');
+            if (entityId) focusedTarget = { kind: nodeEl ? 'node' : 'edge', id: entityId };
+            else {
+              const seqEl = e.target.closest('g[role="button"]');
+              const frameId = seqEl?.getAttribute('data-coral-fragment-frame');
+              if (frameId !== null && frameId !== undefined) {
+                focusedTarget = { kind: 'sequence', sequenceKind: 'fragment', id: frameId };
+              } else if (seqEl) {
+                for (const kind of ['participant', 'message', 'activation', 'note', 'operand', 'region', 'group'] as const) {
+                  const id = seqEl.getAttribute(`data-coral-sequence-${kind}`);
+                  if (id !== null) {
+                    focusedTarget = { kind: 'sequence', sequenceKind: kind, id };
+                    break;
+                  }
+                }
+              }
+            }
+          }
+          handleShowInSource(focusedTarget);
+          return;
+        }
+      }
       const authoringKey = (e.metaKey || e.ctrlKey) && e.altKey
         ? e.key.toLowerCase()
         : '';
@@ -7736,7 +7982,7 @@ export function useEditorController() {
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [authoringSession, handlePrimarySave, handleReflow, handleUndo, handleRedo, chooseFileToOpen,
+  }, [authoringSession, handlePrimarySave, handleReflow, handleShowInDiagram, handleShowInSource, handleUndo, handleRedo, chooseFileToOpen,
     llmChat.isMutationPending, myIconsOpen029, openAuthoring, openPreferences, refuseDuringUpdate,
     showAbout, showCommandPalette, showHelp, showPreferences, showWelcome, textExport, toggleSourceCollapsed]);
 
@@ -7828,6 +8074,34 @@ export function useEditorController() {
   const commands = useMemo<CommandItem[]>(() => [
     { id: 'create-node', label: 'Create Node', shortcut: 'Ctrl+Alt+N', category: 'Edit', transfersFocus: true, action: (context) => openAuthoring('node', context?.invoker ?? null), disabled: nodeCreationLocked },
     { id: 'create-edge', label: 'Create Edge', shortcut: 'Ctrl+Alt+E', category: 'Edit', transfersFocus: true, action: (context) => openAuthoring('edge', context?.invoker ?? null), disabled: edgeCreationLocked || !authoringEdgeAvailable },
+    {
+      id: 'show-in-diagram',
+      label: 'Show in Diagram',
+      shortcut: 'Alt+Shift+D',
+      category: 'Navigation',
+      transfersFocus: true,
+      action: (context) => {
+        const invokerOffset = context?.invoker instanceof HTMLTextAreaElement
+          && context.invoker.closest('[aria-label="DSL editor"]') !== null
+          ? context.invoker.selectionStart
+          : undefined;
+        if (!handleShowInDiagram(invokerOffset) && context?.invoker?.isConnected) {
+          context.invoker.focus({ preventScroll: true });
+        }
+      },
+    },
+    {
+      id: 'show-in-source',
+      label: 'Show in Source',
+      shortcut: 'Alt+Shift+S',
+      category: 'Navigation',
+      transfersFocus: true,
+      action: (context) => {
+        if (!handleShowInSource() && context?.invoker?.isConnected) {
+          context.invoker.focus({ preventScroll: true });
+        }
+      },
+    },
     { id: 'reflow', label: 'Reflow Layout', shortcut: 'Ctrl+Shift+L', category: 'Layout', action: handleReflow,
       disabled: historyMutationLocked || passiveVisualPending || (sourceOwned028 && !sourceReflowReady) },
     { id: 'undo', label: 'Undo', shortcut: 'Ctrl+Z', category: 'Layout', action: handleUndo, disabled: historyControlsLocked || !(dslType === 'coral' && isAuthored028Source(dsl) ? dslUndoCount > 0 : canUndo || dslUndoCount > 0) },
@@ -7912,7 +8186,7 @@ export function useEditorController() {
     { id: 'welcome', label: 'Welcome and Examples', category: 'Help', transfersFocus: true, action: (context) => openGuidance('welcome', context?.invoker) },
     { id: 'help', label: 'Help', category: 'Help', transfersFocus: true, action: (context) => openGuidance('help', context?.invoker) },
     { id: 'about', label: 'About Coral', category: 'Help', transfersFocus: true, action: (context) => openGuidance('about', context?.invoker) },
-  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleUndo, handleRedo, handleCheckConformance, handlePrimarySave, handleSaveAsCoral, handleSaveDownload, handleCopyShareLink, canCopyShareLink, handleCopyCliRenderCommand, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
+  ], [authoredMutationLocked, nodeCreationLocked, edgeCreationLocked, historyMutationLocked, historyControlsLocked, dsl, openRefused, handleReflow, handleShowInDiagram, handleShowInSource, handleUndo, handleRedo, handleCheckConformance, handlePrimarySave, handleSaveAsCoral, handleSaveDownload, handleCopyShareLink, canCopyShareLink, handleCopyCliRenderCommand, chooseFileToOpen, handleExportGraphIR, handleExportSvg, handleExportHtml, handleExportPng, handleExportJpg, canUndo, canRedo, dslUndoCount, dslRedoCount, dslType, notation, inspectorCollapsed, sourceCollapsed, toggleSourceCollapsed, handleDslTypeChange, handleConvertMermaidToCoral, handleNotationChange, authoringEdgeAvailable, passiveVisualPending, sourceOwned028, sourceReflowReady, openAuthoring, openGuidance, openMyIcons, openPreferences, graphExportLabel]);
 
   // Command Palette theme
   const commandPaletteTheme = useMemo<CommandPaletteTheme>(() => ({
@@ -8457,6 +8731,13 @@ export function useEditorController() {
       entityHighlightingEnabled: userPreferences.editorEntityHighlighting === true,
       onRequestAutocomplete: handleRequestAutocomplete,
       autocompleteAutoOpen: userPreferences.editorAutocompleteAutoOpen !== false,
+      navigationRequest: editorNavigationRequest,
+      onCursorChange: (start: number) => {
+        editorCursorOffsetRef.current = start;
+      },
+      onShowInDiagram: (offset?: number) => {
+        handleShowInDiagram(offset);
+      },
       debugInfo,
       onDslChange: sourceTextEditRef.current = (nextDsl: string) => {
         if (llmChat.isMutationPending) return false;
@@ -8698,6 +8979,10 @@ export function useEditorController() {
         handleDeleteSelection();
       },
       focusRequest: canvasFocusRequest,
+      revealRequest: canvasRevealRequest,
+      onShowInSource: (target: { kind: 'node' | 'edge'; id: string }) => {
+        handleShowInSource(target);
+      },
       statusText: canvasStatusText,
       updateStatus: canvasUpdateStatus,
       edgeStyles,
@@ -8714,6 +8999,10 @@ export function useEditorController() {
         return sourceGraphRef.current;
       })(),
       selected: sequenceSelection,
+      revealTarget: sequenceRevealTarget,
+      onShowInSource: (selection: SequenceSelection) => {
+        handleShowInSource({ kind: 'sequence', sequenceKind: selection.kind, id: selection.id });
+      },
       error: sequenceError,
       mutationsDisabled: authoredMutationLocked || dslType !== 'coral',
       sourceMessageLabelEditable: sourceEdgeLabelEditable &&
@@ -8768,6 +9057,9 @@ export function useEditorController() {
         readRevision: () => revisions.currentSourceRevision(), pending: sourceUpdateOwnerRef.current !== null ||
         unparsedUserTextRef.current !== null || lastParsedRef.current.sourceText028 !== dsl },
       selectionSummary,
+      onShowInSource: (target: { kind: 'node' | 'edge'; id: string }) => {
+        handleShowInSource(target);
+      },
       onDeselectNode: () => {
         setSelectedNodeId(null);
         setSelectedEdgeId(null);

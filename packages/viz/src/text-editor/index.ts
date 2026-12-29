@@ -22,6 +22,7 @@ export {
   type EditorDiagnostic,
   type EditorDecoration,
   type EditorAnalysisOwner,
+  type TextEditorNavigationRequest,
 } from './TextEditor.js';
 export {
   SplitEditor,

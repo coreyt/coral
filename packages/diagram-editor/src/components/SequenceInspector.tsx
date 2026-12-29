@@ -29,6 +29,7 @@ export interface SequenceInspectorProps {
   onSelect: (selection: SequenceSelection | null) => void;
   onOperation: (operation: SequenceOperation) => SequenceOperationResult;
   onDismissError?: () => void;
+  onShowInSource?: (selection: SequenceSelection) => void;
 }
 
 const KINDS = [['sync', 'Synchronous'], ['async', 'Asynchronous'], ['return', 'Return']] as const;
@@ -94,7 +95,7 @@ export function SequenceInspector({
   sourceMessageInsertEditable = false, onSourceAddMessageAfter,
   sourceParticipantLabelEditable = false, onSourceParticipantLabelEdit,
   sourceParticipantDeleteEditable = false, onSourceParticipantDelete,
-  onSelect, onOperation, onDismissError,
+  onSelect, onOperation, onDismissError, onShowInSource,
 }: SequenceInspectorProps) {
   const interaction = graph.interaction!;
   const recursiveFragments = (graph as GraphIR & { recursiveFragments028?: SequenceDisplayTree028 }).recursiveFragments028;
@@ -287,6 +288,18 @@ export function SequenceInspector({
   return (
     <div className="coral-sequence-inspector" style={{ padding: 8 }}>
       {errorBanner}
+      {selected && onShowInSource && (
+        <div style={{ marginBottom: 8 }}>
+          <button
+            type="button"
+            className="coral-button coral-button--quiet"
+            title="Show in Source (Alt+Shift+S)"
+            onClick={() => onShowInSource(selected)}
+          >
+            Show in Source
+          </button>
+        </div>
+      )}
       {body ?? <Button onClick={() => onSelect(null)}>Clear selection</Button>}
     </div>
   );

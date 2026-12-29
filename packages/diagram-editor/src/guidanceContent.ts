@@ -47,6 +47,7 @@ export function helpSections(onDevice: boolean): readonly GuidanceSection[] {
         ['Create Edge', 'Ctrl/Command+Alt+E'], ['Save', 'Ctrl/Command+S'],
         ['Undo', 'Ctrl/Command+Z'], ['Redo', 'Ctrl/Command+Shift+Z'],
         ['Reflow layout', 'Ctrl/Command+Shift+L'], ['Preferences', 'Ctrl/Command+,'],
+        ['Show in Diagram', 'Alt+Shift+D'], ['Show in Source', 'Alt+Shift+S'],
         ['Leave the source editor', 'Escape, then Tab or Shift+Tab'],
       ] },
     ],

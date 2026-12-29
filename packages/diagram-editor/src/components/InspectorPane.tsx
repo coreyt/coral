@@ -55,6 +55,7 @@ export interface InspectorPaneProps {
   onEdgeLabelRemove?: (edgeId: string) => boolean;
   selectionSummary?: { kind: 'none' | 'node' | 'edge' | 'mixed'; count: number; label?: string };
   onDeselectNode: () => void;
+  onShowInSource?: (target: { kind: 'node' | 'edge'; id: string }) => void;
   // Document settings content
   documentSettings: DocumentSettings;
   selectedPreset: LayoutPresetId;
@@ -211,6 +212,7 @@ export function InspectorPane({
   onEdgeLabelRemove,
   selectionSummary = selectedNode ? { kind: 'node', count: 1 } : { kind: 'none', count: 0 },
   onDeselectNode,
+  onShowInSource,
   documentSettings,
   selectedPreset,
   fontDraft,
@@ -459,6 +461,18 @@ export function InspectorPane({
               onBack={() => { returnToEdit.current = true; setEditingSymbol(false); }} />
           ) : selectionSummary.kind === 'node' && selectedNode ? (
             <div className="coral-node-properties" style={{ padding: '8px' }}>
+              {onShowInSource && (
+                <div style={{ marginBottom: '8px' }}>
+                  <button
+                    type="button"
+                    className="coral-button coral-button--quiet"
+                    title="Show in Source (Alt+Shift+S)"
+                    onClick={() => onShowInSource({ kind: 'node', id: selectedNode.id })}
+                  >
+                    Show in Source
+                  </button>
+                </div>
+              )}
               <div aria-label="Position constraints" style={{ marginBottom: '10px' }}>
                 {sourceFormat === 'coral' ? (
                   <>
@@ -581,12 +595,36 @@ export function InspectorPane({
               </div>
             </div>
           ) : selectionSummary.kind === 'edge' && sourceOwnedEdgeLabels && selectedEdge && onEdgeLabelEdit ? (
-            <EdgeLabelEditor key={selectedEdge.id} commitState={sourceCommitState029} edge={selectedEdge} editable={edgeLabelEditable}
-              onCommit={onEdgeLabelEdit} onRemove={onEdgeLabelRemove} />
+            <>
+              {onShowInSource && (
+                <div style={{ padding: '8px 8px 0' }}>
+                  <button
+                    type="button"
+                    className="coral-button coral-button--quiet"
+                    title="Show in Source (Alt+Shift+S)"
+                    onClick={() => onShowInSource({ kind: 'edge', id: selectedEdge.id })}
+                  >
+                    Show in Source
+                  </button>
+                </div>
+              )}
+              <EdgeLabelEditor key={selectedEdge.id} commitState={sourceCommitState029} edge={selectedEdge} editable={edgeLabelEditable}
+                onCommit={onEdgeLabelEdit} onRemove={onEdgeLabelRemove} />
+            </>
           ) : selectionSummary.kind === 'edge' ? (
             <div className="coral-empty-state">
               <strong>Edge selected</strong>
               <span>Edge properties are read-only in this release.</span>
+              {selectedEdge && onShowInSource && (
+                <button
+                  type="button"
+                  className="coral-button coral-button--quiet"
+                  title="Show in Source (Alt+Shift+S)"
+                  onClick={() => onShowInSource({ kind: 'edge', id: selectedEdge.id })}
+                >
+                  Show in Source
+                </button>
+              )}
             </div>
           ) : selectionSummary.kind === 'mixed' ? (
             <div className="coral-empty-state">

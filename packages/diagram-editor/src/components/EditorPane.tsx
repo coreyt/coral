@@ -17,6 +17,7 @@ import {
   type AutocompleteProvider,
   type EditorDecoration,
   type EditorDiagnostic,
+  type TextEditorNavigationRequest,
 } from '@coral-viz/viz';
 import type { ActivityEntry, ChatEntry, BottomPanelTab, DiagnosticEntry } from '../BottomPanel';
 import {
@@ -24,6 +25,7 @@ import {
   type MermaidConversionState,
   type MermaidConvertRequestOptions,
 } from './MermaidConversionBanner';
+import { NavigationContextMenu, type NavigationContextMenuState } from './NavigationContextMenu';
 
 export interface EditorPaneProps {
   dsl: string;
@@ -50,6 +52,12 @@ export interface EditorPaneProps {
   onRequestAutocomplete?: AutocompleteProvider;
   /** Whether contextual typing automatically opens autocomplete (default: true). */
   autocompleteAutoOpen?: boolean;
+  /** Explicit Show in Source navigation request forwarded to TextEditor. */
+  navigationRequest?: TextEditorNavigationRequest | null;
+  /** Passive cursor/selection offset observer (never triggers canvas jumps). */
+  onCursorChange?: (start: number, end: number) => void;
+  /** Explicit user action to reveal the entity at the given source offset on the diagram. */
+  onShowInDiagram?: (offset?: number) => void;
   debugInfo: string;
   onDslChange: (text: string) => void;
   onEditSessionStart?: () => void;
@@ -95,6 +103,9 @@ export function EditorPane({
   entityHighlightingEnabled,
   onRequestAutocomplete,
   autocompleteAutoOpen = true,
+  navigationRequest = null,
+  onCursorChange,
+  onShowInDiagram,
   debugInfo,
   onDslChange,
   onEditSessionStart,
@@ -117,6 +128,8 @@ export function EditorPane({
     );
   const sourceExitArmed = useRef(false);
   const paneRef = useRef<HTMLElement>(null);
+  const cursorOffsetRef = useRef(0);
+  const [navMenu, setNavMenu] = useState<{ menu: NavigationContextMenuState; offset: number } | null>(null);
   const blockingErrors = parseErrors.filter((item) => item.severity === undefined || item.severity === 'error');
   const noteCount = parseErrors.length - blockingErrors.length;
   // The status bar counts every diagnostic, including layout diagnostics the
@@ -205,6 +218,18 @@ export function EditorPane({
       }}
       onKeyDownCapture={(event) => {
         if (!(event.target instanceof HTMLTextAreaElement)) return;
+        if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && onShowInDiagram) {
+          event.preventDefault();
+          event.stopPropagation();
+          const offset = event.target.selectionStart ?? cursorOffsetRef.current;
+          cursorOffsetRef.current = offset;
+          const rect = event.target.getBoundingClientRect();
+          setNavMenu({
+            menu: { x: rect.left + 32, y: rect.top + 32, returnFocusTo: event.target },
+            offset,
+          });
+          return;
+        }
         if ((event.metaKey || event.ctrlKey) && ['z', 'y'].includes(event.key.toLowerCase())) {
           endSourceSession();
           return;
@@ -346,6 +371,30 @@ export function EditorPane({
           </button>
         )}
 
+        {onShowInDiagram && (
+          <button
+            type="button"
+            className="coral-button coral-button--quiet"
+            aria-label="Show in Diagram"
+            title="Show in Diagram (Alt+Shift+D)"
+            onClick={() => {
+              const liveOffset = paneRef.current?.querySelector('textarea')?.selectionStart;
+              onShowInDiagram(typeof liveOffset === 'number' ? liveOffset : cursorOffsetRef.current);
+            }}
+            style={{
+              padding: '2px 8px',
+              fontSize: '10px',
+              borderRadius: '3px',
+              border: `1px solid ${theme.lineNumbersBorder}`,
+              background: theme.controlBg,
+              color: theme.controlText,
+              cursor: 'pointer',
+            }}
+          >
+            Show in Diagram
+          </button>
+        )}
+
         <span style={{ marginLeft: 'auto', color: theme.lineNumbersText }}>
           {lineCount} lines
         </span>
@@ -366,9 +415,20 @@ export function EditorPane({
           value={dsl}
           onChange={(text) => !isDslReadOnly && handleSourceChange(text)}
           onSelectionChange={(start, end) => {
+            cursorOffsetRef.current = start;
+            onCursorChange?.(start, end);
             const active = activeSourceSpan.current;
             if (active && (start < active.start || end > active.end + 1)) endSourceSession();
           }}
+          navigationRequest={navigationRequest}
+          onEditorContextMenu={onShowInDiagram ? (event, offset) => {
+            event.preventDefault();
+            cursorOffsetRef.current = offset;
+            setNavMenu({
+              menu: { x: event.clientX, y: event.clientY, returnFocusTo: event.currentTarget },
+              offset,
+            });
+          } : undefined}
           readOnly={isDslReadOnly}
           aria-label="DSL editor"
           language={dslType === 'plantuml' ? 'plain' : dslType}
@@ -479,6 +539,18 @@ export function EditorPane({
         </div>
       )}
 
+      <NavigationContextMenu
+        menu={navMenu?.menu ?? null}
+        ariaLabel="Source navigation menu"
+        onClose={() => setNavMenu(null)}
+        theme={theme}
+        items={navMenu && onShowInDiagram ? [{
+          id: 'show-in-diagram',
+          label: 'Show in Diagram',
+          shortcut: 'Alt+Shift+D',
+          onSelect: () => onShowInDiagram(navMenu.offset),
+        }] : []}
+      />
     </section>
   );
 }

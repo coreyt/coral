@@ -151,6 +151,8 @@ export interface CompatibilityEdgeData {
   onEdgeLabelSelect0221?: (edgeId: string, event: React.MouseEvent) => void;
   /** Double-click callback when an elevated edge-label pill is double-clicked. */
   onEdgeLabelDoubleClick0221?: (edgeId: string, event: React.MouseEvent) => void;
+  /** Context-menu callback when an elevated or base edge-label pill is right-clicked. */
+  onEdgeLabelContextMenu0221?: (edgeId: string, event: React.MouseEvent) => void;
   /** Custom properties */
   [key: string]: unknown;
 }
@@ -442,6 +444,13 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
       data.onEdgeLabelDoubleClick0221(id, event);
     }
   }, [data, id]);
+  const handleDeferredLabelContextMenu = useCallback((event: React.MouseEvent) => {
+    if (data?.onEdgeLabelContextMenu0221) {
+      event.preventDefault();
+      event.stopPropagation();
+      data.onEdgeLabelContextMenu0221(id, event);
+    }
+  }, [data, id]);
   const deferredLabelGroup = useSceneInk && deferredLabelParts && deferredLabelParts.length > 0 ? (
     <g
       data-coral-edge-layer={portalTarget ? undefined : 'labels'}
@@ -470,6 +479,7 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
           onMouseLeave={handleMouseLeave}
           onClick={handleDeferredLabelClick}
           onDoubleClick={handleDeferredLabelDoubleClick}
+          onContextMenu={handleDeferredLabelContextMenu}
         />
       ))}
     </g>
@@ -564,6 +574,7 @@ export const CompatibilityEdge = memo(function CompatibilityEdge({
                 <div
                   data-coral-edge-label
                   className={resolvedFont ? 'coral-font-text' : undefined}
+                  onContextMenu={handleDeferredLabelContextMenu}
                   style={{
                     ...PORTABLE_EDGE_LABEL_COLORS,
                     backgroundColor: visual.paper,

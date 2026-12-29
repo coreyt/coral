@@ -36,6 +36,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { isNativeEditingTarget } from '../authoringShortcuts';
 import { controlSafeFitPadding, MIN_CANVAS_ZOOM } from '../fitInsets';
 import { CORAL_STENCIL_MIME } from './StencilDock';
+import { NavigationContextMenu, type NavigationContextMenuState } from './NavigationContextMenu';
 
 // Register node types and edge types
 const nodeTypes = { symbol: SymbolNode };
@@ -178,6 +179,8 @@ export interface CanvasPaneProps {
   onNodeKeyboardMoveEnd?: (event: KeyboardEvent) => void;
   onDeleteSelection?: () => void;
   focusRequest?: { token: number; kind: 'node' | 'edge'; id: string } | null;
+  revealRequest?: { token: number; kind: 'node' | 'edge'; id: string; focus?: boolean } | null;
+  onShowInSource?: (target: { kind: 'node' | 'edge'; id: string }) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onSelectionChange: (selection: { nodes: Node<any>[]; edges: Edge[] }) => void;
   onLabelEdit: (nodeId: string, newLabel: string) => void;
@@ -639,6 +642,216 @@ function CanvasViewportController({
   return null;
 }
 
+interface CanvasRevealControllerProps {
+  revealRequest: CanvasPaneProps['revealRequest'];
+  canvasRootRef: RefObject<HTMLElement | null>;
+  nodes: CanvasPaneProps['nodes'];
+  edges: CanvasPaneProps['edges'];
+  scene028?: PreparedSpatialScene028;
+  scenePartsByOwner: ReadonlyMap<string, readonly ScenePartRecord028[]>;
+  sceneNodeOrigins: ReadonlyMap<string, { x: number; y: number; width: number; height: number }>;
+  userViewportInteractedRef: MutableRefObject<boolean>;
+}
+
+function positiveFiniteDim(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function CanvasRevealController({
+  revealRequest,
+  canvasRootRef,
+  nodes,
+  edges,
+  scene028,
+  scenePartsByOwner,
+  sceneNodeOrigins,
+  userViewportInteractedRef,
+}: CanvasRevealControllerProps) {
+  const { getInternalNode, setViewport } = useReactFlow();
+  const lastViewportTokenRef = useRef<number | null>(null);
+  const lastFocusedTokenRef = useRef<number | null>(null);
+  const [navHighlight, setNavHighlight] = useState<{ kind: 'node' | 'edge'; id: string; token: number } | null>(null);
+  const latestRef = useRef({
+    nodes,
+    edges,
+    scene028,
+    scenePartsByOwner,
+    sceneNodeOrigins,
+    getInternalNode,
+    setViewport,
+  });
+  latestRef.current = {
+    nodes,
+    edges,
+    scene028,
+    scenePartsByOwner,
+    sceneNodeOrigins,
+    getInternalNode,
+    setViewport,
+  };
+
+  // Dedicated highlight effect keeps attribute + auto-clear timer StrictMode-safe.
+  useEffect(() => {
+    if (!navHighlight) return;
+    const className = navHighlight.kind === 'node' ? 'react-flow__node' : 'react-flow__edge';
+    const entity = [...(canvasRootRef.current?.querySelectorAll<HTMLElement>(`.${className}[data-id]`) ?? [])]
+      .find((candidate) => candidate.getAttribute('data-id') === navHighlight.id);
+    entity?.setAttribute('data-coral-nav-highlight', 'true');
+    const token = navHighlight.token;
+    const timer = window.setTimeout(() => {
+      setNavHighlight((current) => (current?.token === token ? null : current));
+    }, 2000);
+    return () => {
+      window.clearTimeout(timer);
+      entity?.removeAttribute('data-coral-nav-highlight');
+    };
+  }, [canvasRootRef, navHighlight]);
+
+  useEffect(() => {
+    if (!revealRequest) {
+      lastViewportTokenRef.current = null;
+      lastFocusedTokenRef.current = null;
+      return;
+    }
+    if (lastFocusedTokenRef.current === revealRequest.token) return;
+    userViewportInteractedRef.current = true;
+
+    const resolveNodeBounds = (nodeId: string): { x: number; y: number; width: number; height: number } | null => {
+      const latest = latestRef.current;
+      const internal = latest.getInternalNode?.(nodeId);
+      const node = latest.nodes.find((candidate) => candidate.id === nodeId);
+      const origin = latest.sceneNodeOrigins.get(nodeId);
+      const width = positiveFiniteDim(internal?.measured?.width)
+        ?? positiveFiniteDim(node?.measured?.width)
+        ?? positiveFiniteDim(node?.width)
+        ?? positiveFiniteDim(origin?.width)
+        ?? 140;
+      const height = positiveFiniteDim(internal?.measured?.height)
+        ?? positiveFiniteDim(node?.measured?.height)
+        ?? positiveFiniteDim(node?.height)
+        ?? positiveFiniteDim(origin?.height)
+        ?? 60;
+      if (internal?.internals?.positionAbsolute) {
+        return {
+          x: internal.internals.positionAbsolute.x,
+          y: internal.internals.positionAbsolute.y,
+          width,
+          height,
+        };
+      }
+      if (!node) return origin ? { x: origin.x, y: origin.y, width, height } : null;
+      const nodeById = new Map(latest.nodes.map((candidate) => [candidate.id, candidate]));
+      let x = node.position?.x ?? 0;
+      let y = node.position?.y ?? 0;
+      let current = node.parentId ? nodeById.get(node.parentId) : undefined;
+      const seen = new Set([node.id]);
+      while (current && !seen.has(current.id)) {
+        seen.add(current.id);
+        x += current.position?.x ?? 0;
+        y += current.position?.y ?? 0;
+        current = current.parentId ? nodeById.get(current.parentId) : undefined;
+      }
+      return { x, y, width, height };
+    };
+
+    const resolveTargetBounds = (): { x: number; y: number; width: number; height: number } | null => {
+      if (revealRequest.kind === 'node') return resolveNodeBounds(revealRequest.id);
+      const latest = latestRef.current;
+      const parts = latest.scenePartsByOwner.get(`edge:${revealRequest.id}`);
+      if (parts && parts.length > 0) {
+        const shiftX = latest.scene028?.viewport.shiftX ?? 0;
+        const shiftY = latest.scene028?.viewport.shiftY ?? 0;
+        let minX = Number.POSITIVE_INFINITY;
+        let minY = Number.POSITIVE_INFINITY;
+        let maxX = Number.NEGATIVE_INFINITY;
+        let maxY = Number.NEGATIVE_INFINITY;
+        for (const part of parts) {
+          minX = Math.min(minX, part.bounds.x - shiftX);
+          minY = Math.min(minY, part.bounds.y - shiftY);
+          maxX = Math.max(maxX, part.bounds.x + part.bounds.width - shiftX);
+          maxY = Math.max(maxY, part.bounds.y + part.bounds.height - shiftY);
+        }
+        if (Number.isFinite(minX) && Number.isFinite(minY) && Number.isFinite(maxX) && Number.isFinite(maxY)) {
+          return { x: minX, y: minY, width: Math.max(24, maxX - minX), height: Math.max(24, maxY - minY) };
+        }
+      }
+      const edge = latest.edges.find((candidate) => candidate.id === revealRequest.id);
+      if (!edge) return null;
+      const sourceBounds = resolveNodeBounds(edge.source);
+      const targetBounds = resolveNodeBounds(edge.target);
+      if (sourceBounds && targetBounds) {
+        const minX = Math.min(sourceBounds.x, targetBounds.x);
+        const minY = Math.min(sourceBounds.y, targetBounds.y);
+        const maxX = Math.max(sourceBounds.x + sourceBounds.width, targetBounds.x + targetBounds.width);
+        const maxY = Math.max(sourceBounds.y + sourceBounds.height, targetBounds.y + targetBounds.height);
+        return { x: minX, y: minY, width: Math.max(24, maxX - minX), height: Math.max(24, maxY - minY) };
+      }
+      return sourceBounds ?? targetBounds;
+    };
+
+    if (lastViewportTokenRef.current !== revealRequest.token) {
+      lastViewportTokenRef.current = revealRequest.token;
+      const bounds = resolveTargetBounds();
+      const flow = canvasRootRef.current?.querySelector('.react-flow') ?? null;
+      const flowRect = flow?.getBoundingClientRect();
+      if (bounds && flow && flowRect && flowRect.width > 0 && flowRect.height > 0) {
+        const pad = controlSafeFitPadding(flowRect, collectCanvasOverlayRects(flow), 24);
+        const padTop = Number.parseFloat(pad.top) || 24;
+        const padRight = Number.parseFloat(pad.right) || 24;
+        const padBottom = Number.parseFloat(pad.bottom) || 24;
+        const padLeft = Number.parseFloat(pad.left) || 24;
+        const visibleWidth = Math.max(64, flowRect.width - padLeft - padRight);
+        const visibleHeight = Math.max(64, flowRect.height - padTop - padBottom);
+        const fitZoom = Math.min(visibleWidth / Math.max(bounds.width, 1), visibleHeight / Math.max(bounds.height, 1));
+        const zoom = Math.max(MIN_CANVAS_ZOOM, Math.min(1.0, fitZoom));
+        const cx = bounds.x + bounds.width / 2;
+        const cy = bounds.y + bounds.height / 2;
+        const x = padLeft + visibleWidth / 2 - cx * zoom;
+        const y = padTop + visibleHeight / 2 - cy * zoom;
+        const prefersReducedMotion = typeof window !== 'undefined'
+          && typeof window.matchMedia === 'function'
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        void latestRef.current.setViewport?.({ x, y, zoom }, { duration: prefersReducedMotion ? 0 : 200 });
+      }
+    }
+
+    let finished = false;
+    const className = revealRequest.kind === 'node' ? 'react-flow__node' : 'react-flow__edge';
+    const focusAndHighlight = () => {
+      if (finished) return;
+      const entity = [...(canvasRootRef.current?.querySelectorAll<HTMLElement>(`.${className}[data-id]`) ?? [])]
+        .find((candidate) => candidate.getAttribute('data-id') === revealRequest.id);
+      if (!entity) return;
+      finished = true;
+      lastFocusedTokenRef.current = revealRequest.token;
+      observer.disconnect();
+      window.clearTimeout(observerExpiryTimer);
+      setNavHighlight({ kind: revealRequest.kind, id: revealRequest.id, token: revealRequest.token });
+      if (revealRequest.focus !== false) {
+        entity.focus({ preventScroll: true });
+      }
+    };
+    const observer = new MutationObserver(focusAndHighlight);
+    if (canvasRootRef.current) observer.observe(canvasRootRef.current, { childList: true, subtree: true });
+    // Bound observer lifetime so a missing/removed entity cannot leak indefinitely.
+    const observerExpiryTimer = window.setTimeout(() => {
+      if (!finished) {
+        finished = true;
+        observer.disconnect();
+      }
+    }, 2000);
+    const timer = window.setTimeout(focusAndHighlight, 0);
+    return () => {
+      finished = true;
+      observer.disconnect();
+      window.clearTimeout(observerExpiryTimer);
+      window.clearTimeout(timer);
+    };
+  }, [canvasRootRef, revealRequest, userViewportInteractedRef]);
+
+  return null;
+}
+
 export function CanvasPane({
   documentKey = 0,
   fitViewOnLoad = true,
@@ -658,6 +871,8 @@ export function CanvasPane({
   onNodeKeyboardMoveEnd,
   onDeleteSelection,
   focusRequest,
+  revealRequest = null,
+  onShowInSource,
   onEdgesChange,
   onSelectionChange,
   onLabelEdit,
@@ -880,6 +1095,7 @@ export function CanvasPane({
     source: CanvasPaneProps['edges'][number];
     parts?: readonly ScenePartRecord028[];
     shiftX: number; shiftY: number; namespace: string; transient: boolean;
+    hasShowInSource: boolean;
     output: CanvasPaneProps['edges'][number];
   };
   const sceneEdgeCache028 = useRef(new Map<string, SceneEdgeCacheEntry028>());
@@ -894,6 +1110,21 @@ export function CanvasPane({
   const latestHandleEdgeDoubleClickRef0221 = useRef<
     ((event: React.MouseEvent, edge: CanvasPaneProps['edges'][number]) => void) | undefined
   >(undefined);
+  const latestOnShowInSourceRef = useRef(onShowInSource);
+  latestOnShowInSourceRef.current = onShowInSource;
+  const [navContextMenu, setNavContextMenu] = useState<{
+    menu: NavigationContextMenuState;
+    target: { kind: 'node' | 'edge'; id: string };
+  } | null>(null);
+  const openNavContextMenu = useCallback((
+    target: { kind: 'node' | 'edge'; id: string },
+    x: number,
+    y: number,
+    returnFocusTo?: HTMLElement | null,
+  ) => {
+    if (!latestOnShowInSourceRef.current) return;
+    setNavContextMenu({ menu: { x, y, returnFocusTo }, target });
+  }, []);
   const handleDeferredEdgeLabelSelect0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
     const multi = event.shiftKey || event.metaKey || event.ctrlKey;
     if (!multi) {
@@ -913,6 +1144,16 @@ export function CanvasPane({
     const current = latestEdgesRef0221.current.find((candidate) => candidate.id === edgeId);
     if (current) latestHandleEdgeDoubleClickRef0221.current?.(event, current);
   }, []);
+  const handleDeferredEdgeLabelContextMenu0221 = useCallback((edgeId: string, event: React.MouseEvent) => {
+    if (!latestOnShowInSourceRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    handleDeferredEdgeLabelSelect0221(edgeId, event);
+    const focusableEdge = [...(canvasRootRef.current?.querySelectorAll<HTMLElement>('.react-flow__edge[data-id]') ?? [])]
+      .find((candidate) => candidate.getAttribute('data-id') === edgeId) ?? null;
+    openNavContextMenu({ kind: 'edge', id: edgeId }, event.clientX, event.clientY, focusableEdge);
+  }, [handleDeferredEdgeLabelSelect0221, openNavContextMenu]);
+  const hasShowInSource = Boolean(onShowInSource);
   const scopedEdges = useMemo(() => {
     const previous = sceneEdgeCache028.current;
     const next = new Map<string, SceneEdgeCacheEntry028>();
@@ -925,7 +1166,8 @@ export function CanvasPane({
         ? scenePartsByOwner.get(`edge:${edge.id}`) ?? EMPTY_SCENE_PARTS028 : undefined;
       const cached = previous.get(edge.id);
       if (cached?.source === edge && cached.parts === parts && cached.shiftX === shiftX &&
-        cached.shiftY === shiftY && cached.namespace === markerNamespace028 && cached.transient === transient) {
+        cached.shiftY === shiftY && cached.namespace === markerNamespace028 && cached.transient === transient &&
+        cached.hasShowInSource === hasShowInSource) {
         next.set(edge.id, cached);
         return cached.output;
       }
@@ -933,9 +1175,10 @@ export function CanvasPane({
         sceneTransient028: transient,
         onEdgeLabelSelect0221: handleDeferredEdgeLabelSelect0221,
         onEdgeLabelDoubleClick0221: handleDeferredEdgeLabelDoubleClick0221,
+        onEdgeLabelContextMenu0221: hasShowInSource ? handleDeferredEdgeLabelContextMenu0221 : undefined,
         ...(parts !== undefined ? { sceneParts028: parts, sceneShift028: { x: shiftX, y: shiftY } } : {}) } };
       next.set(edge.id, { source: edge, parts, shiftX, shiftY,
-        namespace: markerNamespace028, transient, output });
+        namespace: markerNamespace028, transient, hasShowInSource, output });
       return output;
     });
     // Keep untouched edge data stable during node motion. React Flow supplies
@@ -944,7 +1187,8 @@ export function CanvasPane({
     return projected;
   }, [edges, markerNamespace028, scene028, sceneError028,
     sceneTransient028, liveSceneDrag, movingNodeIds, scenePartsByOwner,
-    handleDeferredEdgeLabelSelect0221, handleDeferredEdgeLabelDoubleClick0221]);
+    handleDeferredEdgeLabelSelect0221, handleDeferredEdgeLabelDoubleClick0221,
+    handleDeferredEdgeLabelContextMenu0221, hasShowInSource]);
   const canvasRootRef = useRef<HTMLElement>(null);
   const [editingEdge, setEditingEdge] = useState<{
     id: string; original: string; draft: string; revision?: string; x: number; y: number;
@@ -1019,6 +1263,26 @@ export function CanvasPane({
       ref={canvasRootRef}
       data-coral-scene-transient={sceneTransient028 || liveSceneDrag ? 'true' : 'false'}
       onKeyDownCapture={(event) => {
+        if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+          && !isNativeEditingTarget(event.target) && onShowInSource) {
+          const target = event.target as Element;
+          const nodeEl = target.closest<HTMLElement>('.react-flow__node[data-id]');
+          const edgeEl = !nodeEl ? target.closest<HTMLElement>('.react-flow__edge[data-id]') : null;
+          const entityEl = nodeEl ?? edgeEl;
+          const entityId = entityEl?.getAttribute('data-id');
+          if (entityEl && entityId) {
+            event.preventDefault();
+            event.stopPropagation();
+            const rect = entityEl.getBoundingClientRect();
+            openNavContextMenu(
+              { kind: nodeEl ? 'node' : 'edge', id: entityId },
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2,
+              entityEl,
+            );
+            return;
+          }
+        }
         if (event.key === 'Escape' && !isNativeEditingTarget(event.target)) {
           const selectedNodes = nodes.filter((node) => node.selected)
             .map((node) => ({ id: node.id, type: 'select' as const, selected: false }));
@@ -1068,7 +1332,9 @@ export function CanvasPane({
         background: theme.canvasBg,
       }}
     >
-      <style>{scene028 ? embeddedFontCssFor(scene028.fontFaces) : caveatFontCss028()}</style>
+      <style>{`${scene028 ? embeddedFontCssFor(scene028.fontFaces) : caveatFontCss028()}
+.react-flow__node[data-coral-nav-highlight="true"] { outline: 2px solid #ca8a04; outline-offset: 2px; border-radius: 4px; }
+.react-flow__edge[data-coral-nav-highlight="true"] { filter: drop-shadow(0 0 4px #ca8a04); }`}</style>
       <label
         data-coral-canvas-overlay="style"
         style={{ position: 'absolute', top: 8, right: 8, zIndex: 11,
@@ -1235,6 +1501,7 @@ export function CanvasPane({
               minZoom={MIN_CANVAS_ZOOM}
               onNodesChange={handleSceneNodesChange}
               onNodeDragStart={() => {
+                setNavContextMenu(null);
                 if (bufferLargeSceneDrag) {
                   draggingSceneNode.current = false;
                   clearSceneAxis.current();
@@ -1252,6 +1519,18 @@ export function CanvasPane({
               }}
               onEdgesChange={onEdgesChange}
               onEdgeDoubleClick={handleEdgeDoubleClick}
+              onNodeContextMenu={(event, node) => {
+                if (!onShowInSource) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openNavContextMenu({ kind: 'node', id: node.id }, event.clientX, event.clientY, event.currentTarget as HTMLElement);
+              }}
+              onEdgeContextMenu={(event, edge) => {
+                if (!onShowInSource) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openNavContextMenu({ kind: 'edge', id: edge.id }, event.clientX, event.clientY, event.currentTarget as HTMLElement);
+              }}
               nodesDraggable={!mutationsDisabled || sourceNodeDragEnabled}
               nodesConnectable={!mutationsDisabled || sourceConnectionsEnabled}
               edgesReconnectable={!mutationsDisabled}
@@ -1265,7 +1544,10 @@ export function CanvasPane({
               onReconnectStart={onReconnectStart}
               onReconnect={onReconnect}
               onReconnectEnd={onReconnectEnd}
-              onMoveStart={handleMoveStart}
+              onMoveStart={(event) => {
+                setNavContextMenu(null);
+                handleMoveStart(event);
+              }}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               defaultViewport={DEFAULT_VIEWPORT}
@@ -1331,6 +1613,28 @@ export function CanvasPane({
             updateStatus={updateStatus}
             topCueVisible={topCueVisible}
             userViewportInteractedRef={userViewportInteractedRef}
+          />
+          <CanvasRevealController
+            revealRequest={revealRequest}
+            canvasRootRef={canvasRootRef}
+            nodes={sceneNodes}
+            edges={edges}
+            scene028={scene028}
+            scenePartsByOwner={scenePartsByOwner}
+            sceneNodeOrigins={sceneNodeOrigins}
+            userViewportInteractedRef={userViewportInteractedRef}
+          />
+          <NavigationContextMenu
+            menu={navContextMenu?.menu ?? null}
+            ariaLabel="Diagram element navigation menu"
+            onClose={() => setNavContextMenu(null)}
+            theme={theme}
+            items={navContextMenu && onShowInSource ? [{
+              id: 'show-in-source',
+              label: 'Show in Source',
+              shortcut: 'Alt+Shift+S',
+              onSelect: () => onShowInSource(navContextMenu.target),
+            }] : []}
           />
           {editingEdge && <div style={{ position: 'absolute',
             left: `clamp(8px, ${editingEdge.x}px, calc(100% - var(--coral-properties-safe-width, 0px) - 228px))`,
