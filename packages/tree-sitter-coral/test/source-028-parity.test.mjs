@@ -411,8 +411,6 @@ for (const [name, source, runtimeCode] of [
   ['retired quoted label reference',
     '@diagram architecture\na service as "A"\nb service as "B"\n' +
     '"A" -> "B"\n', 'coral.syntax.statement.invalid'],
-  ['unsupported enum literal body', '@diagram uml-class\nStatus enum {\n  READY\n}\n',
-    'coral.syntax.node.body.invalid'],
   ['named symbolic operation', '@diagram uml-class\nOrder class {\n  operations {\n' +
     '    saveOp = + save()\n  }\n}\n', 'coral.uml.member.named-symbolic-unsupported'],
   ['activation crossing alternatives', '@diagram uml-sequence\na participant\nb participant\n' +
@@ -420,8 +418,6 @@ for (const [name, source, runtimeCode] of [
     '} else "no" {\n  b -> a\n}\n', 'coral.sequence.activation.scope'],
   ['single parallel operand', '@diagram uml-sequence\na participant\nb participant\n' +
     'par "alone" {\n  a -> b\n}\n', 'coral.sequence.fragment.operands'],
-  ['unquoted region label', '@diagram uml-sequence\na participant\n' +
-    'region Review {\n  a -> a\n}\n', 'coral.sequence.region.syntax'],
   ['missing participant-group comma', '@diagram uml-sequence\na participant\nb participant\n' +
     'team = participants a b\n', 'coral.sequence.group.syntax'],
   ['trailing participant-group comma', '@diagram uml-sequence\na participant\n' +
@@ -599,4 +595,63 @@ test('native grammar accepts Edition 0.2.21 syntax while 0.2.8 runtime still gat
     const tree = parser.parse(source);
     assert.equal(tree.rootNode.hasError, false, `${name}: ${tree.rootNode.toString()}`);
   }
+});
+
+test('native grammar accepts Edition 0.2.24 ergonomics while 0.2.21 runtime still gates them', () => {
+  const trustedAll = Object.fromEntries(Object.values(HEADER_MANIFEST_028).flatMap((edition) =>
+    Object.values(edition).flatMap((entry) => entry.catalogs.map((c) => [`${c.id}@${c.version}`, c.digest]))));
+  const runtimeAll = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8', trustedDigests: trustedAll };
+
+  const cases = [
+    ['concise node shorthand with fields, labels, placement, position, pin, and nesting',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nvpc [provider: "aws"] as "Prod" label above @ (10, 20) pinned {\n  subnet {\n    loadBalancer\n  }\n}\ndatabase\nvpc.subnet.loadBalancer -> database\n'],
+    ['concise service with quoted label',
+      '@diagram architecture\n@coralVersion "0.2.24"\nservice as "API"\n'],
+    ['layout directive still wins over shorthand node',
+      '@diagram flowchart\n@coralVersion "0.2.24"\nlayout [direction: RIGHT]\nprocess\n'],
+    ['keyword-named shorthand region with fields',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion [provider: "aws"]\nloop as "Retry"\nalt [provider: "aws"]\n'],
+    ['keyword-named shorthand region with label',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion as "US-East"\n'],
+    ['keyword-named shorthand region with position',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion @ (10, 20)\n'],
+    ['keyword-named shorthand empty region body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion {}\n'],
+    ['keyword-named nested region with body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nvpc {\n  region region {\n    subnet\n  }\n}\n'],
+    ['keyword-named shorthand region with fields and body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion [provider: "aws"] {\n  subnet\n}\n'],
+    ['keyword-named shorthand region with label and body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion as "US-East" {\n  subnet\n}\n'],
+    ['keyword-named edge endpoint and equals group declaration',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion\ndb database\nregion -> db\n'],
+    ['keyword-named equals group declaration with body',
+      '@diagram infrastructure\n@coralVersion "0.2.24"\nregion = group {\n  subnet\n}\n'],
+    ['anonymous word-visibility, tight symbols, underscore hash, and omitted UML visibility',
+      '@diagram uml-class\n@coralVersion "0.2.24"\nOrder class {\n  attributes {\n    public attribute code: String\n    private attribute note\n    +id: String\n    -items: List<OrderItem> [readonly]\n    #item_count: Int\n    ~meta: String\n    total: Decimal\n    public: Boolean\n  }\n  operations {\n    public operation submit(): Boolean\n    ~helper()\n    -reset()\n    #compute_hash(): String\n    validate(): Boolean\n  }\n}\n'],
+    ['unguarded else fallback in sequence alt fragment',
+      '@diagram uml-sequence\n@coralVersion "0.2.24"\nclient participant\nserver participant\nalt "ok" {\n  client -> server\n} else {\n  server -> client\n}\n'],
+  ];
+  for (const [name, source] of cases) {
+    const doc = parseDocument028(source, runtimeAll);
+    assert.deepEqual([...doc.header.diagnostics, ...doc.syntax.diagnostics], [], name);
+    const tree = parser.parse(source);
+    assert.equal(tree.rootNode.hasError, false, `${name}: ${tree.rootNode.toString()}`);
+  }
+
+  // Older edition runtime still gates shorthand node and unguarded else; enum literal bodies
+  // and sequence-invalid `region Review {` stay rejected by runtime while edition-agnostic
+  // Tree-sitter accepts their 0.2.24 node-body syntax shapes.
+  const unquotedRegion = '@diagram uml-sequence\na participant\nregion Review {\n  a -> a\n}\n';
+  const unquotedRegionDoc = parseDocument028(unquotedRegion, runtimeAll);
+  assert.ok(unquotedRegionDoc.syntax.diagnostics.some((d) => d.code === 'coral.sequence.region.syntax'));
+  assert.equal(parser.parse(unquotedRegion).rootNode.hasError, false);
+  const enumBody = '@diagram uml-class\nStatus enum {\n  READY\n}\n';
+  const enumDoc = parseDocument028(enumBody, runtimeAll);
+  assert.ok(enumDoc.syntax.diagnostics.some((d) => d.code === 'coral.syntax.node.body.invalid'));
+  assert.equal(parser.parse(enumBody).rootNode.hasError, false);
+  const oldShorthand = parseDocument028('@diagram flowchart\n@coralVersion "0.2.21"\nprocess\n', runtimeAll);
+  assert.ok(oldShorthand.syntax.diagnostics.some((d) => d.code === 'coral.syntax.node.kind-required'));
+  const oldElse = parseDocument028('@diagram uml-sequence\n@coralVersion "0.2.21"\na participant\nb participant\nalt "ok" {\n  a -> b\n} else {\n  b -> a\n}\n', runtimeAll);
+  assert.ok(oldElse.syntax.diagnostics.some((d) => d.code === 'coral.sequence.fragment.else'));
 });

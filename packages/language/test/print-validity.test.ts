@@ -58,8 +58,9 @@ describe('print validity', () => {
     for (const fixture of manifest.cases.filter(({ expectedGraphIR }) => expectedGraphIR)) {
       it(fixture.id, () => {
         const graph = JSON.parse(readFileSync(join(root, fixture.expectedGraphIR!), 'utf8')) as GraphIR;
-        if (fixture.entryPoint === 'saved-source-0221') {
-          const printed = printWithDiagnostics(graph, { sourceEdition: '0.2.21' });
+        if (fixture.entryPoint === 'saved-source-0221' || fixture.entryPoint === 'saved-source-0224') {
+          const sourceEdition = fixture.entryPoint === 'saved-source-0224' ? '0.2.24' : '0.2.21';
+          const printed = printWithDiagnostics(graph, { sourceEdition });
           expect(printed.diagnostics).toEqual([]);
           const reparsed = parseDocument028(printed.text, sourceRuntime);
           expect([...reparsed.header.diagnostics, ...reparsed.syntax.diagnostics]).toEqual([]);

@@ -14,7 +14,7 @@ import type { DiagnosticRange, DiagnosticRelatedLocation } from '../src/diagnost
 interface ConformanceCase {
   id: string;
   category: 'valid' | 'invalid' | 'canonical' | 'roundtrip';
-  entryPoint: 'graph-interchange' | 'saved-source' | 'saved-source-029' | 'saved-source-0221' | 'source-format';
+  entryPoint: 'graph-interchange' | 'saved-source' | 'saved-source-029' | 'saved-source-0221' | 'saved-source-0224' | 'source-format';
   edition: string;
   lineEndings?: 'crlf';
   staging?: 'available' | 'withheld';
@@ -54,7 +54,7 @@ function semanticGraph<T>(value: T): T {
   return clone as T;
 }
 
-describe('Coral Language 1.2.0 graph-interchange conformance corpus', () => {
+describe('Coral Language 1.5.0 graph-interchange conformance corpus', () => {
   for (const fixture of graphCases) {
     it(fixture.id, () => {
       const result = parse(read(fixture.source));
@@ -205,7 +205,7 @@ describe('Coral Language spelling recording', () => {
 });
 
 
-describe('Coral Language 1.2.0 saved-source editions 0.2.8 and 0.2.9 corpus', () => {
+describe('Coral Language 1.5.0 saved-source editions 0.2.8 through 0.2.24 corpus', () => {
   for (const fixture of manifest.cases.filter(({ entryPoint }) => entryPoint !== 'graph-interchange')) {
     it(fixture.id, () => {
       const source = readExact(fixture.source);

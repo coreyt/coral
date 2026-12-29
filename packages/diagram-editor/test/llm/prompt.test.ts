@@ -23,9 +23,9 @@ import { validateOutput } from '../../src/llm/validate';
 // ============================================================================
 
 describe('CORAL_GRAMMAR_REFERENCE', () => {
-  it('teaches saved source with a 0.2.21 starter example accepted by the installed reader', () => {
+  it('teaches saved source with a 0.2.24 starter example accepted by the installed reader', () => {
     expect(CORAL_GRAMMAR_REFERENCE).toContain('@diagram flowchart');
-    expect(CORAL_GRAMMAR_REFERENCE).toContain('@coralVersion "0.2.21"');
+    expect(CORAL_GRAMMAR_REFERENCE).toContain('@coralVersion "0.2.24"');
     expect(CORAL_GRAMMAR_REFERENCE).toContain('ID comes first');
     expect(CORAL_GRAMMAR_REFERENCE).not.toContain('IDs are auto-derived from labels');
     expect(CORAL_GRAMMAR_REFERENCE).not.toContain('data {');
@@ -252,5 +252,24 @@ describe('composeFixSystemPrompt', () => {
     expect(prompt).toContain('```mermaid');
     expect(prompt).toContain(MERMAID_GRAMMAR_REFERENCE);
     expect(prompt).not.toContain(CORAL_GRAMMAR_REFERENCE);
+  });
+
+  it('keeps pre-0.2.24 flowchart adjust and fix prompts on their own edition without injecting @coralVersion "0.2.24"', () => {
+    const src028 = '@diagram flowchart\nstart terminal\nreview process\nstart -> review\n';
+    const adjust028 = composeSystemPrompt('adjust', src028, 'flowchart', 'coral', '0.2.8');
+    expect(adjust028).toContain('# Coral 0.2.8 saved source');
+    expect(adjust028).not.toContain('@coralVersion "0.2.24"');
+
+    const fix028 = composeFixSystemPrompt(src028, 'ERROR: bad edge', 'flowchart', 'coral', undefined, '0.2.8');
+    expect(fix028).toContain('# Coral 0.2.8 saved source');
+    expect(fix028).not.toContain('@coralVersion "0.2.24"');
+
+    const gen0224 = composeSystemPrompt('generate', undefined, 'flowchart', 'coral', '0.2.24');
+    expect(gen0224).toContain('# Coral 0.2.24 saved source');
+    expect(gen0224).toContain('@coralVersion "0.2.24"');
+
+    const umlClass24 = composeSystemPrompt('generate', undefined, 'uml-class', 'coral', '0.2.24');
+    expect(umlClass24).toContain('Coral 0.2.21 or later');
+    expect(umlClass24).toContain('Members may omit IDs and visibility words');
   });
 });

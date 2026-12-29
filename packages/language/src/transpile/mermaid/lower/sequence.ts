@@ -122,7 +122,7 @@ function mapSequenceArrow(
 
 export function lowerSequence(
   ast: SequenceAst,
-  options: { mode: TranspileMode; maxNestingDepth: number; targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
+  options: { mode: TranspileMode; maxNestingDepth: number; targetEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
   const idMap = createNullMap<string>();
@@ -688,15 +688,16 @@ export function lowerSequence(
       }
       let guard = br.rawGuard ? normalizeMermaidText(br.rawGuard, diagnostics, br.range) : undefined;
       if (!guard && br.branchKeyword === 'else') {
-        guard = 'else';
-        diagnostics.push({
-          severity: 'info',
-          code: 'mermaid.sequence.else-guard.defaulted',
-          message: 'Unlabeled "else" branch defaulted to guard "else".',
-          range: br.range,
-        });
-      }
-      if (!guard && (block.blockKind === 'alt' || block.blockKind === 'opt' || block.blockKind === 'break')) {
+        if (options.targetEdition !== '0.2.24') {
+          guard = 'else';
+          diagnostics.push({
+            severity: 'info',
+            code: 'mermaid.sequence.else-guard.defaulted',
+            message: 'Unlabeled "else" branch defaulted to guard "else".',
+            range: br.range,
+          });
+        }
+      } else if (!guard && (block.blockKind === 'alt' || block.blockKind === 'opt' || block.blockKind === 'break')) {
         guard = block.blockKind === 'alt' ? 'alt' : block.blockKind === 'opt' ? 'optional' : 'break';
         diagnostics.push({
           severity: 'warning',
@@ -756,7 +757,7 @@ export function lowerSequence(
   return {
     ir: {
       notation: 'uml-sequence',
-      edition: options.targetEdition === '0.2.21' ? '0.2.21' : '0.2.14',
+      edition: options.targetEdition === '0.2.24' ? '0.2.24' : options.targetEdition === '0.2.21' ? '0.2.21' : '0.2.14',
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       sequence: { participants, groups, items },
     },

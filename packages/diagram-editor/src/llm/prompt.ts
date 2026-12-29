@@ -6,14 +6,14 @@
  */
 
 import type { GenerateMode, GenerateRequest, OutputFormat } from './types';
-import type { AppliedFix } from '@coral-viz/language';
+import { editionAdmits0224, type AppliedFix } from '@coral-viz/language';
 import { composeNotationReference } from './notationRef';
 
 /**
  * Coral DSL grammar reference, always included in the system prompt.
  * Documents base syntax only; notation-specific types are injected separately.
  */
-export const CORAL_GRAMMAR_REFERENCE = `# Coral 0.2.8 saved source
+export const CORAL_GRAMMAR_REFERENCE = `# Coral 0.2.24 saved source
 
 Start with @diagram followed by one installed profile name, such as @diagram flowchart. Use the active notation named below when one is supplied. Write plain Coral source only.
 
@@ -47,7 +47,7 @@ If a requested feature cannot be written in the approved grammar, explain the li
 ## Example
 ~~~coral
 @diagram flowchart
-@coralVersion "0.2.21"
+@coralVersion "0.2.24"
 start terminal as "Start"
 review process as "Review order"
 done terminal as "Done"
@@ -56,10 +56,21 @@ review -> done as "approved"
 ~~~
 `;
 
-function coralGrammarFor(notationId?: string): string {
-  if (!notationId || notationId === 'flowchart') return CORAL_GRAMMAR_REFERENCE;
-  const exampleStart = CORAL_GRAMMAR_REFERENCE.indexOf('\n## Example\n');
-  return CORAL_GRAMMAR_REFERENCE.slice(0, exampleStart)
+function coralGrammarFor(notationId?: string, edition?: string): string {
+  const effectiveEdition = edition ?? '0.2.24';
+  const admits0224 = editionAdmits0224(effectiveEdition);
+  let reference = CORAL_GRAMMAR_REFERENCE;
+  if (!admits0224) {
+    reference = reference
+      .replace('# Coral 0.2.24 saved source', `# Coral ${effectiveEdition} saved source`)
+      .replace(
+        '\n@coralVersion "0.2.24"\n',
+        effectiveEdition === '0.2.8' ? '\n' : `\n@coralVersion "${effectiveEdition}"\n`,
+      );
+  }
+  if (!notationId || notationId === 'flowchart') return reference;
+  const exampleStart = reference.indexOf('\n## Example\n');
+  return reference.slice(0, exampleStart)
     .replace('such as @diagram flowchart', `such as @diagram ${notationId}`);
 }
 
@@ -88,7 +99,7 @@ export function composeSystemPrompt(
   const sections: string[] = [];
 
   const formatName = format === 'mermaid' ? 'Mermaid flowchart syntax' : 'Coral DSL';
-  sections.push(format === 'mermaid' ? MERMAID_GRAMMAR_REFERENCE : coralGrammarFor(notationId));
+  sections.push(format === 'mermaid' ? MERMAID_GRAMMAR_REFERENCE : coralGrammarFor(notationId, edition));
 
   // Include notation-specific reference if available
   if (notationId && format === 'coral') {
@@ -184,7 +195,7 @@ export function composeFixSystemPrompt(
 
   const formatName = format === 'mermaid' ? 'Mermaid flowchart syntax' : 'Coral DSL';
   const fence = format === 'mermaid' ? 'mermaid' : 'coral';
-  sections.push(format === 'mermaid' ? MERMAID_GRAMMAR_REFERENCE : coralGrammarFor(notationId));
+  sections.push(format === 'mermaid' ? MERMAID_GRAMMAR_REFERENCE : coralGrammarFor(notationId, edition));
 
   // Include notation-specific reference if available
   if (notationId && format === 'coral') {

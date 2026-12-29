@@ -165,6 +165,14 @@ export function editionAdmits0221(version: string): boolean {
   return major > 0 || minor > 2 || minor === 2 && patch >= 21;
 }
 
+/** Editions that admit Coral 0.2.24 additive human-markup ergonomics. */
+export function editionAdmits0224(version: string): boolean {
+  const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number);
+  if (!parts) return false;
+  const [major, minor, patch] = parts as [number, number, number];
+  return major > 0 || minor > 2 || minor === 2 && patch >= 24;
+}
+
 function latestEnabledEditionFor(manifest: HeaderManifest028, diagramType: string): string | undefined {
   const editions = Object.keys(manifest).sort((a, b) => {
     const pa = a.split('.').map(Number);

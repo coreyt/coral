@@ -1,5 +1,5 @@
 {
-  "languageVersion": "1.4.0",
+  "languageVersion": "1.5.0",
   "behaviors": [
     {
       "id": "graph-header",
@@ -794,6 +794,37 @@
       ],
       "entryPoint": "saved-source-0221",
       "edition": "0.2.21",
+      "currentStatus": "supported"
+    },
+    {
+      "id": "saved-source-0224",
+      "syntax": "@coralVersion \"0.2.24\" additive human-markup ergonomics (concise node shorthand, inferred-ID collision avoidance, anonymous word-visibility UML members, tight/omitted UML visibility, and unguarded alt else fallback)",
+      "graphir": [
+        "GraphNode",
+        "ClassifierAttribute",
+        "ClassifierOperation",
+        "InteractionFragment"
+      ],
+      "referenceImplementation": "Version-gated additive ergonomics under @coralVersion \"0.2.24\"; editions 0.2.8 through 0.2.21 remain unchanged.",
+      "parser": "saved-source edition 0.2.24 admission",
+      "printer": "exact source save; opt-in printSuccessorSource028 and print(..., { sourceEdition: \"0.2.24\" })",
+      "fixtures": [
+        "source-0224-edition"
+      ],
+      "diagnosticCodes": [
+        "coral.syntax.node.kind-required",
+        "coral.syntax.legacy-node.unsupported",
+        "coral.sequence.fragment.else"
+      ],
+      "treeSitter": "syntax-only independent corpus",
+      "llmSubset": null,
+      "consumers": [
+        "language",
+        "render",
+        "tree-sitter-coral"
+      ],
+      "entryPoint": "saved-source-0224",
+      "edition": "0.2.24",
       "currentStatus": "supported"
     }
   ],

@@ -360,10 +360,10 @@ function splitTypeAndName(text: string): { type: string; name: string } | null {
 
 export function lowerClassDiagram(
   ast: ClassAst,
-  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
+  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
-  const admits0221 = options.targetEdition === '0.2.21';
+  const admits0221 = options.targetEdition === '0.2.21' || options.targetEdition === '0.2.24';
   const idMap = createNullMap<string>();
   const classifiers = new Map<string, ClassifierRecord>();
   const namespaces = new Map<string, NamespaceRecord>();
@@ -915,7 +915,7 @@ export function lowerClassDiagram(
   return {
     ir: {
       notation: 'uml-class',
-      edition: admits0221 ? '0.2.21' : '0.2.14',
+      edition: options.targetEdition === '0.2.24' ? '0.2.24' : admits0221 ? '0.2.21' : '0.2.14',
       ...(ast.direction ? { direction: mapDirection(ast.direction) } : {}),
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       nodes,

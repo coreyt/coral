@@ -32,14 +32,14 @@ describe('Unpinned and under-pinned single-line fix diagnostics (Coral 0.2.22)',
     expect(doc.header.header?.effectiveCoralVersion).toBe('0.2.8');
   });
 
-  it('suggests adding @coralVersion "0.2.21" for unpinned @diagram infrastructure and changing it when pinned, while keeping unknown types generic', () => {
+  it('suggests adding @coralVersion "0.2.24" for unpinned @diagram infrastructure and changing it when pinned, while keeping unknown types generic', () => {
     const unpinned = read('@diagram infrastructure\nweb compute as "Web"\n');
     const unpinnedDiag = unpinned.header.diagnostics.find((d) => d.code === 'header.diagram.unsupported');
-    expect(unpinnedDiag?.message).toContain('Add @coralVersion "0.2.21" after @diagram infrastructure');
+    expect(unpinnedDiag?.message).toContain('Add @coralVersion "0.2.24" after @diagram infrastructure');
 
     const pinned = read('@diagram infrastructure\n@coralVersion "0.2.8"\nweb compute as "Web"\n');
     const pinnedDiag = pinned.header.diagnostics.find((d) => d.code === 'header.diagram.unsupported');
-    expect(pinnedDiag?.message).toContain('Change @coralVersion to "0.2.21"');
+    expect(pinnedDiag?.message).toContain('Change @coralVersion to "0.2.24"');
     expect(pinnedDiag?.message).not.toContain('add @coralVersion');
     expect(pinnedDiag?.message).not.toContain('Add @coralVersion');
 
@@ -51,23 +51,23 @@ describe('Unpinned and under-pinned single-line fix diagnostics (Coral 0.2.22)',
   it('suggests adding @coralVersion for unpinned @diagram erd and changing @coralVersion for explicit 0.2.8 @diagram erd', () => {
     const unpinned = read('@diagram erd\nusers entity\n');
     const unpinnedDiag = unpinned.header.diagnostics.find((d) => d.code === 'header.diagram.disabled');
-    expect(unpinnedDiag?.message).toContain('Add @coralVersion "0.2.21" after @diagram erd');
+    expect(unpinnedDiag?.message).toContain('Add @coralVersion "0.2.24" after @diagram erd');
 
     const pinned = read('@diagram erd\n@coralVersion "0.2.8"\nusers entity\n');
     const pinnedDiag = pinned.header.diagnostics.find((d) => d.code === 'header.diagram.disabled');
-    expect(pinnedDiag?.message).toContain('Change @coralVersion to "0.2.21"');
+    expect(pinnedDiag?.message).toContain('Change @coralVersion to "0.2.24"');
     expect(pinnedDiag?.message).not.toContain('Add @coralVersion');
   });
 
   it('distinguishes unpinned vs pinned @symbol edition diagnostics', () => {
     const unpinned = read('@diagram architecture\n@symbol badge {\n  name "Badge"\n}\na service\n');
     const uDiag = unpinned.header.diagnostics.find((d) => d.code === 'coral.symbol.local.edition');
-    expect(uDiag?.message).toContain('add @coralVersion "0.2.21" after @diagram architecture');
+    expect(uDiag?.message).toContain('add @coralVersion "0.2.24" after @diagram architecture');
     expect(uDiag?.message).toContain('"0.2.9"');
 
     const pinned = read('@diagram architecture\n@coralVersion "0.2.8"\n@symbol badge {\n  name "Badge"\n}\na service\n');
     const pDiag = pinned.header.diagnostics.find((d) => d.code === 'coral.symbol.local.edition');
-    expect(pDiag?.message).toContain('change @coralVersion to "0.2.21"');
+    expect(pDiag?.message).toContain('change @coralVersion to "0.2.24"');
     expect(pDiag?.message).not.toContain('add @coralVersion');
   });
 

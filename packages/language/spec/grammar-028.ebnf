@@ -1,4 +1,4 @@
-(* Coral Language 1.4.0 saved-source editions 0.2.8 through 0.2.21, implemented by header028 + candidate028.
+(* Coral Language 1.5.0 saved-source editions 0.2.8 through 0.2.24, implemented by header028 + candidate028.
    This describes recognized syntax, not error recovery. A field's
    uniqueness, reference validity, profile vocabulary, catalog pin, and
    capability are separate checks; recognized reserved attributes still
@@ -6,9 +6,9 @@
    Alt/else, par/and, and single-operand loop/opt/critical/break fragments,
    notes, activation blocks, and sequence regions are recognized. Entry-point and
    operation guarantees are recorded in the conformance and behavior matrices.
-   Productions marked "edition 0.2.9", "edition 0.2.14", "edition 0.2.17", or
-   "edition 0.2.21" are version-gated extensions of this reader family: an older
-   edition that uses them is diagnosed, never reinterpreted. *)
+   Productions marked "edition 0.2.9", "edition 0.2.14", "edition 0.2.17",
+   "edition 0.2.21", or "edition 0.2.24" are version-gated extensions of this
+   reader family: an older edition that uses them is diagnosed, never reinterpreted. *)
 
 document        = { trivia_line }, diagram_line, line_end,
                   { trivia_line | directive_line },
@@ -73,11 +73,12 @@ sequence_fragment = alt_fragment | par_fragment | guarded_fragment ;
 alt_fragment    = spacing, [ identifier, spacing, "=", spacing ],
                   "alt", hspace, quoted, spacing, "{", spacing,
                   [ comment ], line_end, sequence_items,
-                  spacing, "}", hspace, "else", hspace, quoted, spacing,
+                  spacing, "}", hspace, "else", hspace, [ quoted, spacing ],
                   "{", spacing, [ comment ], line_end, sequence_items,
-                  { spacing, "}", hspace, "else", hspace, quoted, spacing,
+                  { spacing, "}", hspace, "else", hspace, [ quoted, spacing ],
                     "{", spacing, [ comment ], line_end, sequence_items },
                   spacing, "}", spacing, [ comment ], line_end ;
+(* Unguarded `} else {` in alt fragments is edition 0.2.24. *)
 guarded_fragment = spacing, [ identifier, spacing, "=", spacing ],
                   ( ( "opt" | "break" ), hspace, quoted
                   | ( "loop" | "critical" ), hspace, [ quoted ] ),
@@ -130,13 +131,15 @@ sequence_note   = [ identifier, spacing, "=", spacing ], "note", hspace,
    The source and successor meaning remain portable even
    when a consumer cannot draw destruction. Lost/found remain reserved
    successor records, not two-endpoint Coral source-authoring forms. *)
-node            = identifier, ( hspace, node_kind | spacing, "=", spacing, node_kind ),
+node            = identifier, [ hspace, node_kind | spacing, "=", spacing, node_kind ],
                   [ spacing, node_fields ], [ hspace, label ],
                   [ hspace, node_label_placement ],
                   [ hspace, node_position ], [ hspace, "pinned" ],
                   [ spacing, "{", spacing, "}" |
                     spacing, "{", spacing, [ comment ], line_end, node_body,
                     spacing, "}" ] ;
+(* Omitting node_kind (id = kind) is edition 0.2.24 when followed by end-of-line,
+   "[", `as` + quoted string, `label` + placement side, "@", `pinned`, or "{". *)
 node_kind       = identifier ;
 node_position   = "@", spacing, "(", spacing, coordinate, spacing, ",",
                   spacing, coordinate, spacing, ")" ;
@@ -322,16 +325,18 @@ compartment_body_operation = "{", spacing, "}"
                   | "{", spacing, [ comment ], line_end,
                     { trivia_line | spacing, operation, spacing, [ comment ], line_end },
                     spacing, "}" ;
-attribute       = ( "+" | "-" | "#" | "~" ), hspace, identifier,
+attribute       = [ ( "+" | "-" | "#" | "~" ), spacing ], identifier,
                   [ spacing, ":", spacing, uml_type ], [ spacing, member_modifiers ]
-                | identifier, spacing, "=", spacing,
+                | [ identifier, spacing, "=", spacing ],
                   ( "public" | "private" | "protected" | "package" ), hspace,
                   "attribute", hspace, identifier,
                   [ spacing, ":", spacing, uml_type ], [ spacing, member_modifiers ] ;
 (* A named operation uses a visibility word, never a symbolic sign.
-   Optional type, generics, arrays, and member modifiers are edition 0.2.21. *)
-operation       = ( "+" | "-" | "#" | "~" ), hspace, operation_signature, [ spacing, member_modifiers ]
-                | identifier, spacing, "=", spacing,
+   Optional type, generics, arrays, and member modifiers are edition 0.2.21.
+   Anonymous word-visibility members, optional space after symbolic visibility,
+   and omitted visibility (defaulting to public) are edition 0.2.24. *)
+operation       = [ ( "+" | "-" | "#" | "~" ), spacing ], operation_signature, [ spacing, member_modifiers ]
+                | [ identifier, spacing, "=", spacing ],
                   ( "public" | "private" | "protected" | "package" ), hspace,
                   "operation", hspace, operation_signature, [ spacing, member_modifiers ] ;
 operation_signature = identifier, spacing, "(", spacing,

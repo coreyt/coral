@@ -7422,7 +7422,7 @@ export function useEditorController() {
   }, [captureModalInvoker]);
   const handleWelcomeBlank = useCallback((_invoker: HTMLElement | null) => {
     if (llmChat.isMutationPending) return;
-    if (!openFile({ name: 'Untitled Diagram.coral', text: '@diagram flowchart\n@coralVersion "0.2.21"\n' })) return;
+    if (!openFile({ name: 'Untitled Diagram.coral', text: '@diagram flowchart\n@coralVersion "0.2.24"\n' })) return;
     setDeepLinkCue(null);
     setSourceCollapsed(false);
     focusSourceAfterWelcomeRef.current = true;

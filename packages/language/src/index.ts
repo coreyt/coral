@@ -13,7 +13,7 @@ export { isDashedOpenArrow028, parseCrowsFootConnector0214 } from './parser/conn
 export type { CandidateEdgeSyntax, CandidateErdColumnSyntax, CandidateFragmentSyntax, CandidateNodeSyntax,
   CandidateParticipantGroupSyntax, CandidateRouteSyntax,
   CandidatePortSyntax, CandidateSequenceItemSyntax, NodeStyleIntent0214 } from './parser/candidate028.js';
-export { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029, parseHeader028, pinHeaderEdition029,
+export { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmits0224, editionAdmitsUserSymbols029, parseHeader028, pinHeaderEdition029,
   prepareHeaderForSave028 } from './parser/header028.js';
 export { parseSymbolDefinitions029 } from './parser/symbolDefinitions029.js';
 export type {

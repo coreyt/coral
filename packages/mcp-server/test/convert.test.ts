@@ -526,12 +526,12 @@ describe('coral_convert', () => {
       });
       expect(convertTool.inputSchema.properties.stateTargetEdition).toMatchObject({
         type: 'string',
-        enum: ['0.2.21', '0.2.17', '0.2.8'],
+        enum: ['0.2.24', '0.2.21', '0.2.17', '0.2.8'],
         default: '0.2.17',
       });
       expect((convertTool.inputSchema.properties as Record<string, unknown>).targetEdition).toMatchObject({
         type: 'string',
-        enum: ['0.2.14', '0.2.17', '0.2.21'],
+        enum: ['0.2.14', '0.2.17', '0.2.21', '0.2.24'],
       });
     });
 

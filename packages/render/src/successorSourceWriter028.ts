@@ -1,5 +1,5 @@
 /** Canonical writer for the executable successor spatial source subset. */
-import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029, isContainerKind028, type Diagnostic } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmits0224, editionAdmitsUserSymbols029, isContainerKind028, type Diagnostic } from '@coral-viz/language';
 import type {
   SpatialConstraintSuccessor,
   SpatialRectangleReferenceSuccessor,
@@ -22,6 +22,11 @@ export interface SuccessorSourceWrite028 {
   text?: string;
   diagnostics: Diagnostic[];
 }
+const CONCISE_NODE_KEYWORDS_0224 = new Set([
+  'layout', 'constraint', 'arrange', 'route', 'port', 'region', 'note',
+  'alt', 'opt', 'loop', 'par', 'break', 'critical', 'activation',
+  'participants', 'attributes', 'operations', 'columns', 'literals', 'behaviors',
+]);
 const quote = (value: string) => JSON.stringify(value);
 const ref = (reference: SpatialRectangleReferenceSuccessor): string =>
   reference.kind === 'node'
@@ -310,10 +315,32 @@ export function printSuccessorSource028(
       ];
       lines.push(`layout [${entries.join(', ')}]`);
     }
+    const admits0224 = editionAdmits0224(coralVersion);
     const local = (id: string, parent: string | undefined) =>
       parent ? id.slice(parent.length + 1) : id;
     const owner = (id: string) =>
       id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : undefined;
+    const referencedEdgeIds = new Set<string>();
+    const reservedEdgeIds = new Set<string>();
+    if (admits0224) {
+      for (const edge of graph.edges) {
+        if (edge.routeIntent) referencedEdgeIds.add(edge.id);
+      }
+      for (const c of graph.constraints ?? []) {
+        const refs = c.kind === 'arrangement' ? c.subjects : [c.subject, ...(c.kind === 'relative' ? [c.target] : [])];
+        for (const r of refs) {
+          if (r.kind === 'edge' || r.kind === 'edge-label') referencedEdgeIds.add(r.edgeId);
+        }
+      }
+      for (const edge of graph.edges) {
+        if (owner(edge.id) !== undefined || referencedEdgeIds.has(edge.id) || !/^edge-\d+$/.test(edge.id)) {
+          reservedEdgeIds.add(edge.id);
+        }
+      }
+    }
+    const isBareId = (id: string): boolean => /^[A-Za-z_][A-Za-z0-9_]*$/.test(id);
+    let inferredEdgeOrdinal = 0;
+    let nonBareEdgeFailure: string | undefined;
     const placement = (value: SuccessorSourceNode028['labelPlacement']) =>
       value
         ? ` label ${value.side}${value.offset === undefined ? '' : ` offset ${value.offset}`}`
@@ -372,7 +399,11 @@ export function printSuccessorSource028(
             ?.filter((e) => e.nodeId === node.id)
             .map((e) => `conformanceException: ${quote(e.symbol)}`) ?? []),
         ];
-        const line = `${indent}${local(node.id, parent)} ${node.type}${fields.length ? ` [${fields.join(', ')}]` : ''}${node.label === undefined ? '' : ` as ${quote(node.label)}`}${placement(node.labelPlacement)}${node.position ? ` @ (${node.position.x}, ${node.position.y})` : ''}${node.pinned ? ' pinned' : ''}`;
+        const nodeLocalId = local(node.id, parent);
+        const nodeHead = admits0224 && nodeLocalId === node.type && !CONCISE_NODE_KEYWORDS_0224.has(nodeLocalId)
+          ? nodeLocalId
+          : `${nodeLocalId} ${node.type}`;
+        const line = `${indent}${nodeHead}${fields.length ? ` [${fields.join(', ')}]` : ''}${node.label === undefined ? '' : ` as ${quote(node.label)}`}${placement(node.labelPlacement)}${node.position ? ` @ (${node.position.x}, ${node.position.y})` : ''}${node.pinned ? ' pinned' : ''}`;
         const behaviors = node.stateBehaviors ?? [];
         const cols = (props.erdColumns0214 as Array<{ name: string; type: string; flags?: string[]; comment?: string }> | undefined) ?? [];
         const compartments = node.classifier
@@ -472,8 +503,25 @@ export function printSuccessorSource028(
         const edgePlacement = edge.labelPlacement
           ? ` label ${edge.labelPlacement.side}${edge.labelPlacement.at === undefined ? '' : ` at ${edge.labelPlacement.at}`}${edge.labelPlacement.offset === undefined ? '' : ` offset ${edge.labelPlacement.offset}`}`
           : '';
+        let edgePrefix = `${local(edge.id, parent)} = `;
+        if (admits0224 && parent === undefined) {
+          if (!reservedEdgeIds.has(edge.id)) {
+            let next = inferredEdgeOrdinal + 1;
+            while (reservedEdgeIds.has(`edge-${next}`)) next++;
+            if (edge.id === `edge-${next}`) {
+              inferredEdgeOrdinal = next;
+              edgePrefix = '';
+            } else {
+              reservedEdgeIds.add(edge.id);
+            }
+          }
+        }
+        if (admits0224 && edgePrefix !== '' && !isBareId(local(edge.id, parent))) {
+          nonBareEdgeFailure ??=
+            `Edge "${edge.id}" requires a bare Coral identifier in Coral ${coralVersion} when referenced by a route or constraint, scoped, or emitted out of sequential edge-N order.`;
+        }
         lines.push(
-          `${indent}${local(edge.id, parent)} = ${edge.first.node}${edge.first.port ? ':' + edge.first.port : ''} ${arrow} ${edge.second.node}${edge.second.port ? ':' + edge.second.port : ''}${field.length ? ` [${field.join(', ')}]` : ''}${edge.label === undefined ? '' : ` as ${quote(edge.label)}`}${edgePlacement}`,
+          `${indent}${edgePrefix}${edge.first.node}${edge.first.port ? ':' + edge.first.port : ''} ${arrow} ${edge.second.node}${edge.second.port ? ':' + edge.second.port : ''}${field.length ? ` [${field.join(', ')}]` : ''}${edge.label === undefined ? '' : ` as ${quote(edge.label)}`}${edgePlacement}`,
         );
       }
       for (const constraint of graph.constraints ?? [])
@@ -483,6 +531,7 @@ export function printSuccessorSource028(
           );
     };
     emitScope(graph.nodes);
+    if (nonBareEdgeFailure) return failure(nonBareEdgeFailure);
     for (const edge of graph.edges) {
       if (!edge.routeIntent) continue;
       lines.push(`route edge ${edge.id} {`);

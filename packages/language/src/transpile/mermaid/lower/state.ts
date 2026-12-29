@@ -92,9 +92,9 @@ function lowerState0217(
   ast: StateAst,
   comments: string[],
   diagnostics: TranspileDiagnostic[],
-  edition: '0.2.17' | '0.2.21' = '0.2.17',
+  edition: '0.2.17' | '0.2.21' | '0.2.24' = '0.2.17',
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
-  const admits0221 = edition === '0.2.21';
+  const admits0221 = edition === '0.2.21' || edition === '0.2.24';
   const idMap = createNullMap<string>();
   const rootChildren: StateNode0217[] = [];
   const rootByRaw = new Map<string, StateNode0217>();

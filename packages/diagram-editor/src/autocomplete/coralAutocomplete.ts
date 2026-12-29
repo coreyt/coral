@@ -1,4 +1,4 @@
-import { editionAdmitsUserSymbols029 } from '@coral-viz/language';
+import { editionAdmits0224, editionAdmitsUserSymbols029 } from '@coral-viz/language';
 import { notationRegistry, type NotationVocabulary } from '@coral-viz/render';
 import type {
   AutocompleteItem,
@@ -7,6 +7,7 @@ import type {
 } from '@coral-viz/viz';
 
 export const SUPPORTED_CORAL_EDITIONS = [
+  '0.2.24',
   '0.2.21',
   '0.2.17',
   '0.2.14',
@@ -17,11 +18,11 @@ export const SUPPORTED_CORAL_EDITIONS = [
 export interface CoralAutocompleteOptions {
   /** Fallback notation ID when `@diagram` is omitted from the source. */
   fallbackNotation?: string;
-  /** Fallback edition when `@coralVersion` is omitted from the source (defaults to `'0.2.21'`). */
+  /** Fallback edition when `@coralVersion` is omitted from the source (defaults to `'0.2.24'`). */
   fallbackEdition?: string;
 }
 
-const DEFAULT_EDITION = '0.2.21';
+const DEFAULT_EDITION = '0.2.24';
 
 const NON_NODE_BLOCK_HEADS = new Set([
   'attributes',
@@ -45,6 +46,7 @@ const RESERVED_LINE_STARTERS = new Set([
   'par',
   'break',
   'critical',
+  'participants',
   'ref',
   'else',
   'end',
@@ -306,7 +308,7 @@ function stripBlockCommentsFromLine(line: string, inBlockComment: boolean): { te
 function parseHeaderContext(
   source: string,
   options?: CoralAutocompleteOptions,
-): { notation: string; edition: string } {
+): { notation: string; edition: string; hasExplicitEdition: boolean } {
   let notation: string | undefined;
   let edition: string | undefined;
   let inBlockComment = false;
@@ -366,7 +368,7 @@ function parseHeaderContext(
       ? options.fallbackNotation
       : 'flowchart');
   const resolvedEdition = edition ?? options?.fallbackEdition ?? DEFAULT_EDITION;
-  return { notation: resolvedNotation, edition: resolvedEdition };
+  return { notation: resolvedNotation, edition: resolvedEdition, hasExplicitEdition: edition !== undefined };
 }
 
 function extractLocalSymbols(source: string): string[] {
@@ -431,8 +433,9 @@ function isInsideNonNodeBlock(source: string, offset: number): boolean {
   return skippedDepth > 0 || inTripleQuote;
 }
 
-function extractDeclaredNodeIds(source: string): string[] {
+function extractDeclaredNodeIds(source: string, edition = DEFAULT_EDITION): string[] {
   const ids = new Set<string>();
+  const admits0224 = editionAdmits0224(edition);
   let skippedDepth = 0;
   let inBlockComment = false;
   let inTripleQuote = false;
@@ -481,6 +484,20 @@ function extractDeclaredNodeIds(source: string): string[] {
       && !RESERVED_TYPE_KEYWORDS.has(declMatch[2])
     ) {
       ids.add(declMatch[1]);
+      continue;
+    }
+
+    // Coral 0.2.24+ concise shorthand node declarations: `vpc`, `vpc [provider: "aws"]`,
+    // `service as "API"`, `vpc label above`, `vpc @ (10, 20)`, `vpc pinned`, `vpc {`.
+    if (admits0224) {
+      const shorthandMatch = /^([A-Za-z_][A-Za-z0-9_]*)(?:\s*(?:$|\[|\{|@)|(?:\s+as\s+["']|\s+label\s+(?:above|below|left|right|center)\b|\s+pinned\b))/.exec(trimmed);
+      if (
+        shorthandMatch
+        && !RESERVED_LINE_STARTERS.has(shorthandMatch[1])
+        && !NON_NODE_BLOCK_HEADS.has(shorthandMatch[1])
+      ) {
+        ids.add(shorthandMatch[1]);
+      }
     }
   }
 
@@ -767,7 +784,8 @@ export function getCoralCompletions(
     }
   }
 
-  const { notation, edition } = parseHeaderContext(value, options);
+  const { notation, edition, hasExplicitEdition } = parseHeaderContext(value, options);
+  const shorthandEdition = hasExplicitEdition ? edition : (options?.fallbackEdition ?? '0.2.8');
   const vocabulary = notationRegistry.getVocabulary(notation, edition);
   if (!vocabulary) return null;
 
@@ -872,7 +890,7 @@ export function getCoralCompletions(
   const afterArrowSpaced = AFTER_CONNECTOR_WITH_SPACE_RE.exec(scan.unquoted);
   if (afterArrowSpaced) {
     const prefix = afterArrowSpaced[1] ?? afterArrowSpaced[2] ?? '';
-    const nodeIds = extractDeclaredNodeIds(value);
+    const nodeIds = extractDeclaredNodeIds(value, shorthandEdition);
     const matched = filterByPrefix(nodeIds, prefix);
     if (matched.length === 0) return null;
     return {
@@ -882,7 +900,7 @@ export function getCoralCompletions(
     };
   }
   if (AFTER_ENDED_CONNECTOR_NO_SPACE_RE.test(scan.unquoted)) {
-    const nodeIds = extractDeclaredNodeIds(value);
+    const nodeIds = extractDeclaredNodeIds(value, shorthandEdition);
     if (nodeIds.length === 0) return null;
     return {
       replaceStart: offset,

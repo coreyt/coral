@@ -51,21 +51,22 @@ describe('getCoralCompletions (Slice 30)', () => {
       const result = completeAtCaret('@diagram flowchart\n@coralVersion "|');
       expect(result).not.toBeNull();
       expect(result!.items.map((item) => item.label)).toEqual([
+        '0.2.24',
         '0.2.21',
         '0.2.17',
         '0.2.14',
         '0.2.9',
         '0.2.8',
       ]);
-      expect(SUPPORTED_CORAL_EDITIONS).toEqual(['0.2.21', '0.2.17', '0.2.14', '0.2.9', '0.2.8']);
-      expect(result!.items[0].insertText).toBe('0.2.21"');
+      expect(SUPPORTED_CORAL_EDITIONS).toEqual(['0.2.24', '0.2.21', '0.2.17', '0.2.14', '0.2.9', '0.2.8']);
+      expect(result!.items[0].insertText).toBe('0.2.24"');
     });
 
     it('avoids duplicating a closing quote when one already follows caret in @coralVersion', () => {
       const result = completeAtCaret('@coralVersion "0.2.2|"');
       expect(result).not.toBeNull();
-      expect(result!.items.map((item) => item.label)).toEqual(['0.2.21']);
-      expect(result!.items[0].insertText).toBe('0.2.21');
+      expect(result!.items.map((item) => item.label)).toEqual(['0.2.24', '0.2.21']);
+      expect(result!.items[0].insertText).toBe('0.2.24');
     });
   });
 
@@ -105,7 +106,7 @@ describe('getCoralCompletions (Slice 30)', () => {
       expect(v028!.items.map((i) => i.label)).not.toEqual(v0214!.items.map((i) => i.label));
     });
 
-    it('defaults omitted @coralVersion to 0.2.21', () => {
+    it('defaults omitted @coralVersion to 0.2.24', () => {
       const result = completeAtCaret('@diagram uml-sequence\na participant\nb participant\na -> b [|');
       expect(result).not.toBeNull();
       expect(result!.items.map((i) => i.label)).toContain('lost');
@@ -449,6 +450,30 @@ describe('getCoralCompletions (Slice 30)', () => {
       const v029 = completeAtCaret('@diagram architecture\n@coralVersion "0.2.9"\n@symbol gate {\n}\na service [symbol: "local.|');
       expect(v029).not.toBeNull();
       expect(v029!.items.map((i) => i.label)).toEqual(['local.gate']);
+    });
+
+    it('suggests concise shorthand node IDs after arrows in 0.2.24 without leaking them in 0.2.21', () => {
+      const body = [
+        'vpc [provider: "aws"]',
+        'subnet {',
+        '  database',
+        '}',
+        'service as "API"',
+        'gateway @ (10, 20)',
+        'vpc -> |',
+      ].join('\n');
+      const v0224 = completeAtCaret(`@diagram infrastructure\n@coralVersion "0.2.24"\n${body}`);
+      expect(v0224).not.toBeNull();
+      expect(v0224!.items.map((i) => i.label)).toEqual([
+        'database',
+        'gateway',
+        'service',
+        'subnet',
+        'vpc',
+      ]);
+
+      const v0221 = completeAtCaret(`@diagram infrastructure\n@coralVersion "0.2.21"\n${body}`);
+      expect(v0221).toBeNull();
     });
   });
 });

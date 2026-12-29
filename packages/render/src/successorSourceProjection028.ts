@@ -1,5 +1,5 @@
 import type { DocumentSymbolDefinition, GraphEdge, GraphIR, GraphNode, InteractionMessage, RelationshipEnd, RouteIntentSuccessor, SpatialConstraintSuccessor, LayoutOptionsSuccessor } from '@graph-ir/core';
-import { isDashedOpenArrow028 } from '@coral-viz/language';
+import { editionAdmits0224, isDashedOpenArrow028 } from '@coral-viz/language';
 import type { CandidateEdgeSyntax, CandidateFragmentSyntax, CandidateParticipantGroupSyntax,
   CandidatePortSyntax,
   CandidateSequenceItemSyntax } from '@coral-viz/language';
@@ -205,6 +205,7 @@ function projectSequenceSyntax028(
   graph: GraphIR, edges: readonly CandidateEdgeSyntax[],
   sourceItems: readonly CandidateSequenceItemSyntax[],
   sourceGroups: readonly CandidateParticipantGroupSyntax[],
+  admits0224 = false,
 ): { edges: SuccessorSourceEdge028[]; interaction: SuccessorSourceInteraction028;
     diagnostics: SuccessorSourceProjection028['diagnostics'] } {
   const projected: SuccessorSourceEdge028[] = [];
@@ -216,9 +217,52 @@ function projectSequenceSyntax028(
   const edgeIdBySyntax = new Map<CandidateEdgeSyntax, string>();
   const creationByParticipant = new Map<string, { messageId: string; offset: number }>();
   const destructionByParticipant = new Map<string, { messageId: string; offset: number }>();
+  const reservedEdgeIds = new Set<string>();
+  const reservedSequenceIds = new Set<string>();
+  if (admits0224) {
+    for (const nodeId of nodeIds) {
+      reservedEdgeIds.add(nodeId);
+      reservedSequenceIds.add(nodeId);
+    }
+    for (const syntax of edges) {
+      if (syntax.id) {
+        const eid = syntax.qualifiedId ?? syntax.id.value;
+        reservedEdgeIds.add(eid);
+        reservedSequenceIds.add(eid);
+      }
+    }
+    const collectExplicitSequenceIds = (items: readonly CandidateSequenceItemSyntax[]): void => {
+      for (const item of items) {
+        if (item.kind === 'edge') continue;
+        if (item.id) {
+          reservedEdgeIds.add(item.id.value);
+          reservedSequenceIds.add(item.id.value);
+        }
+        if (item.kind === 'fragment') {
+          for (const op of item.operands) collectExplicitSequenceIds(op.items);
+        } else if (item.kind === 'activation' || item.kind === 'region') {
+          collectExplicitSequenceIds(item.items);
+        }
+      }
+    };
+    collectExplicitSequenceIds(sourceItems);
+    for (const group of sourceGroups) {
+      if (group.id) {
+        reservedEdgeIds.add(group.id.value);
+        reservedSequenceIds.add(group.id.value);
+      }
+    }
+  }
   let ordinal = 0;
   for (const syntax of edges) {
-    const id = syntax.qualifiedId ?? `edge-${++ordinal}`;
+    let id = syntax.qualifiedId;
+    if (!id) {
+      if (admits0224) {
+        do { id = `edge-${++ordinal}`; } while (reservedEdgeIds.has(id) || edgeIds.has(id));
+      } else {
+        id = `edge-${++ordinal}`;
+      }
+    }
     if (edgeIds.has(id)) diagnostics.push({ code: 'coral.identity.edge.duplicate',
       message: `Duplicate edge ID: ${id}`, range: (syntax.id ?? syntax.source).range });
     edgeIds.add(id);
@@ -332,6 +376,20 @@ function projectSequenceSyntax028(
   const identities = new Set([...nodeIds, ...edgeIds]);
   let fragmentOrdinal = 0;
   let regionOrdinal = 0;
+  let groupOrdinal = 0;
+  const nextSeqId = (prefix: 'note' | 'activation' | 'region' | 'fragment' | 'group', explicitId?: string): string => {
+    if (explicitId) return explicitId;
+    const take = () => prefix === 'note' ? ++noteOrdinal
+      : prefix === 'activation' ? ++activationOrdinal
+      : prefix === 'region' ? ++regionOrdinal
+      : prefix === 'fragment' ? ++fragmentOrdinal
+      : ++groupOrdinal;
+    if (!admits0224) return `${prefix}-${take()}`;
+    let candidate: string;
+    do { candidate = `${prefix}-${take()}`; }
+    while (reservedSequenceIds.has(candidate) || identities.has(candidate));
+    return candidate;
+  };
   const namedMessageScopes = new Map<string, readonly CandidateSequenceItemSyntax[]>();
   const collectMessageScopes = (items: readonly CandidateSequenceItemSyntax[],
     timelineScope = items): void => {
@@ -368,7 +426,7 @@ function projectSequenceSyntax028(
         continue;
       }
       if (item.kind === 'note') {
-        const id = item.id?.value ?? `note-${++noteOrdinal}`;
+        const id = nextSeqId('note', item.id?.value);
         if (identities.has(id)) diagnostics.push({ code: 'coral.identity.note.duplicate',
           message: `Duplicate sequence identity: ${id}`,
           range: (item.id ?? item.noteKeyword).range });
@@ -419,7 +477,7 @@ function projectSequenceSyntax028(
           diagnostics.push({ code: 'coral.sequence.activation.outside-participant-lifetime',
             message: `Activation of ${item.participant.value} extends beyond its destruction message`,
             range: item.participant.range });
-        const id = item.id?.value ?? `activation-${++activationOrdinal}`;
+        const id = nextSeqId('activation', item.id?.value);
         if (identities.has(id)) diagnostics.push({ code: 'coral.identity.activation.duplicate',
           message: `Duplicate sequence identity: ${id}`,
           range: (item.id ?? item.activationKeyword).range });
@@ -431,7 +489,7 @@ function projectSequenceSyntax028(
         continue;
       }
       if (item.kind === 'region') {
-        const id = item.id?.value ?? `region-${++regionOrdinal}`;
+        const id = nextSeqId('region', item.id?.value);
         if (identities.has(id)) diagnostics.push({ code: 'coral.identity.region.duplicate',
           message: `Duplicate sequence identity: ${id}`,
           range: (item.id ?? item.regionKeyword).range });
@@ -442,7 +500,7 @@ function projectSequenceSyntax028(
         continue;
       }
       const fragment: CandidateFragmentSyntax = item;
-      const id = fragment.id?.value ?? `fragment-${++fragmentOrdinal}`;
+      const id = nextSeqId('fragment', fragment.id?.value);
       if (identities.has(id)) diagnostics.push({ code: 'coral.identity.fragment.duplicate',
         message: `Duplicate sequence identity: ${id}`,
         range: (fragment.id ?? fragment.fragmentKind).range });
@@ -472,9 +530,8 @@ function projectSequenceSyntax028(
   const items = projectItems(sourceItems);
   const groups: NonNullable<SuccessorSourceInteraction028['groups']> = [];
   const groupedMembers = new Set<string>();
-  let groupOrdinal = 0;
   sourceGroups.forEach((group) => {
-    const id = group.id?.value ?? `group-${++groupOrdinal}`;
+    const id = nextSeqId('group', group.id?.value);
     if (identities.has(id)) diagnostics.push({ code: 'coral.identity.group.duplicate',
       message: `Duplicate sequence identity: ${id}`,
       range: (group.id ?? group.participantsKeyword).range });
@@ -552,9 +609,11 @@ export function projectInstalledSourceToSuccessor028(
   if (projectedNodes.every((node) => node !== undefined)) addSourcePorts028(
     projectedNodes as SuccessorSourceNode028[], document.syntax.statements.filter(
       (item): item is CandidatePortSyntax => item.kind === 'port'));
+  const admits0224 = document.header.header.effectiveCoralVersion !== undefined
+    && editionAdmits0224(document.header.header.effectiveCoralVersion);
   const sequenceProjection = sequence ? projectSequenceSyntax028(graph, edges,
     document.syntax.sequenceItems, document.syntax.statements.filter(
-      (item): item is CandidateParticipantGroupSyntax => item.kind === 'participant-group')) : undefined;
+      (item): item is CandidateParticipantGroupSyntax => item.kind === 'participant-group'), admits0224) : undefined;
   if (sequenceProjection?.diagnostics.length) return {
     diagnostics: sequenceProjection.diagnostics };
   const projectedEdges = sequenceProjection?.edges ??

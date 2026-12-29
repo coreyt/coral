@@ -1,5 +1,5 @@
-(* Coral Language 1.4.0 explicit graph-interchange-v1 contract.
-   Saved-source editions 0.2.8 through 0.2.21 are defined by grammar-028.ebnf. *)
+(* Coral Language 1.5.0 explicit graph-interchange-v1 contract.
+   Saved-source editions 0.2.8 through 0.2.24 are defined by grammar-028.ebnf. *)
 
 document             = { blank_line },
                        [ spacing, graph_header, line_end, { blank_line } ],

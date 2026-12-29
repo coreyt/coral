@@ -1,9 +1,9 @@
-const versions = { catalogVersion: '1.0.0', languageVersion: '1.4.0', sourceEdition: '0.2.8', runtimeVersion: '0.2.23' };
+const versions = { catalogVersion: '1.0.0', languageVersion: '1.5.0', sourceEdition: '0.2.8', runtimeVersion: '0.2.23' };
 const notations = new Set([
   'block', 'flowchart', 'bpmn', 'code', 'architecture', 'infrastructure',
   'erd', 'aiml', 'data-engineering', 'sketch', 'uml-class', 'uml-sequence', 'uml-state',
 ]);
-const sourceEditions = new Set(['0.2.8', '0.2.9', '0.2.14', '0.2.17', '0.2.21']);
+const sourceEditions = new Set(['0.2.8', '0.2.9', '0.2.14', '0.2.17', '0.2.21', '0.2.24']);
 const previewStyles = new Set(['lowfi', 'hifi', 'anemone']);
 const mermaidEntrySamples = new Set(['flowchart', 'sequence', 'erd', 'state']);
 const capabilities = new Set(['source-open', 'source-edit', 'source-save', 'svg-export']);

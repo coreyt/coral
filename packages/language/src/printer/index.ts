@@ -385,8 +385,8 @@ export interface PrintOptions {
   edition?: '0.2.8-preview';
   /** Opt-in bare `:port` shorthand on the Graph-Interchange path (defaults to false). */
   portShorthand?: boolean;
-  /** Opt-in saved-source emitter for Coral editions 0.2.14, 0.2.17, and 0.2.21. */
-  sourceEdition?: '0.2.14' | '0.2.17' | '0.2.21';
+  /** Opt-in saved-source emitter for Coral editions 0.2.14, 0.2.17, 0.2.21, and 0.2.24. */
+  sourceEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24';
   /** Indentation string (default: 2 spaces) */
   indent?: string;
   /** Include comments with metadata */
@@ -461,10 +461,17 @@ function formatEdgeStyle0214(style: GraphEdge['style'] & { strokeColor?: string;
   return terms.length ? terms.join(', ') : undefined;
 }
 
+const CONCISE_NODE_KEYWORDS_0224 = new Set([
+  'layout', 'constraint', 'arrange', 'route', 'port', 'region', 'note',
+  'alt', 'opt', 'loop', 'par', 'break', 'critical', 'activation',
+  'participants', 'attributes', 'operations', 'columns', 'literals', 'behaviors',
+]);
+
 function printSavedSourceEdition(graph: GraphIR, options: PrintOptions): PrintResult {
   const diagnostics: Diagnostic[] = [];
   const sourceEdition = options.sourceEdition!;
-  const is0221 = sourceEdition === '0.2.21';
+  const is0221 = sourceEdition === '0.2.21' || sourceEdition === '0.2.24';
+  const is0224 = sourceEdition === '0.2.24';
   const indent = options.indent ?? '  ';
   const notation = graph.metadata?.notation ??
     (graph.profile?.id === 'uml' ? `uml-${graph.profile.kind}` : graph.profile?.id ?? 'flowchart');
@@ -516,7 +523,10 @@ function printSavedSourceEdition(graph: GraphIR, options: PrintOptions): PrintRe
       : '';
     const pos = node.position ? ` @ (${node.position.x}, ${node.position.y})` : '';
     const pinned = node.pinned && node.position ? ' pinned' : '';
-    const head = `${pad}${id} ${node.type}${bracket}${label}${placement}${pos}${pinned}`;
+    const useShorthand = is0224 && id === node.type && !CONCISE_NODE_KEYWORDS_0224.has(id);
+    const head = useShorthand
+      ? `${pad}${id}${bracket}${label}${placement}${pos}${pinned}`
+      : `${pad}${id} ${node.type}${bracket}${label}${placement}${pos}${pinned}`;
     const behaviors = is0221 && notation === 'uml-state' && Array.isArray(props.stateBehaviors0221)
       ? props.stateBehaviors0221 as Array<{ kind: string; text: string }> : [];
     const columns = notation === 'erd' && Array.isArray(props.erdColumns0214)
@@ -578,6 +588,28 @@ function printSavedSourceEdition(graph: GraphIR, options: PrintOptions): PrintRe
   };
   for (const node of graph.nodes) emitNode(node, 0);
   if (graph.nodes.length && graph.edges.length) lines.push('');
+  const isBareId = (value: string): boolean => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+  const referencedEdgeIds = new Set<string>();
+  const reservedEdgeIds = new Set<string>();
+  if (is0224) {
+    for (const edge of graph.edges) {
+      if (edge.routeIntent?.waypoints?.length) referencedEdgeIds.add(edge.id);
+    }
+    for (const c of graph.constraints ?? []) {
+      const refs = c.kind === 'arrangement' ? c.subjects : [c.subject, ...('target' in c ? [c.target] : [])];
+      for (const r of refs as Array<{ kind?: string; edgeId?: string }>) {
+        if ((r.kind === 'edge' || r.kind === 'edge-label') && typeof r.edgeId === 'string') {
+          referencedEdgeIds.add(r.edgeId);
+        }
+      }
+    }
+    for (const edge of graph.edges) {
+      if (referencedEdgeIds.has(edge.id) || !/^edge-\d+$/.test(edge.id)) {
+        reservedEdgeIds.add(edge.id);
+      }
+    }
+  }
+  let inferredEdgeOrdinal = 0;
   for (const edge of graph.edges) {
     const props = (edge.properties && typeof edge.properties === 'object' ? edge.properties : {}) as Record<string, unknown>;
     const op = previewConnectorOperator028(edge, notation) ?? '->';
@@ -598,11 +630,34 @@ function printSavedSourceEdition(graph: GraphIR, options: PrintOptions): PrintRe
       : '';
     const src = `${edge.source}${edge.sourcePort ? `:${edge.sourcePort}` : ''}`;
     const dst = `${edge.target}${edge.targetPort ? `:${edge.targetPort}` : ''}`;
-    const idPrefix = /^edge-\d+$/.test(edge.id) ? '' : `${edge.id} = `;
+    let idPrefix: string | undefined;
+    if (is0224) {
+      if (isBareId(edge.id)) {
+        idPrefix = `${edge.id} = `;
+      } else if (!reservedEdgeIds.has(edge.id)) {
+        let next = inferredEdgeOrdinal + 1;
+        while (reservedEdgeIds.has(`edge-${next}`)) next++;
+        if (edge.id === `edge-${next}`) {
+          inferredEdgeOrdinal = next;
+          idPrefix = '';
+        }
+      }
+      if (idPrefix === undefined) {
+        reject(
+          'edge',
+          edge.id,
+          `Edge "${edge.id}" cannot be emitted in Coral ${sourceEdition}: referenced or out-of-order edges require a bare Coral identifier.`,
+        );
+        continue;
+      }
+    } else {
+      idPrefix = /^edge-\d+$/.test(edge.id) ? '' : `${edge.id} = `;
+    }
     lines.push(`${idPrefix}${src} ${op} ${dst}${bracket}${label}${placement}`);
   }
   for (const edge of graph.edges) {
     if (!edge.routeIntent?.waypoints?.length) continue;
+    if (is0224 && !isBareId(edge.id)) continue;
     lines.push(`route edge ${edge.id} {`);
     for (const wp of edge.routeIntent.waypoints) {
       const p = wp.placement;

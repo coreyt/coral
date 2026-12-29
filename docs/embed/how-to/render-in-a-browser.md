@@ -82,7 +82,7 @@ optional zoom controls and `.coral` source links without bundling layout code.
 
 Reference owners: [Shared examples and editable
 source](../../use/how-to/start-from-an-example.md), [Language Specification
-1.4.0](../reference/language-specification-1.4.0.md), [Language evolution
+1.5.0](../reference/language-specification-1.5.0.md), [Language evolution
 policy](../../contribute/reference/language-evolution.md).
 
 ## Related

@@ -6,18 +6,24 @@ import type {
   CoralSourceIr,
 } from './types.js';
 
+const CONCISE_NODE_KEYWORDS_0224 = new Set([
+  'layout', 'constraint', 'arrange', 'route', 'port', 'region', 'note',
+  'alt', 'opt', 'loop', 'par', 'break', 'critical', 'activation',
+  'participants', 'attributes', 'operations', 'columns', 'literals', 'behaviors',
+]);
+
 function isDashedOperator(op: string): boolean {
   return op.includes('.') && !op.startsWith('<');
 }
 
-function formatNode(node: CoralNodeIr, indent: string): string[] {
+function formatNode(node: CoralNodeIr, indent: string, is0224: boolean): string[] {
   if (node.isOrthogonalRegion) {
     const open = node.label !== undefined
       ? `${indent}${node.id} = region ${quoteCoralString(node.label)} {`
       : `${indent}${node.id} = region {`;
     const lines: string[] = [open];
     for (const child of node.children ?? []) {
-      lines.push(...formatNode(child, `${indent}  `));
+      lines.push(...formatNode(child, `${indent}  `, is0224));
     }
     lines.push(`${indent}}`);
     return lines;
@@ -31,7 +37,9 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
   if (node.description) fields.push(`description: ${quoteCoralString(node.description)}`);
   if (node.style) fields.push(`style: ${quoteCoralString(node.style)}`);
 
-  let head = `${indent}${node.id} ${node.kind}`;
+  let head = is0224 && node.id === node.kind && !CONCISE_NODE_KEYWORDS_0224.has(node.id)
+    ? `${indent}${node.id}`
+    : `${indent}${node.id} ${node.kind}`;
   if (fields.length > 0) head += ` [${fields.join(', ')}]`;
   if (node.label !== undefined) {
     head += ` as ${quoteCoralString(node.label)}`;
@@ -63,7 +71,7 @@ function formatNode(node: CoralNodeIr, indent: string): string[] {
 
   if (hasChildren) {
     for (const child of node.children!) {
-      lines.push(...formatNode(child, innerIndent));
+      lines.push(...formatNode(child, innerIndent, is0224));
     }
   }
 
@@ -142,10 +150,25 @@ function formatEdge(edge: CoralEdgeIr): string {
   return line;
 }
 
-function formatSequenceItem(item: CoralSequenceItemIr, indent: string): string[] {
+function collectNoteTargets(items: readonly CoralSequenceItemIr[], out: Set<string>): void {
+  for (const item of items) {
+    if (item.kind === 'note') {
+      for (const target of item.targets) out.add(target);
+    } else if (item.kind === 'activation' || item.kind === 'region') {
+      collectNoteTargets(item.items, out);
+    } else if (item.kind === 'fragment') {
+      for (const op of item.operands) collectNoteTargets(op.items, out);
+    }
+  }
+}
+
+function formatSequenceItem(item: CoralSequenceItemIr, indent: string, is0224: boolean, notedIds: ReadonlySet<string>): string[] {
   switch (item.kind) {
     case 'message': {
-      let line = `${indent}${item.id} = ${item.source} ${item.operator} ${item.target}`;
+      const omitId = is0224 && !notedIds.has(item.id);
+      let line = omitId
+        ? `${indent}${item.source} ${item.operator} ${item.target}`
+        : `${indent}${item.id} = ${item.source} ${item.operator} ${item.target}`;
       if (item.relation) line += ` [${item.relation}]`;
       if (item.label !== undefined) line += ` as ${quoteCoralString(item.label)}`;
       return [line];
@@ -154,7 +177,7 @@ function formatSequenceItem(item: CoralSequenceItemIr, indent: string): string[]
       return [`${indent}note ${quoteCoralString(item.text)} on ${item.targets.join(', ')}`];
     case 'activation': {
       const lines = [`${indent}activation ${item.participant} {`];
-      for (const child of item.items) lines.push(...formatSequenceItem(child, `${indent}  `));
+      for (const child of item.items) lines.push(...formatSequenceItem(child, `${indent}  `, is0224, notedIds));
       lines.push(`${indent}}`);
       return lines;
     }
@@ -163,7 +186,7 @@ function formatSequenceItem(item: CoralSequenceItemIr, indent: string): string[]
         ? `${indent}region ${quoteCoralString(item.label)} {`
         : `${indent}region {`;
       const lines = [open];
-      for (const child of item.items) lines.push(...formatSequenceItem(child, `${indent}  `));
+      for (const child of item.items) lines.push(...formatSequenceItem(child, `${indent}  `, is0224, notedIds));
       lines.push(`${indent}}`);
       return lines;
     }
@@ -178,7 +201,7 @@ function formatSequenceItem(item: CoralSequenceItemIr, indent: string): string[]
           const guardPart = op.guard !== undefined ? ` ${quoteCoralString(op.guard)}` : '';
           lines.push(`${indent}} ${sep}${guardPart} {`);
         }
-        for (const child of op.items) lines.push(...formatSequenceItem(child, `${indent}  `));
+        for (const child of op.items) lines.push(...formatSequenceItem(child, `${indent}  `, is0224, notedIds));
       });
       lines.push(`${indent}}`);
       return lines;
@@ -191,6 +214,7 @@ function formatSequenceItem(item: CoralSequenceItemIr, indent: string): string[]
  * Guarantees 2-space indent, LF newlines, and idempotency under `formatDocument028`.
  */
 export function emitCoralSource(ir: CoralSourceIr): string {
+  const is0224 = ir.edition === '0.2.24';
   const sections: string[][] = [];
 
   // Section 1: Header + optional layout
@@ -227,9 +251,11 @@ export function emitCoralSource(ir: CoralSourceIr): string {
       );
     }
     if (ir.sequence.items.length > 0) {
+      const notedIds = new Set<string>();
+      if (is0224) collectNoteTargets(ir.sequence.items, notedIds);
       const timelineLines: string[] = [];
       for (const item of ir.sequence.items) {
-        timelineLines.push(...formatSequenceItem(item, ''));
+        timelineLines.push(...formatSequenceItem(item, '', is0224, notedIds));
       }
       sections.push(timelineLines);
     }
@@ -237,7 +263,7 @@ export function emitCoralSource(ir: CoralSourceIr): string {
     if (ir.nodes && ir.nodes.length > 0) {
       const nodeLines: string[] = [];
       for (const node of ir.nodes) {
-        nodeLines.push(...formatNode(node, ''));
+        nodeLines.push(...formatNode(node, '', is0224));
       }
       sections.push(nodeLines);
     }

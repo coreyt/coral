@@ -108,7 +108,9 @@ function consume(packageRoot) {
   for (const source of sequenceExtensions)
     assert.equal(parser.parse(source).rootNode.hasError, false, source);
   const malformedExtensions = [
-    '@diagram uml-sequence\na participant\nregion Review {\n  a -> a\n}\n',
+    // `region Review {` matches the edition-agnostic 0.2.24 `node_kind node_body`
+    // shape (runtime still rejects it in uml-sequence); keep a malformed separator here.
+    '@diagram uml-sequence\na participant\nregion\u00a0"Review" {\n  a -> a\n}\n',
     '@diagram uml-sequence\na participant\nb participant\nteam = participants a b\n',
     '@diagram uml-sequence\na participant\nteam = participants a,\n',
   ];

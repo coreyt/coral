@@ -608,3 +608,139 @@ Order class [abstract] {
               (identifier)
               (member_modifiers
                 (member_modifier)))))))))
+
+==================
+Edition 0.2.24 concise node shorthand, UML ergonomics, and unguarded else
+==================
+@diagram uml-class
+@coralVersion "0.2.24"
+Order class {
+  attributes {
+    public attribute code: String
+    +id: String
+    -items: List<OrderItem> [readonly]
+    #item_count: Int
+    total: Decimal
+    public: Boolean
+  }
+  operations {
+    private operation audit(msg: String)
+    ~helper()
+    -reset()
+    validate(): Boolean
+  }
+}
+---
+
+(source_file
+  (diagram_line
+    (diagram_type))
+  (directive_line
+    (quoted))
+  (node
+    (identifier)
+    (node_kind
+      (identifier))
+    (node_body
+      (body_line
+        (compartment
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)))
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)))
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)
+              (identifier)
+              (member_modifiers
+                (member_modifier))))
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)))
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)))
+          (attribute_line
+            (attribute
+              (identifier)
+              (identifier)))))
+      (body_line
+        (compartment
+          (operation_line
+            (operation
+              (operation_signature
+                (identifier)
+                (operation_parameter
+                  (identifier)
+                  (identifier)))))
+          (operation_line
+            (operation
+              (operation_signature
+                (identifier))))
+          (operation_line
+            (operation
+              (operation_signature
+                (identifier))))
+          (operation_line
+            (operation
+              (operation_signature
+                (identifier)
+                (identifier)))))))))
+
+==================
+Edition 0.2.24 unguarded alt else fallback
+==================
+@diagram uml-sequence
+@coralVersion "0.2.24"
+client participant
+server participant
+alt "cached" {
+  client -> server
+} else {
+  server -> client
+}
+---
+
+(source_file
+  (diagram_line
+    (diagram_type))
+  (directive_line
+    (quoted))
+  (statement_line
+    (node
+      (identifier)
+      (node_kind
+        (identifier))))
+  (statement_line
+    (node
+      (identifier)
+      (node_kind
+        (identifier))))
+  (sequence_fragment
+    (alt_fragment
+      (quoted)
+      (sequence_message_line
+        (edge
+          (endpoint
+            (node_reference
+              (identifier)))
+          (connector)
+          (endpoint
+            (node_reference
+              (identifier)))))
+      (sequence_message_line
+        (edge
+          (endpoint
+            (node_reference
+              (identifier)))
+          (connector)
+          (endpoint
+            (node_reference
+              (identifier))))))))

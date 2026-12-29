@@ -33,7 +33,7 @@ import {
   type SpatialPlan,
 } from './spatial';
 
-const DEFAULT_EDITION = '0.2.21' as const;
+const DEFAULT_EDITION = '0.2.24' as const;
 
 const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8',
   trustedDigests: Object.fromEntries([
@@ -41,10 +41,11 @@ const headerRuntime028 = { manifest: HEADER_MANIFEST_028, currentVersion: '0.2.8
     ...Object.values(HEADER_MANIFEST_028['0.2.14']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.17']!),
     ...Object.values(HEADER_MANIFEST_028['0.2.21']!),
+    ...Object.values(HEADER_MANIFEST_028['0.2.24']!),
   ].flatMap(
     (edition) => edition.catalogs.map((catalog) => [`${catalog.id}@${catalog.version}`, catalog.digest]))) };
 
-function requiredGenerationEdition(_profile?: string): '0.2.21' {
+function requiredGenerationEdition(_profile?: string): '0.2.24' {
   return DEFAULT_EDITION;
 }
 

@@ -879,14 +879,14 @@ class Order {
     expect(result.current.authoring).toBeNull();
     expect(result.current.header.documentName).toBe('Untitled Diagram');
     expect(result.current.editor.dslType).toBe('coral');
-    expect(result.current.editor.dsl).toBe('@diagram flowchart\n@coralVersion "0.2.21"\n');
-    expect(parseInstalledDocument028(result.current.editor.dsl).header.header?.effectiveCoralVersion).toBe('0.2.21');
+    expect(result.current.editor.dsl).toBe('@diagram flowchart\n@coralVersion "0.2.24"\n');
+    expect(parseInstalledDocument028(result.current.editor.dsl).header.header?.effectiveCoralVersion).toBe('0.2.24');
     expect(parseInstalledDocument028(result.current.editor.dsl).header.header?.conformanceLevel).toBe('typical');
     const saved = result.current.header.onSave();
     expect(saved.content.format).toBe('dsl');
     const savedSource = (saved.content as { text: string }).text;
-    expect(savedSource).toContain('@diagram flowchart\n@coralVersion "0.2.21"\n');
-    expect(savedSource).toBe('@diagram flowchart\n@coralVersion "0.2.21"\n');
+    expect(savedSource).toContain('@diagram flowchart\n@coralVersion "0.2.24"\n');
+    expect(savedSource).toBe('@diagram flowchart\n@coralVersion "0.2.24"\n');
     expect(savedSource).not.toContain('@conformanceLevel');
     expect(parseInstalledDocument028(savedSource).header.header?.conformanceLevel).toBe('typical');
   });

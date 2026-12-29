@@ -73,16 +73,16 @@ export const convertTool = {
       },
       stateTargetEdition: {
         type: "string",
-        enum: ["0.2.21", "0.2.17", "0.2.8"],
+        enum: ["0.2.24", "0.2.21", "0.2.17", "0.2.8"],
         description:
-          "Target Coral edition when transpiling Mermaid state diagrams: '0.2.21' (latest visual & behaviors), '0.2.17' (visual & hierarchical), or '0.2.8' (legacy flat character-compatible) (default: '0.2.17')",
+          "Target Coral edition when transpiling Mermaid state diagrams: '0.2.24' (latest concise ergonomics), '0.2.21' (visual & behaviors), '0.2.17' (visual & hierarchical), or '0.2.8' (legacy flat character-compatible) (default: '0.2.17')",
         default: "0.2.17",
       },
       targetEdition: {
         type: "string",
-        enum: ["0.2.14", "0.2.17", "0.2.21"],
+        enum: ["0.2.14", "0.2.17", "0.2.21", "0.2.24"],
         description:
-          "Optional target Coral edition override when transpiling Mermaid to Coral or GraphIR 4 JSON (e.g. '0.2.21' for lossless class/ER/state additions)",
+          "Optional target Coral edition override when transpiling Mermaid to Coral or GraphIR 4 JSON (e.g. '0.2.24' for concise ergonomics or '0.2.21' for lossless class/ER/state additions)",
       },
     },
     required: ["content"],
@@ -96,8 +96,8 @@ const ConvertArgsSchema = z.object({
   strict: z.boolean().default(false),
   flowchartTarget: z.enum(["flowchart", "block", "architecture"]).default("flowchart"),
   edgeStyleMode: z.enum(["visual-safe", "portable"]).default("visual-safe"),
-  stateTargetEdition: z.enum(["0.2.21", "0.2.17", "0.2.8"]).optional(),
-  targetEdition: z.enum(["0.2.14", "0.2.17", "0.2.21"]).optional(),
+  stateTargetEdition: z.enum(["0.2.24", "0.2.21", "0.2.17", "0.2.8"]).optional(),
+  targetEdition: z.enum(["0.2.14", "0.2.17", "0.2.21", "0.2.24"]).optional(),
 });
 
 const MERMAID_TOP5_KINDS = new Set(['flowchart', 'sequence', 'class', 'er', 'state']);
@@ -172,7 +172,7 @@ export function verifySuccessorCandidateForConversion028(graph: SuccessorSourceG
 
 export async function handleConvert(args: unknown) {
   const { content, from, to, strict, flowchartTarget, edgeStyleMode, stateTargetEdition, targetEdition } = ConvertArgsSchema.parse(args);
-  const effectiveStateEdition = stateTargetEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
+  const effectiveStateEdition = stateTargetEdition ?? (targetEdition === '0.2.24' ? '0.2.24' : targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
 
   const detected = from === "auto" ? detectSharedFormat(content) : null;
   if (detected && detected.format === null) {

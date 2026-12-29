@@ -412,16 +412,16 @@ describe('Slice 20 CLI .coral.json refusal and categorized Mermaid conversion lo
     expect(rendered.getStdout()).toContain('entry / start()');
   });
 
-  it('surfaces single-line @coralVersion "0.2.21" fixes in coral validate and uml-state SVG render', async () => {
-    for (const [label, source] of [
-      ['unpinned infrastructure', '@diagram infrastructure\nweb compute as "Web"\n'],
-      ['unpinned erd', '@diagram erd\nusers entity\n'],
-      ['unpinned technology field', '@diagram architecture\na service [technology: "Go"]\n'],
-      ['unpinned uml-state composite', '@diagram uml-state\nActive composite {\n  Idle state\n}\n'],
+  it('surfaces single-line @coralVersion fixes in coral validate and uml-state SVG render', async () => {
+    for (const [label, source, expectedVersion] of [
+      ['unpinned infrastructure', '@diagram infrastructure\nweb compute as "Web"\n', '0.2.24'],
+      ['unpinned erd', '@diagram erd\nusers entity\n', '0.2.24'],
+      ['unpinned technology field', '@diagram architecture\na service [technology: "Go"]\n', '0.2.21'],
+      ['unpinned uml-state composite', '@diagram uml-state\nActive composite {\n  Idle state\n}\n', '0.2.21'],
     ] as const) {
       const mem = createMemoryIo(source);
       expect(await runCoralCli(['validate'], mem.io), label).toBe(1);
-      expect(mem.getStderr(), label).toContain('@coralVersion "0.2.21"');
+      expect(mem.getStderr(), label).toContain(`@coralVersion "${expectedVersion}"`);
     }
 
     const unpinnedState = createMemoryIo('@diagram uml-state\ns initial\nc choice\nh history\nf final\ns -> c\nc -> h\nh -> f\n');

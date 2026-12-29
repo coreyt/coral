@@ -1,5 +1,5 @@
 {
-  "languageVersion": "1.4.0",
+  "languageVersion": "1.5.0",
   "requiredCoverage": [
     "ordinary-graph",
     "preferred-relative-all-directions",
@@ -3416,6 +3416,37 @@
       "evidence": "packages/language/test/language-1-conformance.test.ts",
       "treeSitterHistory": "syntax-only",
       "expectedGraphIR": "valid/source-0221-edition.graphir.json"
+    },
+    {
+      "id": "source-0224-edition",
+      "category": "valid",
+      "source": "valid/source-0224-edition.coral",
+      "requirements": [
+        "REQ-A1",
+        "REQ-A2"
+      ],
+      "graphir": [
+        "GraphNode.id",
+        "GraphNode.type"
+      ],
+      "expectedDiagnostics": [],
+      "expectedHeaderDiagnostics": [],
+      "coverage": [
+        "saved-source-classes",
+        "saved-source-exact-bytes"
+      ],
+      "typescript": "supported",
+      "treeSitter": "not-asserted",
+      "llmSafeSubset": false,
+      "entryPoint": "saved-source-0224",
+      "edition": "0.2.24",
+      "representation": "source-document",
+      "exactSource": true,
+      "staging": "available",
+      "historicalStatus": "pass",
+      "evidence": "packages/language/test/language-1-conformance.test.ts",
+      "treeSitterHistory": "syntax-only",
+      "expectedGraphIR": "valid/source-0224-edition.graphir.json"
     }
   ],
   "entryPoints": {
@@ -3426,7 +3457,7 @@
       ],
       "edition": "0.2.8",
       "grammar": "grammar-028.ebnf",
-      "grammarSha256": "a5ecfde2e4dd0ac3adabb010f69e53200b22a02c62f31429dccf8a3631bac6ad",
+      "grammarSha256": "81ecd4ded67465e4bb1a86658ea13a625efda04cc1d0611a3f0f949943d47d07",
       "representation": "source-document",
       "runtime": "HeaderRuntime028: installed manifest, currentVersion, and trusted catalog digests are required",
       "guarantee": "Exact authored bytes and recovered syntax; optional GraphIR 3 staging is not portable successor validation."
@@ -3486,6 +3517,17 @@
       "representation": "source-document",
       "runtime": "HeaderRuntime028: the same installed manifest, currentVersion, and trusted catalog digests; @coralVersion \"0.2.21\" selects the edition",
       "guarantee": "Edition 0.2.21 additive syntax (provider k8s, UML enum literals/generics/arrays/modifiers/note, state behaviors/orthogonal regions/pseudostates, ERD column comments, sequence lost/found); exact authored bytes preserved."
+    },
+    "saved-source-0224": {
+      "exports": [
+        "@coral-viz/language#parse",
+        "@coral-viz/language#parseDocument028"
+      ],
+      "edition": "0.2.24",
+      "grammar": "grammar-028.ebnf",
+      "representation": "source-document",
+      "runtime": "HeaderRuntime028: the same installed manifest, currentVersion, and trusted catalog digests; @coralVersion \"0.2.24\" selects the edition",
+      "guarantee": "Edition 0.2.24 additive human-markup ergonomics (concise node shorthand, inferred-ID collision avoidance, anonymous word-visibility UML members, tight or omitted UML visibility, and unguarded alt else fallback); exact authored bytes preserved."
     }
   }
 }

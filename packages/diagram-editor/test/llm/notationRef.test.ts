@@ -44,7 +44,7 @@ describe('composeNotationReference', () => {
   it('uses saved-header UML class declarations accepted by the installed reader', () => {
     const ref = composeNotationReference('uml-class');
     expect(ref).toContain('@diagram uml-class');
-    expect(ref).toContain('@coralVersion "0.2.21"');
+    expect(ref).toContain('@coralVersion "0.2.24"');
     expect(ref).not.toContain('@graph ');
     const example = ref.match(/~~~coral\n([\s\S]*?)\n~~~/)?.[1];
     expect(example).toBeDefined();

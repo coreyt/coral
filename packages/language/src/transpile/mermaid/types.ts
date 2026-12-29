@@ -7,7 +7,7 @@ export type MermaidTop5Kind = 'flowchart' | 'sequence' | 'class' | 'er' | 'state
 
 export type FlowchartTargetNotation = 'flowchart' | 'block' | 'architecture';
 
-export type StateTargetEdition = '0.2.21' | '0.2.17' | '0.2.8';
+export type StateTargetEdition = '0.2.24' | '0.2.21' | '0.2.17' | '0.2.8';
 
 export type TranspileMode = 'best-effort' | 'strict';
 
@@ -27,7 +27,7 @@ export type CoralTargetNotation =
   | 'erd'
   | 'uml-state';
 
-export type CoralTargetEdition = '0.2.8' | '0.2.14' | '0.2.17' | '0.2.21';
+export type CoralTargetEdition = '0.2.8' | '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24';
 
 export interface MermaidTranspileOptions {
   /** Default: 'best-effort'. */
@@ -38,8 +38,8 @@ export interface MermaidTranspileOptions {
   edgeStyleMode?: EdgeStyleMode;
   /** Target Coral edition for Mermaid stateDiagram. Default: '0.2.17' (visual & hierarchical). */
   stateTargetEdition?: StateTargetEdition;
-  /** Optional target Coral edition override (e.g. '0.2.21' for lossless class/ER/state additions). */
-  targetEdition?: '0.2.14' | '0.2.17' | '0.2.21';
+  /** Optional target Coral edition override (e.g. '0.2.24' for concise ergonomics or '0.2.21' for lossless class/ER/state additions). */
+  targetEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24';
   /** Preserve Mermaid %% comments as Coral // comments where grammatically valid. Default: false. */
   preserveComments?: boolean;
   /** Maximum input size in UTF-16 code units (DoS guard). Default: 524_288 (512 KB). */

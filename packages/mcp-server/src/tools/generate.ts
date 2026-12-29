@@ -25,7 +25,7 @@ const GENERATE_NOTATIONS = [
   "uml-sequence",
 ] as const;
 
-const GENERATE_EDITIONS = ["0.2.8", "0.2.14", "0.2.17", "0.2.21"] as const;
+const GENERATE_EDITIONS = ["0.2.8", "0.2.14", "0.2.17", "0.2.21", "0.2.24"] as const;
 const DIRECTIONS = ["RIGHT", "DOWN", "LEFT", "UP"] as const;
 const EDGE_STYLES = ["solid", "dashed", "dotted"] as const;
 
@@ -158,7 +158,7 @@ export const generateTool = {
       edition: {
         type: "string",
         enum: [...GENERATE_EDITIONS],
-        description: "Optional Coral edition (defaults to '0.2.21'; pass '0.2.8', '0.2.14', or '0.2.17' to target an earlier edition)",
+        description: "Optional Coral edition (defaults to '0.2.24'; pass '0.2.8', '0.2.14', '0.2.17', or '0.2.21' to target an earlier edition)",
       },
     },
     anyOf: [
@@ -428,7 +428,7 @@ function toGraphIR(data: DiagramData, detailed: boolean): GraphIR {
 }
 
 function defaultEditionForNotation(_notation: GenerateNotation): GenerateEdition {
-  return '0.2.21';
+  return '0.2.24';
 }
 
 const MAX_GROUP_NESTING_DEPTH = 32;

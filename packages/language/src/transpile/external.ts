@@ -23,7 +23,7 @@ import { parseDot } from '../formats/dot.js';
 import { parsePlantUml } from '../formats/plantuml.js';
 import { parseStructurizr } from '../formats/structurizr.js';
 import { parseDocument028 } from '../parser/document028.js';
-import type { HeaderRuntime028 } from '../parser/header028.js';
+import { editionAdmits0221, type HeaderRuntime028 } from '../parser/header028.js';
 import { HEADER_MANIFEST_028 } from '../parser/header-manifest028.js';
 import { emitCoralSource } from './mermaid/emit.js';
 import { allocateSanitizedId, createNullMap } from './mermaid/lower/ids.js';
@@ -53,7 +53,7 @@ export interface ExternalTranspileOptions {
   /** Default: `'best-effort'`. `'strict'` refuses on any warning or error. */
   mode?: TranspileMode;
   /** Target Coral edition. Default: `'0.2.21'`. */
-  targetEdition?: '0.2.14' | '0.2.17' | '0.2.21';
+  targetEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24';
   /** Target notation for DOT graphs (`'block'`, `'flowchart'`, or `'architecture'`). Default: `'block'`. */
   dotTargetNotation?: 'block' | 'flowchart' | 'architecture';
 }
@@ -368,12 +368,12 @@ function lowerStateGraph(
 
     const isComposite = node.type === 'composite' || (node.children && node.children.length > 0);
     let kind = isComposite ? 'composite' : (validStateKinds.has(node.type) ? node.type : 'state');
-    if (edition !== '0.2.21' && (kind === 'history' || kind === 'deepHistory' || kind === 'entryPoint' || kind === 'exitPoint' || kind === 'terminate')) {
+    if (!editionAdmits0221(edition) && (kind === 'history' || kind === 'deepHistory' || kind === 'entryPoint' || kind === 'exitPoint' || kind === 'terminate')) {
       kind = 'state';
     }
 
     const behaviors: CoralStateBehaviorIr[] = [];
-    if (edition === '0.2.21' && Array.isArray(node.properties?.stateBehaviors0221)) {
+    if (editionAdmits0221(edition) && Array.isArray(node.properties?.stateBehaviors0221)) {
       for (const b of node.properties.stateBehaviors0221 as Array<{ kind?: string; text?: string }>) {
         if ((b.kind === 'entry' || b.kind === 'do' || b.kind === 'exit') && b.text?.trim()) {
           behaviors.push({ kind: b.kind, text: sanitizeLabelText(b.text) ?? b.text.trim() });
@@ -576,7 +576,7 @@ function lowerClassGraph(
             visibility: mapVisibility(a.visibility),
             name,
             ...(a.type ? { type: sanitizeIdentifier(a.type, 'Any') } : {}),
-            ...(mods.length > 0 && edition === '0.2.21' ? { modifiers: mods } : {}),
+            ...(mods.length > 0 && editionAdmits0221(edition) ? { modifiers: mods } : {}),
           });
         }
       } else if (comp.kind === 'operations' && 'items' in comp) {
@@ -596,10 +596,10 @@ function lowerClassGraph(
             name,
             parameters,
             ...(op.returnType ? { returnType: sanitizeIdentifier(op.returnType, 'void') } : {}),
-            ...(mods.length > 0 && edition === '0.2.21' ? { modifiers: mods } : {}),
+            ...(mods.length > 0 && editionAdmits0221(edition) ? { modifiers: mods } : {}),
           });
         }
-      } else if (comp.kind === 'literals' && 'items' in comp && edition === '0.2.21') {
+      } else if (comp.kind === 'literals' && 'items' in comp && editionAdmits0221(edition)) {
         const litTaken = new Set<string>();
         for (const lit of comp.items) {
           literals.push({ name: allocateSanitizedId(lit.name, litTaken, diagnostics).coralId });
@@ -612,7 +612,7 @@ function lowerClassGraph(
       id: localId,
       kind,
       ...(label && label !== localId ? { label } : {}),
-      ...(classifierModifiers.length > 0 && edition === '0.2.21' ? { classifierModifiers } : {}),
+      ...(classifierModifiers.length > 0 && editionAdmits0221(edition) ? { classifierModifiers } : {}),
       ...(attributes.length > 0 ? { attributes } : {}),
       ...(operations.length > 0 ? { operations } : {}),
       ...(literals.length > 0 ? { literals } : {}),
@@ -707,7 +707,7 @@ function lowerSequenceGraph(
 
   let msgCounter = 0;
   const emitLostFoundAt = (count: number) => {
-    if (edition !== '0.2.21') return;
+    if (!editionAdmits0221(edition)) return;
     for (const lf of lostFound) {
       if (lf.afterMessageCount !== count) continue;
       const pId = origToLocal[lf.participant];

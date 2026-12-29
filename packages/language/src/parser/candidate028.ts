@@ -2,7 +2,7 @@ import type {SpatialConstraintSuccessor,LayoutOptionsSuccessor,RouteIntentSucces
 import {parseConstraint028, parseLayout028, rectangleToken028, spatialParameters028, resolveSpatial028, spatialIssue028, type CandidateConstraintSyntax028, type CandidateLayoutSyntax028, type SpatialParameters028} from './spatialSource028.js';
 import type { ClassifierAttribute, ClassifierCompartment, ClassifierLiteral, ClassifierOperation, GraphEdge, GraphIR, GraphNode, InteractionMessage } from '../types.js';
 import { parseDiagnostic, type DiagnosticRange, type ParseDiagnostic } from '../diagnostics.js';
-import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmitsUserSymbols029, editionFixHint0222 } from './header028.js';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmits0224, editionAdmitsUserSymbols029, editionFixHint0222 } from './header028.js';
 import { classifierFor } from '../uml.js';
 import { SEQUENCE_PARTICIPANT_TYPES, sequenceMessageToken } from '../sequence.js';
 import { CONNECTOR_END_SPELLINGS_028, CROWS_FOOT_OPERATOR_PATTERN_0214,
@@ -47,6 +47,7 @@ export interface CandidateNodeSyntax {
   nodeStyleIntent?: NodeStyleIntent0214;
   modifiers?: CandidateToken[];
   isStateRegion0221?: true;
+  shorthandKind?: true;
   bracketClose?: CandidateToken;
   /** Exact symbol choice to which a local conformance exception is bound. */
   conformanceException?: CandidateToken;
@@ -288,7 +289,7 @@ function scanConnector(line: Line, start: number, errors: ParseDiagnostic[]): Ca
   }
   return makeToken(line, 'operator', start, end);
 }
-function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false, profile?: string, explicitCoralVersion = false): { tokens: CandidateToken[]; invalidSpacing: boolean } {
+function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0221 = false, profile?: string, explicitCoralVersion = false, admits0224 = false): { tokens: CandidateToken[]; invalidSpacing: boolean } {
   const tokens: CandidateToken[] = [];
   const s = line.text;
   let i = 0;
@@ -333,7 +334,7 @@ function scan(line: Line, errors: ParseDiagnostic[], admits0214 = false, admits0
       tokens.push(connector);
     } else if (ch === '#') {
       i++;
-      while (i < s.length && /[A-Za-z0-9]/.test(s[i]!)) i++;
+      while (i < s.length && (admits0224 ? /[A-Za-z0-9_]/ : /[A-Za-z0-9]/).test(s[i]!)) i++;
       tokens.push(makeToken(line, 'id', start, i));
     } else if ('[]=,:{}+()~@'.includes(ch) || (admits0221 && '<>*'.includes(ch))) {
       i++;
@@ -934,7 +935,7 @@ function checkNodeStyle0214(style: CandidateToken, line: Line, errors: ParseDiag
   return intent;
 }
 function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  admits0214 = false, profile?: string, admits0221 = false, explicitCoralVersion = false): CandidateStatement | undefined {
+  admits0214 = false, profile?: string, admits0221 = false, explicitCoralVersion = false, admits0224 = false): CandidateStatement | undefined {
   if (!tokens.length) return undefined;
   const first = tokens[0]!;
   if (!isId(first) && !(admits0221 && raw(first, '*'))) {
@@ -1012,20 +1013,30 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
         'A port-qualified endpoint must be followed by a connector');
       return undefined;
     }
-    const nodeKind = tokens[assignment ? 2 : 1];
-    if (!assignment && ((nodeKind?.kind === 'string' && raw(tokens[2], 'as') && isBareId(tokens[3])) ||
-      (raw(nodeKind, 'as') && isBareId(tokens[2])))) {
+    const rawNodeKind = tokens[assignment ? 2 : 1];
+    if (!assignment && ((rawNodeKind?.kind === 'string' && raw(tokens[2], 'as') && isBareId(tokens[3])) ||
+      (raw(rawNodeKind, 'as') && isBareId(tokens[2])))) {
       issue(errors, line, ...offsets(first), 'coral.syntax.legacy-node.unsupported',
         'Use an ID-first declaration; as is only for a quoted rendered label');
       return undefined;
     }
+    const shorthandKind = admits0224 && !assignment && isBareId(first) && (
+      rawNodeKind === undefined ||
+      raw(rawNodeKind, '[') ||
+      (raw(rawNodeKind, 'as') && tokens[2]?.kind === 'string') ||
+      (raw(rawNodeKind, 'label') && PLACEMENT_SIDES_028.has(tokens[2]?.value ?? '')) ||
+      raw(rawNodeKind, '@') ||
+      raw(rawNodeKind, 'pinned') ||
+      raw(rawNodeKind, '{')
+    );
+    const nodeKind = shorthandKind ? first : rawNodeKind;
     if (!isBareId(nodeKind)) {
       issue(errors, line, ...offsets(first), 'coral.syntax.node.kind-required',
         'Node declaration requires a kind');
       return undefined;
     }
-    if (!assignment) requireGap(first, nodeKind, line, errors);
-    const fields = nodeBracket(tokens, assignment ? 3 : 2, line, errors, admits0214, admits0221, profile, explicitCoralVersion);
+    if (!assignment && !shorthandKind) requireGap(first, nodeKind, line, errors);
+    const fields = nodeBracket(tokens, assignment ? 3 : shorthandKind ? 1 : 2, line, errors, admits0214, admits0221, profile, explicitCoralVersion);
     if (fields.modifiers?.length &&
       !(profile === 'uml-class' && ['class', 'interface', 'enum'].includes(nodeKind.value))) {
       issue(errors, line, ...offsets(fields.modifiers[0]!), 'coral.uml.modifier.invalid',
@@ -1072,6 +1083,7 @@ function statement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic
     if (next < tokens.length) issue(errors, line, ...offsets(tokens[next]!),
       'coral.syntax.statement.trailing', 'Unexpected text after node declaration');
     return { kind: 'node', id: first, nodeKind, ...(assignment ? { assignment } : {}),
+      ...(shorthandKind ? { shorthandKind: true as const } : {}),
       ...(fields.symbol ? { symbol: fields.symbol } : {}),
       ...(fields.variant ? { variant: fields.variant } : {}),
       ...(fields.technology ? { technology: fields.technology } : {}),
@@ -1632,30 +1644,50 @@ function erdColumnStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     'coral.syntax.statement.trailing', 'Unexpected text after ERD column');
   return { kind: 'erd-column', owner, name, columnType, flags, ...(comment ? { comment } : {}) };
 }
+function normalizeTightHash0224(tokens: CandidateToken[], line: Line, admits0224: boolean): CandidateToken[] {
+  const first = tokens[0];
+  if (!admits0224 || raw(tokens[1], '=') || !first || !first.raw.startsWith('#') || first.raw.length <= 1) {
+    return tokens;
+  }
+  const col = first.range.start.column;
+  const endCol = first.range.end.column;
+  return [
+    makeToken(line, 'id', col, col + 1, '#'),
+    makeToken(line, 'id', col + 1, endCol, first.raw.slice(1)),
+    ...tokens.slice(1),
+  ];
+}
 function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  owner: CandidateCompartmentSyntax, admits0214 = false, admits0221 = false, explicitCoralVersion = false): CandidateAttributeSyntax | undefined {
+  owner: CandidateCompartmentSyntax, admits0214 = false, admits0221 = false, explicitCoralVersion = false, admits0224 = false): CandidateAttributeSyntax | undefined {
   if (!tokens.length) return undefined;
-  const assignment = raw(tokens[1], '=') ? tokens[1] : undefined;
-  const id = assignment ? tokens[0] : undefined;
+  const norm = normalizeTightHash0224(tokens, line, admits0224);
+  const assignment = raw(norm[1], '=') ? norm[1] : undefined;
+  const id = assignment ? norm[0] : undefined;
   const start = assignment ? 2 : 0;
-  if (assignment && tokens[start] && ['+', '-', '#', '~'].includes(tokens[start]!.raw)) {
-    issue(errors, line, ...offsets(tokens[start]!), 'coral.uml.member.named-symbolic-unsupported',
+  if (assignment && norm[start] && (['+', '-', '#', '~'].includes(norm[start]!.raw) ||
+    (admits0224 && norm[start]!.raw.startsWith('#')))) {
+    issue(errors, line, ...offsets(norm[start]!), 'coral.uml.member.named-symbolic-unsupported',
       'A named attribute uses a visibility word and attribute keyword');
     return undefined;
   }
-  const named = !!assignment && isBareId(id) && !!tokens[start]
-    && ['public', 'private', 'protected', 'package'].includes(tokens[start]!.raw)
-    && raw(tokens[start + 1], 'attribute');
-  const compact = !assignment && (admits0214
-    ? !!tokens[0] && ['+', '-', '#', '~'].includes(tokens[0]!.raw)
-    : raw(tokens[0], '+'));
-  const visibility = tokens[start];
-  const memberKind = named ? tokens[start + 1] : undefined;
-  const name = tokens[start + (named ? 2 : 1)];
-  let at = start + (named ? 3 : 2);
+  const named = (assignment ? isBareId(id) : admits0224) && !!norm[start]
+    && ['public', 'private', 'protected', 'package'].includes(norm[start]!.raw)
+    && raw(norm[start + 1], 'attribute');
+  const symbolicCompact = !assignment && (admits0214
+    ? !!norm[0] && ['+', '-', '#', '~'].includes(norm[0]!.raw)
+    : raw(norm[0], '+'));
+  const implicitPublic = admits0224 && !assignment && !named && !symbolicCompact && isBareId(norm[0])
+    && (norm[1] === undefined || raw(norm[1], ':') || raw(norm[1], '['));
+  const compact = symbolicCompact || implicitPublic;
+  const visibility = implicitPublic
+    ? makeToken(line, 'id', norm[0]!.range.start.column, norm[0]!.range.start.column, 'public')
+    : norm[start];
+  const memberKind = named ? norm[start + 1] : undefined;
+  const name = implicitPublic ? norm[0] : norm[start + (named ? 2 : 1)];
+  let at = implicitPublic ? 1 : start + (named ? 3 : 2);
   if ((!named && !compact) || !isBareId(name)) {
-    const nonPublicCompact = !admits0214 && !assignment && !!tokens[0] &&
-      ['-', '#', '~'].includes(tokens[0]!.raw) && isBareId(name);
+    const nonPublicCompact = !admits0214 && !assignment && !!norm[0] &&
+      ['-', '#', '~'].includes(norm[0]!.raw) && isBareId(name);
     issue(errors, line, ...offsets(tokens[0]!), 'coral.uml.member.invalid',
       nonPublicCompact
         ? `Compact attribute visibility "${tokens[0]!.raw}" requires Coral 0.2.14 or later; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
@@ -1668,21 +1700,21 @@ function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseD
   let valueType: CandidateToken | undefined;
   let modifiers: CandidateToken[] | undefined;
   if (admits0221) {
-    if (raw(tokens[at], ':')) {
-      colon = tokens[at]!;
-      const parsedType = parseUmlType0221(tokens, at + 1, line, errors);
+    if (raw(norm[at], ':')) {
+      colon = norm[at]!;
+      const parsedType = parseUmlType0221(norm, at + 1, line, errors);
       if (!parsedType.token) return undefined;
       valueType = parsedType.token;
       at = parsedType.next;
     }
-    if (raw(tokens[at], '[')) {
-      const parsedMods = parseMemberModifiers0221(tokens, at, line, errors);
+    if (raw(norm[at], '[')) {
+      const parsedMods = parseMemberModifiers0221(norm, at, line, errors);
       modifiers = parsedMods.modifiers;
       at = parsedMods.next;
     }
   } else {
-    colon = tokens[at];
-    valueType = tokens[at + 1];
+    colon = norm[at];
+    valueType = norm[at + 1];
     if (!raw(colon, ':') || !isBareId(valueType)) {
       const omittedType = colon === undefined || raw(colon, '[');
       issue(errors, line, ...offsets(tokens[0]!), 'coral.uml.member.invalid',
@@ -1695,14 +1727,16 @@ function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     }
     at += 2;
   }
-  requireGap(visibility, memberKind ?? name, line, errors);
+  if (!implicitPublic && !(admits0224 && symbolicCompact)) {
+    requireGap(visibility, memberKind ?? name, line, errors);
+  }
   if (memberKind) requireGap(memberKind, name, line, errors);
-  if (at < tokens.length) {
-    const trailingMod = !admits0221 && raw(tokens[at], '[') && isBareId(tokens[at + 1]) &&
-      MEMBER_MODIFIERS_0221.has(tokens[at + 1]!.value);
-    issue(errors, line, ...offsets(tokens[at]!), 'coral.syntax.statement.trailing',
+  if (at < norm.length) {
+    const trailingMod = !admits0221 && raw(norm[at], '[') && isBareId(norm[at + 1]) &&
+      MEMBER_MODIFIERS_0221.has(norm[at + 1]!.value);
+    issue(errors, line, ...offsets(norm[at]!), 'coral.syntax.statement.trailing',
       trailingMod
-        ? `UML member modifier [${tokens[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
+        ? `UML member modifier [${norm[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
         : 'Unexpected text after UML attribute');
   }
   return { kind: 'attribute', owner, ...(id ? { id, assignment } : {}),
@@ -1711,45 +1745,54 @@ function attributeStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     ...(modifiers?.length ? { modifiers } : {}) };
 }
 function operationStatement(tokens: CandidateToken[], line: Line, errors: ParseDiagnostic[],
-  owner: CandidateCompartmentSyntax, admits0221 = false, explicitCoralVersion = false): CandidateOperationSyntax | undefined {
+  owner: CandidateCompartmentSyntax, admits0221 = false, explicitCoralVersion = false, admits0224 = false): CandidateOperationSyntax | undefined {
   if (!tokens.length) return undefined;
-  const assignment = raw(tokens[1], '=') ? tokens[1] : undefined;
-  const id = assignment ? tokens[0] : undefined;
+  const norm = normalizeTightHash0224(tokens, line, admits0224);
+  const assignment = raw(norm[1], '=') ? norm[1] : undefined;
+  const id = assignment ? norm[0] : undefined;
   const start = assignment ? 2 : 0;
-  const visibility = tokens[start];
-  if (assignment && visibility && ['+', '-', '#', '~'].includes(visibility.raw)) {
-    issue(errors, line, ...offsets(visibility), 'coral.uml.member.named-symbolic-unsupported',
+  const rawVis = norm[start];
+  if (assignment && rawVis && (['+', '-', '#', '~'].includes(rawVis.raw) ||
+    (admits0224 && rawVis.raw.startsWith('#')))) {
+    issue(errors, line, ...offsets(rawVis), 'coral.uml.member.named-symbolic-unsupported',
       'A named operation uses a visibility word and operation keyword');
     return undefined;
   }
   const words = ['public', 'private', 'protected', 'package'];
-  const named = !!assignment && isBareId(id) && !!visibility && words.includes(visibility.raw)
-    && raw(tokens[start + 1], 'operation');
-  const compact = !assignment && !!visibility && ['+', '-', '#', '~'].includes(visibility.raw);
-  const memberKind = named ? tokens[start + 1] : undefined;
-  const name = tokens[start + (named ? 2 : 1)];
-  let at = start + (named ? 3 : 2);
-  if ((!named && !compact) || !isBareId(name) || !raw(tokens[at], '(')) {
+  const named = (assignment ? isBareId(id) : admits0224) && !!rawVis && words.includes(rawVis.raw)
+    && raw(norm[start + 1], 'operation');
+  const symbolicCompact = !assignment && !!rawVis && ['+', '-', '#', '~'].includes(rawVis.raw);
+  const implicitPublic = admits0224 && !assignment && !named && !symbolicCompact && isBareId(norm[0]) && raw(norm[1], '(');
+  const compact = symbolicCompact || implicitPublic;
+  const visibility = implicitPublic
+    ? makeToken(line, 'id', norm[0]!.range.start.column, norm[0]!.range.start.column, 'public')
+    : rawVis;
+  const memberKind = named ? norm[start + 1] : undefined;
+  const name = implicitPublic ? norm[0] : norm[start + (named ? 2 : 1)];
+  let at = implicitPublic ? 1 : start + (named ? 3 : 2);
+  if ((!named && !compact) || !isBareId(name) || !raw(norm[at], '(')) {
     issue(errors, line, ...offsets(tokens[0]!), 'coral.uml.operation.invalid',
       'Expected + name(...) or id = public operation name(...)');
     return undefined;
   }
-  requireGap(visibility, memberKind ?? name, line, errors);
+  if (!implicitPublic && !(admits0224 && symbolicCompact)) {
+    requireGap(visibility, memberKind ?? name, line, errors);
+  }
   if (memberKind) requireGap(memberKind, name, line, errors);
   at++;
   const parameters: CandidateOperationSyntax['parameters'] = [];
-  while (at < tokens.length && !raw(tokens[at], ')')) {
-    const parameterName = tokens[at];
-    const colon = tokens[at + 1];
+  while (at < norm.length && !raw(norm[at], ')')) {
+    const parameterName = norm[at];
+    const colon = norm[at + 1];
     if (!isBareId(parameterName)) {
-      issue(errors, line, ...offsets(parameterName ?? tokens[at - 1]!),
+      issue(errors, line, ...offsets(parameterName ?? norm[at - 1]!),
         'coral.uml.operation.parameter.invalid', 'Expected parameter name: Type');
       return undefined;
     }
     let parameterType: CandidateToken | undefined;
     if (admits0221) {
       if (raw(colon, ':')) {
-        const parsedType = parseUmlType0221(tokens, at + 2, line, errors);
+        const parsedType = parseUmlType0221(norm, at + 2, line, errors);
         if (!parsedType.token) return undefined;
         parameterType = parsedType.token;
         at = parsedType.next;
@@ -1757,45 +1800,45 @@ function operationStatement(tokens: CandidateToken[], line: Line, errors: ParseD
         at += 1;
       }
     } else {
-      parameterType = tokens[at + 2];
+      parameterType = norm[at + 2];
       if (!raw(colon, ':') || !isBareId(parameterType)) {
-        issue(errors, line, ...offsets(parameterName ?? tokens[at - 1]!),
+        issue(errors, line, ...offsets(parameterName ?? norm[at - 1]!),
           'coral.uml.operation.parameter.invalid', 'Expected parameter name: Type');
         return undefined;
       }
       at += 3;
     }
     parameters.push({ name: parameterName, ...(parameterType ? { type: parameterType } : {}) });
-    if (raw(tokens[at], ',')) {
+    if (raw(norm[at], ',')) {
       at++;
-      if (raw(tokens[at], ')')) {
-        issue(errors, line, ...offsets(tokens[at - 1]!),
+      if (raw(norm[at], ')')) {
+        issue(errors, line, ...offsets(norm[at - 1]!),
           'coral.uml.operation.parameter.invalid', 'A parameter list cannot end with a comma');
         return undefined;
       }
-    } else if (!raw(tokens[at], ')')) {
-      issue(errors, line, ...offsets(tokens[at] ?? parameterType ?? parameterName),
+    } else if (!raw(norm[at], ')')) {
+      issue(errors, line, ...offsets(norm[at] ?? parameterType ?? parameterName),
         'coral.uml.operation.parameter.invalid', 'Expected a comma or closing parenthesis');
       return undefined;
     }
   }
-  if (!raw(tokens[at], ')')) {
-    issue(errors, line, ...offsets(tokens[at - 1] ?? name),
+  if (!raw(norm[at], ')')) {
+    issue(errors, line, ...offsets(norm[at - 1] ?? name),
       'coral.uml.operation.invalid', 'Operation parameter list is not closed');
     return undefined;
   }
   at++;
   let returnType: CandidateToken | undefined;
-  if (raw(tokens[at], ':')) {
+  if (raw(norm[at], ':')) {
     if (admits0221) {
-      const parsedReturn = parseUmlType0221(tokens, at + 1, line, errors);
+      const parsedReturn = parseUmlType0221(norm, at + 1, line, errors);
       if (!parsedReturn.token) return undefined;
       returnType = parsedReturn.token;
       at = parsedReturn.next;
     } else {
-      returnType = tokens[at + 1];
+      returnType = norm[at + 1];
       if (!isBareId(returnType)) {
-        issue(errors, line, ...offsets(returnType ?? tokens[at]!),
+        issue(errors, line, ...offsets(returnType ?? norm[at]!),
           'coral.uml.operation.return-type.invalid', 'Expected a return type after colon');
         return undefined;
       }
@@ -1803,17 +1846,17 @@ function operationStatement(tokens: CandidateToken[], line: Line, errors: ParseD
     }
   }
   let modifiers: CandidateToken[] | undefined;
-  if (admits0221 && raw(tokens[at], '[')) {
-    const parsedMods = parseMemberModifiers0221(tokens, at, line, errors);
+  if (admits0221 && raw(norm[at], '[')) {
+    const parsedMods = parseMemberModifiers0221(norm, at, line, errors);
     modifiers = parsedMods.modifiers;
     at = parsedMods.next;
   }
-  if (at < tokens.length) {
-    const trailingMod = !admits0221 && raw(tokens[at], '[') && isBareId(tokens[at + 1]) &&
-      MEMBER_MODIFIERS_0221.has(tokens[at + 1]!.value);
-    issue(errors, line, ...offsets(tokens[at]!), 'coral.syntax.statement.trailing',
+  if (at < norm.length) {
+    const trailingMod = !admits0221 && raw(norm[at], '[') && isBareId(norm[at + 1]) &&
+      MEMBER_MODIFIERS_0221.has(norm[at + 1]!.value);
+    issue(errors, line, ...offsets(norm[at]!), 'coral.syntax.statement.trailing',
       trailingMod
-        ? `UML member modifier [${tokens[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
+        ? `UML member modifier [${norm[at + 1]!.value}] requires Coral 0.2.21; ${editionFixHint0222('0.2.21', explicitCoralVersion, 'uml-class')}.`
         : 'Unexpected text after UML operation');
   }
   return { kind: 'operation', owner, ...(id ? { id, assignment } : {}), visibility: visibility!,
@@ -1976,6 +2019,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   const admits0214 = options.edition !== undefined && editionAdmits0214(options.edition);
   const admits0217 = options.edition !== undefined && editionAdmits0217(options.edition);
   const admits0221 = options.edition !== undefined && editionAdmits0221(options.edition);
+  const admits0224 = options.edition !== undefined && editionAdmits0224(options.edition);
   const explicitCoralVersion = options.explicitCoralVersion
     ?? (options.edition !== undefined && options.edition !== '0.2.8');
   const diagnostics: ParseDiagnostic[] = [];
@@ -2002,7 +2046,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
   let invalidBlockDepth = 0;
   for (const line of sourceLines(source)) {
     const diagnosticsBeforeLine = diagnostics.length;
-    const { tokens, invalidSpacing } = scan(line, diagnostics, admits0214, admits0221, options.profile, explicitCoralVersion);
+    const { tokens, invalidSpacing } = scan(line, diagnostics, admits0214, admits0221, options.profile, explicitCoralVersion, admits0224);
     const blockDelta = tokens.reduce((depth, token) => depth + (raw(token, '{') ? 1 : raw(token, '}') ? -1 : 0), 0);
     if (invalidBlockDepth > 0) {
       invalidBlockDepth = Math.max(0, invalidBlockDepth + blockDelta);
@@ -2031,13 +2075,17 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         sequenceScopes.pop();
         invalidBlockDepth = raw(tokens[tokens.length - 1], '{') ? 1 : 0;
       } else if (!current ||
-        (expectedKind === 'alt' && (tokens.length !== 4 || tokens[2]?.kind !== 'string')) ||
+        (expectedKind === 'alt' && (admits0224
+          ? tokens.length !== 3 && tokens.length !== 4
+          : (tokens.length !== 4 || tokens[2]?.kind !== 'string'))) ||
         (expectedKind === 'par' && tokens.length !== 3 && tokens.length !== 4) ||
         (tokens.length === 4 && tokens[2]?.kind !== 'string') ||
         !raw(tokens[tokens.length - 1], '{')) {
         issue(diagnostics, line, ...offsets(separator), separatorCode,
           expectedKind === 'alt'
-            ? 'An else operand needs an open alt block and a quoted guard'
+            ? (admits0224
+              ? 'An else operand needs an open alt block and an optional quoted guard'
+              : 'An else operand needs an open alt block and a quoted guard')
             : 'An and operand needs an open par block and an optional quoted guard');
       } else {
         const guard = tokens.length === 4 ? tokens[2] : undefined;
@@ -2307,12 +2355,12 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
       const member = cKind === 'columns'
         ? erdColumnStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221)
         : cKind === 'operations'
-          ? operationStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221, explicitCoralVersion)
+          ? operationStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0221, explicitCoralVersion, admits0224)
           : cKind === 'literals'
             ? literalStatement(tokens, line, diagnostics, compartmentScope.syntax)
             : cKind === 'behaviors'
               ? stateBehaviorStatement(tokens, line, diagnostics, compartmentScope.syntax)
-              : attributeStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0214, admits0221, explicitCoralVersion);
+              : attributeStatement(tokens, line, diagnostics, compartmentScope.syntax, admits0214, admits0221, explicitCoralVersion, admits0224);
       if (member && diagnostics.length === diagnosticsBeforeLine) statements.push(member);
       else if (diagnostics.length > diagnosticsBeforeLine) invalidBlockDepth = Math.max(0, blockDelta);
       continue;
@@ -2443,7 +2491,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         continue;
       }
     }
-    const parsed = statement(tokens, line, diagnostics, admits0214, options.profile, admits0221, explicitCoralVersion);
+    const parsed = statement(tokens, line, diagnostics, admits0214, options.profile, admits0221, explicitCoralVersion, admits0224);
     if (parsed && diagnostics.length === diagnosticsBeforeLine) {
       if (sequenceScopes.length && parsed.kind !== 'edge') {
         issue(diagnostics, line, ...offsets(tokens[0]!), 'coral.sequence.fragment.item',
@@ -2843,6 +2891,27 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
     graph.constraints.push({ id, kind: 'arrangement', axis: item.axis.value as 'row' | 'column',
       subjects: resolvedSubjects.map((nodeId) => ({ kind: 'node', nodeId })) });
   }
+  const reservedEdgeIds = new Set<string>();
+  if (admits0224) {
+    for (const item of statements) {
+      if (item.kind === 'edge' && item.id) {
+        reservedEdgeIds.add(item.qualifiedId ?? item.id.value);
+      } else if (sequence && (item.kind === 'note' || item.kind === 'activation' ||
+        item.kind === 'region' || item.kind === 'fragment' || item.kind === 'participant-group') && item.id) {
+        reservedEdgeIds.add(item.id.value);
+      }
+    }
+    if (sequence) {
+      for (const nodeId of declared.keys()) reservedEdgeIds.add(nodeId);
+    }
+  }
+  const nextEdgeId = (): string => {
+    if (!admits0224) return `edge-${++edgeOrdinal}`;
+    let candidate: string;
+    do { candidate = `edge-${++edgeOrdinal}`; }
+    while (reservedEdgeIds.has(candidate) || edgeIds.has(candidate));
+    return candidate;
+  };
   for (const item of statements) {
     if (item.kind !== 'edge') continue;
     if (sequence && (raw(item.source, '*') || raw(item.target, '*'))) {
@@ -2858,7 +2927,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
         continue;
       }
       if (!resolvedReal) continue;
-      const id = item.qualifiedId ?? `edge-${++edgeOrdinal}`;
+      const id = item.qualifiedId ?? nextEdgeId();
       const firstEdge = edgeIds.get(id);
       if (firstEdge) {
         const duplicate = item.id ?? realToken;
@@ -2911,7 +2980,7 @@ export function parseCandidate028(source: string, options: CandidateOptions = {}
     // A failed reference is a source diagnostic, not a dangling GraphIR edge.
     // Keep valid neighboring statements independently projectable.
     if (!sourceExists || !item.resolvedTarget) continue;
-    const id = item.qualifiedId ?? `edge-${++edgeOrdinal}`;
+    const id = item.qualifiedId ?? nextEdgeId();
     const firstEdge = edgeIds.get(id);
     if (firstEdge) {
       const duplicate = item.id ?? item.source;

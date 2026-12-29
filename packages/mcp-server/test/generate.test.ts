@@ -31,12 +31,12 @@ describe('coral_generate', () => {
     expect(textOf(r).length).toBeGreaterThan(10);
   });
 
-  it('emits reparse-verified 0.2.21 Coral DSL by default and retains explicit 0.2.8 behavior', async () => {
+  it('emits reparse-verified 0.2.24 Coral DSL by default and retains explicit 0.2.8 behavior', async () => {
     const r = await handleGenerate({ description: 'A service and a database' });
 
     expect(r.isError).toBeFalsy();
     const source = generatedSource(r);
-    expect(source).toMatch(/^@diagram architecture\n@coralVersion "0\.2\.21"\n/);
+    expect(source).toMatch(/^@diagram architecture\n@coralVersion "0\.2\.24"\n/);
     expect(source).not.toContain('@graph');
     expect(parseInstalledDocument028(source).graph?.nodes.length).toBeGreaterThan(0);
 
@@ -251,15 +251,15 @@ describe('coral_generate: explicit relations and modern notations (Slice 70)', (
   });
 
   it.each([
-    ['infrastructure', '@coralVersion "0.2.21"', 'detailed'],
-    ['erd', '@coralVersion "0.2.21"', 'detailed'],
-    ['uml-state', '@coralVersion "0.2.21"', 'minimal'],
-    ['uml-class', '@coralVersion "0.2.21"', 'detailed'],
-    ['uml-sequence', '@coralVersion "0.2.21"', 'minimal'],
-    ['flowchart', '@coralVersion "0.2.21"', 'minimal'],
-    ['block', '@coralVersion "0.2.21"', 'minimal'],
-    ['architecture', '@coralVersion "0.2.21"', 'detailed'],
-  ] as const)('selects default edition 0.2.21 for %s (%s)', async (notation, marker, style) => {
+    ['infrastructure', '@coralVersion "0.2.24"', 'detailed'],
+    ['erd', '@coralVersion "0.2.24"', 'detailed'],
+    ['uml-state', '@coralVersion "0.2.24"', 'minimal'],
+    ['uml-class', '@coralVersion "0.2.24"', 'detailed'],
+    ['uml-sequence', '@coralVersion "0.2.24"', 'minimal'],
+    ['flowchart', '@coralVersion "0.2.24"', 'minimal'],
+    ['block', '@coralVersion "0.2.24"', 'minimal'],
+    ['architecture', '@coralVersion "0.2.24"', 'detailed'],
+  ] as const)('selects default edition 0.2.24 for %s (%s)', async (notation, marker, style) => {
     const r = await handleGenerate({
       description: 'Client talks to Load Balancer. Load Balancer calls Orders Service. Orders Service queries Orders Database. Events Group sends Payment Event. Check Ready? decision.',
       notation,
@@ -358,7 +358,7 @@ describe('coral_generate: Slice 60 structured spec and tightened heuristics', ()
     expect(res.isError, textOf(res)).toBeFalsy();
     const source = generatedSource(res);
     expect(source).toContain('@diagram architecture');
-    expect(source).toContain('@coralVersion "0.2.21"');
+    expect(source).toContain('@coralVersion "0.2.24"');
     expect(source).toContain('layout [direction: DOWN]');
     expect(source).toContain('platform group as "Platform" {');
     expect(source).toContain('dataTier group as "Data Tier" {');

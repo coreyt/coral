@@ -159,6 +159,13 @@ for (const [id, [version, digest]] of Object.entries(catalogPins0221)) {
 }
 manifest['0.2.21'] = edition0221;
 
+/** Edition 0.2.24 adds human-markup ergonomics (concise node shorthand,
+ * inferred-ID collision avoidance, anonymous word-visibility UML members,
+ * tight or omitted visibility on compact UML members, and unguarded `else`
+ * in sequence `alt` fragments) while reusing all 13 edition 0.2.21 catalogs
+ * and immutable SHA-256 digests verbatim. */
+manifest['0.2.24'] = JSON.parse(JSON.stringify(edition0221)) as HeaderManifest028[string];
+
 function freezeDeep(value: unknown): void {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
   for (const child of Object.values(value)) freezeDeep(child);

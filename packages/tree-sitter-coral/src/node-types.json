@@ -1793,11 +1793,19 @@
     "named": false
   },
   {
+    "type": "activation",
+    "named": false
+  },
+  {
     "type": "algorithm",
     "named": false
   },
   {
     "type": "alignment",
+    "named": false
+  },
+  {
+    "type": "alt",
     "named": false
   },
   {
@@ -1849,6 +1857,10 @@
     "named": false
   },
   {
+    "type": "break",
+    "named": false
+  },
+  {
     "type": "center",
     "named": false
   },
@@ -1883,6 +1895,10 @@
   {
     "type": "coordinate",
     "named": true
+  },
+  {
+    "type": "critical",
+    "named": false
   },
   {
     "type": "crowFoot",
@@ -2045,6 +2061,10 @@
     "named": false
   },
   {
+    "type": "loop",
+    "named": false
+  },
+  {
     "type": "maxConnections",
     "named": false
   },
@@ -2113,6 +2133,10 @@
     "named": false
   },
   {
+    "type": "opt",
+    "named": false
+  },
+  {
     "type": "out",
     "named": false
   },
@@ -2122,6 +2146,14 @@
   },
   {
     "type": "package",
+    "named": false
+  },
+  {
+    "type": "par",
+    "named": false
+  },
+  {
+    "type": "participants",
     "named": false
   },
   {
@@ -2178,6 +2210,10 @@
   },
   {
     "type": "rectangle",
+    "named": false
+  },
+  {
+    "type": "region",
     "named": false
   },
   {

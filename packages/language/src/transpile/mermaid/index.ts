@@ -125,7 +125,7 @@ export function transpileMermaidToCoral(
   const flowchartTarget = options.flowchartTarget ?? 'flowchart';
   const edgeStyleMode = options.edgeStyleMode ?? 'visual-safe';
   const targetEdition = options.targetEdition;
-  const stateTargetEdition = options.stateTargetEdition ?? (targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
+  const stateTargetEdition = options.stateTargetEdition ?? (targetEdition === '0.2.24' ? '0.2.24' : targetEdition === '0.2.21' ? '0.2.21' : '0.2.17');
   const preserveComments = options.preserveComments ?? false;
   const maxInputLength = options.maxInputLength ?? 524_288;
   const maxNestingDepth = options.maxNestingDepth ?? 32;

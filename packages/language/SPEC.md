@@ -1,10 +1,10 @@
-# Coral Language Specification 1.4.0
+# Coral Language Specification 1.5.0
 
-Status: normative for Coral Language **1.4.0** (saved-source editions `0.2.8`
-through `0.2.21` and explicit graph-interchange).
-This edition documents Edition `0.2.21` saved-source syntax additions and the
-opt-in Graph-Interchange bare `:port` shorthand. It preserves existing edition
-gating (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`) and canonical printer defaults.
+Status: normative for Coral Language **1.5.0** (saved-source editions `0.2.8`
+through `0.2.24` and explicit graph-interchange).
+This edition documents Edition `0.2.24` additive human-markup ergonomics while
+preserving existing edition gating (`0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`,
+`0.2.21`) and immutable catalog digests verbatim.
 
 ## 1. Authority and scope
 
@@ -20,7 +20,7 @@ The package distributes this document and the following normative assets:
 
 | Asset | Contract |
 | --- | --- |
-| `spec/grammar-028.ebnf` | Saved `@diagram` source editions 0.2.8 through 0.2.21, including version-gated symbol and 0.2.21 productions and separate semantic/capability checks |
+| `spec/grammar-028.ebnf` | Saved `@diagram` source editions 0.2.8 through 0.2.24, including version-gated symbol, 0.2.21, and 0.2.24 productions and separate semantic/capability checks |
 | `spec/grammar.ebnf` | Explicit graph-interchange syntax; see the G sections below |
 | `spec/diagnostics.json` | Stable diagnostic codes, phases and dispositions for the declared entry points |
 | `spec/behavior-matrix.json` | Entry-point behavior, supported/limited results and declared tooling subsets |
@@ -36,11 +36,11 @@ conformance to a different candidate.
 
 ### 1.1 Independent identities
 
-| Identity | Meaning in Coral Language 1.4.0 |
+| Identity | Meaning in Coral Language 1.5.0 |
 | --- | --- |
-| Language `1.4.0` | This joined specification; exposed as `CORAL_LANGUAGE_VERSION` |
+| Language `1.5.0` | This joined specification; exposed as `CORAL_LANGUAGE_VERSION` |
 | Coral package `0.2.x` | Packaging/API release; does not select a source/header edition |
-| Source/header `0.2.8` / `0.2.9` / `0.2.14` / `0.2.17` / `0.2.21` | Default saved-source edition and explicitly pinned extensions |
+| Source/header `0.2.8` / `0.2.9` / `0.2.14` / `0.2.17` / `0.2.21` / `0.2.24` | Default saved-source edition and explicitly pinned extensions |
 | Profile and catalog versions/digests | Exact installed interpretation identities, selected through the header manifest |
 | GraphIR `3.0.0` | Released graph interchange and optional staging/display carrier |
 | GraphIR `4.0.0` candidate | Typed portable successor representation shipped separately inside Core 0.2.5 |
@@ -236,6 +236,44 @@ keeping editions `0.2.8`, `0.2.9`, `0.2.14`, and `0.2.17` strictly unchanged:
   diagnostics. Projection emits GraphIR 4 `interaction.messages` directly with
   `interactionCapabilities: ["missing-end"]` and withholds GraphIR 3 staging.
 
+### 3.3 Edition 0.2.24 human-markup ergonomics
+
+An explicit `@coralVersion "0.2.24"` reuses all 13 edition `0.2.21` catalogs
+and immutable SHA-256 digests unchanged while admitting these additive forms:
+
+- **Concise node shorthand:** When a non-edge declaration without `=` starts
+  with a bare identifier followed by end-of-line, `[`, `as` + quoted string,
+  `label` + placement side, `@`, `pinned`, or `{`, the identifier also serves
+  as `nodeKind` (`vpc` means `vpc vpc`). Legacy `service "API" as api` and
+  `service as api` remain rejected with `coral.syntax.legacy-node.unsupported`.
+  Editions `0.2.8` through `0.2.21` keep `coral.syntax.node.kind-required`.
+- **Inferred-ID collision avoidance:** Programmatic or pre-bound edge and
+  sequence identities (`edge-N`, `activation-N`, `fragment-N`, `note-N`,
+  `region-N`, `group-N`) are pre-collected so inferred ordinals skip bound IDs
+  rather than emitting duplicate-identity errors.
+- **Anonymous word-visibility UML members:** Inside `attributes { ... }` and
+  `operations { ... }`, `public|private|protected|package attribute <name>...`
+  and `public|private|protected|package operation <name>(...)...` are admitted
+  without `id = `.
+- **Tight or omitted compact UML visibility:** Symbolic `+`, `-`, `#`, `~`
+  visibility allows optional horizontal space (`+id: String`, `#item_count: Int`,
+  `-reset()`). Omitting visibility altogether (`total: Decimal`, `rawTag`,
+  `validate(): Boolean`, `reset()`, `public: Boolean`, `package: String`)
+  defaults `visibility` to `public`.
+- **Unguarded fallback `} else {` in `alt` fragments:** `uml-sequence` `alt`
+  fragments accept `} else {` with an omitted guard on that operand. Empty
+  `""` and non-string guard tokens remain rejected.
+
+Canonical printers (`print(..., { sourceEdition: "0.2.24" })` and
+`printSuccessorSource028(..., { coralVersion: "0.2.24" })`) emit concise node
+shorthand when `localId === node.type` (excluding statement-leading keywords
+such as `layout`, `constraint`, `arrange`, `route`, `port`, `region`, `note`,
+`alt`, `opt`, `loop`, `par`, `break`, `critical`, `activation`, `participants`,
+`attributes`, `operations`, `columns`, `literals`, and `behaviors`) and elide
+sequential unreferenced `/^edge-\d+$/` prefixes while preserving referenced
+edge IDs. Transpilers accepting `'0.2.24'` emit concise node shorthand and omit
+unreferenced sequence message IDs.
+
 ## 4. Saved relationships, classifiers and sequences
 
 Edges retain written first and second endpoints, including qualified semantic
@@ -263,9 +301,12 @@ Groups own nested declarations, edges and spatial constructs. Non-group ordinary
 node bodies admit ports; class/interface bodies admit the grammar's attribute
 and operation compartments. Named and unnamed compartments/members are distinct
 supported forms. Named members use `id = visibility attribute/operation`; a
-symbolic visibility sign is the unnamed operation form. The exact grammar and
-field matrix define visibility, parameters and return types. Enum literal bodies
-and undeclared combinations do not gain support from a classifier-shaped box.
+symbolic visibility sign is the unnamed form. Edition `0.2.21` adds enum
+`literals { ... }` bodies; Edition `0.2.24` adds anonymous word-visibility
+(`public attribute`/`public operation`), tight symbolic visibility (`+id`,
+`-reset()`), and omitted visibility defaulting to `public`. The exact grammar
+and field matrix define visibility, parameters and return types. Undeclared
+combinations do not gain support from a classifier-shaped box.
 
 UML Sequence preserves participant declaration order and recursive timeline
 item order. Solid filled-triangle messages are synchronous, solid open-arrow
@@ -276,8 +317,9 @@ creation meaning applies at every admitted shaft length. `[destroy]` closes a
 known receiver's lifetime; invalid later use receives a located finding.
 Lost/found successor records are not two-endpoint source authoring forms.
 
-Recursive `alt` requires quoted guards and one or more `else` operands; `par`
-requires `and` operands. `opt`/`break` require nonempty guards;
+Recursive `alt` requires quoted guards (with unguarded fallback `} else {`
+admitted in Edition `0.2.24`) and one or more `else` operands; `par` requires
+`and` operands. `opt`/`break` require nonempty guards;
 `loop`/`critical`/`par` may omit a guard without manufacturing an empty one.
 Activation blocks, notes, labelled regions and root participant groups preserve
 their declared ownership and order. Notes resolve participant/message targets
@@ -350,10 +392,10 @@ checking another layer's result.
 
 ## 7. Round-trip and compatibility guarantees
 
-Language 1.4.0 joins existing approved behavior with edition-gated `0.2.21`
-syntax and opt-in Graph-Interchange `:port` shorthand. It does not reinterpret
-older `@graph` text as saved `@diagram`, change `as` from a label to an ID in
-saved source, or make the two grammars interchangeable. Existing
+Language 1.5.0 joins existing approved behavior with edition-gated `0.2.21`
+and `0.2.24` syntax and opt-in Graph-Interchange `:port` shorthand. It does not
+reinterpret older `@graph` text as saved `@diagram`, change `as` from a label
+to an ID in saved source, or make the two grammars interchangeable. Existing
 graph-interchange canonical output and the bounded `0.2.8-preview` option remain
 explicit. The G sections define the graph contract and its historical 1.0/1.1
 removals.
@@ -970,9 +1012,9 @@ Saved GraphIR documents are not Coral source and are unaffected.
 minor version may remove or reject previously accepted spellings. Every such
 change is listed in `CHANGELOG.md` and in this section. That historical removal
 shipped as Language 1.1.0 under this exception.
-Language 1.4.0 retains those removals and their approved diagnostic wording,
-including historical Language 1.2.0 and 1.3.0 text. Advancing the specification
-identity does not rewrite an existing diagnostic.
+Language 1.5.0 retains those removals and their approved diagnostic wording,
+including historical Language 1.2.0, 1.3.0, and 1.4.0 text. Advancing the
+specification identity does not rewrite an existing diagnostic.
 
 Package version changes do not implicitly change the language. Outside the
 pre-1.0 exception, a breaking grammar/semantic change increments the language

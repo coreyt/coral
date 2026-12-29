@@ -105,10 +105,10 @@ function sanitizeErColumnType(
 
 export function lowerErDiagram(
   ast: ErAst,
-  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21'; comments: string[] },
+  options: { targetEdition?: '0.2.14' | '0.2.17' | '0.2.21' | '0.2.24'; comments: string[] },
   diagnostics: TranspileDiagnostic[],
 ): { ir: CoralSourceIr; idMap: Record<string, string> } {
-  const admits0221 = options.targetEdition === '0.2.21';
+  const admits0221 = options.targetEdition === '0.2.21' || options.targetEdition === '0.2.24';
   const idMap = createNullMap<string>();
   const rootTakenIds = new Set<string>();
   const rootOrder: Array<EntityRecord | ErGroupRecord> = [];
@@ -320,7 +320,7 @@ export function lowerErDiagram(
   return {
     ir: {
       notation: 'erd',
-      edition: admits0221 ? '0.2.21' : '0.2.14',
+      edition: options.targetEdition === '0.2.24' ? '0.2.24' : admits0221 ? '0.2.21' : '0.2.14',
       ...(ast.direction ? { direction: mapDirection(ast.direction) } : {}),
       ...(options.comments.length > 0 ? { comments: options.comments } : {}),
       nodes,

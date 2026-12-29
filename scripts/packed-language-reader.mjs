@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export async function verifyLanguageReader028(language, { root, packageDirectory }) {
-  assert.equal(language.CORAL_LANGUAGE_VERSION, '1.4.0', 'Packed public language version');
+  assert.equal(language.CORAL_LANGUAGE_VERSION, '1.5.0', 'Packed public language version');
   const manifest = JSON.parse(readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
   const sourceDirectory = path.join(root, 'packages/language');
   for (const file of ['SPEC.md', 'spec/grammar.ebnf', 'spec/grammar-028.ebnf',

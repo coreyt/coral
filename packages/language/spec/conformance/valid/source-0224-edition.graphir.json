@@ -1,0 +1,148 @@
+{
+  "version": "3.0.0",
+  "id": "coral-graph",
+  "nodes": [
+    {
+      "id": "Order",
+      "type": "class",
+      "label": "Order",
+      "classifier": {
+        "kind": "class",
+        "name": "Order",
+        "compartments": [
+          {
+            "id": "name",
+            "kind": "name"
+          },
+          {
+            "id": "attributes_1",
+            "kind": "attributes",
+            "items": [
+              {
+                "id": "attribute_1",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "code",
+                "type": "String"
+              },
+              {
+                "id": "attribute_2",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "id",
+                "type": "String"
+              },
+              {
+                "id": "attribute_3",
+                "kind": "attribute",
+                "visibility": "private",
+                "name": "items",
+                "type": "List<OrderItem>",
+                "modifiers": [
+                  "readonly"
+                ]
+              },
+              {
+                "id": "attribute_4",
+                "kind": "attribute",
+                "visibility": "protected",
+                "name": "item_count",
+                "type": "Int"
+              },
+              {
+                "id": "attribute_5",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "total",
+                "type": "Decimal"
+              },
+              {
+                "id": "attribute_6",
+                "kind": "attribute",
+                "visibility": "public",
+                "name": "public",
+                "type": "Boolean"
+              }
+            ]
+          },
+          {
+            "id": "operations_2",
+            "kind": "operations",
+            "items": [
+              {
+                "id": "operation_7",
+                "kind": "operation",
+                "visibility": "private",
+                "name": "audit",
+                "parameters": [
+                  {
+                    "name": "msg",
+                    "type": "String"
+                  }
+                ]
+              },
+              {
+                "id": "operation_8",
+                "kind": "operation",
+                "visibility": "package",
+                "name": "helper",
+                "parameters": []
+              },
+              {
+                "id": "operation_9",
+                "kind": "operation",
+                "visibility": "private",
+                "name": "reset",
+                "parameters": []
+              },
+              {
+                "id": "operation_10",
+                "kind": "operation",
+                "visibility": "public",
+                "name": "validate",
+                "parameters": [],
+                "returnType": "Boolean"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "note",
+      "type": "note",
+      "label": "Ergonomic class syntax"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1",
+      "source": "note",
+      "target": "Order",
+      "type": "annotation",
+      "sourceEnd": {
+        "marker": {
+          "kind": "none",
+          "fill": "unspecified"
+        }
+      },
+      "targetEnd": {
+        "marker": {
+          "kind": "arrow",
+          "fill": "open"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "notation": "uml-class",
+    "custom": {
+      "coralEdition": "0.2.24"
+    }
+  },
+  "profile": {
+    "id": "uml",
+    "kind": "class",
+    "version": "1.0.0"
+  }
+}

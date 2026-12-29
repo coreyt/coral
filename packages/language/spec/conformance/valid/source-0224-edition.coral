@@ -1,0 +1,20 @@
+@diagram uml-class
+@coralVersion "0.2.24"
+Order class {
+  attributes {
+    public attribute code: String
+    +id: String
+    -items: List<OrderItem> [readonly]
+    #item_count: Int
+    total: Decimal
+    public: Boolean
+  }
+  operations {
+    private operation audit(msg: String)
+    ~helper()
+    -reset()
+    validate(): Boolean
+  }
+}
+note as "Ergonomic class syntax"
+note -> Order [annotation]

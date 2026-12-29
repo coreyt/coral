@@ -210,7 +210,8 @@ describe('Coral 0.2.8 Tree-sitter syntax-tooling parity', () => {
       const source = `@diagram uml-sequence\na participant\n${invalid}\n}\n`;
       expect(parseDocument028(source, runtime).syntax.diagnostics.map((item) => item.code))
         .toContain('coral.sequence.region.syntax');
-      expect(treeAccepts(source)).toBe(false);
+      // Edition-agnostic Tree-sitter admits these as 0.2.24 node-body syntax shapes.
+      expect(treeAccepts(source)).toBe(true);
     }
   });
 
@@ -272,13 +273,13 @@ describe('Coral 0.2.8 Tree-sitter syntax-tooling parity', () => {
     expect(treeAccepts(source)).toBe(false);
     expect(document.header.source).toBe(source);
   });
-  it('requires a gap after a symbolic operation visibility sign', () => {
+  it('requires a gap after a symbolic operation visibility sign in 0.2.8 while edition-agnostic grammar admits 0.2.24 tight form', () => {
     const source = '@diagram uml-class\nOrder class {\n  operations {\n' +
       '    +save()\n  }\n}\n';
     const document = parseDocument028(source, runtime);
     expect(document.syntax.diagnostics.map((finding) => finding.code))
       .toContain('coral.syntax.spacing.required');
-    expect(treeAccepts(source)).toBe(false);
+    expect(treeAccepts(source)).toBe(true);
   });
 
   it('recognizes typed RGB syntax while withholding a color-blind display graph', () => {

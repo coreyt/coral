@@ -349,18 +349,18 @@ describe('shared graph reader (R-064)', () => {
     ]);
   });
 
-  it('coral_validate surfaces single-line @coralVersion "0.2.21" fixes for unpinned modern features', async () => {
-    for (const [label, content] of [
-      ['infrastructure', '@diagram infrastructure\nweb compute as "Web"\n'],
-      ['erd', '@diagram erd\nusers entity\n'],
-      ['node technology', '@diagram architecture\na service [technology: "Go"]\n'],
-      ['uml-state behaviors', '@diagram uml-state\nActive state {\n  behaviors {\n    entry "start()"\n  }\n}\n'],
+  it('coral_validate surfaces single-line @coralVersion fix hints for unpinned modern features', async () => {
+    for (const [label, content, expectedVersion] of [
+      ['infrastructure', '@diagram infrastructure\nweb compute as "Web"\n', '0.2.24'],
+      ['erd', '@diagram erd\nusers entity\n', '0.2.24'],
+      ['node technology', '@diagram architecture\na service [technology: "Go"]\n', '0.2.21'],
+      ['uml-state behaviors', '@diagram uml-state\nActive state {\n  behaviors {\n    entry "start()"\n  }\n}\n', '0.2.21'],
     ] as const) {
       const r = await handleValidate({ content });
       expect(r.isError, label).toBe(true);
-      expect((r.content[0] as { text: string }).text, label).toContain('@coralVersion "0.2.21"');
+      expect((r.content[0] as { text: string }).text, label).toContain(`@coralVersion "${expectedVersion}"`);
       expect(
-        r.structuredContent.diagnostics.some((d: { message: string }) => d.message.includes('@coralVersion "0.2.21"')),
+        r.structuredContent.diagnostics.some((d: { message: string }) => d.message.includes(`@coralVersion "${expectedVersion}"`)),
         label,
       ).toBe(true);
     }

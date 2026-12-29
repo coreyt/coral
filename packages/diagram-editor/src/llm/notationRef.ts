@@ -13,7 +13,7 @@ import {
   type NotationDefinition,
   type SymbolDefinition,
 } from '@coral-viz/render';
-import { editionAdmits0214, editionAdmits0217, editionAdmits0221, HEADER_MANIFEST_028 } from '@coral-viz/language';
+import { editionAdmits0214, editionAdmits0217, editionAdmits0221, editionAdmits0224, HEADER_MANIFEST_028 } from '@coral-viz/language';
 import {
   getSemanticTypesForNotation,
   advertisedSemanticTypeForSymbol,
@@ -21,7 +21,7 @@ import {
   semanticTypeForSymbol,
 } from '../notationSemantics';
 
-const DEFAULT_EDITION = '0.2.21';
+const DEFAULT_EDITION = '0.2.24';
 
 function manifestEditionKey(edition: string): '0.2.8' | '0.2.14' | '0.2.17' | '0.2.21' {
   if (editionAdmits0221(edition)) return '0.2.21';
@@ -50,7 +50,7 @@ function formatSymbolLine(
  * Compose a notation-specific prompt reference section.
  *
  * Returns a prompt section documenting the valid node types, edge styles,
- * and connection guidance for the active notation and edition (default '0.2.21').
+ * and connection guidance for the active notation and edition (default '0.2.24').
  * Returns empty string for unknown or disabled notations in the requested edition.
  */
 export function composeNotationReference(notationId: string, edition = DEFAULT_EDITION): string {
@@ -94,15 +94,20 @@ export function composeNotationReference(notationId: string, edition = DEFAULT_E
   sections.push(typeLines.join('\n'));
 
   if (notationId === 'uml-class') {
-    const versionPinLine = editionAdmits0221(edition) ? '\n@coralVersion "0.2.21"' : '';
+    const versionPinLine = editionAdmits0224(edition)
+      ? '\n@coralVersion "0.2.24"'
+      : editionAdmits0221(edition) ? '\n@coralVersion "0.2.21"' : '';
     const enumNote = editionAdmits0221(edition)
-      ? 'Enums may contain a literals { ... } block in Coral 0.2.21.'
+      ? 'Enums may contain a literals { ... } block in Coral 0.2.21 or later.'
       : `Enums have no literal body in ${edition}.`;
+    const memberNote = editionAdmits0224(edition)
+      ? 'Members may omit IDs and visibility words (defaulting to public), or use named or tight symbolic visibility. Keep each member on its own line:'
+      : 'Every member has an explicit ID and a named visibility word. Keep each member on its own line:';
     sections.push(`
 ### Structured UML Classifiers
 The saved source begins with @diagram uml-class.
 Classes and interfaces may contain attributes and operations blocks. ${enumNote}
-Every member has an explicit ID and a named visibility word. Keep each member on its own line:
+${memberNote}
 ~~~coral
 @diagram uml-class${versionPinLine}
 order class as "Order" {
@@ -201,7 +206,7 @@ function buildConnectionGuidance(
 }
 
 /**
- * Get the valid DSL node types for a given notation and edition (default '0.2.21').
+ * Get the valid DSL node types for a given notation and edition (default '0.2.24').
  * Useful for validation/linting of LLM output.
  */
 export function getValidTypesForNotation(notationId: string, edition = DEFAULT_EDITION): Set<string> {

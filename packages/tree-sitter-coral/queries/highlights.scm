@@ -33,6 +33,7 @@
 (anchor_field) @property
 
 ; Edition 0.2.21 modifiers, behaviors, and enum literals.
+; Edition 0.2.24 ergonomics reuse these existing captures.
 (member_modifier) @keyword
 (state_behavior) @property
 (enum_literal) @constant

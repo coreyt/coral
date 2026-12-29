@@ -1,7 +1,7 @@
 # Coral DSL
 
 Common source forms for application users; the complete normative language
-specification is [Language 1.4.0](../../embed/reference/language-specification-1.4.0.md).
+specification is [Language 1.5.0](../../embed/reference/language-specification-1.5.0.md).
 
 | Form | Meaning | Example |
 | --- | --- | --- |
