@@ -796,26 +796,43 @@ at `13`, published packages at `6`, and frozen saved-source editions
 > integration). Wait until `0.2.24` stabilizes `coral_apply_plan` and
 > human-markup ergonomics and cross-host plugin/MCP-App contracts mature.
 
-## Planned for 0.2.24
+## Shipped in 0.2.24
 
-- **Preservation-first MCP semantic edits (`#4`, `coral_apply_plan`):**
-  Promote the byte-preserving `coral-plan/1` mutation kernel into
-  `@coral-viz/language` and expose `coral_apply_plan` in
-  `@coral-viz/mcp-server` over stdio with stale-revision detection, atomic
-  rejection, exact byte/comment/pin/route preservation outside targeted spans,
-  and shared human+agent test fixtures.
-- **Human markup ergonomics (additive edition):** Reduce hand-authoring
-  boilerplate while keeping `100%` backward compatibility with frozen
-  `0.2.8`–`0.2.21` files: allow omitted/inferred binding IDs on `uml-sequence`
-  messages, activations, and fragments as well as `uml-class` attributes,
-  operations, and edges; support concise node shorthand when identifier matches
-  type (for example, `vpc` instead of `vpc vpc`); and streamline default-edition
-  authoring ergonomics for new files, with canonical printer and
-  `tree-sitter-coral` parity.
-- **Bidirectional source <-> diagram navigation (`#9a`, pulled forward from
-  `0.2.28+`):** Add click-to-jump `Show in Diagram` and `Show in Source`
-  navigation so authors navigate large diagrams cleanly between canvas elements
-  and exact `.coral` source spans.
+Published as `v0.2.24` on 2026-12-30
+([closure record](releases/0.2.24/closure.md),
+[retrospective](releases/0.2.24/retrospective.md)). All four planned `0.2.24`
+workstreams and `0.2.23` retrospective carry-forwards shipped with `1-shot
+21/21` green hosted CI while keeping total notations frozen at `13`, published
+packages at `6`, `@coral-viz/language`'s DAG strictly `@graph-ir/core`-only,
+and frozen saved-source editions (`0.2.8`–`0.2.21`) bit-identical:
+
+- **Shared mutation kernel (`@coral-viz/language/plan`) & preservation-first
+  MCP edits (`#4`, `T4`):** Promoted the pure `coral-plan/1` protocol, decoder,
+  snapshot engine, semantic executor, byte-preserving source splices, spatial
+  solver, and structural diffing out of `@coral-viz/diagram-editor` into
+  `@coral-viz/language/plan` (with `@coral-viz/render/plan-runtime` owning lazy
+  ELK layout preview and `0 B` browser impact); exposed pure source-in /
+  source-out `coral_plan_snapshot` and `coral_apply_plan` in
+  `@coral-viz/mcp-server` (`7 -> 9` bounded tools, zero filesystem-mutation
+  tools, stale-revision `coral.plan.stale` rejection, and `T4-1`–`T4-5` +
+  `T4-8` human+agent merge parity).
+- **Additive human-markup ergonomics edition (`@coralVersion "0.2.24"`, Spec
+  `1.5.0`, HITL-approved):** Shipped concise node shorthand (`vpc` instead of
+  `vpc vpc`), inferred-ID collision avoidance and derived-ID elision across
+  `uml-sequence` and `uml-class`, anonymous word-visibility and tight/omitted
+  UML member visibility, unguarded `} else {` in `uml-sequence` `alt`,
+  new-file/CLI/generator defaults to `0.2.24` while preserving `0.2.8` for
+  unpinned `@diagram` headers, and zero-conflict `tree-sitter-coral` parity.
+- **Bidirectional source <-> diagram navigation (`#9a`):** Added deterministic
+  `Show in Diagram` and `Show in Source` navigation across `@coral-viz/viz` and
+  `@coral-viz/diagram-editor` (context menus, Inspector/Editor buttons, Command
+  Palette, `Alt+Shift+D`/`S`, overlay-safe viewport reveal, and quiet-editing
+  invariant).
+- **`0.2.23` retrospective hardening:** Cleared `website/` transitive
+  `domutils` high advisories, reclaimed `@coral-viz/browser` `./iife` headroom
+  (`850.76 KiB -> 847.70 KiB <= 855 KiB`), enforced the local Pre-Push CI
+  Parity Gate (`1-shot 21/21` hosted CI), and completed Slice 70
+  `almost-escape-hunt` plus dual cross-model `FIN-1`–`FIN-2` review.
 
 ## Planned for 0.2.26
 

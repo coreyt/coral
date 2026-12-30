@@ -1,8 +1,8 @@
 # Development Documents
 
-The [active plan](../PLAN.md) names the published **0.2.23** baseline
-([closure record](releases/0.2.23/closure.md)) and the `0.2.24`–`0.2.26`
-train toward `0.8.0` public beta in [ROADMAP.md](ROADMAP.md).
+The [active plan](../PLAN.md) names the published **0.2.24** baseline
+([closure record](releases/0.2.24/closure.md)) and the `0.2.26`
+milestone toward `0.8.0` public beta in [ROADMAP.md](ROADMAP.md).
 
 ## Current authorities
 

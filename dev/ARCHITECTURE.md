@@ -1,20 +1,20 @@
-# Coral 0.2.23 Architecture
+# Coral 0.2.24 Architecture
 
-Status: `0.2.23` released baseline (`v0.2.23`;
-[closure record](releases/0.2.23/closure.md)). Prior `0.2.8`–`0.2.23` tags
-remain immutable. Planned `0.2.24`–`0.2.26` evolution is tracked in
+Status: `0.2.24` released baseline (`v0.2.24`;
+[closure record](releases/0.2.24/closure.md)). Prior `0.2.8`–`0.2.24` tags
+remain immutable. Planned `0.2.26` evolution is tracked in
 [ROADMAP.md](ROADMAP.md) and [PLAN.md](../PLAN.md).
 
 ## Language authority
 
-[Language Specification 1.4.0](../packages/language/SPEC.md) owns both saved
+[Language Specification 1.5.0](../packages/language/SPEC.md) owns both saved
 source and deliberate graph-interchange rules. Its two normative grammars,
 entry-point-labelled conformance, current support facts and total field
 matrices are checked together and distributed in the language package. The
 [evolution policy](designs/language-design-and-evolution.md) owns proposal
 criteria and change review. Runtime acceptance alone is not another authority.
-Language `1.4.0`, package `0.2.23`, and saved-source editions `0.2.8`,
-`0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21` are distinct.
+Language `1.5.0`, package `0.2.24`, and saved-source editions `0.2.8`,
+`0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, and `0.2.24` are distinct.
 
 Released GraphIR 3 provenance and the separately pinned installed successor
 candidate have independent schema/type identities. A candidate field
@@ -54,13 +54,13 @@ editor (while the standalone `website/` showcase lives outside root
 
 | Workspace | Package | Responsibility and dependency direction |
 | --- | --- | --- |
-| `packages/language` | `@coral-viz/language` | Saved-source reader, syntax, ranges, printing/conversion, 5-stage `transpileMermaidToCoral`, and explicit graph-only APIs; depends on external GraphIR core. |
-| `packages/render` | `@coral-viz/render` | Catalog/U1/U2 adapters, successor projection/integrity/display seams, Stage 4B `transpileAndVerifyMermaidToCoral`, metrics, layout, `parrotfish`/`anemone`, `textRenderer`, shared SVG/HTML, pure-XML `./diff`, build-time `./remark`/`./vitepress`/`./astro` plugins, and standalone `coral` CLI (`validate`, `render --out`, `convert`, `diff`, `publish`); depends on GraphIR core and language. |
-| `packages/browser` | `@coral-viz/browser` | Standalone source-to-SVG and `renderText` via split ESM (`.`, eager graph `<= 280 KiB`), full `./iife` (`<= 855 KiB`), slim `./iife-modern` (`<= 816 KiB`), ultra-light pre-rendered `./viewer` (`<= 15 KiB`), and custom elements; `browser -> language + graph core + render` without React, editor, `parrotfishClassic`, or `svgIconImport029`. |
+| `packages/language` | `@coral-viz/language` | Saved-source reader, syntax, ranges, printing/conversion, 5-stage `transpileMermaidToCoral`, pure `./plan` (`coral-plan/1`) mutation kernel, and explicit graph-only APIs; depends only on `@graph-ir/core`. |
+| `packages/render` | `@coral-viz/render` | Catalog/U1/U2 adapters, successor projection/integrity/display seams, `./plan-runtime` (lazy ELK layout preview), Stage 4B `transpileAndVerifyMermaidToCoral`, metrics, layout, `parrotfish`/`anemone`, `textRenderer`, shared SVG/HTML, pure-XML `./diff`, build-time `./remark`/`./vitepress`/`./astro` plugins, and standalone `coral` CLI (`validate`, `render --out`, `convert`, `diff`, `publish`, `serve`, `guide`, `from-mermaid`); depends on GraphIR core and language. |
+| `packages/browser` | `@coral-viz/browser` | Standalone source-to-SVG and `renderText` via split ESM (`.`, eager graph `<= 280 KiB`), full `./iife` (`<= 855 KiB`), slim `./iife-modern` (`<= 816 KiB`), ultra-light pre-rendered `./viewer` (`<= 15 KiB`), and custom elements; `browser -> language + graph core + render` without React, editor, `parrotfishClassic`, `svgIconImport029`, `didYouMean`, or `@coral-viz/language/plan`. |
 | `packages/viz` | `@coral-viz/viz` | React scene projection and interaction adapters; depends on GraphIR core and render. |
-| `packages/diagram-editor` | `@coral-viz/diagram-editor` | Private application, source authority, transactions, history, recovery, panels, `My Icons`, opt-in on-device AI, and export; composes language, render and viz. |
-| `packages/mcp-server` | `@coral-viz/mcp-server` | Automation contracts (`coral_generate`, `coral_validate`, `coral_convert`, `coral_layout`, `coral_render`, `coral_explain`, `coral_check_conformance`) over stdio; composes GraphIR core, language and render. |
-| `packages/tree-sitter-coral` | `tree-sitter-coral` | Generated tooling grammar and native binding across `0.2.8`/`0.2.9`/`0.2.14`/`0.2.17`; independent of editor/React. |
+| `packages/diagram-editor` | `@coral-viz/diagram-editor` | Private application, source authority, transactions, history, recovery, panels, bidirectional source/diagram navigation, `My Icons`, opt-in on-device AI, and export; composes language, render and viz. |
+| `packages/mcp-server` | `@coral-viz/mcp-server` | Nine bounded automation contracts (`coral_generate`, `coral_validate`, `coral_convert`, `coral_layout`, `coral_render`, `coral_explain`, `coral_check_conformance`, `coral_plan_snapshot`, `coral_apply_plan`) over stdio; composes GraphIR core, language and render. |
+| `packages/tree-sitter-coral` | `tree-sitter-coral` | Generated tooling grammar and native binding across `0.2.8`–`0.2.24`; independent of editor/React. |
 
 Render's language dependency includes narrow sequence integrity, source
 projection, and Top-5 Mermaid transpilation contracts. It never takes an editor,
@@ -90,8 +90,8 @@ MCP boundary.
 ## Source, portable meaning and display
 
 The root `parse`/`parseDocument028` saved reader requires an exact header
-runtime across editions `0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, and `0.2.21` and
-retains exact text, recovered syntax and located diagnostics. The explicit
+runtime across editions `0.2.8`, `0.2.9`, `0.2.14`, `0.2.17`, `0.2.21`, and
+`0.2.24` and retains exact text, recovered syntax and located diagnostics. The explicit
 `/parser`
 graph reader refuses saved `@diagram` source; root/printer model printing emits
 graph interchange, while `formatDocument028` only expands indentation tabs.
@@ -136,13 +136,12 @@ version strings or implementation files do not establish package identity.
 Clean installation and current consumer checks verify package provenance
 independently of prior publication evidence.
 
-Package release `0.2.21` (with `0.2.22` publishing, payload-budget, and design
-additions in progress), saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
-`0.2.17`, and `0.2.21`, GraphIR, and catalog versions are independent.
-The [language specification](../packages/language/SPEC.md) is normative
-Language `1.4.0`, joining the saved-source and explicit graph-interchange
-contracts with their separately pinned schema snapshots, field dispositions
-and current support facts. The
+Package release `0.2.24`, saved-source editions `0.2.8`, `0.2.9`, `0.2.14`,
+`0.2.17`, `0.2.21`, and `0.2.24`, GraphIR, and catalog versions are
+independent. The [language specification](../packages/language/SPEC.md) is
+normative Language `1.5.0`, joining the saved-source and explicit
+graph-interchange contracts with their separately pinned schema snapshots,
+field dispositions and current support facts. The
 [evolution policy](designs/language-design-and-evolution.md) governs language
 changes. Public graph synchronization remains host-owned and does not itself
 supply private-editor exact-source transactions.
@@ -453,7 +452,7 @@ root manifest.
 ## Public documentation projections
 
 Use, Embed and Contribute retain separate task-oriented routes. Specification
-`1.4.0` owns language contracts, package declarations own generated signatures,
+`1.5.0` owns language contracts, package declarations own generated signatures,
 tested operation implementations own admission/ownership guarantees, and the
 shared catalog owns example facts. Audience pages link to those owners rather
 than turning display graphs, syntax acceptance or catalog membership into a
