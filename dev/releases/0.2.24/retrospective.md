@@ -42,16 +42,20 @@ Recorded on 2026-12-30 after closing immutable release `v0.2.24`
   catches:**
   - Slice 70 real-artifact stress and fuzz probes under `taskset -c 0,1`
     ([probe results](slice-70/probe-results.md)) caught `D1` (diamond-DAG
-    exponential memory explosion in `applyPlan.ts`, reduced from `773.84 ms` /
-    `+200 MiB` to `2.76 ms` / `+0.19 MiB`), `D2` (`build.mjs` Windows `\\?\`
-    path-strip ordering), `D3` (`uml-state` default `transition` + camelCase
-    relation mapping across `268/268` notation × edition cases), and `D4`
-    (cross-platform corpus/path edge cases).
+    exponential memory explosion and duplicate getter read in `applyPlan.ts`,
+    reduced from `773.84 ms` / `+200.43 MiB` to `2.76 ms` / `+0.19 MiB`),
+    `D2` (`packages/browser/scripts/build.mjs` Windows `\\?\` extended-length
+    path `stripQuery` ordering), `D3` (`sourceNavigation.ts` `uml-class`
+    operation header spans omitting parameters and closing `)` plus dead
+    `reservedSeqIds`), and `D4` (`execute.ts` / `sourceOwnedEdits.ts`
+    `UNNAMED` edge regex misclassifying explicit `edge-1` and unconditionally
+    renumbering surviving edges).
   - Independent full-release review by **Gemini Carbon (Medium)** and **Gemini
     Neon (XHigh)** caught `6` additional defects before Gate 2—including a JS
-    `Proxy` `toJSON` bypass in `applyPlan.ts`, `examples/repo-publishing/`
-    `0.2.24` pin drift, and `sourceNavigation.ts` operation-signature span
-    anchoring—converging to unanimous `FIN-2` `APPROVE`.
+    `Proxy` `get(_, 'toJSON')` bypass in `applyPlan.ts`, `uml-state` default
+    `transition` and camelCase relation mapping across `268/268` notation ×
+    edition cases, and stale `examples/repo-publishing/` `0.2.24`
+    pins—converging to unanimous `FIN-2` `APPROVE`.
 - **Clean HITL Source-Notation Gate & zero-conflict grammar:** Presenting the
   complete before/after source, canonical printer, diagnostics, and grammar
   impact package at Gate 1 yielded clear approval for `@coralVersion "0.2.24"`
@@ -72,16 +76,29 @@ Recorded on 2026-12-30 after closing immutable release `v0.2.24`
   advisories (`svgo -> css-select -> domutils`) because npm `"overrides"` in a
   workspace/app do not propagate to external consumers installing
   `@coral-viz/render`.
-- **Early packed-consumer script coupling to Language Spec version:**
-  `scripts/packed-language-reader.mjs` hardcoded `SPEC.md 1.4.0` and was caught
-  locally by `smoke:consumer` in Slice 60; version-gating `1.5.0` for
-  `>= 0.2.24` resolved it before CI.
+- **Untrusted JS object validation at MCP boundaries is structurally fragile:**
+  `coral_apply_plan`'s object-form `plan` input required three hardening passes
+  (Slice 30 Zod 4 `__proto__` stripping, Slice 70 `D1` diamond-DAG OOM DoS, and
+  `FIN-1` `Proxy` `toJSON` trap bypass). Validating arbitrary live JS objects
+  at an untrusted boundary is much harder to seal than parsing raw JSON strings
+  directly.
+- **Scattered version-pin and Spec-version drift:**
+  `scripts/packed-language-reader.mjs` hardcoded `SPEC.md 1.4.0` (caught
+  locally by `smoke:consumer` in Slice 60 and fixed by version-gating `1.5.0`
+  for `>= 0.2.24`), and `examples/repo-publishing/` missed the `0.2.24` pin
+  bump (caught in `FIN-1`). Both should be enforced by automated release tests
+  rather than reviewer memory.
 - **Gitignored build artifacts tripped local `check:gitleaks`:** Stale
   gitignored `build/` and `candidate-artifacts/` directories triggered a false
   positive during local secret scanning until cleaned before promotion.
+- **Long single-session coordination overhead:** Running Slices 10–70 plus
+  `FIN-1`/`FIN-2` and publication in one long session triggered context
+  compaction and extra coordination overhead; rotating coordinator sessions
+  every `2–3` slices (`release-slice-loop`) keeps context crisp.
 - **Uncoached `V1`–`V4` usability cohort still pending:** Human engineers have
-  not yet logged uncoached sessions in `dev/releases/0.2.22/usability/`; this
-  remains a hard gate ahead of `0.2.26` and `Show HN`.
+  not yet logged uncoached sessions in `dev/releases/0.2.22/usability/`;
+  ergonomic testing will commence once `#6` canvas waypoint setting is ready in
+  `0.2.26` ahead of `Show HN`.
 
 ## 4. Action items carried into 0.2.26
 
@@ -90,20 +107,27 @@ Recorded on 2026-12-30 after closing immutable release `v0.2.24`
    release pulls `domutils >= 4.1.2` (or evaluate dropping `svgo` if unused on
    the hot path) so fresh downstream `npm install @coral-viz/render` installs
    report `0` high/critical advisories without consumer-side overrides.
-2. **Preserve the local Pre-Push CI Parity Gate and `smoke:consumer`:** Keep
-   running the full parity gate (`ci:source`, `ci:contracts`,
-   `ci:windows-risk`, `test:coral-corpus`, `test:online-delivery:integration`,
-   `test:release-version`, `test:release-closure`, `smoke:consumer`) before
-   pushing `release/0.2.26` to repeat `1-shot 21/21` hosted CI.
-3. **Keep `@coral-viz/browser` `./iife` `<= 850 KiB` (`7.30 KiB` margin):**
+2. **Add `examples/repo-publishing/` and Spec-version guards to
+   `scripts/release-version.test.mjs`:** Turn the Slice 60 and `FIN-1` drift
+   catches into permanent automated assertions.
+3. **Keep untrusted MCP/plan inputs strictly JSON-validated:** Apply the
+   diamond-DAG, `Proxy`, and prototype-pollution guards consistently to any new
+   `#6` waypoint or `#9b` sequence plan operations.
+4. **Preserve the local Pre-Push CI Parity Gate, `smoke:consumer`, and `2–3`
+   slice session rotation:** Keep running the full parity gate (`ci:source`,
+   `ci:contracts`, `ci:windows-risk`, `test:coral-corpus`,
+   `test:online-delivery:integration`, `test:release-version`,
+   `test:release-closure`, `smoke:consumer`) before pushing `release/0.2.26` to
+   repeat `1-shot 21/21` hosted CI.
+5. **Keep `@coral-viz/browser` `./iife` `<= 850 KiB` (`7.30 KiB` margin):**
    Continue tracking `./iife` gzip-9 size at every slice boundary touching
    `@coral-viz/language` or `@coral-viz/render`, keeping `#6` waypoint routing
    and `#9b` sequence editing logic out of the browser bundle.
-4. **Clean gitignored `build/` / `candidate-artifacts/` before `check:gitleaks`
+6. **Clean gitignored `build/` / `candidate-artifacts/` before `check:gitleaks`
    (or scope `.gitleaks.toml`):** Prevent stale local build outputs from
    generating secret-scan noise during local qualification.
-5. **Complete `3–5` uncoached `V1`–`V4` usability sessions (`0` workarounds)
-   before `0.2.26` / `Show HN`:** Record sessions in
-   `dev/releases/0.2.22/usability/` alongside `#6` canvas waypoints, `#9b`
-   visual sequence editing, `#8b` Microsoft Edge + keyboard/NVDA/VoiceOver
-   catch-up, and `T5` dense `25–40+` node routing polish.
+7. **Commence `3–5` uncoached ergonomic `V1`–`V4` sessions once `#6` canvas
+   waypoint setting lands in `0.2.26`:** Update the usability kit with `#6`
+   waypoints and the 8-step flagship acceptance journey, pause after `#6` for
+   real engineer sessions (`0` workarounds target), and fold observed friction
+   into `0.2.26` before `Show HN`.
